@@ -2,6 +2,7 @@ package com.music.bitchord.data.sources.module
 
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.sources.AddonSecurity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -138,7 +139,8 @@ class ModuleManager {
                         if (!resp.isSuccessful) {
                             throw Exception("HTTP ${resp.code} from ${redactModuleUrl(sourceUrl)}")
                         }
-                        val body = resp.body.string()
+                        val body = AddonSecurity.readBoundedText(resp, AddonSecurity.MAX_JSON_BYTES)
+                            .takeIf { it.isNotBlank() }
                             ?: throw Exception("Empty body from ${redactModuleUrl(sourceUrl)}")
                         val modules = ModuleIndex.parseModules(json, body)
                         TrackLog.d(TAG, "  Parsed ${modules.size} modules")
@@ -209,12 +211,13 @@ class ModuleManager {
 
         TrackLog.d(TAG, "▶ loadModule(${module.id}) download=${module.download}")
         runCatching {
+            val resolvedBase = resolveBaseUrl(module.download)
             val downloadUrl = if (module.download.startsWith("http")) {
                 module.download
             } else {
-                val base = resolveBaseUrl(module.download)
-                "$base/${module.download}"
+                "$resolvedBase/${module.download}"
             }
+            AddonSecurity.requireSafeExternalUrl(downloadUrl, allowedBaseUrl = resolvedBase)
 
             TrackLog.d(TAG, "  Resolved download URL: ${redactModuleUrl(downloadUrl)}")
             val request = Request.Builder().url(downloadUrl).build()
@@ -222,7 +225,9 @@ class ModuleManager {
                 if (!resp.isSuccessful) {
                     throw Exception("HTTP ${resp.code} downloading module ${module.id}")
                 }
-                resp.body.string() ?: throw Exception("Empty body for module ${module.id}")
+                AddonSecurity.readBoundedText(resp, AddonSecurity.MAX_SCRIPT_BYTES)
+                    .takeIf { it.isNotBlank() }
+                    ?: throw Exception("Empty body for module ${module.id}")
             }
             val baseUrl = downloadUrl.substringBeforeLast("/")
 

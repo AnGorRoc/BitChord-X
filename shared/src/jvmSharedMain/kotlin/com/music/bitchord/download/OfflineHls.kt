@@ -1,6 +1,7 @@
 package com.music.bitchord.download
 
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.sources.AddonSecurity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -26,12 +27,13 @@ object OfflineHls {
         root.deleteRecursively()
         if (!root.mkdirs()) error("Could not create offline HLS package")
         try {
+            val safeHeaders = AddonSecurity.sanitizeHeaders(headers)
             fun request(target: String) = Request.Builder().url(target).apply {
-                headers.forEach { (name, value) -> header(name, value) }
+                safeHeaders.forEach { (name, value) -> header(name, value) }
             }.build()
             val playlist = Http.client.newCall(request(url)).execute().use { response ->
                 if (!response.isSuccessful) error("HLS playlist failed (HTTP ${response.code})")
-                response.body.string()
+                AddonSecurity.readBoundedText(response)
             }
             if (!playlist.startsWith("#EXTM3U")) error("Invalid HLS playlist")
             if (playlist.contains("#EXT-X-KEY:") && !playlist.contains("METHOD=NONE")) {
@@ -45,10 +47,15 @@ object OfflineHls {
                 references.add(0, it)
             }
             if (references.isEmpty()) error("HLS playlist has no fragments")
+            val distinctRefs = references.distinct()
+            if (distinctRefs.size > AddonSecurity.MAX_MANIFEST_SEGMENTS + 1) {
+                error("HLS playlist contains too many fragments (${distinctRefs.size})")
+            }
             val localNames = linkedMapOf<String, String>()
-            references.distinct().forEachIndexed { index, remote ->
+            distinctRefs.forEachIndexed { index, remote ->
                 coroutineContext.ensureActive()
                 val target = base.resolve(remote)?.toString() ?: error("Invalid HLS fragment")
+                AddonSecurity.requireSafeExternalUrl(target, allowedBaseUrl = url)
                 val local = "segment-${index.toString().padStart(5, '0')}.m4s"
                 Http.client.newCall(request(target)).execute().use { response ->
                     if (!response.isSuccessful) error("HLS fragment failed (HTTP ${response.code})")

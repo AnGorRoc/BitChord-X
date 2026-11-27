@@ -1,6 +1,7 @@
 package com.music.bitchord.download
 
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.sources.AddonSecurity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -33,20 +34,25 @@ object OfflineDash {
         root.deleteRecursively()
         if (!root.mkdirs()) error("Could not create offline package")
         try {
+            val safeHeaders = AddonSecurity.sanitizeHeaders(headers)
             fun request(target: String) = Request.Builder().url(target).apply {
-                headers.forEach { (name, value) -> header(name, value) }
+                safeHeaders.forEach { (name, value) -> header(name, value) }
             }.build()
             val manifest = Http.client.newCall(request(url)).execute().use { response ->
                 if (!response.isSuccessful) error("DASH manifest failed (HTTP ${response.code})")
-                response.body.string()
+                AddonSecurity.readBoundedText(response)
             }
             val plan = parse(manifest)
             val base = url.toHttpUrlOrNull() ?: error("Invalid DASH URL")
 
             val remotes = listOf(plan.initialization) + plan.media
+            if (remotes.size > AddonSecurity.MAX_MANIFEST_SEGMENTS + 1) {
+                error("DASH manifest contains too many segments (${remotes.size})")
+            }
             remotes.forEachIndexed { index, remote ->
                 coroutineContext.ensureActive()
                 val target = base.resolve(remote)?.toString() ?: error("Invalid DASH segment")
+                AddonSecurity.requireSafeExternalUrl(target, allowedBaseUrl = url)
                 Http.client.newCall(request(target)).execute().use { response ->
                     if (!response.isSuccessful) error("DASH segment failed (HTTP ${response.code})")
                     val body = response.body.byteStream()

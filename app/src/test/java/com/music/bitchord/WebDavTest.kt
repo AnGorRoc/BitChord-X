@@ -162,6 +162,10 @@ class WebDavTest {
     fun authorizesOnlyConfiguredHost() {
         WebDavAuth.update("https://cloud.example.com/music", "user", "pass")
         assertTrue(WebDavAuth.shouldAuthorize("cloud.example.com"))
+        assertTrue(WebDavAuth.shouldAuthorizeUrl("https://cloud.example.com/music/a.flac"))
+        // Protocol downgrade (https -> http) and different ports must not receive credentials.
+        assertFalse(WebDavAuth.shouldAuthorizeUrl("http://cloud.example.com/music/a.flac"))
+        assertFalse(WebDavAuth.shouldAuthorizeUrl("https://cloud.example.com:8443/music/a.flac"))
         assertFalse(WebDavAuth.shouldAuthorize("other.example.com"))
         assertNotNull(WebDavAuth.authHeader)
         WebDavAuth.update("", "", "")

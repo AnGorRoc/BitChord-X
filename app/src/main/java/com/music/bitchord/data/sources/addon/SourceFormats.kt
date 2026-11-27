@@ -2,6 +2,7 @@ package com.music.bitchord.data.sources.addon
 
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.sources.AddonSecurity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -206,18 +207,24 @@ object SourceFormats {
         resources = listOf("search", "stream"),
     )
 
+    private val safeClient by lazy {
+        Http.client.newBuilder()
+            .addNetworkInterceptor(AddonSecurity.publicRedirectInterceptor())
+            .build()
+    }
+
     /** One GET, as plain as it gets: this runs before anything is configured. */
     private suspend fun fetch(url: String): Result<String> = runCatching {
         val request = Request.Builder().url(url)
             .header("Accept", "application/json")
             .header("User-Agent", "BitChord/v${com.music.bitchord.BuildConfig.VERSION_NAME}")
             .build()
-        Http.client.newCall(request).execute().use { response ->
+        safeClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 if (response.code >= 500) throw AddonUnavailable("HTTP ${response.code}")
                 throw AddonException("HTTP ${response.code}")
             }
-            response.body.string()?.takeIf { it.isNotBlank() }
+            AddonSecurity.readBoundedText(response).takeIf { it.isNotBlank() }
                 ?: throw AddonException("Empty response")
         }
     }.onFailure {

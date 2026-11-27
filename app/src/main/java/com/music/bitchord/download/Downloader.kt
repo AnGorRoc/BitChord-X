@@ -4,6 +4,7 @@ import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.innertube.PlayerClient
 import com.music.bitchord.data.innertube.StreamResolver
+import com.music.bitchord.data.sources.AddonSecurity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -186,7 +187,9 @@ object Downloader {
             // going to finish. No callTimeout: the body can legitimately take
             // minutes, and each read still bounds itself.
             .readTimeout(90, TimeUnit.SECONDS)
+            .addNetworkInterceptor(AddonSecurity.publicRedirectInterceptor())
             .build()
+        val safeHeaders = AddonSecurity.sanitizeHeaders(headers)
 
         var written = 0L
         var total = -1L
@@ -202,7 +205,7 @@ object Downloader {
         // that shape refuses rather than resumes.
         while (true) {
             val request = Request.Builder().url(url)
-                .apply { headers.forEach { (name, value) -> header(name, value) } }
+                .apply { safeHeaders.forEach { (name, value) -> header(name, value) } }
                 .apply { if (written > 0) header("Range", "bytes=$written-") }
                 .build()
 
@@ -306,9 +309,10 @@ object Downloader {
         statedCodec: String? = null,
     ): Probe? = withContext(Dispatchers.IO) {
         runCatching {
+            val safeHeaders = AddonSecurity.sanitizeHeaders(headers)
             val request = Request.Builder().url(url)
                 .header("Range", "bytes=0-${PROBE_BYTES - 1}")
-                .apply { headers.forEach { (name, value) -> header(name, value) } }
+                .apply { safeHeaders.forEach { (name, value) -> header(name, value) } }
                 .build()
             // Awaited rather than executed: this runs inside the download
             // lookup's race, which has a deadline to keep, and a blocking call

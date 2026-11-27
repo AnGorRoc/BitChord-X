@@ -1,6 +1,7 @@
 package com.music.bitchord.desktop
 
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.sources.AddonSecurity
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -18,6 +19,7 @@ internal object DesktopDownloadHttp {
     val client: OkHttpClient = Http.client.newBuilder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .addNetworkInterceptor(AddonSecurity.publicRedirectInterceptor())
         .build()
 
     /** A GET for [url] with the download's user agent and the stream's own headers, from [rangeFrom] on. */
@@ -27,7 +29,7 @@ internal object DesktopDownloadHttp {
             .header("User-Agent", userAgent)
             // Raw bytes, so the length and Range offsets are the file's own.
             .header("Accept-Encoding", "identity")
-            .apply { headers.forEach { (name, value) -> header(name, value) } }
+            .apply { AddonSecurity.sanitizeHeaders(headers).forEach { (name, value) -> header(name, value) } }
             .apply { rangeFrom?.let { header("Range", "bytes=$it-") } }
             .build()
 }

@@ -211,7 +211,7 @@ class AddonSource(
                         title = track.title,
                         artist = track.artist,
                         albumName = track.album.ifBlank { null },
-                        thumbnailUrl = track.artwork,
+                        thumbnailUrl = AddonSecurity.sanitizeArtworkUrl(track.artwork, config.baseUrl),
                         durationText = track.durationSec?.let {
                             "${it / 60}:${"%02d".format(Locale.ROOT, it % 60)}"
                         },
@@ -324,10 +324,10 @@ class AddonSource(
      *    fall back to and refusing is what lets another source be heard.
      */
     private fun openable(url: String, answer: AddonStream, trackId: String, tier: String): SourceStream? {
-        if (ModuleSource.malformed(url)) {
+        if (ModuleSource.malformed(url) || !AddonSecurity.isSafeExternalUrl(url, config.baseUrl)) {
             TrackLog.w(
                 TAG,
-                "${config.displayName}: malformed URL for $trackId; skipping it — ${url.take(120)}",
+                "${config.displayName}: malformed or unsafe URL for $trackId; skipping it — ${url.take(120)}",
             )
             return null
         }

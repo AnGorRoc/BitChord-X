@@ -1,5 +1,6 @@
 package com.music.bitchord.desktop
 
+import com.music.bitchord.data.sources.AddonSecurity
 import com.music.bitchord.download.ManifestFile
 import com.music.bitchord.download.Mp4Sidx
 import com.music.bitchord.download.OfflineDash
@@ -53,7 +54,14 @@ internal object DesktopManifestDownload {
         } else {
             ManifestFile.hlsSegments(index)
         }
-        fun resolve(ref: String) = base.resolve(ref).toString()
+        check(mediaRefs.size <= AddonSecurity.MAX_MANIFEST_SEGMENTS) {
+            "Manifest contains too many segments (${mediaRefs.size})"
+        }
+        fun resolve(ref: String): String {
+            val resolved = base.resolve(ref).toString()
+            AddonSecurity.requireSafeExternalUrl(resolved, allowedBaseUrl = stream.url)
+            return resolved
+        }
         val total = mediaRefs.size + 1L
 
         val init = fetch(resolve(initRef))

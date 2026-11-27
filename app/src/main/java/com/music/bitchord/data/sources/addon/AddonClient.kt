@@ -2,6 +2,7 @@ package com.music.bitchord.data.sources.addon
 
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.sources.AddonSecurity
 import com.music.bitchord.data.sources.DeviceCodecs
 import com.music.bitchord.data.sources.module.SharedCalls
 import kotlinx.coroutines.CancellationException
@@ -357,7 +358,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
             val wait = client.newCall(request).execute().use { response ->
                 when {
                     response.isSuccessful ->
-                        return@withContext response.body.string()?.takeIf { it.isNotBlank() }
+                        return@withContext AddonSecurity.readBoundedText(response).takeIf { it.isNotBlank() }
                             ?: throw AddonException("Empty response")
                     response.code == 404 -> throw AddonNotFound()
                     // A 5xx is a server having a bad minute and will be tried
@@ -542,6 +543,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
             Http.client.newBuilder()
                 .readTimeout(120, TimeUnit.SECONDS)
                 .callTimeout(90, TimeUnit.SECONDS)
+                .addNetworkInterceptor(AddonSecurity.publicRedirectInterceptor())
                 .build()
         }
     }
