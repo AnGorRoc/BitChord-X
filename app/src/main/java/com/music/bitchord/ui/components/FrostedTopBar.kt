@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -56,7 +55,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -140,9 +138,6 @@ val TopBarContentGap = 12.dp
 private val BackInset = 54.dp
 private val WordmarkInset = 96.dp
 private val ActionsInset = 56.dp
-
-/** How far [FrostedTopBar]'s centred content keeps from either edge: past the logo and the actions pill. */
-private val CENTER_CLEARANCE = 72.dp
 
 /** Between a filling accessory and the actions pill. */
 private val ACCESSORY_GAP = 8.dp
@@ -238,11 +233,6 @@ fun FrostedTopBar(
      * refresh runs. See [logoRefresh].
      */
     logoRefresh: Boolean = false,
-    /**
-     * Plain content centred on the bar, between [leading] and [actions] — Home's
-     * greeting. No pill: it reads as part of the page, not as a control.
-     */
-    center: (@Composable (pill: Boolean) -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -433,29 +423,6 @@ fun FrostedTopBar(
                     }
                     TopBarLeadingSlot.NONE -> {
                         Spacer(Modifier.size(0.dp))
-                    }
-                }
-            }
-            // Centred on the whole bar, kept clear of the logo and the
-            // actions pill either side of it.
-            if (center != null && accessory == null) {
-                // Once the page scrolls under the bar the content would float
-                // over the cards with nothing behind it, so it moves onto a
-                // pill of the navbar's own glass and stays. The same slot
-                // either way, so what it shows carries straight across.
-                val pill = scrolled()
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = CENTER_CLEARANCE),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CenterPill(
-                        pill = pill,
-                        floating = useFloatingChrome,
-                        hazeState = backButtonHazeState,
-                    ) {
-                        center(pill)
                     }
                 }
             }
@@ -1058,76 +1025,6 @@ private fun AccessoryPill(
 
 /** The field's hint and glyphs on glass, against its typed text at full strength. */
 private const val ACCESSORY_HINT_ALPHA = 0.6f
-
-/**
- * The bar's centred content, bare over the top of the page and on a pill of
- * the navbar's glass once the page has scrolled under it ([pill]). The pill is
- * at least the controls' height and hugs its content; on the plain bar it
- * takes the field's own fill.
- *
- * The content never moves or resizes: its box is the same in both states, and
- * only the surface behind it comes and goes. That surface fades and grows in
- * rather than appearing from nothing. Reduce animation makes it immediate.
- */
-@Composable
-private fun CenterPill(
-    pill: Boolean,
-    floating: Boolean,
-    hazeState: HazeState?,
-    content: @Composable () -> Unit,
-) {
-    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val shape = remember { SquirclePillShape() }
-    val shown by animateFloatAsState(
-        targetValue = if (pill) 1f else 0f,
-        animationSpec = if (reduceAnimation) snap() else tween(CENTER_PILL_FADE_MS),
-        label = "centerPill",
-    )
-    // One colour in both states: the page's text colour, which the glass is
-    // made to carry. Switching to the glass's own content colour on the way in
-    // turned the greeting from the theme's tone to plain black or white.
-    val contentColor = MaterialTheme.colorScheme.onBackground
-    Box(
-        modifier = Modifier.heightIn(min = TOP_CONTROL_SIZE),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Composed only while any of it shows: the glass samples the page
-        // behind it, which is work for nothing at zero alpha.
-        if (shown > 0f) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        alpha = shown
-                        val scale = CENTER_PILL_START_SCALE + (1f - CENTER_PILL_START_SCALE) * shown
-                        scaleX = scale
-                        scaleY = scale
-                    }
-                    .then(
-                        if (floating) {
-                            artworkPageSurface(shape = shape, hazeState = hazeState)
-                        } else {
-                            Modifier
-                                .clip(shape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                        },
-                    ),
-            )
-        }
-        Box(
-            modifier = Modifier.padding(horizontal = 18.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
-        }
-    }
-}
-
-/** How long [CenterPill]'s surface takes to come in or go. */
-private const val CENTER_PILL_FADE_MS = 260
-
-/** The size [CenterPill]'s surface grows in from, as a fraction of its own. */
-private const val CENTER_PILL_START_SCALE = 0.9f
 
 /**
  * Edge padding that collapses only for the profile-only state.
