@@ -641,6 +641,12 @@ fun DetailScreen(
                 Color(ColorUtils.HSLToColor(floatArrayOf(hsl[0], tunedSaturation, tunedLightness)))
             }
             val pageColor = if (isArtist) harmonyBase else palette.background
+            // The app washes the rest of the screen in it too: see PageColorReport.
+            val colorReport = com.music.bitchord.ui.theme.LocalPageColorReport.current
+            val reportKey = remember { Any() }
+            // Only when it changes: a page on its way out must not take the report back.
+            androidx.compose.runtime.LaunchedEffect(colorReport, pageColor) { colorReport.report(reportKey, pageColor) }
+            androidx.compose.runtime.DisposableEffect(colorReport) { onDispose { colorReport.clear(reportKey) } }
             BoxWithConstraints(Modifier.fillMaxSize().background(pageColor)) {
                 // Measured rather than read off the window. The player runs
                 // full-screen at every window size, so this page's own width in

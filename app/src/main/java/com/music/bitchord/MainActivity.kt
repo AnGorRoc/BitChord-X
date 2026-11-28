@@ -2781,6 +2781,30 @@ private fun BitChordApp(
     val pageTint: () -> Color? = remember(appTinted, playingPalette) {
         { if (appTinted) playingPalette.background else null }
     }
+    // The page's own colour, for everything that isn't a floating control: the
+    // colour the page on top paints behind itself (a release, an artist, a
+    // device folder — see PageColorReport), the playing record otherwise.
+    // Fades between the two, read only where it is drawn, so opening a page
+    // doesn't snap the strips beside it in landscape from one colour to the other.
+    val pageColorReport = remember { com.music.bitchord.ui.theme.PageColorReport() }
+    val pageHasColor by remember { derivedStateOf { pageColorReport.color != null } }
+    val pageColorMix = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pageHasColor) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(300),
+        label = "pageWashSource",
+    )
+    // The last colour reported, so the fade back out still has one to fade.
+    val lastPageColor = remember { arrayOfNulls<Color>(1) }
+    val reportedPageColor: () -> Color? = {
+        pageColorReport.color?.also { lastPageColor[0] = it } ?: lastPageColor[0]
+    }
+    val chromePageColor: () -> Color = remember(playingPalette, pageColorMix) {
+        {
+            val page = reportedPageColor()
+            if (page == null) playingPalette.background
+            else androidx.compose.ui.graphics.lerp(playingPalette.background, page, pageColorMix.value)
+        }
+    }
     val cardTint: () -> Color? = remember(pageTint, darkTheme, vice) {
         if (vice) {
             // Over the easter egg's gradient the cards are frosted panes the
@@ -2792,7 +2816,18 @@ private fun BitChordApp(
     }
     // The easter egg's page wash, by night or by day; null on a plain page.
     val viceGradient = if (vice) com.music.bitchord.ui.theme.viceGradient(darkTheme) else null
+    // Under every page: the playing record's wash (or Vice's gradient), and the
+    // page's own colour over it while the page on top paints one. The page
+    // paints that colour too, but only in its own column: in landscape the
+    // strips beside it showed the wash underneath, two colours side by side.
+    val drawWash: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+        drawPageWash(playingPalette.background, viceGradient)
+        val mix = pageColorMix.value
+        val page = reportedPageColor()
+        if (mix > 0f && page != null) drawRect(page, alpha = mix)
+    }
     val tintLocals = arrayOf(
+        com.music.bitchord.ui.theme.LocalPageColorReport provides pageColorReport,
         com.music.bitchord.ui.theme.LocalPageBackground provides pageTint,
         com.music.bitchord.ui.theme.LocalCardSurface provides cardTint,
         // Rows that paint "the page" paint their slice of the gradient under Vice.
@@ -3402,18 +3437,18 @@ private fun BitChordApp(
         // takes its still of; the menus themselves are drawn outside it.
         CompositionLocalProvider(
             com.music.bitchord.ui.components.LocalLandscapeChrome provides isLandscapeChrome,
-            // The bars take on the page's wash as well — the palette's raised
-            // shade of it, as a release page's buttons do, so they stay a step
-            // lighter than the page they float on: as the frosted bars'
-            // container, or as a translucent tint over liquid glass. The setting
-            // off, or nothing loaded off a release page, leaves the theme's own.
+            // The floating controls take on the playing record — the palette's
+            // raised shade of it, a step lighter than a page in its colour: as
+            // the frosted bars' container, or as a translucent tint over liquid
+            // glass. On a release page too: the page is the release's colour, the
+            // controls stay the record's (in landscape the two met at the strips
+            // beside the page as two washes). The setting off leaves the theme's own.
             com.music.bitchord.ui.components.LocalChromeSurface provides remember(
-                tintWithPlaying, isDetailVisible, appTinted, detailPalette, playingPalette,
+                tintWithPlaying, appTinted, playingPalette,
             ) {
                 {
                     when {
                         !tintWithPlaying -> null
-                        isDetailVisible -> detailPalette.elevated
                         appTinted -> playingPalette.elevated
                         else -> null
                     }
@@ -3430,7 +3465,7 @@ private fun BitChordApp(
             // them. A release page paints its own artwork's colour over it.
             // Drawn, not composed: the colour is read in the draw phase, so its
             // fade redraws this layer and recomposes nothing.
-            Box(Modifier.weight(1f).fillMaxHeight().drawBehind { drawPageWash(playingPalette.background, viceGradient) }) {
+            Box(Modifier.weight(1f).fillMaxHeight().drawBehind { drawWash() }) {
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3542,7 +3577,7 @@ private fun BitChordApp(
                         // cover the wash painted under it and leave the pages
                         // black — and the glass refracting black — with Liquid
                         // Glass on. Off, this is the same colour drawn twice.
-                        .drawBehind { drawPageWash(playingPalette.background, viceGradient) }
+                        .drawBehind { drawWash() }
                         // Every page's scroll passes through here, so
                         // the dock collapses on all of them
                         // without each one having to know about it.
@@ -4247,11 +4282,6 @@ private fun BitChordApp(
                 // bars would sit on a band of the theme's black or white.
                 // A reader, called by each floor inside [WithColor], so only the
                 // floors follow the wash's fade.
-                val chromePageColor: () -> Color = if (isDetailVisible) {
-                    { detailPalette.background }
-                } else {
-                    { playingPalette.background }
-                }
                 // Apple's scroll edge: what passes up under the status bar and the
                 // controls is blurred — hardest at the top, none just below the
                 // controls — rather than faded out to the page colour. It is a
