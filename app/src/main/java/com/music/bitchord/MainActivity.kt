@@ -4894,6 +4894,8 @@ private fun BitChordApp(
                                 )
                             }
                         } else null,
+                        // On Home the logo is the refresh indicator.
+                        logoRefresh = selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null,
                         // Home's greeting, centred between the logo and the profile.
                         center = if (selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null) {
                             { pill ->
