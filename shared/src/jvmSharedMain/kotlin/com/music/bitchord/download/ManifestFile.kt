@@ -1,6 +1,7 @@
 package com.music.bitchord.download
 
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.sources.AddonSecurity
 import com.music.bitchord.download.Mp4Boxes.boxes
 import com.music.bitchord.download.Mp4Boxes.child
 import com.music.bitchord.download.Mp4Boxes.find
@@ -31,9 +32,10 @@ object ManifestFile {
         sink: OutputStream,
         onProgress: (Long, Long) -> Unit,
     ): Unit = withContext(Dispatchers.IO) {
+        val safeHeaders = AddonSecurity.sanitizeHeaders(headers)
         fun fetch(target: String): ByteArray {
             val request = Request.Builder().url(target).apply {
-                headers.forEach { (name, value) -> header(name, value) }
+                safeHeaders.forEach { (name, value) -> header(name, value) }
             }.build()
             return Http.client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) error("Segment failed (HTTP ${response.code})")
@@ -48,7 +50,14 @@ object ManifestFile {
         } else {
             hlsSegments(index)
         }
-        fun resolve(ref: String) = base.resolve(ref)?.toString() ?: error("Invalid segment URL")
+        if (mediaRefs.size > AddonSecurity.MAX_MANIFEST_SEGMENTS) {
+            error("Manifest contains too many segments (${mediaRefs.size})")
+        }
+        fun resolve(ref: String): String {
+            val resolved = base.resolve(ref)?.toString() ?: error("Invalid segment URL")
+            AddonSecurity.requireSafeExternalUrl(resolved, allowedBaseUrl = url)
+            return resolved
+        }
         val total = mediaRefs.size + 1L
 
         val init = fetch(resolve(initRef))

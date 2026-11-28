@@ -145,10 +145,9 @@ internal class DesktopAudioDecoder : DesktopSampleSource {
         ensureNetwork()
 
         val isSmb = com.music.bitchord.data.smb.SmbConfig.isSmbUrl(url)
-        val finalHeaders = headers.toMutableMap()
+        val finalHeaders = com.music.bitchord.data.sources.AddonSecurity.sanitizeHeaders(headers).toMutableMap()
         if (!isSmb && (url.startsWith("http://") || url.startsWith("https://"))) {
-            val host = runCatching { java.net.URI.create(url).host }.getOrNull().orEmpty()
-            if (com.music.bitchord.data.webdav.WebDavAuth.shouldAuthorize(host)) {
+            if (com.music.bitchord.data.webdav.WebDavAuth.shouldAuthorizeUrl(url)) {
                 com.music.bitchord.data.webdav.WebDavAuth.authHeader?.let {
                     finalHeaders["Authorization"] = it
                 }
@@ -161,6 +160,9 @@ internal class DesktopAudioDecoder : DesktopSampleSource {
             val block = finalHeaders.entries.joinToString("") { (name, value) -> "$name: $value\r\n" }
             av_dict_set(options, "headers", block, 0)
             finalHeaders["User-Agent"]?.let { av_dict_set(options, "user_agent", it, 0) }
+        }
+        if (!isSmb && (url.startsWith("http://") || url.startsWith("https://"))) {
+            av_dict_set(options, "protocol_whitelist", "http,https,tls,tcp,crypto,data", 0)
         }
         // A stream that stalls mid-track should be retried rather than ending the song, which is
         // what a bare read error would look like upstream.

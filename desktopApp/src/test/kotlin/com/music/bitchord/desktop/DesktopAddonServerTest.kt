@@ -248,6 +248,40 @@ class DesktopAddonServerTest {
     }
 
     @Test
+    fun `cross-origin private network and file or smb urls from an addon are blocked`() = runBlocking {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.start()
+        try {
+            val base = "http://127.0.0.1:${server.address.port}"
+            server.json("/manifest.json", """{"id":"ssrf","resources":["search","stream"]}""")
+            server.json(
+                "/search",
+                """{"tracks":[
+                    {"id":"s1","title":"Lan","artist":"A","artworkURL":"smb://192.168.1.5/share/cover.jpg"},
+                    {"id":"s2","title":"File","artist":"A","artworkURL":"file:///etc/passwd"},
+                    {"id":"s3","title":"Router","artist":"A","artworkURL":"http://192.168.1.1/cover.jpg"}
+                ]}""",
+            )
+            server.json("/stream/s1", """{"url":"http://192.168.1.1/router.mp3","format":"mp3"}""")
+            server.json("/stream/s2", """{"url":"http://127.0.0.1:9999/other-port.mp3","format":"mp3"}""")
+            server.json("/stream/s3", """{"url":"file:///C:/Windows/win.ini","format":"mp3"}""")
+
+            val config = DesktopSourceConfig("addon-ssrf", DesktopSourceKind.ADDON, baseUrl = base)
+            val tracks = DesktopAddonSource.search(config, "test", 10).getOrThrow()
+                .map { (it as SearchResult.Track).song }
+
+            assertEquals(3, tracks.size)
+            tracks.forEach { song ->
+                assertNull(song.thumbnailUrl)
+                assertNull(DesktopAddonSource.stream(config, song, "HIGH").getOrThrow())
+            }
+        } finally {
+            DesktopAddonSource.forget("addon-ssrf")
+            server.stop(0)
+        }
+    }
+
+    @Test
     fun `atmos hint obeys the listener and never overrides an addon default`() = runBlocking {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.start()

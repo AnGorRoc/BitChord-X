@@ -86,6 +86,10 @@ object TelemetryReporter {
             if (uncaughtInstalled) return
             val previous = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+                if (isIgnorableAuxiliaryCrash(thread, throwable)) {
+                    DebugLog.w(TAG, "Ignored non-fatal auxiliary JavaFX crash on [${thread.name}]: ${throwable.message}")
+                    return@setDefaultUncaughtExceptionHandler
+                }
                 runCatching {
                     val msg = throwable.message?.takeIf { it.isNotBlank() }
                         ?: throwable::class.java.simpleName
@@ -101,6 +105,29 @@ object TelemetryReporter {
             }
             uncaughtInstalled = true
         }
+    }
+
+    internal fun isIgnorableAuxiliaryCrash(thread: Thread, throwable: Throwable): Boolean {
+        val threadName = thread.name
+        if (threadName.contains("JavaFX Application Thread", ignoreCase = true) ||
+            threadName.contains("QuantumRenderer", ignoreCase = true)
+        ) {
+            val msg = throwable.message.orEmpty()
+            if (msg.contains("GraphicsPipeline.getAdapterOrdinal") ||
+                (msg.contains("GraphicsPipeline") && msg.contains("null"))
+            ) {
+                return true
+            }
+            val sw = StringWriter()
+            throwable.printStackTrace(PrintWriter(sw))
+            val trace = sw.toString()
+            if (trace.contains("QuantumToolkit.assignScreensAdapters") ||
+                trace.contains("Screen.notifySettingsChanged")
+            ) {
+                return true
+            }
+        }
+        return false
     }
 
     fun reportError(

@@ -5,6 +5,7 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.remote.RemoteArtReader
 import com.music.bitchord.data.smb.SmbClient
 import com.music.bitchord.data.smb.SmbConfig
+import com.music.bitchord.data.sources.AddonSecurity
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -127,8 +128,10 @@ internal object DesktopArtworkCache {
                         readDisk(file) ?: run {
                             val request = Request.Builder().url(url).build()
                             Http.client.newCall(request).execute().use { response ->
-                                if (response.isSuccessful) {
-                                    val bytes = response.body.bytes()
+                                if (response.isSuccessful && response.body.contentLength() <= AddonSecurity.MAX_ARTWORK_BYTES) {
+                                    val bytes = response.body.byteStream().use {
+                                        AddonSecurity.readBoundedBytes(it, AddonSecurity.MAX_ARTWORK_BYTES)
+                                    }
                                     writeDisk(file, bytes)
                                     bytes.decodeToImageBitmap()
                                 } else {
@@ -137,12 +140,15 @@ internal object DesktopArtworkCache {
                             }
                         }
                     }
-                    else -> {
-                        URI(url).toURL().openConnection().apply {
-                            connectTimeout = 10_000
-                            readTimeout = 10_000
-                        }.getInputStream().use { stream -> stream.readBytes().decodeToImageBitmap() }
+                    url.startsWith("file:") -> {
+                        val path = Path.of(URI(url))
+                        if (Files.isRegularFile(path) && Files.size(path) in 1L..AddonSecurity.MAX_ARTWORK_BYTES.toLong()) {
+                            Files.readAllBytes(path).decodeToImageBitmap()
+                        } else {
+                            null
+                        }
                     }
+                    else -> null
                 }
             }.getOrNull()?.also { images.put(url, it) }
         }

@@ -2,6 +2,7 @@ package com.music.bitchord.desktop
 
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.sources.AddonSecurity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -100,44 +101,75 @@ private object DesktopModuleHttp {
 
     private val client = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(20))
-        .followRedirects(HttpClient.Redirect.NORMAL)
+        .followRedirects(HttpClient.Redirect.NEVER)
         .build()
 
-    fun get(url: String): DesktopHttpResponse = request(url, "GET", emptyMap(), null)
+    fun get(
+        url: String,
+        allowedBaseUrl: String? = url,
+        maxBytes: Int = AddonSecurity.MAX_JSON_BYTES,
+    ): DesktopHttpResponse = request(url, "GET", emptyMap(), null, allowedBaseUrl, maxBytes)
 
     fun request(
         url: String,
         method: String,
         headers: Map<String, String>,
         body: String?,
+        allowedBaseUrl: String? = null,
+        maxBytes: Int = AddonSecurity.MAX_JSON_BYTES,
     ): DesktopHttpResponse {
-        val builder = HttpRequest.newBuilder(URI.create(url))
-            .timeout(Duration.ofSeconds(30))
-        val supplied = headers.keys.any { it.equals("user-agent", ignoreCase = true) }
-        if (!supplied) builder.header("User-Agent", USER_AGENT)
-        headers.forEach { (key, value) ->
-            // Java's HTTP client rejects a few connection-managed headers.
-            runCatching { builder.header(key, value) }
+        val safeHeaders = AddonSecurity.sanitizeHeaders(headers)
+        var currentUrl = url
+        var currentMethod = method.uppercase(Locale.ROOT)
+        var currentBody = body
+
+        repeat(5) {
+            AddonSecurity.requireSafeExternalUrl(currentUrl, allowedBaseUrl, resolveDns = true)
+            val builder = HttpRequest.newBuilder(URI.create(currentUrl))
+                .timeout(Duration.ofSeconds(30))
+            val supplied = safeHeaders.keys.any { it.equals("user-agent", ignoreCase = true) }
+            if (!supplied) builder.header("User-Agent", USER_AGENT)
+            safeHeaders.forEach { (key, value) ->
+                // Java's HTTP client rejects a few connection-managed headers.
+                runCatching { builder.header(key, value) }
+            }
+            val publisher = if (currentBody == null) {
+                HttpRequest.BodyPublishers.noBody()
+            } else {
+                HttpRequest.BodyPublishers.ofString(currentBody)
+            }
+            when (currentMethod) {
+                "POST" -> builder.POST(publisher)
+                "PUT" -> builder.PUT(publisher)
+                "DELETE" -> if (currentBody == null) builder.DELETE() else builder.method("DELETE", publisher)
+                "HEAD" -> builder.method("HEAD", HttpRequest.BodyPublishers.noBody())
+                else -> builder.GET()
+            }
+            val response = client.send(builder.build(), HttpResponse.BodyHandlers.ofInputStream())
+            val status = response.statusCode()
+            if (status in setOf(301, 302, 303, 307, 308)) {
+                response.body().close()
+                val location = response.headers().firstValue("Location").orElse(null)?.trim()
+                if (!location.isNullOrEmpty()) {
+                    currentUrl = URI.create(currentUrl).resolve(location).toString()
+                    if (status == 303 || ((status == 301 || status == 302) && currentMethod == "POST")) {
+                        currentMethod = "GET"
+                        currentBody = null
+                    }
+                    return@repeat
+                }
+            }
+            val text = response.body().use { input ->
+                String(AddonSecurity.readBoundedBytes(input, maxBytes), Charsets.UTF_8)
+            }
+            return DesktopHttpResponse(
+                status = status,
+                body = text,
+                headers = response.headers().map().mapKeys { it.key.lowercase(Locale.ROOT) }
+                    .mapValues { it.value.joinToString(",") },
+            )
         }
-        val publisher = if (body == null) {
-            HttpRequest.BodyPublishers.noBody()
-        } else {
-            HttpRequest.BodyPublishers.ofString(body)
-        }
-        when (method.uppercase(Locale.ROOT)) {
-            "POST" -> builder.POST(publisher)
-            "PUT" -> builder.PUT(publisher)
-            "DELETE" -> if (body == null) builder.DELETE() else builder.method("DELETE", publisher)
-            "HEAD" -> builder.method("HEAD", HttpRequest.BodyPublishers.noBody())
-            else -> builder.GET()
-        }
-        val response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
-        return DesktopHttpResponse(
-            status = response.statusCode(),
-            body = response.body(),
-            headers = response.headers().map().mapKeys { it.key.lowercase(Locale.ROOT) }
-                .mapValues { it.value.joinToString(",") },
-        )
+        throw IllegalStateException("Too many redirects")
     }
 }
 
@@ -161,7 +193,7 @@ private class DesktopModuleEngine(
             val method = args.getOrNull(1)?.asString() ?: "GET"
             val headers = args.getOrNull(2)?.asString()?.let(::parseHeaders).orEmpty()
             val body = args.getOrNull(3)?.asString()
-            val response = DesktopModuleHttp.request(resolveUrl(url), method, headers, body)
+            val response = DesktopModuleHttp.request(resolveUrl(url), method, headers, body, allowedBaseUrl = baseUrl)
             buildJsonObject {
                 put("status", response.status)
                 put("ok", response.status in 200..299)
@@ -403,7 +435,12 @@ private class DesktopModuleManager {
                 val key = moduleKey(indexUrl, module.id)
                 engines[key]?.let { return@runCatching it }
                 val downloadUrl = URI.create(indexUrl).resolve(module.download).toString()
-                val response = DesktopModuleHttp.get(downloadUrl)
+                AddonSecurity.requireSafeExternalUrl(downloadUrl, allowedBaseUrl = indexUrl, resolveDns = true)
+                val response = DesktopModuleHttp.get(
+                    downloadUrl,
+                    allowedBaseUrl = indexUrl,
+                    maxBytes = AddonSecurity.MAX_SCRIPT_BYTES,
+                )
                 check(response.status in 200..299) { "Module ${module.id} returned HTTP ${response.status}" }
                 val engine = DesktopModuleEngine(response.body, URI.create(downloadUrl).resolve(".").toString())
                 engines[key] = engine
@@ -523,8 +560,10 @@ internal object DesktopModuleSource {
                 sampleRateHz = meta?.sampleRate?.let { if (it < 1000) (it * 1000).toInt() else it.toInt() },
                 bitDepth = meta?.bitDepth,
             )
-            check(!malformed(url)) { "Module returned an invalid stream URL" }
-            DesktopStream(url, format, response.headers, sourceId = config.id)
+            check(!malformed(url) && AddonSecurity.isSafeExternalUrl(url, indexUrl)) {
+                "Module returned an invalid or unsafe stream URL"
+            }
+            DesktopStream(url, format, AddonSecurity.sanitizeHeaders(response.headers), sourceId = config.id)
         }
     }
 
@@ -580,7 +619,7 @@ internal object DesktopModuleSource {
                 artistId = artistId,
                 albumId = albumId,
                 albumName = album.ifBlank { null },
-                thumbnailUrl = albumCover,
+                thumbnailUrl = AddonSecurity.sanitizeArtworkUrl(albumCover),
                 durationText = duration.takeIf { it > 0 }?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" },
                 sourceQuality = qualityTier("$audioQuality $format")
                     ?: availableQualities.maxByOrNull { qualityRank(it) }?.let(::qualityTier),

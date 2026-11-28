@@ -2,6 +2,7 @@ package com.music.bitchord.desktop
 
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.sources.AddonSecurity
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -398,13 +399,10 @@ internal class DesktopAddonClient(rawBaseUrl: String) {
         while (true) {
             (quietUntilMs - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
 
-            val response = http.get(url) {
-                header("Accept", "application/json")
-                header("User-Agent", USER_AGENT)
-            }
+            val response = getFollowingSafeRedirects(url, baseUrl)
             val code = response.status.value
             val wait = when {
-                code in 200..299 -> return@withContext response.bodyAsText().takeIf { it.isNotBlank() }
+                code in 200..299 -> return@withContext readBoundedBody(response).takeIf { it.isNotBlank() }
                     ?: throw DesktopAddonException("Empty response")
                 code == 404 -> throw DesktopAddonNotFound()
                 code >= 500 -> throw DesktopAddonUnavailable("HTTP $code")
@@ -470,7 +468,49 @@ internal class DesktopAddonClient(rawBaseUrl: String) {
 
         /** A ceiling on the whole call: the spec asks addons to answer in seconds, not minutes. */
         private val http = HttpClient(CIO) {
+            followRedirects = false
             install(HttpTimeout) { requestTimeoutMillis = CALL_TIMEOUT_MS }
+        }
+
+        internal suspend fun getFollowingSafeRedirects(
+            url: String,
+            allowedBaseUrl: String,
+        ): io.ktor.client.statement.HttpResponse {
+            var current = url
+            repeat(5) {
+                val response = http.get(current) {
+                    header("Accept", "application/json")
+                    header("User-Agent", USER_AGENT)
+                }
+                if (response.status.value in setOf(301, 302, 303, 307, 308)) {
+                    val location = response.headers["Location"]?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: return response
+                    val resolved = runCatching { java.net.URI(current).resolve(location).toString() }.getOrNull()
+                        ?: throw DesktopAddonException("Blocked unsafe redirect")
+                    if (!AddonSecurity.isSafeExternalUrl(resolved, allowedBaseUrl, resolveDns = true)) {
+                        throw DesktopAddonException("Blocked redirect to private or unsafe address")
+                    }
+                    current = resolved
+                } else {
+                    return response
+                }
+            }
+            throw DesktopAddonException("Too many redirects")
+        }
+
+        internal suspend fun readBoundedBody(
+            response: io.ktor.client.statement.HttpResponse,
+            maxBytes: Int = AddonSecurity.MAX_JSON_BYTES,
+        ): String {
+            val stated = response.headers["Content-Length"]?.toLongOrNull() ?: -1L
+            if (stated > maxBytes) {
+                throw DesktopAddonException("Response too large (${stated}B > ${maxBytes}B)")
+            }
+            val text = response.bodyAsText()
+            if (text.length > maxBytes) {
+                throw DesktopAddonException("Response exceeds maximum allowed size (${maxBytes}B)")
+            }
+            return text
         }
 
         /** A base URL from whatever the user pasted. */
@@ -616,7 +656,7 @@ internal object DesktopAddonSource {
                         title = track.title,
                         artist = track.artist,
                         albumName = track.album.ifBlank { null },
-                        thumbnailUrl = track.artwork,
+                        thumbnailUrl = AddonSecurity.sanitizeArtworkUrl(track.artwork, config.baseUrl),
                         durationText = track.durationSec?.let {
                             "${it / 60}:${"%02d".format(Locale.ROOT, it % 60)}"
                         },
@@ -702,8 +742,8 @@ internal object DesktopAddonSource {
         trackId: String,
         tier: String,
     ): DesktopStream? {
-        if (!playableUrl(url)) {
-            DesktopTrackLog.log("${config.displayName}: malformed stream URL; skipping it")
+        if (!playableUrl(url, config.baseUrl)) {
+            DesktopTrackLog.log("${config.displayName}: malformed or unsafe stream URL; skipping it")
             return null
         }
         // Never sent a `?drm=`, so an encrypted answer is an addon ignoring the protocol.
@@ -767,12 +807,9 @@ internal object DesktopAddonSource {
         rows[rowKey(sourceId, track.id)] = track
     }
 
-    /** Only absolute HTTP(S) URLs may leave an addon and reach FFmpeg. */
-    private fun playableUrl(url: String): Boolean = runCatching {
-        val parsed = java.net.URI.create(url)
-        parsed.host?.isNotBlank() == true && parsed.scheme.lowercase() in setOf("http", "https") &&
-            !url.contains("${parsed.scheme}://${parsed.scheme}://", ignoreCase = true)
-    }.getOrDefault(false)
+    /** Only safe absolute HTTP(S) URLs may leave an addon and reach FFmpeg. */
+    private fun playableUrl(url: String, allowedBaseUrl: String? = null): Boolean =
+        AddonSecurity.isSafeExternalUrl(url, allowedBaseUrl, resolveDns = false)
 
     private fun rowKey(sourceId: String, trackId: String) = "$sourceId$trackId"
 
@@ -903,21 +940,14 @@ internal object DesktopSourceFormats {
     )
 
     private suspend fun fetch(url: String): Result<String> = runCatching {
-        val response = http.get(url) {
-            header("Accept", "application/json")
-            header("User-Agent", DesktopAddonClient.USER_AGENT)
-        }
+        val response = DesktopAddonClient.getFollowingSafeRedirects(url, url)
         val code = response.status.value
         when {
-            code in 200..299 -> response.bodyAsText().takeIf { it.isNotBlank() }
+            code in 200..299 -> DesktopAddonClient.readBoundedBody(response).takeIf { it.isNotBlank() }
                 ?: throw DesktopAddonException("Empty response")
             code == 404 -> throw DesktopAddonNotFound()
             code >= 500 -> throw DesktopAddonUnavailable("HTTP $code")
             else -> throw DesktopAddonException("HTTP $code")
         }
-    }
-
-    private val http = HttpClient(CIO) {
-        install(HttpTimeout) { requestTimeoutMillis = DesktopAddonClient.CALL_TIMEOUT_MS }
     }
 }

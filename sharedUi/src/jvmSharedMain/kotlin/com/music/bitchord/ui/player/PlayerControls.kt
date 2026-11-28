@@ -1456,6 +1456,7 @@ internal fun OutputCaption(
             text = captionText,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 11.sp,
+                lineHeight = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             ),
@@ -1464,7 +1465,10 @@ internal fun OutputCaption(
     } else {
         Text(
             text = captionText,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+            ),
             color = chromeWhite(0.55f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

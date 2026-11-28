@@ -4,6 +4,7 @@ import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.sources.AddonSecurity
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
@@ -247,11 +248,17 @@ object FileMediaTagger {
     }
 
     fun fetchCover(url: String, logId: String): Artwork? = runCatching {
+        if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) {
+            return@runCatching null
+        }
         val request = Request.Builder().url(url).build()
         Http.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return@runCatching null
+            if (response.body.contentLength() > AddonSecurity.MAX_ARTWORK_BYTES) return@runCatching null
             val contentType = response.header("Content-Type")?.substringBefore(';')?.trim().orEmpty()
-            val raw = response.body.bytes().takeIf { it.isNotEmpty() } ?: return@runCatching null
+            val raw = response.body.byteStream().use {
+                AddonSecurity.readBoundedBytes(it, AddonSecurity.MAX_ARTWORK_BYTES)
+            }.takeIf { it.isNotEmpty() } ?: return@runCatching null
             val decoded = runCatching { ImageIO.read(ByteArrayInputStream(raw)) }.getOrNull()
             if (decoded != null) {
                 val scaled = downscale(decoded, COVER_MAX_SIDE)

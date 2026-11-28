@@ -182,6 +182,7 @@ internal class DesktopDeviceLink(
                 .distinctUntilChanged()
                 .collect { owns -> if (owns && active) endLocally(false) }
         }
+        var partyAwayJob: Job? = null
         scope.launch {
             account.state.collect { state ->
                 watchOwnConnection(state)
@@ -189,10 +190,26 @@ internal class DesktopDeviceLink(
                 val code = DesktopListenTogether.state.value.code?.takeIf { DesktopListenTogether.state.value.inParty }
                 if (code != null && !DesktopListenTogether.listenHere.value) {
                     val anyOtherInParty = state.others.any { it.connected && it.partyCode.equals(code, ignoreCase = true) }
-                    if (!anyOtherInParty) {
-                        DesktopListenTogether.setListenHere(true)
-                        say(DeviceNotice.Disconnected(null))
+                    if (anyOtherInParty) {
+                        partyAwayJob?.cancel()
+                        partyAwayJob = null
+                    } else if (partyAwayJob == null) {
+                        partyAwayJob = scope.launch {
+                            delay(AWAY_GRACE_MS)
+                            partyAwayJob = null
+                            val currentCode = DesktopListenTogether.state.value.code?.takeIf { DesktopListenTogether.state.value.inParty }
+                            if (currentCode != null && !DesktopListenTogether.listenHere.value) {
+                                val stillAny = account.state.value.others.any { it.connected && it.partyCode.equals(currentCode, ignoreCase = true) }
+                                if (!stillAny) {
+                                    DesktopListenTogether.setListenHere(true)
+                                    say(DeviceNotice.Disconnected(null))
+                                }
+                            }
+                        }
                     }
+                } else {
+                    partyAwayJob?.cancel()
+                    partyAwayJob = null
                 }
             }
         }
@@ -473,23 +490,22 @@ internal class DesktopDeviceLink(
                 delay(CONFIRM_POLL_MS)
                 waited += CONFIRM_POLL_MS
                 val now = account.state.value.devices.firstOrNull { it.deviceId == target.deviceId }
-                if (now == null || !now.connected) {
-                    partyHandover = null
-                    refreshConnecting()
-                    say(DeviceNotice.Disconnected(now?.name ?: target.name))
-                    return@launch
-                }
-                if (now.partyCode.equals(code, ignoreCase = true)) {
+                if (now?.partyCode.equals(code, ignoreCase = true)) {
                     DesktopListenTogether.setListenHere(false)
                     partyHandover = null
                     refreshConnecting()
-                    say(DeviceNotice.PartyOn(now.name))
+                    say(DeviceNotice.PartyOn(now?.name))
                     return@launch
                 }
             }
             partyHandover = null
             refreshConnecting()
-            say(DeviceNotice.NoAnswer)
+            val finalTarget = account.state.value.devices.firstOrNull { it.deviceId == target.deviceId }
+            if (finalTarget == null || !finalTarget.connected) {
+                say(DeviceNotice.Disconnected(finalTarget?.name ?: target.name))
+            } else {
+                say(DeviceNotice.NoAnswer)
+            }
         }
     }
 
@@ -591,26 +607,25 @@ internal class DesktopDeviceLink(
                 delay(CONFIRM_POLL_MS)
                 waited += CONFIRM_POLL_MS
                 val target = account.state.value.devices.firstOrNull { it.deviceId == targetId }
-                if (target == null || !target.connected) {
-                    awaitingConfirm = null
-                    val disconnectedName = target?.name ?: account.state.value.devices.firstOrNull { it.deviceId == targetId }?.name
-                    say(DeviceNotice.Disconnected(disconnectedName))
-                    endLocally(false)
-                    return@launch
-                }
                 if (HandoffRules.shouldSilenceLocal(target, handedVideoId, handedPlaying)) {
                     awaitingConfirm = null
                     engine.pause()
                     refreshOverlay()
-                    say(if (gaveMusic) DeviceNotice.PlayingOn(target.name) else DeviceNotice.Controlling(target.name))
+                    say(if (gaveMusic) DeviceNotice.PlayingOn(target?.name) else DeviceNotice.Controlling(target?.name))
                     return@launch
                 }
             }
             if (awaitingConfirm != null) {
                 // The target never took it up. Nothing was silenced, so nobody is left in silence.
                 awaitingConfirm = null
-                say(DeviceNotice.NoStart)
-                command(DeviceActions.PAUSE)
+                val target = account.state.value.devices.firstOrNull { it.deviceId == targetId }
+                if (target == null || !target.connected) {
+                    val disconnectedName = target?.name ?: targetId
+                    say(DeviceNotice.Disconnected(disconnectedName))
+                } else {
+                    say(DeviceNotice.NoStart)
+                    command(DeviceActions.PAUSE)
+                }
                 endLocally(false)
             }
         }
@@ -833,15 +848,31 @@ internal class DesktopDeviceLink(
     private fun onAccountState(target: AccountDevice?) {
         if (!active) return
         if (target == null || !target.connected) {
+            // A device that is only away may be back in a moment (a network blip; the
+            // server keeps the link for that long). One that is gone for good is not. Waiting
+            // before giving the sound back means a blip does not drop the whole link.
+            if (target != null) {
+                if (awayJob == null) {
+                    awayJob = scope.launch {
+                        delay(AWAY_GRACE_MS)
+                        awayJob = null
+                        val now = account.state.value.devices.firstOrNull { it.deviceId == targetId }
+                        if (active && (now == null || !now.connected)) {
+                            val disconnectedName = now?.name ?: target.name
+                            say(DeviceNotice.Disconnected(disconnectedName))
+                            endLocally(false)
+                        }
+                    }
+                }
+                return
+            }
             awayJob?.cancel()
             awayJob = null
-            val disconnectedName = target?.name ?: account.state.value.devices.firstOrNull { it.deviceId == targetId }?.name
+            val disconnectedName = account.state.value.devices.firstOrNull { it.deviceId == targetId }?.name
             say(DeviceNotice.Disconnected(disconnectedName))
             endLocally(false)
             return
         }
-        // It was away and is back: if it came back as a new run of its app, the server ended the link
-        // meanwhile, and the sound has to come back here instead of this phone going on driving nothing.
         val returned = awayJob != null
         awayJob?.cancel()
         awayJob = null

@@ -1193,4 +1193,39 @@ class AddonSourceTest {
         )
         assertFalse(AddonClient.normalizeBase("https://a.example.com/").endsWith("/"))
     }
+
+    @Test
+    fun `private network and non-http stream or artwork URLs from an addon are blocked`() = runBlocking {
+        route("/manifest.json", manifest())
+        route(
+            "/search",
+            json(
+                """{"tracks":[
+                    {"id":"t1","title":"Local Art","artist":"A","artworkURL":"file:///data/data/secret"},
+                    {"id":"t2","title":"Smb Art","artist":"A","artworkURL":"smb://192.168.1.10/share/a.jpg"},
+                    {"id":"t3","title":"Lan Art","artist":"A","artworkURL":"http://192.168.1.1/admin.jpg"}
+                ]}""",
+            ),
+        )
+        val songs = source().search("art", limit = 10)
+        assertEquals(3, songs.size)
+        assertNull(songs[0].thumbnailUrl)
+        assertNull(songs[1].thumbnailUrl)
+        assertNull(songs[2].thumbnailUrl)
+
+        for (unsafe in listOf(
+            "http://192.168.1.1/stream.flac",
+            "http://10.0.0.1/stream.flac",
+            "http://172.16.0.1/stream.flac",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://[::1]/stream.flac",
+            "http://[::ffff:127.0.0.1]/stream.flac",
+            "file:///sdcard/Music/song.flac",
+            "smb://192.168.1.10/music/song.flac",
+        )) {
+            route("/stream/t1", json("""{"url":"$unsafe","codec":"flac"}"""))
+            val s = source()
+            assertNull("Expected unsafe stream URL to be rejected: $unsafe", s.stream("t1", StreamRequest.Lossless))
+        }
+    }
 }

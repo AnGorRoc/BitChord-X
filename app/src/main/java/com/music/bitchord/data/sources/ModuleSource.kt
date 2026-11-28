@@ -175,7 +175,7 @@ class ModuleSource(
                 title = track.title,
                 artist = track.artist,
                 albumName = track.album.ifBlank { null },
-                thumbnailUrl = track.albumCover,
+                thumbnailUrl = AddonSecurity.sanitizeArtworkUrl(track.albumCover, config.baseUrl),
                 durationText = track.duration.takeIf { it > 0 }
                     ?.let { "${it / 60}:${"%02d".format(Locale.ROOT, it % 60)}" },
                 sourceQuality = rowTier(track),
@@ -254,10 +254,10 @@ class ModuleSource(
                 TrackLog.w(TAG, "${config.displayName}: empty stream URL for $upstreamId")
                 return@withContext null
             }
-            if (malformed(url)) {
+            if (malformed(url) || !AddonSecurity.isSafeExternalUrl(url, config.baseUrl)) {
                 TrackLog.w(
                     TAG,
-                    "${config.displayName}: $moduleId returned a malformed URL for " +
+                    "${config.displayName}: $moduleId returned a malformed or unsafe URL for " +
                         "$upstreamId; skipping it — ${url.take(120)}",
                 )
                 return@withContext null

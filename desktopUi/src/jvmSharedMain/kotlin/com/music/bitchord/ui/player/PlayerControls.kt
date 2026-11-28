@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1447,12 +1448,12 @@ internal fun OutputCaption(
     val captionModifier = Modifier
         .clip(CircleShape)
         .clickable { if (remoteName != null || badge.inParty) onOpenMembers() else onOpenOutput() }
-        .padding(horizontal = 14.dp, vertical = 5.dp)
+        .padding(horizontal = 14.dp, vertical = 4.dp)
 
     Box(
         modifier = Modifier
             .fillMaxWidth(0.70f)
-            .height(20.dp),
+            .heightIn(min = 26.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (remoteName == null && !badge.inParty && isHiResOutput) {
@@ -1460,6 +1461,7 @@ internal fun OutputCaption(
                 text = captionText,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
+                    lineHeight = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 ),
@@ -1468,7 +1470,10 @@ internal fun OutputCaption(
         } else {
             Text(
                 text = captionText,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                ),
                 color = LocalPlayerTint.current.copy(alpha = 0.55f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

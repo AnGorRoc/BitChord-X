@@ -1,6 +1,7 @@
 package com.music.bitchord.data.sources.module
 
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.sources.AddonSecurity
 import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.AsyncFunctionBinding
 import com.dokar.quickjs.binding.FunctionBinding
@@ -105,6 +106,8 @@ internal object QuickJsExecutor {
         OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
+            .addNetworkInterceptor(AddonSecurity.publicRedirectInterceptor())
             .build()
     }
 
@@ -153,6 +156,7 @@ internal object QuickJsExecutor {
     private suspend fun newEngine(jsCode: String, fetchBase: String): QuickJs {
         val qjs = QuickJs.create(Dispatchers.Default)
         qjs.maxStackSize = 512 * 1024L
+        qjs.memoryLimit = 64L * 1024 * 1024
         try {
             bindConsole(qjs)
             bindAsyncFetch(qjs, fetchBase)
@@ -386,6 +390,7 @@ internal object QuickJsExecutor {
                     val headersJson = args[2]?.toString() ?: "{}"
                     val body = args[3]?.toString()
                     val url = resolveUrl(rawUrl, fetchBase)
+                    AddonSecurity.requireSafeExternalUrl(url, allowedBaseUrl = fetchBase, resolveDns = true)
 
                     TrackLog.d(TAG, "  → fetch $method ${redactModuleUrl(url)}")
                     val (statusCode, responseBody) = fetchUrlSync(url, method, headersJson, body)
@@ -401,7 +406,7 @@ internal object QuickJsExecutor {
             })
             asyncFunction("setTimeout", object : AsyncFunctionBinding<String> {
                 override suspend fun invoke(args: Array<Any?>): String {
-                    val ms = args.getOrNull(1)?.toString()?.toLongOrNull() ?: 0L
+                    val ms = (args.getOrNull(1)?.toString()?.toLongOrNull() ?: 0L).coerceIn(0L, 15_000L)
                     kotlinx.coroutines.delay(ms)
                     return "0"
                 }
@@ -483,8 +488,11 @@ internal object QuickJsExecutor {
         var hasUserAgent = false
         try {
             val headersObj = JSONObject(headersJson)
+            val rawHeaders = LinkedHashMap<String, String>()
             for (key in headersObj.keys()) {
-                val value = headersObj.optString(key, "")
+                rawHeaders[key] = headersObj.optString(key, "")
+            }
+            for ((key, value) in AddonSecurity.sanitizeHeaders(rawHeaders)) {
                 builder.header(key, value)
                 if (key.equals("user-agent", ignoreCase = true)) hasUserAgent = true
             }
@@ -508,7 +516,7 @@ internal object QuickJsExecutor {
         }
 
         syncHttpClient.newCall(builder.build()).execute().use { response ->
-            val responseBody = response.body.string() ?: ""
+            val responseBody = AddonSecurity.readBoundedText(response, AddonSecurity.MAX_JSON_BYTES)
             return response.code to responseBody
         }
     }

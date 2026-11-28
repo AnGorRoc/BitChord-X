@@ -2164,20 +2164,37 @@ class PlaybackService : MediaLibraryService() {
                 .collect { owns -> if (owns && deviceSpeaker.active) deviceSpeaker.endLocally(resumeHere = false) }
         }
         // When in a party where this device is following another of the user's devices as speaker,
-        // if that device disconnects, automatically bring party listening back to this device and alert.
+        // if that device disconnects past the grace period, automatically bring party listening back to this device and alert.
+        var partySpeakerAwayJob: Job? = null
         scope.launch {
             ListenTogether.account.state.collect { accountState ->
                 val code = ListenTogether.state.value.code?.takeIf { ListenTogether.state.value.inParty }
                 if (code != null && !ListenTogether.listenHere.value) {
                     val anyOtherInParty = accountState.others.any { it.connected && it.partyCode.equals(code, ignoreCase = true) }
-                    if (!anyOtherInParty) {
-                        ListenTogether.setListenHere(true)
-                        Toast.makeText(
-                            applicationContext,
-                            com.music.bitchord.data.listentogether.account.DeviceNotice.Disconnected(null).text(applicationContext),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                    if (anyOtherInParty) {
+                        partySpeakerAwayJob?.cancel()
+                        partySpeakerAwayJob = null
+                    } else if (partySpeakerAwayJob == null) {
+                        partySpeakerAwayJob = scope.launch {
+                            delay(DeviceSpeaker.AWAY_GRACE_MS)
+                            partySpeakerAwayJob = null
+                            val currentCode = ListenTogether.state.value.code?.takeIf { ListenTogether.state.value.inParty }
+                            if (currentCode != null && !ListenTogether.listenHere.value) {
+                                val stillAny = ListenTogether.account.state.value.others.any { it.connected && it.partyCode.equals(currentCode, ignoreCase = true) }
+                                if (!stillAny) {
+                                    ListenTogether.setListenHere(true)
+                                    Toast.makeText(
+                                        applicationContext,
+                                        com.music.bitchord.data.listentogether.account.DeviceNotice.Disconnected(null).text(applicationContext),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            }
+                        }
                     }
+                } else {
+                    partySpeakerAwayJob?.cancel()
+                    partySpeakerAwayJob = null
                 }
             }
         }

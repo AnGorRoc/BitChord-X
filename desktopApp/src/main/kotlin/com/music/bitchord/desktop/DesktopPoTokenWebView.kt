@@ -396,9 +396,23 @@ class DesktopPoTokenWebView private constructor(
 
         /** Starts the JavaFX toolkit without a window; it stays up for the process. */
         private fun startFx(): Boolean = runCatching {
+            val osName = System.getProperty("os.name")?.lowercase().orEmpty()
+            if (osName.contains("linux")) {
+                // Modern Linux desktops (Wayland, CachyOS, Arch, Fedora) fail hardware GLX/ES2 initialization
+                // because JavaFX Glass GTK3 has no native Wayland OpenGL context. Defaulting to software rendering
+                // ensures SWPipeline is used (pipeline != null), avoiding NullPointerException in QuantumToolkit.assignScreensAdapters.
+                if (System.getProperty("prism.order") == null) {
+                    System.setProperty("prism.order", "sw,es2")
+                }
+            }
             val started = CountDownLatch(1)
             try {
-                Platform.startup { started.countDown() }
+                Platform.startup {
+                    Thread.currentThread().uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { thread, throwable ->
+                        TrackLog.w(TAG, "Suppressed uncaught JavaFX exception on ${thread.name}: ${throwable.message}")
+                    }
+                    started.countDown()
+                }
             } catch (_: IllegalStateException) {
                 // Already running.
                 started.countDown()
