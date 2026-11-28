@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -1597,9 +1598,9 @@ fun NowPlayingScreen(
             onOpenListenTogetherMembers = openListenTogetherMembers,
         )
         // Keep the current output caption visible in every state.
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(14.dp))
         Box(
-            modifier = Modifier.fillMaxWidth().height(20.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp),
             contentAlignment = Alignment.Center,
         ) {
             OutputCaption(
@@ -1986,7 +1987,7 @@ fun NowPlayingScreen(
                     actions = playerActions,
                     outputCaption = {
                         Box(
-                            modifier = Modifier.fillMaxWidth().height(20.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             OutputCaption(
