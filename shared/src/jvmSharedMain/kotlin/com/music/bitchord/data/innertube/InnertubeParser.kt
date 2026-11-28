@@ -1458,6 +1458,12 @@ object InnertubeParser {
         return wrappers.size to wrappers.count { wrapper -> wrapperRenderers(wrapper).any { it.isAudioTrack() } }
     }
 
+    /** The ids of each video and song a watch queue pairs together, one list per pair. */
+    fun versionGroups(root: JsonElement): List<List<String>> =
+        collectRenderers(root, "playlistPanelVideoWrapperRenderer")
+            .map { wrapper -> wrapperRenderers(wrapper).mapNotNull { it.s("videoId") }.distinct() }
+            .filter { it.size > 1 }
+
     private fun wrapperRenderers(wrapper: JsonObject): List<JsonObject> =
         listOfNotNull(wrapper.o("primaryRenderer").o("playlistPanelVideoRenderer")) +
             wrapper.a("counterpart").orEmpty().mapNotNull { it.o("counterpartRenderer").o("playlistPanelVideoRenderer") }

@@ -883,6 +883,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (likeStatusOf(videoId) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE,
     )
 
+    /**
+     * The player's star for [song]: [toggleLike] on whichever version of it
+     * holds the rating — see [LikeState.ratedIdOf]. A track shown liked only
+     * because it plays out of Liked Music has no rated id in hand; liking the
+     * id it plays under would add a second like, so the version YouTube pairs
+     * with it is asked for first and that is the one cleared.
+     */
+    fun toggleLikeOf(song: Song) {
+        val known: (String) -> Boolean = { it in likeStatuses.value }
+        val id = LikeState.ratedIdOf(song.videoId, known)
+        if (known(id) || !LikeState.fromLikedMusic(song)) {
+            toggleLike(id)
+            return
+        }
+        if (!requireSignIn()) return
+        viewModelScope.launch {
+            val liked = runCatching { YtMusicRepository.pairedVersion(song) }.getOrNull() ?: song.videoId
+            // What YouTube holds, so the change below is a clear, not a second like.
+            LikeState.set(liked, LikeStatus.LIKE)
+            if (liked != song.videoId) YtMusicRepository.pairVersions(listOf(liked, song.videoId))
+            setLike(liked, LikeStatus.INDIFFERENT)
+        }
+    }
+
     /** As [toggleLike], for the thumb-down. */
     fun toggleDislike(videoId: String): LikeStatus? {
         if (!requireSignIn()) return null

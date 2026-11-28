@@ -2459,8 +2459,9 @@ class PlaybackService : MediaLibraryService() {
         return if (song.localUri != null) {
             OfflinePlaylists.isLiked(song)
         } else {
-            // The video it was converted from, when that is what is in Likes.
-            LikeState.overrides.value[LikeState.ratedIdOf(song.videoId)] == LikeStatus.LIKE
+            // Its other version when that is what is in Likes, or out of Liked Music itself.
+            LikeState.overrides.value[LikeState.ratedIdOf(song.videoId)]?.let { it == LikeStatus.LIKE }
+                ?: LikeState.fromLikedMusic(song)
         }
     }
 
@@ -4318,12 +4319,15 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer.addMediaItems(restored)
     }
 
-    private fun toggleFavoriteFromNotification(playingId: String) {
-        // Rate what Likes holds: the video a converted song came from, when
-        // only that one is rated — see LikeState.ratedIdOf.
-        val videoId = LikeState.ratedIdOf(playingId)
+    private fun toggleFavoriteFromNotification(song: Song) {
+        // Rate what Likes holds: another version of the track when only that
+        // one is rated — see LikeState.ratedIdOf.
+        val rated = LikeState.ratedIdOf(song.videoId)
+        // Shown liked only because it plays out of Liked Music: the liked id
+        // isn't in hand, and liking this one would add a second like.
+        val unknownLike = rated !in LikeState.overrides.value && LikeState.fromLikedMusic(song)
         favoriteActionJob?.cancel()
-        val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
+        val previous = if (unknownLike) LikeStatus.LIKE else LikeState.overrides.value[rated] ?: LikeStatus.INDIFFERENT
         val target = if (previous == LikeStatus.LIKE) {
             LikeStatus.INDIFFERENT
         } else {
@@ -4332,9 +4336,15 @@ class PlaybackService : MediaLibraryService() {
 
         // Match the player UI: update both surfaces immediately, then reconcile
         // the optimistic state with YouTube in the background.
-        LikeState.set(videoId, target)
+        LikeState.set(rated, target)
         refreshCustomLayouts()
         favoriteActionJob = scope.launch {
+            // The version YouTube pairs with it is the one in Likes; ask rather than guess.
+            val videoId = if (!unknownLike) rated else {
+                runCatching { YtMusicRepository.pairedVersion(song) }.getOrNull()
+                    ?.also { YtMusicRepository.pairVersions(listOf(it, song.videoId)); LikeState.set(it, target) }
+                    ?: rated
+            }
             YtMusicRepository.rate(videoId, target)
                 .onFailure {
                     LikeState.set(videoId, previous)
@@ -8581,6 +8591,7 @@ class PlaybackService : MediaLibraryService() {
         // this same track rather than emptying a heart that was right.
         val liked = (if (song.localUri != null) OfflinePlaylists.isLiked(song) else null)
             ?: LikeState.overrides.value[LikeState.ratedIdOf(song.videoId)]?.let { it == LikeStatus.LIKE }
+            ?: LikeState.fromLikedMusic(song).takeIf { it }
             ?: MediaWidgetSnapshot.load(this).takeIf { it.mediaId == song.videoId }?.isLiked
             ?: false
         val reported: Player = mediaSession?.player ?: exoPlayer
@@ -11489,7 +11500,7 @@ class PlaybackService : MediaLibraryService() {
                             // reconcile, and the button follows [OfflinePlaylists.liked].
                             OfflinePlaylists.toggleLike(song)
                         } else {
-                            toggleFavoriteFromNotification(item.mediaId)
+                            toggleFavoriteFromNotification(song)
                         }
                     }
                 else -> return Futures.immediateFuture(
