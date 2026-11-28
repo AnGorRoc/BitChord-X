@@ -445,7 +445,7 @@ class AccountDevices(
             val controllingTargetId = selfInList?.controlling
             if (controllingTargetId != null) {
                 val targetDevice = merged.firstOrNull { it.deviceId == controllingTargetId }
-                if (targetDevice == null || !targetDevice.connected) {
+                if (targetDevice == null) {
                     detach()
                 }
             }
