@@ -403,6 +403,11 @@
     <string name="greeting_welcome_back">Selamat datang kembali!</string>
     <string name="greeting_welcome_back_named">Selamat datang kembali, %1$s!</string>
     <string name="greeting_continue_artist">Lanjut %1$s?</string>
+    <string name="greeting_new_release">%1$s punya lagu baru</string>
+    <string name="greeting_missed_artist">Sudah lama tidak dengar %1$s</string>
+    <string name="greeting_song_of_week">Lagu minggu ini: %1$s</string>
+    <string name="greeting_something_different">Coba yang beda hari ini?</string>
+    <string name="top_pick_song_radio">Radio lagu</string>
     <string name="greeting_hello_named">Hai, %1$s</string>
     <string name="shelf_continue_listening">Lanjutkan mendengarkan</string>
     <string name="shelf_because_you_listened">Karena kamu mendengarkan %1$s</string>

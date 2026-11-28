@@ -403,6 +403,11 @@
     <string name="greeting_welcome_back">¡Volviste!</string>
     <string name="greeting_welcome_back_named">¡Volviste, %1$s!</string>
     <string name="greeting_continue_artist">¿Seguimos con %1$s?</string>
+    <string name="greeting_new_release">¡%1$s sacó algo nuevo!</string>
+    <string name="greeting_missed_artist">Hace mucho que no escuchas a %1$s</string>
+    <string name="greeting_song_of_week">Tu canción de la semana: %1$s</string>
+    <string name="greeting_something_different">¿Algo distinto hoy?</string>
+    <string name="top_pick_song_radio">Radio de la canción</string>
     <string name="greeting_hello_named">Hola, %1$s</string>
     <string name="shelf_continue_listening">Seguir escuchando</string>
     <string name="shelf_because_you_listened">Porque escuchaste a %1$s</string>

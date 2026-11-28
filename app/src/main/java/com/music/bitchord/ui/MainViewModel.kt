@@ -17,6 +17,7 @@ import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.listentogether.DeviceGroup
 import com.music.bitchord.data.TopPicks
+import com.music.bitchord.data.HomeGreeting
 import com.music.bitchord.data.CachedHomeFeed
 import com.music.bitchord.data.FeedCache
 import com.music.bitchord.data.AppleArtistPhotos
@@ -2612,7 +2613,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val shelves = withTimeoutOrNull(8_000L) { _home.first { it !is UiState.Loading } }
             .let { (it as? UiState.Success)?.data.orEmpty() }
         return try {
-            TopPicks.build(shelves, localTaste())
+            // Lead with a card chosen to match a greeting, never the one shown last.
+            TopPicks.build(shelves, localTaste(), headline = true, previous = _topPicks.value?.firstOrNull()?.headline)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2624,11 +2626,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** This app's own Replay chart for the month — Top Picks' second opinion, and all it has signed out. */
     private suspend fun localTaste(): TopPicks.LocalTaste {
         val month = runCatching { ListeningStats.summary(ReplayPeriod.THIS_MONTH) }.getOrNull()
-            ?: return TopPicks.LocalTaste()
+        val week = runCatching { ListeningStats.summary(ReplayPeriod.THIS_WEEK) }.getOrNull()
+        val allTime = runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME) }.getOrNull()
+        val last = runCatching { ListeningStats.recent(1).firstOrNull() }.getOrNull()
+        val monthArtists = month?.artists.orEmpty().mapTo(HashSet()) { it.title }
         return TopPicks.LocalTaste(
-            artists = month.artists.take(10).map { ArtistRef(name = it.title, browseId = it.browseId) },
-            songs = month.songs.take(5).map { it.song },
-            genres = month.genres.take(3).map { it.title },
+            artists = month?.artists.orEmpty().take(10).map { ArtistRef(name = it.title, browseId = it.browseId) },
+            songs = month?.songs.orEmpty().take(5).map { it.song },
+            genres = month?.genres.orEmpty().take(3).map { it.title },
+            lastPlayedAtMs = last?.second,
+            lastArtist = last?.first?.let { song ->
+                song.artists.firstOrNull { it.browseId != null }
+                    ?: ArtistRef(name = HomeGreeting.leadArtist(song.artist), browseId = song.artistId)
+            },
+            // Played enough this week to be called its song, not just its only one.
+            weekSong = week?.songs?.firstOrNull()?.takeIf { it.plays >= WEEK_SONG_MIN_PLAYS }?.song,
+            // One of the listener's all-time artists with nothing this month.
+            missedArtist = allTime?.artists.orEmpty().take(10)
+                .filter { it.browseId != null && it.title !in monthArtists }
+                .randomOrNull()
+                ?.let { ArtistRef(name = it.title, browseId = it.browseId) },
         )
     }
 
@@ -3546,6 +3563,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         /** Today's Top Picks row, kept so the next launch paints it before any request. */
         private const val TOP_PICKS_FILE = "top_picks_v4.json"
+
+        /** Plays this week below which the top song is not called "your song of the week". */
+        private const val WEEK_SONG_MIN_PLAYS = 3
 
         /** Per-addon budget for the Addons search tab; a slow addon is left out, not waited on. */
         private const val ADDON_SEARCH_TIMEOUT_MS = 12_000L

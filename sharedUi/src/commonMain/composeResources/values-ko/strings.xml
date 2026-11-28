@@ -404,6 +404,11 @@
     <string name="greeting_welcome_back">다시 오셨네요!</string>
     <string name="greeting_welcome_back_named">다시 오셨네요, %1$s님!</string>
     <string name="greeting_continue_artist">%1$s 계속 들을까요?</string>
+    <string name="greeting_new_release">%1$s의 새 음악이 나왔어요</string>
+    <string name="greeting_missed_artist">%1$s, 오랜만이에요</string>
+    <string name="greeting_song_of_week">이번 주 나의 노래: %1$s</string>
+    <string name="greeting_something_different">오늘은 색다르게?</string>
+    <string name="top_pick_song_radio">곡 라디오</string>
     <string name="greeting_hello_named">안녕하세요, %1$s님</string>
     <string name="shelf_continue_listening">이어서 듣기</string>
     <string name="shelf_because_you_listened">%1$s 음악을 들으셨기 때문에</string>

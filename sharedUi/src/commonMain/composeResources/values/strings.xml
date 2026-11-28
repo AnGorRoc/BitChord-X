@@ -402,6 +402,11 @@
     <string name="greeting_welcome_back">Welcome back!</string>
     <string name="greeting_welcome_back_named">Welcome back, %1$s!</string>
     <string name="greeting_continue_artist">More %1$s?</string>
+    <string name="greeting_new_release">%1$s has something new</string>
+    <string name="greeting_missed_artist">Been a while since %1$s</string>
+    <string name="greeting_song_of_week">Your song of the week: %1$s</string>
+    <string name="greeting_something_different">Something different today?</string>
+    <string name="top_pick_song_radio">Song radio</string>
     <string name="greeting_hello_named">Hi, %1$s</string>
     <string name="shelf_continue_listening">Continue listening</string>
     <string name="shelf_because_you_listened">Because you listened to %1$s</string>

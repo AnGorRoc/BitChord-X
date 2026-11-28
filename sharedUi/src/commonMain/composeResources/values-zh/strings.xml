@@ -403,6 +403,11 @@
     <string name="greeting_welcome_back">欢迎回来!</string>
     <string name="greeting_welcome_back_named">欢迎回来,%1$s!</string>
     <string name="greeting_continue_artist">继续听 %1$s?</string>
+    <string name="greeting_new_release">%1$s 有新作品了</string>
+    <string name="greeting_missed_artist">好久没听 %1$s 了</string>
+    <string name="greeting_song_of_week">你的本周之歌：%1$s</string>
+    <string name="greeting_something_different">今天换点不一样的？</string>
+    <string name="top_pick_song_radio">单曲电台</string>
     <string name="greeting_hello_named">你好,%1$s</string>
     <string name="shelf_continue_listening">继续收听</string>
     <string name="shelf_because_you_listened">因为你听过 %1$s</string>

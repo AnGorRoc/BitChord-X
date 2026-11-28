@@ -403,6 +403,11 @@
     <string name="greeting_welcome_back">おかえりなさい!</string>
     <string name="greeting_welcome_back_named">おかえりなさい、%1$sさん!</string>
     <string name="greeting_continue_artist">%1$sの続きを聴きますか?</string>
+    <string name="greeting_new_release">%1$sの新作が出ました</string>
+    <string name="greeting_missed_artist">%1$sをしばらく聴いていませんね</string>
+    <string name="greeting_song_of_week">今週のあなたの曲：%1$s</string>
+    <string name="greeting_something_different">今日はちょっと違うのはどう？</string>
+    <string name="top_pick_song_radio">曲のラジオ</string>
     <string name="greeting_hello_named">こんにちは、%1$sさん</string>
     <string name="shelf_continue_listening">続きを聴く</string>
     <string name="shelf_because_you_listened">%1$sを聴いたあなたに</string>

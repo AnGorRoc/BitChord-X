@@ -271,6 +271,12 @@ private fun cardText(pick: TopPick, listenerName: String?): CardText {
             title = stringResource(Res.string.top_pick_discovery_station),
             subtitle = "",
         )
+        // Only the phone's greeting leads with one; drawn here like a release.
+        TopPickKind.SONG_RADIO -> CardText(
+            eyebrow = stringResource(Res.string.top_pick_made_for_you),
+            title = pick.title,
+            subtitle = pick.subtitle,
+        )
     }
 }
 
@@ -319,7 +325,7 @@ private fun TopPickCard(
                 eyebrowColor = palette.eyebrow
                 branded = true
             }
-            TopPickKind.LATEST_RELEASE, TopPickKind.NEW_RELEASE_MIX -> {
+            TopPickKind.LATEST_RELEASE, TopPickKind.NEW_RELEASE_MIX, TopPickKind.SONG_RADIO -> {
                 ReleaseArt(
                     pick.images.firstOrNull(),
                     Modifier.fillMaxSize(),

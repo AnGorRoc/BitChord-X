@@ -403,6 +403,11 @@
     <string name="greeting_welcome_back">Chào mừng trở lại!</string>
     <string name="greeting_welcome_back_named">Chào mừng trở lại, %1$s!</string>
     <string name="greeting_continue_artist">Nghe tiếp %1$s nhé?</string>
+    <string name="greeting_new_release">%1$s vừa ra nhạc mới</string>
+    <string name="greeting_missed_artist">Lâu rồi bạn chưa nghe %1$s</string>
+    <string name="greeting_song_of_week">Bài hát của tuần: %1$s</string>
+    <string name="greeting_something_different">Hôm nay nghe gì khác nhé?</string>
+    <string name="top_pick_song_radio">Radio bài hát</string>
     <string name="greeting_hello_named">Chào %1$s</string>
     <string name="shelf_continue_listening">Nghe tiếp</string>
     <string name="shelf_because_you_listened">Vì bạn đã nghe %1$s</string>
