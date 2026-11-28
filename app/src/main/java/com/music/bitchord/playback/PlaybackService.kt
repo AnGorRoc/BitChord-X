@@ -2442,7 +2442,8 @@ class PlaybackService : MediaLibraryService() {
         return if (song.localUri != null) {
             OfflinePlaylists.isLiked(song)
         } else {
-            LikeState.overrides.value[song.videoId] == LikeStatus.LIKE
+            // The video it was converted from, when that is what is in Likes.
+            LikeState.overrides.value[LikeState.ratedIdOf(song.videoId)] == LikeStatus.LIKE
         }
     }
 
@@ -4300,7 +4301,10 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer.addMediaItems(restored)
     }
 
-    private fun toggleFavoriteFromNotification(videoId: String) {
+    private fun toggleFavoriteFromNotification(playingId: String) {
+        // Rate what Likes holds: the video a converted song came from, when
+        // only that one is rated — see LikeState.ratedIdOf.
+        val videoId = LikeState.ratedIdOf(playingId)
         favoriteActionJob?.cancel()
         val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
         val target = if (previous == LikeStatus.LIKE) {
@@ -8559,7 +8563,7 @@ class PlaybackService : MediaLibraryService() {
         // it. Unknown is not "not liked", so keep what was last published for
         // this same track rather than emptying a heart that was right.
         val liked = (if (song.localUri != null) OfflinePlaylists.isLiked(song) else null)
-            ?: LikeState.overrides.value[song.videoId]?.let { it == LikeStatus.LIKE }
+            ?: LikeState.overrides.value[LikeState.ratedIdOf(song.videoId)]?.let { it == LikeStatus.LIKE }
             ?: MediaWidgetSnapshot.load(this).takeIf { it.mediaId == song.videoId }?.isLiked
             ?: false
         val reported: Player = mediaSession?.player ?: exoPlayer

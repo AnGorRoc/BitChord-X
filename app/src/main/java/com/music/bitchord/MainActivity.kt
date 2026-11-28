@@ -315,6 +315,7 @@ import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.media3.common.Player
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.TopPicks
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.TopPickKind
@@ -1081,11 +1082,16 @@ private fun BitChordApp(
         val uri = song.localUri
         when {
             uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
-            else -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
+            // The video it was converted from, when that is what is in Likes.
+            else -> likeStatuses[LikeState.ratedIdOf(song.videoId) { it in likeStatuses }] ?: LikeStatus.INDIFFERENT
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLike(song.videoId)
+        if (song.localUri != null) {
+            OfflinePlaylists.toggleLike(song)
+        } else {
+            viewModel.toggleLike(LikeState.ratedIdOf(song.videoId) { it in likeStatuses })
+        }
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.
@@ -1550,6 +1556,9 @@ private fun BitChordApp(
 
             convertedFromVideo = song
             convertedAudioId = audio.videoId
+            // So the song still reads as liked when it is the video that is in
+            // Likes — see LikeState.ratedIdOf. Music-only mode records the same.
+            YtMusicRepository.rememberVideoVersion(audio.videoId, song)
             TrackLog.d("Player", "audio switch applying '${audio.title}' (${audio.videoId})", song.videoId)
             val target = audio.copy(
                 isVideoOrigin = true,

@@ -37,6 +37,22 @@ class LikedMusicSyncTest {
         LikeState.clear()
     }
 
+    // ---- Converted songs read their video's rating -------------------------
+
+    @Test
+    fun `a song converted from a liked video reads as liked through the video`() {
+        LikeState.clear()
+        LikeState.seedLiked(setOf("likedVideo"))
+        YtMusicRepository.rememberVideoVersion("convertedSong", song("likedVideo"))
+
+        assertEquals("likedVideo", LikeState.ratedIdOf("convertedSong"))
+        // A song with a rating of its own keeps it.
+        LikeState.set("convertedSong", LikeStatus.DISLIKE)
+        assertEquals("convertedSong", LikeState.ratedIdOf("convertedSong"))
+        // Nothing to go on: the playing id itself.
+        assertEquals("unrelated", LikeState.ratedIdOf("unrelated"))
+    }
+
     // ---- A. Pagination beyond the old 1000-song (10 page) boundary ---------
 
     @Test

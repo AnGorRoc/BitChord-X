@@ -41,6 +41,26 @@ object LikeState {
         if (next != _overrides.value) _overrides.value = next
     }
 
+    /**
+     * The id whose rating stands for [videoId] — the track playing — in the
+     * player, the notification and the like button.
+     *
+     * Usually [videoId] itself. But a music video in Liked Music plays as its
+     * song when music-only mode or the player's audio switch converts it, and
+     * the song has an id of its own that was never liked: the star went empty
+     * on a track that came straight out of Likes. When the playing id has no
+     * rating and the video it was converted from has one, that video's id is
+     * the one to show and to change.
+     *
+     * [isRated] is whether an id has a rating at all; the default reads this
+     * session's map, the UI passes its own (library plus session).
+     */
+    fun ratedIdOf(videoId: String, isRated: (String) -> Boolean = { it in _overrides.value }): String {
+        if (isRated(videoId)) return videoId
+        val video = YtMusicRepository.cachedVideoVersion(videoId)?.videoId ?: return videoId
+        return if (video != videoId && isRated(video)) video else videoId
+    }
+
     fun clear() {
         _overrides.value = emptyMap()
     }
