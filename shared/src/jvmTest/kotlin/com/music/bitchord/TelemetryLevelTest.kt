@@ -53,4 +53,19 @@ class TelemetryLevelTest {
         assertEquals("boom", m2)
         assertEquals("trace", s2)
     }
+
+    @Test
+    fun ignorableAuxiliaryCrashFiltersJavaFxPipelineNpe() {
+        val npe = NullPointerException(
+            """Cannot invoke "com.sun.prism.GraphicsPipeline.getAdapterOrdinal(com.sun.glass.ui.Screen)" because "<local0>" is null"""
+        )
+        val fxThread = Thread({ }, "JavaFX Application Thread")
+        assertTrue(TelemetryReporter.isIgnorableAuxiliaryCrash(fxThread, npe))
+
+        val otherThread = Thread({ }, "main")
+        assertFalse(TelemetryReporter.isIgnorableAuxiliaryCrash(otherThread, npe))
+
+        val otherError = IllegalStateException("Something else")
+        assertFalse(TelemetryReporter.isIgnorableAuxiliaryCrash(fxThread, otherError))
+    }
 }
