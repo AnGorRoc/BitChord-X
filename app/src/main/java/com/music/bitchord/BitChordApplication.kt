@@ -173,6 +173,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // Before AppSettings: its init may start a model download, which needs a directory.
         com.music.bitchord.playback.smart.AutomixModels.init(this)
         AppSettings.init(this, authStore)
+        // Durable scrobble queue: open before the first listen can be accepted.
+        com.music.bitchord.data.scrobbling.ScrobbleRetry.install(this)
         // After AppSettings (the scan reads the Local Music folder and filter):
         // which catalogue tracks the listener already has on the phone.
         // The scan feeds LocalCopies itself.
@@ -234,6 +236,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // suspend call chain that reaches it (a track's canvas lookup) has
         // one to hand — see SpotifyToken's doc for why.
         SpotifyToken.init(this)
+        com.music.bitchord.data.scrobbling.ScrobbleRetry.flushAsync()
         // A sideloaded update is just a new APK over the old one, so app data —
         // including whatever the old build left in the image cache — survives
         // it untouched. Wipe that on the first launch of a higher versionCode so

@@ -2478,6 +2478,7 @@ object AppSettings {
     fun setLastfmSessionKey(value: String) {
         lastfmSessionKey.value = value
         putSecret(KEY_LASTFM_SESSION_KEY, value)
+        if (value.isBlank()) com.music.bitchord.data.scrobbling.ScrobbleRetry.clearLastFm()
     }
 
     fun setSpotifySpdcToken(value: String) {
@@ -2584,6 +2585,7 @@ object AppSettings {
     fun setListenBrainzToken(value: String) {
         listenBrainzToken.value = value
         putSecret(KEY_LISTENBRAINZ_TOKEN, value)
+        if (value.isBlank()) com.music.bitchord.data.scrobbling.ScrobbleRetry.clearListenBrainz()
     }
 
     fun setListenBrainzPrimaryArtistOnly(value: Boolean) {
