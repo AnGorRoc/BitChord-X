@@ -2019,4 +2019,6 @@
     <string name="automix_mini_art_transition_subtitle">AutoMix के दौरान मिनी-प्लेयर में आर्टवर्क ट्रांज़िशन दिखाता है।</string>
     <string name="show_total_duration">कुल अवधि दिखाएँ</string>
     <string name="show_total_duration_subtitle">बचे हुए समय की जगह गाने की पूरी अवधि दिखाता है</string>
+    <string name="sleep_timer_fade_out">रोकने से पहले आवाज़ धीमी करें</string>
+    <string name="sleep_timer_fade_out_hint">रोकने से ठीक पहले आवाज़ धीरे-धीरे कम करता है</string>
 </resources>

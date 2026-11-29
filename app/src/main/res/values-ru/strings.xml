@@ -2050,4 +2050,6 @@
     <string name="automix_mini_art_transition_subtitle">Показывает переходы обложек в мини-плеере во время AutoMix.</string>
     <string name="show_total_duration">Показывать общую длительность</string>
     <string name="show_total_duration_subtitle">Показывает полную длительность трека вместо оставшегося времени</string>
+    <string name="sleep_timer_fade_out">Затухание перед паузой</string>
+    <string name="sleep_timer_fade_out_hint">Плавно убавляет громкость перед паузой</string>
 </resources>

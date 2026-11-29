@@ -1937,4 +1937,6 @@
     <string name="automix_mini_art_transition_subtitle">Hiển thị hiệu ứng chuyển ảnh bìa trên trình phát mini khi dùng AutoMix.</string>
     <string name="show_total_duration">Hiện tổng thời lượng</string>
     <string name="show_total_duration_subtitle">Hiện toàn bộ thời lượng bài hát thay vì thời gian còn lại</string>
+    <string name="sleep_timer_fade_out">Giảm dần âm lượng trước khi tạm dừng</string>
+    <string name="sleep_timer_fade_out_hint">Giảm dần âm lượng ngay trước khi tạm dừng</string>
 </resources>

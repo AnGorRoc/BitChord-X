@@ -1997,4 +1997,6 @@
     <string name="automix_mini_art_transition_subtitle">Menampilkan transisi sampul di pemutar mini selama AutoMix.</string>
     <string name="show_total_duration">Tampilkan durasi total</string>
     <string name="show_total_duration_subtitle">Menampilkan durasi penuh lagu, bukan sisa waktu</string>
+    <string name="sleep_timer_fade_out">Pelankan sebelum jeda</string>
+    <string name="sleep_timer_fade_out_hint">Menurunkan volume sedikit demi sedikit sebelum dijeda</string>
 </resources>

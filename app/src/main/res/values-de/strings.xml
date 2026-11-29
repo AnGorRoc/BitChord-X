@@ -2019,4 +2019,6 @@
     <string name="automix_mini_art_transition_subtitle">Zeigt Cover-Übergänge im Mini-Player während AutoMix.</string>
     <string name="show_total_duration">Gesamtdauer anzeigen</string>
     <string name="show_total_duration_subtitle">Zeigt die volle Länge des Songs statt der Restzeit</string>
+    <string name="sleep_timer_fade_out">Vor dem Pausieren ausblenden</string>
+    <string name="sleep_timer_fade_out_hint">Senkt die Lautstärke kurz vor dem Pausieren langsam ab</string>
 </resources>

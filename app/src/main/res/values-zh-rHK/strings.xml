@@ -1997,4 +1997,6 @@
     <string name="automix_mini_art_transition_subtitle">AutoMix 期間在迷你播放器中顯示封面轉場。</string>
     <string name="show_total_duration">顯示總時長</string>
     <string name="show_total_duration_subtitle">顯示歌曲的完整長度，而非剩餘時間</string>
+    <string name="sleep_timer_fade_out">暫停前淡出</string>
+    <string name="sleep_timer_fade_out_hint">在暫停前逐漸降低音量</string>
 </resources>

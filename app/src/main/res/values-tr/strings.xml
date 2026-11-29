@@ -1976,4 +1976,6 @@
     <string name="automix_mini_art_transition_subtitle">AutoMix sırasında mini oynatıcıda kapak geçişlerini gösterir.</string>
     <string name="show_total_duration">Toplam süreyi göster</string>
     <string name="show_total_duration_subtitle">Kalan süre yerine şarkının tam uzunluğunu gösterir</string>
+    <string name="sleep_timer_fade_out">Duraklatmadan önce sesi azalt</string>
+    <string name="sleep_timer_fade_out_hint">Duraklatmadan hemen önce sesi yavaş yavaş kısar</string>
 </resources>

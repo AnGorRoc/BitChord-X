@@ -1998,4 +1998,6 @@
     <string name="automix_mini_art_transition_subtitle">AutoMix中にミニプレーヤーでアートワークのトランジションを表示します。</string>
     <string name="show_total_duration">合計時間を表示</string>
     <string name="show_total_duration_subtitle">残り時間の代わりに曲の長さを表示します</string>
+    <string name="sleep_timer_fade_out">一時停止前にフェードアウト</string>
+    <string name="sleep_timer_fade_out_hint">一時停止の直前に音量を少しずつ下げます</string>
 </resources>

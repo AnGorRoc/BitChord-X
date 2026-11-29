@@ -241,6 +241,9 @@ private const val WATCH_SESSION_FOREGROUND_MS = 6 * 60 * 60 * 1000L
 /** How long after the service starts the Cast framework is brought up — see the end of onCreate. */
 private const val CAST_START_DELAY_MS = 4_000L
 
+/** How long the sleep timer lowers the volume before it pauses, when its fade is on. */
+private const val SLEEP_TIMER_FADE_MS = 4_000L
+
 const val ACTION_TOGGLE_FAVORITE = "com.music.bitchord.action.TOGGLE_FAVORITE"
 
 /** Session command used by the media notification's and the 4×1 widget's Shuffle button. */
@@ -9204,14 +9207,16 @@ class PlaybackService : MediaLibraryService() {
                 if (deadline == null) return@collectLatest
                 val originalVolume = player?.volume ?: 1f
                 try {
+                    // Read when the timer is set: switching it off mid-countdown waits for the next timer.
+                    val fadeMs = if (AppSettings.sleepTimerFadeOut.value) SLEEP_TIMER_FADE_MS else 0L
                     val remaining = deadline - SystemClock.elapsedRealtime()
-                    if (remaining > 4_000L) {
-                        delay(remaining - 4_000L)
+                    if (remaining > fadeMs) {
+                        delay(remaining - fadeMs)
                     }
-                    while (true) {
+                    while (fadeMs > 0L) {
                         val currentRemaining = deadline - SystemClock.elapsedRealtime()
                         if (currentRemaining <= 0) break
-                        val fraction = (currentRemaining.toFloat() / 4_000f).coerceIn(0f, 1f)
+                        val fraction = (currentRemaining.toFloat() / fadeMs).coerceIn(0f, 1f)
                         player?.volume = originalVolume * fraction
                         delay(100L)
                     }

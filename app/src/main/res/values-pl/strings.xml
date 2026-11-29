@@ -2061,4 +2061,6 @@
     <string name="automix_mini_art_transition_subtitle">Pokazuje przejścia okładek w miniodtwarzaczu podczas AutoMix.</string>
     <string name="show_total_duration">Pokazuj całkowity czas</string>
     <string name="show_total_duration_subtitle">Pokazuje pełną długość utworu zamiast pozostałego czasu</string>
+    <string name="sleep_timer_fade_out">Wyciszanie przed pauzą</string>
+    <string name="sleep_timer_fade_out_hint">Stopniowo ścisza tuż przed wstrzymaniem</string>
 </resources>

@@ -1998,4 +1998,6 @@
     <string name="automix_mini_art_transition_subtitle">Muestra transiciones de portada en el minirreproductor durante AutoMix.</string>
     <string name="show_total_duration">Mostrar duración total</string>
     <string name="show_total_duration_subtitle">Muestra la duración completa de la canción en lugar del tiempo restante</string>
+    <string name="sleep_timer_fade_out">Bajar el volumen antes de pausar</string>
+    <string name="sleep_timer_fade_out_hint">Baja el volumen poco a poco justo antes de pausar</string>
 </resources>

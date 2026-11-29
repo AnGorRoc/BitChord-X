@@ -381,6 +381,7 @@ internal fun SettingsPlayerSection(
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val showTotalDuration by AppSettings.showTotalDuration.collectAsStateWithLifecycle()
+    val sleepTimerFadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
     val classicPlayerControls by AppSettings.classicPlayerControls.collectAsStateWithLifecycle()
     val classicMiniPlayerControls by AppSettings.classicMiniPlayerControls.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
@@ -611,6 +612,21 @@ internal fun SettingsPlayerSection(
                     )
                 },
                 onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
+            )
+        }
+        val sleepTimerFadeOutTitle = stringResource(R.string.sleep_timer_fade_out)
+        row(sleepTimerFadeOutTitle, "sleep", "timer", "fade") {
+            SettingsRow(
+                icon = SfIcons.SleepTimer,
+                title = sleepTimerFadeOutTitle,
+                subtitle = stringResource(R.string.sleep_timer_fade_out_hint),
+                trailing = {
+                    IosSwitch(
+                        checked = sleepTimerFadeOut,
+                        onCheckedChange = AppSettings::setSleepTimerFadeOut,
+                    )
+                },
+                onClick = { AppSettings.setSleepTimerFadeOut(!sleepTimerFadeOut) },
             )
         }
         val hideSongStatusTitle = stringResource(R.string.hide_song_status)

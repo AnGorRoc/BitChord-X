@@ -2020,4 +2020,6 @@
     <string name="automix_mini_art_transition_subtitle">Affiche les transitions de pochette dans le mini-lecteur pendant AutoMix.</string>
     <string name="show_total_duration">Afficher la durée totale</string>
     <string name="show_total_duration_subtitle">Affiche la durée complète du titre au lieu du temps restant</string>
+    <string name="sleep_timer_fade_out">Fondu avant la pause</string>
+    <string name="sleep_timer_fade_out_hint">Baisse le volume progressivement juste avant la pause</string>
 </resources>

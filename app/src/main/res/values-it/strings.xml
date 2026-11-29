@@ -1958,4 +1958,6 @@
     <string name="automix_mini_art_transition_subtitle">Mostra le transizioni delle copertine nel mini player durante AutoMix.</string>
     <string name="show_total_duration">Mostra durata totale</string>
     <string name="show_total_duration_subtitle">Mostra la durata completa del brano invece del tempo rimanente</string>
+    <string name="sleep_timer_fade_out">Dissolvenza prima della pausa</string>
+    <string name="sleep_timer_fade_out_hint">Abbassa il volume poco a poco appena prima della pausa</string>
 </resources>
