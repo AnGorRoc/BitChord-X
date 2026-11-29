@@ -85,6 +85,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -228,6 +230,27 @@ private const val UNSUNG_ALPHA_STRIP = 0.55f
  * up letter by letter, which is where the light was always meant to come from.
  */
 private const val GLOW_ALPHA = 0.62f
+
+/**
+ * Group alpha in a layer [outset] wider than the node on every side. A
+ * graphicsLayer's alpha layer is the node's own bounds, so a glow blurred past
+ * them is cut off there in a hard box; this one leaves it room to fade out.
+ */
+private fun Modifier.alphaLayerWithOutset(alpha: () -> Float, outset: Dp): Modifier = drawWithCache {
+    val outsetPx = outset.toPx()
+    val bounds = Rect(-outsetPx, -outsetPx, size.width + outsetPx, size.height + outsetPx)
+    val paint = Paint()
+    onDrawWithContent {
+        paint.alpha = alpha()
+        val canvas = drawContext.canvas
+        canvas.saveLayer(bounds, paint)
+        try {
+            drawContent()
+        } finally {
+            canvas.restore()
+        }
+    }
+}
 
 /**
  * How far the bloom spreads off a letter. Tight, because it is a letter's worth
@@ -808,6 +831,8 @@ private fun SweptLyricLine(
     glowAlpha: Float = 0f,
     glowRadius: Dp = GLOW_RADIUS,
     glowRoom: Dp = 0.dp,
+    /** Room the glow's alpha layer leaves around the line; 0 keeps the plain layer. */
+    glowLayerOutset: Dp = 0.dp,
     feather: Boolean = false,
     rise: Boolean = true,
     alignEnd: Boolean = false,
@@ -937,8 +962,13 @@ private fun SweptLyricLine(
                 color = color,
                 maxLines = maxLines,
                 overflow = overflow,
-                modifier = Modifier
-                    .graphicsLayer { alpha = glowAlpha }
+                modifier = (
+                    if (glowLayerOutset > 0.dp) {
+                        Modifier.alphaLayerWithOutset(alpha = { glowAlpha }, outset = glowLayerOutset)
+                    } else {
+                        Modifier.graphicsLayer { alpha = glowAlpha }
+                    }
+                    )
                     .blur(glowRadius, BlurredEdgeTreatment.Unbounded)
                     .then(room)
                     // Each letter is masked to its own brightness with DstIn,
@@ -2966,6 +2996,15 @@ private fun CurrentLyricLine(
     }
 
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // The sung words glow as they do on the lyrics screen, under the same settings.
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur && renderEffectBlurSupported
+    val glow by animateFloatAsState(
+        targetValue = if (glowing) GLOW_ALPHA else 0f,
+        animationSpec = tween(durationMillis = 420),
+        label = "stripLyricGlow",
+    )
 
     // Content-based RTL: drive the row's layout direction from the active lyric's
     // own text direction so alignment and sweep geometry match what Compose would
@@ -2977,7 +3016,8 @@ private fun CurrentLyricLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (stripRtl) Arrangement.End else Arrangement.Start,
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            // Unclipped while glowing: the halo spills past the row and a clip cut it into a box.
+            .then(if (glow > 0.01f) Modifier else Modifier.clip(RoundedCornerShape(8.dp)))
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
     ) {
@@ -3021,8 +3061,7 @@ private fun CurrentLyricLine(
             // slides off, and the one arriving is at full strength from its
             // first frame. A single fade on the row would hand the old line the
             // new line's alpha the instant the index changed.
-            val fading = Modifier.graphicsLayer {
-                if (itemInstrumental) return@graphicsLayer
+            val lineAlpha: () -> Float = {
                 val start = lines.getOrNull(itemIndex)?.timeMs ?: 0L
                 val end = lines.getOrNull(itemIndex + 1)?.timeMs
                     ?: durationMs.takeIf { it > start }
@@ -3030,7 +3069,13 @@ private fun CurrentLyricLine(
                 val fade = ((end - start) * LYRIC_FADE_FRACTION)
                     .coerceIn(LYRIC_FADE_MIN_MS, LYRIC_FADE_MAX_MS)
                 val remaining = (end - clock.longValue).toFloat()
-                alpha = 0.78f * (remaining / fade).coerceIn(0f, 1f)
+                0.78f * (remaining / fade).coerceIn(0f, 1f)
+            }
+            // The glowing line's fade leaves room for its halo; see [alphaLayerWithOutset].
+            val fading = if (!itemInstrumental && swept != null && itemIndex == index && glow > 0.01f) {
+                Modifier.alphaLayerWithOutset(alpha = lineAlpha, outset = GLOW_ROOM)
+            } else {
+                Modifier.graphicsLayer { if (!itemInstrumental) alpha = lineAlpha() }
             }
             if (swept != null) {
                 SweptLyricLine(
@@ -3040,6 +3085,9 @@ private fun CurrentLyricLine(
                     dimAlpha = UNSUNG_ALPHA_STRIP,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    glowAlpha = if (itemIndex == index) glow else 0f,
+                    glowLayerOutset = GLOW_ROOM,
+                    feather = itemIndex == index,
                     rise = false,
                     modifier = fading,
                 )
