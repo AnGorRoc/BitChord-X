@@ -191,9 +191,13 @@ fun MorphingBottomBar(
     val restingBottomPx = with(density) { (max(navBottom, GESTURE_BAR_FLOOR) + 2.dp).roundToPx() }
     val keyboardGapPx = with(density) { KEYBOARD_GAP.roundToPx() }
 
-    // Nav tabs setup (Home, Explore, Library)
+    // Nav tabs setup (Home, Explore, Library — Explore is optional via AppSettings.showExploreTab)
+    val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
     val navTabs = remember(tabs) { tabs.take(3) }
-    val n = navTabs.size
+    val displayIndices = remember(navTabs.size, showExploreTab) {
+        navTabs.indices.filter { showExploreTab || it != 1 }
+    }
+    val n = displayIndices.size
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var rowSize by remember { mutableStateOf(IntSize.Zero) }
     val gapPx = with(density) { 6.dp.toPx() }
@@ -216,10 +220,11 @@ fun MorphingBottomBar(
         dragOffset = 0f
     }
 
+    val selectedDisplayPos = displayIndices.indexOf(lastSelectedNavTab).coerceAtLeast(0)
     val glassSpec: AnimationSpec<Float> = if (reduceAnimation) snap() else GlassSpring
 
     val pillTargetPx = if (tabStepPx > 0f) {
-        lastSelectedNavTab * tabStepPx + dragOffset
+        selectedDisplayPos * tabStepPx + dragOffset
     } else 0f
 
     val animatedPillOffset by animateFloatAsState(
@@ -234,8 +239,9 @@ fun MorphingBottomBar(
         0f
     }
 
-    var lastHapticTab by remember { mutableIntStateOf(lastSelectedNavTab) }
-    val currentSelectedNavTab by rememberUpdatedState(lastSelectedNavTab)
+    var lastHapticTab by remember { mutableIntStateOf(selectedDisplayPos) }
+    val currentSelectedDisplayPos by rememberUpdatedState(selectedDisplayPos)
+    val currentDisplayIndices by rememberUpdatedState(displayIndices)
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
     // The gesture handlers below live for the bar's lifetime; this is what
     // they read, so they see the step once the row has been measured.
@@ -307,7 +313,14 @@ fun MorphingBottomBar(
         val safeInlineProgress = inlineProgress.coerceIn(0f, 1f)
         val spacing = (8.dp * (1f - safeSearchProgress)).coerceAtLeast(0.dp)
         val searchWidth = (restingCircleSize + (totalWidth - restingCircleSize) * safeSearchProgress).coerceAtLeast(0.dp)
-        val fullTabsWidth = (totalWidth - searchWidth - spacing).coerceAtLeast(0.dp)
+        val maxTabsWidth = (totalWidth - searchWidth - spacing).coerceAtLeast(0.dp)
+        val restingFullTabsWidth = (totalWidth - restingCircleSize - 8.dp).coerceAtLeast(0.dp)
+        val desiredTabsWidth = if (n in 1..2) {
+            (restingFullTabsWidth * (n.toFloat() / 3f)).coerceAtLeast(restingCircleSize)
+        } else {
+            restingFullTabsWidth
+        }
+        val fullTabsWidth = minOf(maxTabsWidth, desiredTabsWidth).coerceAtLeast(0.dp)
         val showInline = safeInlineProgress > 0.001f && inlineSong != null && safeSearchProgress < 0.1f
         val effectiveTabsWidth = if (showInline) {
             lerp(fullTabsWidth, restingCircleSize, safeInlineProgress).coerceAtLeast(0.dp)
@@ -319,6 +332,7 @@ fun MorphingBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(barHeight),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 1. LEFT PILL: Navigation tabs (Home, Explore, Library) or Active Tab Circle when inline
@@ -364,43 +378,46 @@ fun MorphingBottomBar(
                                 .pointerInput(Unit) {
                                     detectTapGestures { offset ->
                                         val step = currentTabStep
-                                        if (step <= 0f || n == 0) return@detectTapGestures
+                                        val indices = currentDisplayIndices
+                                        if (step <= 0f || indices.isEmpty()) return@detectTapGestures
                                         val x = offset.x - PILL_INSET.toPx() + gapPx / 2f
-                                        val index = (x / step).toInt().coerceIn(0, n - 1)
+                                        val pos = (x / step).toInt().coerceIn(0, indices.size - 1)
                                         // The active tab is forwarded too: the host turns
                                         // that tap into "back to the root, or to the top".
                                         haptics.play(Haptic.Select)
-                                        currentOnTabSelected(index)
+                                        currentOnTabSelected(indices[pos])
                                     }
                                 }
                                 .pointerInput(Unit) {
                                     var totalDrag = 0f
-                                    var dragStartIndex = currentSelectedNavTab
+                                    var dragStartPos = currentSelectedDisplayPos
                                     detectHorizontalDragGestures(
                                         onDragStart = {
                                             totalDrag = 0f
-                                            dragStartIndex = currentSelectedNavTab
+                                            dragStartPos = currentSelectedDisplayPos
                                         },
                                         onDragCancel = { dragOffset = 0f },
                                         onDragEnd = {
                                             val step = currentTabStep
-                                            if (step > 0f) {
-                                                val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
-                                                    .coerceIn(0f, (n - 1).toFloat())
-                                                val newIndex = absoluteIndexFloat.roundToInt()
-                                                if (newIndex != currentSelectedNavTab) {
-                                                    currentOnTabSelected(newIndex)
+                                            val indices = currentDisplayIndices
+                                            if (step > 0f && indices.isNotEmpty()) {
+                                                val absoluteIndexFloat = (dragStartPos + totalDrag / step)
+                                                    .coerceIn(0f, (indices.size - 1).toFloat())
+                                                val newPos = absoluteIndexFloat.roundToInt()
+                                                if (newPos != currentSelectedDisplayPos) {
+                                                    currentOnTabSelected(indices[newPos])
                                                 }
                                             }
                                             dragOffset = 0f
                                         },
                                         onHorizontalDrag = { _, delta ->
                                             val step = currentTabStep
-                                            if (step <= 0f) return@detectHorizontalDragGestures
+                                            val indices = currentDisplayIndices
+                                            if (step <= 0f || indices.isEmpty()) return@detectHorizontalDragGestures
                                             totalDrag += delta
-                                            val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
-                                                .coerceIn(0f, (n - 1).toFloat())
-                                            dragOffset = absoluteIndexFloat * step - dragStartIndex * step
+                                            val absoluteIndexFloat = (dragStartPos + totalDrag / step)
+                                                .coerceIn(0f, (indices.size - 1).toFloat())
+                                            dragOffset = absoluteIndexFloat * step - dragStartPos * step
 
                                             val approxTab = absoluteIndexFloat.roundToInt()
                                             if (approxTab != lastHapticTab) {
@@ -442,8 +459,9 @@ fun MorphingBottomBar(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        navTabs.forEachIndexed { index, tab ->
-                            val isSelected = index == lastSelectedNavTab && selectedIndex < 3
+                        displayIndices.forEach { realIndex ->
+                            val tab = navTabs[realIndex]
+                            val isSelected = realIndex == lastSelectedNavTab && selectedIndex < 3
                             val scale by animateFloatAsState(
                                 targetValue = if (isSelected) 1.08f else 1f,
                                 animationSpec = glassSpec,
@@ -471,7 +489,7 @@ fun MorphingBottomBar(
                                         selected = isSelected
                                         onClick {
                                             haptics.play(Haptic.Select)
-                                            onTabSelected(index)
+                                            onTabSelected(realIndex)
                                             true
                                         }
                                     },
@@ -530,14 +548,17 @@ fun MorphingBottomBar(
 
             // 2. MIDDLE PILL: Inline MiniPlayer (between Active Tab and Search)
             if (showInline) {
-                Spacer(Modifier.width((8.dp * safeInlineProgress).coerceAtLeast(0.dp)))
+                val inlineSpacer = (8.dp * safeInlineProgress).coerceAtLeast(0.dp)
+                val maxInlineMiddleWidth = (totalWidth - restingCircleSize - 8.dp - spacing - searchWidth).coerceAtLeast(0.dp)
+                val inlineMiddleWidth = (maxInlineMiddleWidth * safeInlineProgress).coerceAtLeast(0.dp)
+                Spacer(Modifier.width(inlineSpacer))
 
                 val middleAlpha = ((safeInlineProgress - 0.05f) / 0.95f).coerceIn(0f, 1f)
                 val middleScale = 0.85f + 0.15f * safeInlineProgress
 
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .width(inlineMiddleWidth)
                         .fillMaxHeight()
                         .graphicsLayer {
                             alpha = middleAlpha

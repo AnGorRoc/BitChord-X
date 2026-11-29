@@ -672,9 +672,15 @@ private fun BitChordApp(
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var lastNonSearchTab by rememberSaveable { mutableIntStateOf(0) }
-    // Explore loads the first time it's shown, not at launch beside Home.
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
+    val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
+    // If Explore is disabled while viewing it, return to Home immediately.
+    LaunchedEffect(showExploreTab, selectedTab) {
+        if (!showExploreTab) {
+            if (selectedTab == TAB_EXPLORE) selectedTab = TAB_HOME
+            if (lastNonSearchTab == TAB_EXPLORE) lastNonSearchTab = TAB_HOME
+        } else if (selectedTab == TAB_EXPLORE) {
+            viewModel.onExploreShown()
+        }
     }
     /**
      * Whether the player's sheet is up. The player is always a full-screen
@@ -3281,7 +3287,7 @@ private fun BitChordApp(
                         replayLandingPage = ReplayStoryPage.INTRO
                         navigator.push(AppRoute.Replay)
                     }
-                    PlaybackSourceType.EXPLORE -> selectedTab = TAB_EXPLORE
+                    PlaybackSourceType.EXPLORE -> selectedTab = if (showExploreTab) TAB_EXPLORE else TAB_HOME
                     PlaybackSourceType.SHARED_LINK -> {
                         val id = sourceId ?: return@openSource
                         context.startActivity(
@@ -3379,7 +3385,7 @@ private fun BitChordApp(
         selectedTab in TAB_HOME..TAB_LIBRARY
     val density = androidx.compose.ui.platform.LocalDensity.current
 
-    val tabSwipeModifier = Modifier.pointerInput(canSwipeTabs, selectedTab) {
+    val tabSwipeModifier = Modifier.pointerInput(canSwipeTabs, selectedTab, showExploreTab) {
         if (!canSwipeTabs) return@pointerInput
         val quickTriggerThreshold = with(density) { 36.dp.toPx() }
         val velocityThreshold = with(density) { 140.dp.toPx() }
@@ -3387,6 +3393,18 @@ private fun BitChordApp(
         val velocityTracker = VelocityTracker()
         var totalDragX = 0f
         var triggeredInDrag = false
+        fun swipeLeftTarget(): Int = when (selectedTab) {
+            TAB_HOME -> if (showExploreTab) TAB_EXPLORE else TAB_LIBRARY
+            TAB_EXPLORE -> TAB_LIBRARY
+            TAB_LIBRARY -> TAB_HOME
+            else -> TAB_HOME
+        }
+        fun swipeRightTarget(): Int = when (selectedTab) {
+            TAB_LIBRARY -> if (showExploreTab) TAB_EXPLORE else TAB_HOME
+            TAB_EXPLORE -> TAB_HOME
+            TAB_HOME -> TAB_LIBRARY
+            else -> TAB_HOME
+        }
         detectHorizontalDragGestures(
             onDragStart = {
                 totalDragX = 0f
@@ -3406,35 +3424,11 @@ private fun BitChordApp(
                         (totalDragX >= minDisplacement && velocityX >= velocityThreshold)
 
                     if (swipedLeft) {
-                        when (selectedTab) {
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, true)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, true)
-                            }
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, true)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeLeftTarget(), true)
                     } else if (swipedRight) {
-                        when (selectedTab) {
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, false)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, false)
-                            }
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, false)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeRightTarget(), false)
                     }
                 }
                 totalDragX = 0f
@@ -3448,35 +3442,11 @@ private fun BitChordApp(
                 if (!triggeredInDrag && kotlin.math.abs(totalDragX) >= quickTriggerThreshold) {
                     triggeredInDrag = true
                     if (totalDragX < 0) {
-                        when (selectedTab) {
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, true)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, true)
-                            }
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, true)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeLeftTarget(), true)
                     } else {
-                        when (selectedTab) {
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, false)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, false)
-                            }
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, false)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeRightTarget(), false)
                     }
                 }
             },

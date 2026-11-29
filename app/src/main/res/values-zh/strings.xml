@@ -1999,4 +1999,6 @@
     <string name="show_total_duration_subtitle">显示歌曲的完整时长，而不是剩余时间</string>
     <string name="sleep_timer_fade_out">暂停前淡出</string>
     <string name="sleep_timer_fade_out_hint">在暂停前逐渐降低音量</string>
+    <string name="show_explore_tab">显示“探索”标签页</string>
+    <string name="show_explore_tab_subtitle">在导航栏和标签页滑动中显示“探索”</string>
 </resources>

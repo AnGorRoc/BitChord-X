@@ -2063,4 +2063,6 @@
     <string name="show_total_duration_subtitle">Pokazuje pełną długość utworu zamiast pozostałego czasu</string>
     <string name="sleep_timer_fade_out">Wyciszanie przed pauzą</string>
     <string name="sleep_timer_fade_out_hint">Stopniowo ścisza tuż przed wstrzymaniem</string>
+    <string name="show_explore_tab">Pokaż kartę Odkrywaj</string>
+    <string name="show_explore_tab_subtitle">Pokaż Odkrywaj na pasku nawigacji i podczas przesuwania kart</string>
 </resources>

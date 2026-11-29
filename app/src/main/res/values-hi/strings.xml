@@ -2021,4 +2021,6 @@
     <string name="show_total_duration_subtitle">बचे हुए समय की जगह गाने की पूरी अवधि दिखाता है</string>
     <string name="sleep_timer_fade_out">रोकने से पहले आवाज़ धीमी करें</string>
     <string name="sleep_timer_fade_out_hint">रोकने से ठीक पहले आवाज़ धीरे-धीरे कम करता है</string>
+    <string name="show_explore_tab">एक्सप्लोर टैब दिखाएं</string>
+    <string name="show_explore_tab_subtitle">नेविगेशन बार और टैब स्वाइप में एक्सप्लोर दिखाएं</string>
 </resources>

@@ -1960,4 +1960,6 @@
     <string name="show_total_duration_subtitle">Mostra la durata completa del brano invece del tempo rimanente</string>
     <string name="sleep_timer_fade_out">Dissolvenza prima della pausa</string>
     <string name="sleep_timer_fade_out_hint">Abbassa il volume poco a poco appena prima della pausa</string>
+    <string name="show_explore_tab">Mostra scheda Esplora</string>
+    <string name="show_explore_tab_subtitle">Mostra Esplora nella barra di navigazione e nello scorrimento tra schede</string>
 </resources>

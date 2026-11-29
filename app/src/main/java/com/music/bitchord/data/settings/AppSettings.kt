@@ -535,6 +535,9 @@ object AppSettings {
     /** Home's Find Your Mood shelf. Explore's moods are a page the listener opened, so they stay. */
     val hideHomeMoods = MutableStateFlow(false)
 
+    /** Whether the Explore tab is shown in the navigation bar and reachable by horizontal swipe. */
+    val showExploreTab = MutableStateFlow(true)
+
     /** Music videos are square wherever they show — see [com.music.bitchord.ui.components.VideoThumbnails]. */
     val squareVideoThumbnails = MutableStateFlow(false)
 
@@ -1368,6 +1371,7 @@ object AppSettings {
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
+        showExploreTab.value = prefs.getBoolean(KEY_SHOW_EXPLORE_TAB, true)
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         com.music.bitchord.ui.components.VideoThumbnails.square = squareVideoThumbnails.value
         filterMusicVideosInAutoplay.value = prefs.getBoolean(KEY_FILTER_MUSIC_VIDEOS_IN_AUTOPLAY, true)
@@ -2097,6 +2101,11 @@ object AppSettings {
     fun setHideHomeMoods(value: Boolean) {
         hideHomeMoods.value = value
         prefs.edit().putBoolean(KEY_HIDE_HOME_MOODS, value).apply()
+    }
+
+    fun setShowExploreTab(value: Boolean) {
+        showExploreTab.value = value
+        prefs.edit().putBoolean(KEY_SHOW_EXPLORE_TAB, value).apply()
     }
 
     fun setSquareVideoThumbnails(value: Boolean) {
@@ -3076,6 +3085,7 @@ object AppSettings {
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
+    private const val KEY_SHOW_EXPLORE_TAB = "show_explore_tab"
     private const val KEY_SQUARE_VIDEO_THUMBNAILS = "square_video_thumbnails"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"

@@ -2052,4 +2052,6 @@
     <string name="show_total_duration_subtitle">Показывает полную длительность трека вместо оставшегося времени</string>
     <string name="sleep_timer_fade_out">Затухание перед паузой</string>
     <string name="sleep_timer_fade_out_hint">Плавно убавляет громкость перед паузой</string>
+    <string name="show_explore_tab">Показывать вкладку «Обзор»</string>
+    <string name="show_explore_tab_subtitle">Показывать «Обзор» на панели навигации и при свайпе вкладок</string>
 </resources>

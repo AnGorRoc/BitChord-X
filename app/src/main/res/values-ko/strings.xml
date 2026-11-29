@@ -1855,4 +1855,6 @@
     <string name="show_total_duration_subtitle">남은 시간 대신 곡의 전체 길이를 표시합니다</string>
     <string name="sleep_timer_fade_out">일시정지 전 페이드 아웃</string>
     <string name="sleep_timer_fade_out_hint">일시정지 직전에 볼륨을 조금씩 줄입니다</string>
+    <string name="show_explore_tab">탐색 탭 표시</string>
+    <string name="show_explore_tab_subtitle">탐색 바 및 탭 스와이프에 탐색을 표시합니다</string>
 </resources>

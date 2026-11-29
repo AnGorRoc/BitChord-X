@@ -2027,4 +2027,6 @@
     <string name="show_total_duration_subtitle">מציג את האורך המלא של השיר במקום הזמן שנותר</string>
     <string name="sleep_timer_fade_out">עמעום לפני השהיה</string>
     <string name="sleep_timer_fade_out_hint">מנמיך את עוצמת הקול בהדרגה רגע לפני ההשהיה</string>
+    <string name="show_explore_tab">הצג את לשונית גילוי</string>
+    <string name="show_explore_tab_subtitle">הצג את גילוי בסרגל הניווט ובהחלקה בין לשוניות</string>
 </resources>

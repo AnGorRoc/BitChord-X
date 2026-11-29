@@ -155,6 +155,7 @@ internal fun SettingsAppearanceSection(
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val navLabels by AppSettings.showNavLabels.collectAsStateWithLifecycle()
+    val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
     val tintWithPlaying by AppSettings.tintWithNowPlaying.collectAsStateWithLifecycle()
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     val viceUnlocked by AppSettings.viceUnlocked.collectAsStateWithLifecycle()
@@ -232,6 +233,21 @@ internal fun SettingsAppearanceSection(
                     )
                 },
                 onClick = { AppSettings.setShowNavLabels(!navLabels) },
+            )
+        }
+        val showExploreTitle = stringResource(R.string.show_explore_tab)
+        row(showExploreTitle, "explore", "navigation", "tabs", "bar", "hide") {
+            SettingsRow(
+                icon = SfIcons.Apps,
+                title = showExploreTitle,
+                subtitle = stringResource(R.string.show_explore_tab_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = showExploreTab,
+                        onCheckedChange = AppSettings::setShowExploreTab,
+                    )
+                },
+                onClick = { AppSettings.setShowExploreTab(!showExploreTab) },
             )
         }
         val squareVideoThumbnailsTitle = stringResource(R.string.square_video_thumbnails)

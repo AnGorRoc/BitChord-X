@@ -330,11 +330,12 @@ fun LandscapeNavBarRail(
     val haptics = rememberHaptics()
     val density = LocalDensity.current
 
+    val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
     val navTabs = remember(tabs) { tabs.take(3) }
     // ROTATION_90 (Right rail): physical Bottom-Right is Top -> Search above, then [Library(2), Explore(1), Home(0)].
     // ROTATION_270 (Left rail): physical Bottom-Left is Top -> [Home(0), Explore(1), Library(2)], then Search below.
-    val displayIndices = remember(navTabs.size, searchOnTop) {
-        val raw = navTabs.indices.toList()
+    val displayIndices = remember(navTabs.size, searchOnTop, showExploreTab) {
+        val raw = navTabs.indices.filter { showExploreTab || it != 1 }
         if (searchOnTop) raw.reversed() else raw
     }
 
