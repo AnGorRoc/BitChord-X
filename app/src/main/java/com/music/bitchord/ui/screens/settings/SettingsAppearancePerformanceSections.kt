@@ -380,6 +380,7 @@ internal fun SettingsPlayerSection(
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
+    val showTotalDuration by AppSettings.showTotalDuration.collectAsStateWithLifecycle()
     val classicPlayerControls by AppSettings.classicPlayerControls.collectAsStateWithLifecycle()
     val classicMiniPlayerControls by AppSettings.classicMiniPlayerControls.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
@@ -595,6 +596,21 @@ internal fun SettingsPlayerSection(
                     )
                 },
                 onClick = { AppSettings.setShowQueueHistory(!showQueueHistory) },
+            )
+        }
+        val showTotalDurationTitle = stringResource(R.string.show_total_duration)
+        row(showTotalDurationTitle, "seek bar", "remaining time", "duration", "song length") {
+            SettingsRow(
+                icon = SfIcons.Clock,
+                title = showTotalDurationTitle,
+                subtitle = stringResource(R.string.show_total_duration_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = showTotalDuration,
+                        onCheckedChange = AppSettings::setShowTotalDuration,
+                    )
+                },
+                onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
             )
         }
         val hideSongStatusTitle = stringResource(R.string.hide_song_status)

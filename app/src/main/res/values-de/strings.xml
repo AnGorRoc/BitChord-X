@@ -2017,4 +2017,6 @@
     <string name="automix_art_transition_subtitle">Blendet Cover während AutoMix sanft zwischen Titeln über.</string>
     <string name="automix_mini_art_transition">Cover-Übergang im Mini-Player</string>
     <string name="automix_mini_art_transition_subtitle">Zeigt Cover-Übergänge im Mini-Player während AutoMix.</string>
+    <string name="show_total_duration">Gesamtdauer anzeigen</string>
+    <string name="show_total_duration_subtitle">Zeigt die volle Länge des Songs statt der Restzeit</string>
 </resources>

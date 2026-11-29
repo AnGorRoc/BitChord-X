@@ -229,9 +229,15 @@ private fun ScrubberTimestamps(
     val elapsedText = remember(elapsedSeconds) {
         formatTime(elapsedSeconds * 1000L)
     }
-    val remainingText = remember(elapsedSeconds, durationMs) {
+    val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
+    // The right-hand time: the track's whole length if asked for, otherwise what is left.
+    val remainingText = remember(elapsedSeconds, durationMs, showTotalDuration) {
         val totalSeconds = durationMs / 1000L
-        "-" + formatTime((totalSeconds - elapsedSeconds).coerceAtLeast(0L) * 1000L)
+        if (showTotalDuration && durationMs > 0L) {
+            formatTime(totalSeconds * 1000L)
+        } else {
+            "-" + formatTime((totalSeconds - elapsedSeconds).coerceAtLeast(0L) * 1000L)
+        }
     }
 
     Row(

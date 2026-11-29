@@ -1851,4 +1851,6 @@
     <string name="automix_art_transition_subtitle">AutoMix 중 곡 사이의 커버 아트를 부드럽게 전환합니다.</string>
     <string name="automix_mini_art_transition">미니 플레이어 아트 전환</string>
     <string name="automix_mini_art_transition_subtitle">AutoMix 중 미니 플레이어에 아트워크 전환을 표시합니다.</string>
+    <string name="show_total_duration">전체 재생 시간 표시</string>
+    <string name="show_total_duration_subtitle">남은 시간 대신 곡의 전체 길이를 표시합니다</string>
 </resources>

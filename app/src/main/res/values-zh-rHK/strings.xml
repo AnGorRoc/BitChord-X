@@ -1995,4 +1995,6 @@
     <string name="automix_art_transition_subtitle">AutoMix 期間在曲目之間平順轉換封面。</string>
     <string name="automix_mini_art_transition">迷你播放器封面轉場</string>
     <string name="automix_mini_art_transition_subtitle">AutoMix 期間在迷你播放器中顯示封面轉場。</string>
+    <string name="show_total_duration">顯示總時長</string>
+    <string name="show_total_duration_subtitle">顯示歌曲的完整長度，而非剩餘時間</string>
 </resources>

@@ -1974,4 +1974,6 @@
     <string name="automix_art_transition_subtitle">AutoMix sırasında parçalar arasında kapakları yumuşakça geçiştirir.</string>
     <string name="automix_mini_art_transition">Mini oynatıcı kapak geçişi</string>
     <string name="automix_mini_art_transition_subtitle">AutoMix sırasında mini oynatıcıda kapak geçişlerini gösterir.</string>
+    <string name="show_total_duration">Toplam süreyi göster</string>
+    <string name="show_total_duration_subtitle">Kalan süre yerine şarkının tam uzunluğunu gösterir</string>
 </resources>

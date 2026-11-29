@@ -2059,4 +2059,6 @@
     <string name="automix_art_transition_subtitle">Płynnie przenika okładki między utworami podczas AutoMix.</string>
     <string name="automix_mini_art_transition">Przejście okładek w miniodtwarzaczu</string>
     <string name="automix_mini_art_transition_subtitle">Pokazuje przejścia okładek w miniodtwarzaczu podczas AutoMix.</string>
+    <string name="show_total_duration">Pokazuj całkowity czas</string>
+    <string name="show_total_duration_subtitle">Pokazuje pełną długość utworu zamiast pozostałego czasu</string>
 </resources>

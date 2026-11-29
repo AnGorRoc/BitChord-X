@@ -1956,4 +1956,6 @@
     <string name="automix_art_transition_subtitle">Sfuma le copertine tra i brani durante AutoMix.</string>
     <string name="automix_mini_art_transition">Transizione copertina nel mini player</string>
     <string name="automix_mini_art_transition_subtitle">Mostra le transizioni delle copertine nel mini player durante AutoMix.</string>
+    <string name="show_total_duration">Mostra durata totale</string>
+    <string name="show_total_duration_subtitle">Mostra la durata completa del brano invece del tempo rimanente</string>
 </resources>

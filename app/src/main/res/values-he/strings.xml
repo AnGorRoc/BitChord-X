@@ -2023,4 +2023,6 @@
     <string name="automix_art_transition_subtitle">ממזג בעדינות את העטיפות בין שירים במהלך AutoMix.</string>
     <string name="automix_mini_art_transition">מעבר עטיפות בנגן המוקטן</string>
     <string name="automix_mini_art_transition_subtitle">מציג מעברי עטיפות בנגן המוקטן במהלך AutoMix.</string>
+    <string name="show_total_duration">הצגת משך כולל</string>
+    <string name="show_total_duration_subtitle">מציג את האורך המלא של השיר במקום הזמן שנותר</string>
 </resources>

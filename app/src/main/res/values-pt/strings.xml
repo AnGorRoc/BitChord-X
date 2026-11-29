@@ -2022,4 +2022,6 @@
     <string name="automix_art_transition_subtitle">Funde suavemente as capas entre faixas durante o AutoMix.</string>
     <string name="automix_mini_art_transition">Transição de capa no miniplayer</string>
     <string name="automix_mini_art_transition_subtitle">Mostra transições de capa no miniplayer durante o AutoMix.</string>
+    <string name="show_total_duration">Mostrar duração total</string>
+    <string name="show_total_duration_subtitle">Mostra a duração completa da música em vez do tempo restante</string>
 </resources>

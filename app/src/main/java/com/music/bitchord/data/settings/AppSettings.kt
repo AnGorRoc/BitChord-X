@@ -601,6 +601,9 @@ object AppSettings {
 
     val showQueueHistory = MutableStateFlow(false)
 
+    /** Shows the track's total duration at the end of the player scrubber. */
+    val showTotalDuration = MutableStateFlow(false)
+
     /** The full player's transport keeps its original press-and-swap animations instead of the new ones. */
     val classicPlayerControls = MutableStateFlow(false)
 
@@ -1345,6 +1348,7 @@ object AppSettings {
             ?: if (prefs.getBoolean(KEY_TELEMETRY_ENABLED, true)) TelemetryLevel.FULL else TelemetryLevel.OFF
         telemetryNoticeSeen.value = prefs.getBoolean(KEY_TELEMETRY_NOTICE_SEEN, false)
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
+        showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
         classicPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_PLAYER_CONTROLS, false)
         classicMiniPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_MINI_PLAYER_CONTROLS, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
@@ -2006,6 +2010,11 @@ object AppSettings {
     fun markTelemetryNoticeSeen() {
         telemetryNoticeSeen.value = true
         prefs.edit().putBoolean(KEY_TELEMETRY_NOTICE_SEEN, true).apply()
+    }
+
+    fun setShowTotalDuration(value: Boolean) {
+        showTotalDuration.value = value
+        prefs.edit().putBoolean(KEY_SHOW_TOTAL_DURATION, value).apply()
     }
 
     fun setClassicPlayerControls(value: Boolean) {
@@ -3043,6 +3052,7 @@ object AppSettings {
     private const val KEY_TELEMETRY_LEVEL = "telemetry_level"
     private const val KEY_TELEMETRY_NOTICE_SEEN = "telemetry_notice_seen"
     private const val KEY_SHOW_QUEUE_HISTORY = "show_queue_history"
+    private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
     private const val KEY_CLASSIC_PLAYER_CONTROLS = "classic_player_controls"
     private const val KEY_CLASSIC_MINI_PLAYER_CONTROLS = "classic_mini_player_controls"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"

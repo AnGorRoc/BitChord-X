@@ -2048,4 +2048,6 @@
     <string name="automix_art_transition_subtitle">Плавно смешивает обложки между треками во время AutoMix.</string>
     <string name="automix_mini_art_transition">Переход обложек в мини-плеере</string>
     <string name="automix_mini_art_transition_subtitle">Показывает переходы обложек в мини-плеере во время AutoMix.</string>
+    <string name="show_total_duration">Показывать общую длительность</string>
+    <string name="show_total_duration_subtitle">Показывает полную длительность трека вместо оставшегося времени</string>
 </resources>
