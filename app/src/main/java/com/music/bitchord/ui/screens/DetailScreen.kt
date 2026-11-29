@@ -1272,6 +1272,8 @@ private fun ReleaseHeader(
                         .matchParentSize()
                         .then(if (coverBlur > 0.dp) Modifier.blur(coverBlur) else Modifier),
                 ) {
+                    // How much of the still the clip beside it has covered.
+                    var canvasCover by remember(canvas) { mutableFloatStateOf(0f) }
                     AsyncImage(
                         model = effectiveCoverModel,
                         contentDescription = null,
@@ -1281,7 +1283,12 @@ private fun ReleaseHeader(
                             .matchParentSize()
                             // The mask below erases part of what this layer drew,
                             // which it can only do in a buffer of its own.
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .graphicsLayer {
+                                compositingStrategy = CompositingStrategy.Offscreen
+                                // Gives way to the clip as it covers the still, so the
+                                // clip's own dissolve shows the page, not this still.
+                                alpha = 1f - canvasCover
+                            }
                             .drawWithContent {
                                 drawContent()
                                 // The player banner's dissolve, along smootherstep so
@@ -1307,6 +1314,7 @@ private fun ReleaseHeader(
                             canvas = clip,
                             isPlaying = true,
                             bottomFade = FULL_BLEED_FADE_FRACTION,
+                            onCoverChanged = { canvasCover = it },
                             modifier = Modifier.matchParentSize(),
                         )
                     }
