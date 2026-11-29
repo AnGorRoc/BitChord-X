@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.core.net.toUri
 import com.music.bitchord.data.DebugLog as Log
 import androidx.core.content.ContextCompat
 import com.music.bitchord.data.innertube.StreamResolver
@@ -18,9 +19,11 @@ import com.music.bitchord.data.sources.StreamFormat
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.playback.AudioCache
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -145,6 +148,12 @@ object Downloads {
      */
     private val running = LinkedHashMap<String, Job?>()
 
+    /**
+     * Where the decision to accept a download is made, off the caller's thread
+     * so checking whether a track already exists on disk never blocks the UI.
+     */
+    private val enqueueScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         _saved.value = runCatching {
@@ -239,7 +248,15 @@ object Downloads {
      *   only thing that has to say *why* forty tracks are in the queue.
      */
     fun enqueue(context: Context, song: Song, from: String? = null) {
+        val app = context.applicationContext
+        enqueueScope.launch { enqueueNow(app, song, from) }
+    }
+
+    private fun enqueueNow(app: Context, song: Song, from: String?) {
         val id = song.videoId
+        // A track already on disk is never re-queued: re-tapping Download is a
+        // no-op, not a second file with a second format or a second row.
+        if (alreadyDownloaded(_saved.value, id) { DownloadStore.exists(app, it.toUri()) }) return
         // A copy straight out of the song cache spends no data, so the Wi-Fi
         // rule has nothing to say about it.
         if (!AppSettings.downloadsAllowedNow && !servableFromCache(id)) {
@@ -261,7 +278,6 @@ object Downloads {
         _active.update { it + (id to DownloadState.Queued) }
         DownloadSession.queued(song, from)
 
-        val app = context.applicationContext
         runCatching {
             ContextCompat.startForegroundService(app, Intent(app, DownloadService::class.java))
         }.onFailure {
@@ -929,7 +945,16 @@ object Downloads {
      * forever as already in flight.
      */
     internal fun onStopped() {
-        synchronized(lock) { running.clear() }
+        val abandoned = synchronized(lock) {
+            val ids = LinkedHashSet(pending.keys)
+            ids += running.keys
+            pending.clear()
+            running.clear()
+            ids
+        }
+        if (abandoned.isEmpty()) return
+        Log.d(TAG, "the download service stopped with ${abandoned.size} unfinished")
+        abandoned.forEach { id -> fail(id, "Download stopped — tap to retry") }
     }
 
     /**
@@ -1169,10 +1194,18 @@ object Downloads {
                 val destination = DownloadStore.begin(context, name, route.mimeType)
                 pending = destination
                 destination.openStream().use { sink ->
+                    var checkedAt = 0L
                     route.write(sink) { written, total ->
                         val fraction = written.toFloat() / total
                         _active.update { it + (id to DownloadState.Running(fraction)) }
                         DownloadSession.running(id, fraction)
+                        if (written - checkedAt >= SPACE_RECHECK_BYTES) {
+                            checkedAt = written
+                            DownloadStore.requireTransferSpace(
+                                context,
+                                (total - written).takeIf { it > 0 },
+                            )
+                        }
                     }
                 }
                 val words = lyrics?.await()
@@ -1542,11 +1575,13 @@ object Downloads {
      * `Unsupported MIME type audio/webm` at least sends someone looking in the
      * right direction.
      */
-    private fun Exception.friendly(): String = when {
+    private fun Exception.friendly(): String = storageFailureMessage(this) ?: when {
         (this is IllegalStateException || this is IllegalArgumentException) &&
             !message.isNullOrBlank() -> message!!
         else -> "Download failed â€” check your connection"
     }
+
+    private const val SPACE_RECHECK_BYTES = 8L * 1024 * 1024
 
     /**
      * How long the source lookup may hold a download up before it goes to
@@ -1695,4 +1730,32 @@ private fun legacyYoutubeDownloadBadge(context: Context, uri: Uri): String? {
     val kbps = ((bitsPerSecond + 500L) / 1_000L).toInt()
     return youtubeDownloadBadge("webm", kbps)
 }
+
+/** True when the id has a saved record whose file still exists. */
+internal fun alreadyDownloaded(saved: Map<String, String>, id: String, exists: (String) -> Boolean): Boolean =
+    saved[id]?.let(exists) == true
+
+/**
+ * Whether [this], or anything it was caused by, is the filesystem saying the
+ * destination is full.
+ */
+internal fun Throwable.isOutOfSpace(): Boolean {
+    var cause: Throwable? = this
+    val seen = HashSet<Throwable>()
+    while (cause != null && seen.add(cause)) {
+        val message = cause.message?.lowercase(Locale.ROOT).orEmpty()
+        if (message.contains("enospc") ||
+            message.contains("no space left") ||
+            message.contains("not enough space")
+        ) {
+            return true
+        }
+        cause = cause.cause
+    }
+    return false
+}
+
+/** What to tell the listener about [failure], or null when it is not a storage fault. */
+internal fun storageFailureMessage(failure: Throwable): String? =
+    if (failure.isOutOfSpace()) "Not enough free storage to finish this download" else null
 

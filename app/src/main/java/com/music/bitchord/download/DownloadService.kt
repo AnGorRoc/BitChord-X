@@ -14,7 +14,6 @@ import com.music.bitchord.R
 import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
@@ -39,8 +38,7 @@ class DownloadService : Service() {
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
 
-    private var drain: Job? = null
-    private var notifier: Job? = null
+    private lateinit var supervisor: DrainSupervisor
 
     /** What the notification is currently about. */
     @Volatile
@@ -51,6 +49,17 @@ class DownloadService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        supervisor = DrainSupervisor(
+            scope = scope,
+            hasWork = Downloads::busy,
+            drainPass = { drainQueue() },
+            reporter = { reflectProgress() },
+            stopService = { startId -> stopSelfResult(startId) },
+            clearNotification = {
+                current = null
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            },
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -61,20 +70,13 @@ class DownloadService : Service() {
         promote()
 
         if (intent?.action == ACTION_CANCEL_ALL) {
+            supervisor.onStartCommand(startId, drain = false)
             Downloads.active.value.keys.toList().forEach(Downloads::cancel)
-            shutdown(stopWork = true)
+            supervisor.cancelAll()
             return START_NOT_STICKY
         }
 
-        if (drain == null) {
-            drain = scope.launch {
-                drainQueue()
-                // Not shutdown(stopWork = true): this is the drain coroutine,
-                // and cancelling its own job here would be cancelling itself.
-                shutdown(stopWork = false)
-            }
-            notifier = scope.launch { reflectProgress() }
-        }
+        supervisor.onStartCommand(startId)
         // Not sticky: a queue is a list of things asked for in a session, and
         // reviving the service without one would put up a notification about
         // nothing.
@@ -145,15 +147,6 @@ class DownloadService : Service() {
             postNotification()
             delay(PROGRESS_REFRESH_MS)
         }
-    }
-
-    private fun shutdown(stopWork: Boolean) {
-        if (stopWork) drain?.cancel()
-        notifier?.cancel()
-        drain = null
-        notifier = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     override fun onDestroy() {

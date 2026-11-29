@@ -6,6 +6,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.StatFs
 import android.provider.MediaStore
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.settings.AppSettings
@@ -75,6 +76,33 @@ object DownloadStore {
      */
     fun needsLegacyPermission(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
+    /** Distinct from a network failure: a full device must say so. */
+    internal fun requireFreeSpace(availableBytes: Long, minimumBytes: Long) {
+        if (availableBytes < minimumBytes) {
+            throw InsufficientSpaceException(
+                "Not enough free storage — ${minimumBytes / (1024 * 1024)} MB is required before downloading",
+            )
+        }
+    }
+
+    internal const val TRANSFER_HEADROOM_BYTES = 8L * 1024 * 1024
+
+    internal fun transferFits(availableBytes: Long, remainingBytes: Long?): Boolean {
+        val remaining = (remainingBytes ?: 0L).coerceAtLeast(0L)
+        return availableBytes >= remaining + TRANSFER_HEADROOM_BYTES
+    }
+
+    fun availableBytes(context: Context): Long = StatFs(freeSpacePath(context)).availableBytes
+
+    fun requireTransferSpace(context: Context, remainingBytes: Long?) {
+        val available = availableBytes(context)
+        if (transferFits(available, remainingBytes)) return
+        val needed = ((remainingBytes ?: 0L).coerceAtLeast(0L) + TRANSFER_HEADROOM_BYTES) / (1024 * 1024)
+        throw InsufficientSpaceException(
+            "Not enough free storage to finish this download — $needed MB still to write",
+        )
+    }
+
     // ---- Naming -------------------------------------------------------------
 
     /**
@@ -110,6 +138,11 @@ object DownloadStore {
 
     /** Long enough for anything real, short of the 255-byte filename ceiling. */
     private const val MAX_STEM_CHARS = 120
+
+    /** Free space required before starting a new download. */
+    private const val MIN_FREE_BYTES = 64L * 1024 * 1024
+
+    class InsufficientSpaceException(message: String) : IllegalStateException(message)
 
     /** What a file of some codec is called and what the store is told it is. */
     class Storable(val extension: String, val mimeType: String)
@@ -269,6 +302,7 @@ object DownloadStore {
      *   download cannot start rather than that it might not finish.
      */
     fun begin(context: Context, name: String, mimeType: String): Pending {
+        requireFreeSpace(StatFs(freeSpacePath(context)).availableBytes, MIN_FREE_BYTES)
         if (!AppSettings.exportDownloads.value) {
             val target = privateFile(context, name)
             val folder = target.parentFile ?: error("No download folder")
@@ -316,4 +350,12 @@ object DownloadStore {
 
     private fun privateFile(context: Context, name: String) =
         File(File(context.filesDir, "downloads"), name)
+
+    private fun freeSpacePath(context: Context): String =
+        if (AppSettings.exportDownloads.value) {
+            @Suppress("DEPRECATION")
+            Environment.getExternalStorageDirectory().path
+        } else {
+            context.filesDir.path
+        }
 }
