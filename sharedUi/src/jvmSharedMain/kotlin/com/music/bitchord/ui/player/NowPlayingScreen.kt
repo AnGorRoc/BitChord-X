@@ -153,6 +153,7 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsSource
@@ -1416,6 +1417,44 @@ fun NowPlayingScreen(
     // until the clip has painted the same frame again.
     fun stillTakesOver(): Boolean = still() != null && CanvasStills.fresh &&
         (collapseStarted || dockMoving || lyricsOpen || queueOpen || queueDragging || !canvasRendered)
+    // An AutoMix blend the finger is moving: docking the player or pulling the
+    // queue up. The live clips pause under it, so the sleeve shows a still of
+    // each instead, blending as the mix does, rather than flashing to one cover.
+    val queueArtworkMoving by remember { derivedStateOf { queueSlide.floatValue > 0f } }
+    val gestureArtwork = dockMoving || (!lyricsOpen && (queueDragging || queueOpen || queueArtworkMoving))
+    val gesturePair = pair?.takeIf { it.usesGestureSleeve(gestureArtwork) }
+    // The incoming clip's still, taken once it is ready and while the gesture holds.
+    fun captureStandby(clip: CanvasArtwork): Boolean {
+        val tracks = pair ?: return false
+        return gestureArtwork && !collapseDone && tracks.incomingClip?.url == clip.url &&
+            tracks.incomingReady && tracks.gestureIncoming == null
+    }
+    fun retainGestureStill(clip: CanvasArtwork, standby: Boolean, image: ImageBitmap?, position: Long) {
+        val tracks = pair ?: return
+        if (image == null || canvasPair.visual !== tracks) return
+        val still = CanvasStill(clip.url, image, position)
+        if (standby) {
+            if (tracks.incomingClip?.url == clip.url && tracks.incomingReady) tracks.gestureIncoming = still
+        } else if (tracks.pinnedClip?.url == clip.url) {
+            tracks.gestureOutgoing = still
+        }
+    }
+    // Promotion keeps the incoming decoder in place. If the gesture still holds,
+    // its last frame becomes the ordinary current-clip still.
+    SideEffect {
+        val captured = promotedCanvas?.gestureIncoming ?: return@SideEffect
+        if (gestureArtwork && captured.url == stillUrl) {
+            CanvasStills.current = captured
+            CanvasStills.fresh = true
+        }
+        promotedCanvas.gestureIncoming = null
+    }
+    // A static cover going out under an incoming clip, full bleed: drawn below
+    // the hero clip, with the sleeve out of the way, so the clip's reveal shows.
+    val staticHeroUnderlay = autoMixFrames?.takeIf { frames ->
+        heroMode && heroHeight > 0.dp && pair?.liveIncoming == true && pair.pinnedClip == null &&
+            frames.generation == pair.generation && !canvasRetiring && !stillMoving && !overlayOpen.value
+    }?.base
     // Non-fullscreen animated artworks now match the hero banner height.
     fun stillBottomPx(): Float = 0f
     // The clip's dissolve, held at the banner's height in pixels — see [clipFadeFraction].
@@ -2014,6 +2053,21 @@ fun NowPlayingScreen(
                 if (heroMode && heroHeight > 0.dp) {
                     val outgoingClip = heroClipMounted
                     val incomingClip = pair?.incomingClip?.takeIf { !collapsePastHalf && fullBleedArt }
+                    if (staticHeroUnderlay != null && pair != null) {
+                        DecodedCover(
+                            staticHeroUnderlay,
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .fillMaxWidth()
+                                .height(heroHeight)
+                                .graphicsLayer {
+                                    alpha = outgoingArtworkTailAlpha(pair.standbyOpacity())
+                                    compositingStrategy = CompositingStrategy.Offscreen
+                                }
+                                .artworkBottomFade({ 1f }, { HERO_FADE_FRACTION })
+                                .hazeSource(playerHaze),
+                        )
+                    }
                     CanvasPresentationHost(outgoingClip, incomingClip) { clip, standby ->
                         val stillStart = remember(clip.url) { if (standby) null else stillAtMount() }
                         CanvasArtworkPlayer(
@@ -2027,7 +2081,7 @@ fun NowPlayingScreen(
                             onAspectRatioChanged = { if (!standby) canvasAspect = it },
                             portraitRevealBounds = playerBounds,
                             presentationAlpha = {
-                                if (stillTakesOver()) 0f
+                                if (gesturePair != null || stillTakesOver()) 0f
                                 else if (standby) (1f - 2f * p()).coerceIn(0f, 1f) * dockFade()
                                 else if (staticCanvasMix) {
                                     (if (clip.url == retiringCanvas?.url) retiringCanvasAlpha() else 0f) *
@@ -2040,11 +2094,17 @@ fun NowPlayingScreen(
                             revealInstantly = standby || stillStart != null,
                             opaqueUnderCover = !standby && staticHeroMode && !clipFullscreen &&
                                 (art.loaded || swap.under != null) && !collapseStarted && !dockMoving,
-                            captureStill = !standby && !staticCanvasMix && stillMoving && !clipFullscreen,
+                            captureStill = if (standby) captureStandby(clip) else !staticCanvasMix && stillMoving &&
+                                (!clipFullscreen || (gesturePair != null && gesturePair.gestureOutgoing == null)),
                             onStillCaptured = { image, position ->
-                                if (!standby) onStillCaptured(image, position)
+                                if (standby || clipFullscreen) retainGestureStill(clip, standby, image, position)
+                                else onStillCaptured(image, position)
                             },
-                            onResumed = { if (!standby) onClipResumed() },
+                            onResumed = {
+                                if (standby) pair?.gestureIncoming = null
+                                else if (clipFullscreen) pair?.gestureOutgoing = null
+                                else onClipResumed()
+                            },
                             onRenderedChanged = {
                                 if (standby) pair?.reportIncoming(it) else {
                                     canvasRendered = it
@@ -2084,7 +2144,7 @@ fun NowPlayingScreen(
                         )
                     }
                     val incomingHero = autoMixFrames?.incoming
-                    if (incomingHero != null && pair?.liveOutgoing == true && !pair.liveIncoming && !collapsePastHalf) {
+                    if (gesturePair == null && incomingHero != null && pair?.liveOutgoing == true && !pair.liveIncoming && !collapsePastHalf) {
                         Box(
                             Modifier
                                 .align(Alignment.TopStart)
@@ -2800,7 +2860,8 @@ fun NowPlayingScreen(
                                     // again by the time it unmounts.
                                     // Whole while the clip's still is standing in for it.
                                     alpha = (
-                                        if (stillTakesOver()) 1f
+                                        if (gesturePair != null || stillTakesOver()) 1f
+                                        else if (staticHeroUnderlay != null) 0f
                                         else if (heroClip != null) 1f - canvasCover.floatValue
                                         else 1f
                                         ) *
@@ -2847,25 +2908,7 @@ fun NowPlayingScreen(
                                 // The banner dissolves into the backdrop where the
                                 // card's bottom edge would have been, and firms back
                                 // up into that edge as it collapses.
-                                .drawWithContent {
-                                    drawContent()
-                                    val shown = sleeveShown()
-                                    if (shown > 0f) {
-                                        drawRect(
-                                            // Along smootherstep, not a straight ramp,
-                                            // so neither end of the dissolve shows as a line.
-                                            brush = Brush.verticalGradient(
-                                                colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
-                                                    val t = i / FADE_CURVE_STOPS.toFloat()
-                                                    t to Color.Black.copy(alpha = 1f - shown * smootherStep(t))
-                                                },
-                                                startY = size.height * (1f - stillFadeFraction()),
-                                                endY = size.height,
-                                            ),
-                                            blendMode = BlendMode.DstIn,
-                                        )
-                                    }
-                                },
+                                .artworkBottomFade(::sleeveShown, ::stillFadeFraction),
                         ) {
                             // Empty state lives on this tile, not the AsyncImage: a
                             // background *and* a painter both trying to fill the same
@@ -2936,7 +2979,11 @@ fun NowPlayingScreen(
                                     )
                                 }
                             }
-                            if (autoMixFrames != null && still() == null) {
+                            if (gesturePair != null) {
+                                AutoMixGestureCover(art, autoMixFrames, gesturePair) {
+                                    gesturePair.gestureOutgoing?.image ?: still()?.takeIf { CanvasStills.fresh }?.image
+                                }
+                            } else if (autoMixFrames != null && still() == null) {
                                 AutoMixPlayerCover(
                                     art = art,
                                     frames = autoMixFrames.baseUnderCanvas(pair),
@@ -2993,8 +3040,10 @@ fun NowPlayingScreen(
                             }
 
                             if (!heroMode) {
-                                CanvasPresentationHost(canvas, pair?.incomingClip) { clip, standby ->
-                                    WhileShown({ !collapsePastHalf }) {
+                                // The standby keeps its slot while the queue moves; the
+                                // outgoing decoder still goes at the usual cutoff.
+                                CanvasPresentationHost(canvas.takeUnless { collapsePastHalf }, pair?.incomingClip) { clip, standby ->
+                                    WhileShown({ !collapsePastHalf || (gestureArtwork && !collapseDone && pair?.incomingClip != null) }) {
                                         val stillStart = remember(clip.url) { if (standby) null else stillAtMount() }
                                         CanvasArtworkPlayer(
                                             canvas = clip,
@@ -3003,7 +3052,7 @@ fun NowPlayingScreen(
                                                 collapseStarted || dockMoving || overlayOpen.value ||
                                                 (standby && pair?.started != true) || (!standby && freezeOutgoingCanvas),
                                             presentationAlpha = {
-                                                if (stillTakesOver()) 0f
+                                                if (gesturePair != null || stillTakesOver()) 0f
                                                 else if (standby) 1f
                                                 else if (staticCanvasMix) {
                                                     if (clip.url == retiringCanvas?.url) retiringCanvasAlpha() else 0f
@@ -3012,11 +3061,12 @@ fun NowPlayingScreen(
                                             },
                                             startPositionMs = stillStart?.positionMs ?: 0L,
                                             revealInstantly = standby || stillStart != null,
-                                            captureStill = !standby && !staticCanvasMix && stillMoving,
+                                            captureStill = if (standby) captureStandby(clip) else !staticCanvasMix && stillMoving,
                                             onStillCaptured = { image, position ->
-                                                if (!standby) onStillCaptured(image, position)
+                                                if (standby) retainGestureStill(clip, true, image, position)
+                                                else onStillCaptured(image, position)
                                             },
-                                            onResumed = { if (!standby) onClipResumed() },
+                                            onResumed = { if (standby) pair?.gestureIncoming = null else onClipResumed() },
                                             onRenderedChanged = {
                                                 if (standby) pair?.reportIncoming(it) else {
                                                     canvasRendered = it
@@ -3044,7 +3094,7 @@ fun NowPlayingScreen(
                                     }
                                 }
                                 val incomingCard = autoMixFrames?.incoming
-                                if (incomingCard != null && pair?.liveOutgoing == true && !pair.liveIncoming) {
+                                if (gesturePair == null && incomingCard != null && pair?.liveOutgoing == true && !pair.liveIncoming) {
                                     AutoMixIncomingStill(incomingCard, pair::reveal, pair.generation)
                                 }
                             }
@@ -3864,6 +3914,29 @@ private val LYRICS_GAP_BELOW_TRANSPORT = 4.dp
  * compact deck gives up. Laid out shorter by that much and drawn centred in
  * what is left — the glyphs keep their size and their targets.
  */
+/**
+ * The bottom feather shared by the sleeve and a still drawn under the hero
+ * clip: [shown] of the way to transparent over the last [fraction] of the
+ * height, along smootherstep so neither end of the dissolve shows as a line.
+ */
+private fun Modifier.artworkBottomFade(shown: () -> Float, fraction: () -> Float): Modifier = drawWithContent {
+    drawContent()
+    val share = shown()
+    if (share > 0f) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = Array(FADE_CURVE_STOPS + 1) { i ->
+                    val t = i / FADE_CURVE_STOPS.toFloat()
+                    t to Color.Black.copy(alpha = 1f - share * smootherStep(t))
+                },
+                startY = size.height * (1f - fraction()),
+                endY = size.height,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+}
+
 private fun Modifier.tightenedTransport(tighten: () -> Float): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     val trimEach = (TRANSPORT_TRIM_EACH_SIDE.toPx() * tighten().coerceIn(0f, 1f)).roundToInt()
