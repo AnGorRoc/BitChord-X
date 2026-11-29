@@ -560,14 +560,6 @@ fun MorphingBottomBar(
                     modifier = Modifier
                         .width(inlineMiddleWidth)
                         .fillMaxHeight()
-                        .graphicsLayer {
-                            alpha = middleAlpha
-                            scaleX = middleScale
-                            scaleY = middleScale
-                        }
-                        .clip(pillShape)
-                        .then(surfaceModifier())
-                        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
                         .miniPlayerGestures(
                             pull = pull,
                             onNext = {
@@ -581,6 +573,14 @@ fun MorphingBottomBar(
                             locked = controlsLocked,
                             onBlocked = onBlockedControl,
                         )
+                        .graphicsLayer {
+                            alpha = middleAlpha
+                            scaleX = middleScale
+                            scaleY = middleScale
+                        }
+                        .clip(pillShape)
+                        .then(surfaceModifier())
+                        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
