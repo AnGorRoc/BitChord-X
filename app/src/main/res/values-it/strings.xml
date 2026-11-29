@@ -1940,4 +1940,20 @@
     <string name="spotify_sync_notification_stopped">Impossibile continuare l\'importazione da Spotify</string>
     <string name="spotify_sync_notifications_off">Le notifiche sono disattivate, quindi non potrai seguire l\'importazione fuori dall\'app</string>
     <string name="spotify_sync_notifications_enable">Attiva</string>
+    <string name="queue_removed_song">%1$s rimosso</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">%1$d brano rimosso</item>
+        <item quantity="other">%1$d brani rimossi</item>
+    </plurals>
+    <string name="queue_undo_action">Annulla</string>
+    <string name="player_controls_animation">Animazione dei controlli</string>
+    <string name="player_controls_animation_subtitle">Come si muovono play, pausa e salta quando li tocchi</string>
+    <string name="player_controls_full_player">Lettore grande</string>
+    <string name="player_controls_mini_player">Mini lettore</string>
+    <string name="player_controls_classic">Classica</string>
+    <string name="player_controls_new">Nuova</string>
+    <string name="automix_art_transition">Transizione copertina</string>
+    <string name="automix_art_transition_subtitle">Sfuma le copertine tra i brani durante AutoMix.</string>
+    <string name="automix_mini_art_transition">Transizione copertina nel mini player</string>
+    <string name="automix_mini_art_transition_subtitle">Mostra le transizioni delle copertine nel mini player durante AutoMix.</string>
 </resources>

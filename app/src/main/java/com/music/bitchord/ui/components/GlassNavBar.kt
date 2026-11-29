@@ -9,14 +9,8 @@
 
 package com.music.bitchord.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -71,6 +65,9 @@ import com.music.bitchord.ui.components.floatingtabbar.FloatingTabBarScrollConne
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.player.PlayerDock
+import com.music.bitchord.ui.player.PlayerPlayPauseGlyph
+import com.music.bitchord.ui.player.rememberPlayerPlayPauseMotion
+import com.music.bitchord.ui.player.rememberPlayerSkipMotion
 import com.music.bitchord.ui.player.AndroidMusicVideo
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.layout.ContentScale
@@ -115,6 +112,9 @@ fun GlassNavBar(
     dock: PlayerDock? = null,
     /** Dragging the bar's player up into the full player. */
     pull: MiniPlayerPull? = null,
+    /** False while the expanded player covers either accessory density. */
+    animationsActive: Boolean = true,
+    autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     // Held for the same reason [tabs] is. The glass factory below closes over
@@ -169,6 +169,8 @@ fun GlassNavBar(
                     onBlockedControl = onBlockedControl,
                     dock = dock,
                     pull = pull,
+                    animationsActive = animationsActive,
+                    autoMixArtwork = autoMixArtwork,
                     modifier = accessoryModifier.then(glassSurface()),
                 )
             }
@@ -189,6 +191,8 @@ fun GlassNavBar(
                     onBlockedControl = onBlockedControl,
                     dock = dock,
                     pull = pull,
+                    animationsActive = animationsActive,
+                    autoMixArtwork = autoMixArtwork,
                     modifier = accessoryModifier.fillMaxWidth().then(glassSurface()),
                 )
             }
@@ -314,10 +318,19 @@ private fun GlassNowPlaying(
     onBlockedControl: () -> Unit,
     dock: PlayerDock?,
     pull: MiniPlayerPull?,
+    animationsActive: Boolean,
+    autoMixArtwork: (@Composable (String?, Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
     val pressSource = remember { MutableInteractionSource() }
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val playPauseMotion = rememberPlayerPlayPauseMotion(
+        isPlaying = isPlaying,
+        active = animationsActive && !isLoading,
+        reduceMotion = reduceAnimation,
+    )
     val isPressed by pressSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 1.04f else 1f,
@@ -406,12 +419,7 @@ private fun GlassNowPlaying(
                     .clip(RoundedCornerShape(ACCESSORY_ART_CORNER))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                AsyncImage(
-                    model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                MiniPlayerArtwork(song, autoMixArtwork)
                 if (song.isVideo) {
                     AndroidMusicVideo(
                         videoId = song.videoId,
@@ -454,35 +462,21 @@ private fun GlassNowPlaying(
                 IconButton(
                     onClick = {
                         haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                        playPauseMotion.onTap()
                         onPlayPause()
                     },
                     modifier = Modifier.size(glyphSlot),
                 ) {
-                    AnimatedContent(
-                        targetState = isPlaying,
-                        transitionSpec = {
-                            (fadeIn(animationSpec = tween(140)) +
-                                scaleIn(
-                                    initialScale = 0.45f,
-                                    animationSpec = spring(dampingRatio = 0.42f, stiffness = 420f),
-                                )
-                            ).togetherWith(
-                                fadeOut(animationSpec = tween(100)) +
-                                scaleOut(
-                                    targetScale = 0.45f,
-                                    animationSpec = tween(100, easing = FastOutLinearInEasing),
-                                )
-                            )
-                        },
-                        label = "glassPlayPauseMorph",
-                    ) { playing ->
-                        Icon(
-                            imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = stringResource(if (playing) R.string.pause else R.string.play),
-                            tint = contentColor,
-                            modifier = Modifier.size(glyphSize),
-                        )
-                    }
+                    PlayerPlayPauseGlyph(
+                        motion = playPauseMotion,
+                        play = Icons.Rounded.PlayArrow,
+                        pause = Icons.Rounded.Pause,
+                        playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
+                        pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
+                        contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                        tint = contentColor,
+                        modifier = Modifier.size(glyphSize),
+                    )
                 }
             }
             // Dropped inline: the collapsed row is sharing its width with the
@@ -494,12 +488,14 @@ private fun GlassNowPlaying(
                 IconButton(
                     onClick = {
                         haptics.play(Haptic.SkipNext)
+                        nextMotion.onTap()
                         onNext()
                     },
                     enabled = !controlsLocked,
                     modifier = Modifier.size(glyphSlot),
                 ) {
                     MiniPlayerNextGlyph(
+                        motion = nextMotion,
                         tint = contentColor.copy(alpha = if (controlsLocked) 0.3f else 1f),
                     )
                 }

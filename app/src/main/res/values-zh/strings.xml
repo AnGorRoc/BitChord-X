@@ -1980,4 +1980,19 @@
     <string name="spotify_sync_notification_stopped">Spotify 导入无法继续</string>
     <string name="spotify_sync_notifications_off">通知已关闭,你无法在应用外查看导入进度</string>
     <string name="spotify_sync_notifications_enable">开启</string>
+    <string name="queue_removed_song">已移除 %1$s</string>
+    <plurals name="queue_removed_count">
+        <item quantity="other">已移除 %1$d 首歌曲</item>
+    </plurals>
+    <string name="queue_undo_action">撤销</string>
+    <string name="player_controls_animation">控件动画</string>
+    <string name="player_controls_animation_subtitle">点按播放、暂停和跳过时的动画效果</string>
+    <string name="player_controls_full_player">完整播放器</string>
+    <string name="player_controls_mini_player">迷你播放器</string>
+    <string name="player_controls_classic">经典</string>
+    <string name="player_controls_new">新版</string>
+    <string name="automix_art_transition">封面过渡</string>
+    <string name="automix_art_transition_subtitle">AutoMix 期间在曲目之间平滑过渡封面。</string>
+    <string name="automix_mini_art_transition">迷你播放器封面过渡</string>
+    <string name="automix_mini_art_transition_subtitle">AutoMix 期间在迷你播放器中显示封面过渡。</string>
 </resources>

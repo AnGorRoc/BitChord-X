@@ -145,6 +145,7 @@ fun MorphingBottomBar(
     pull: MiniPlayerPull? = null,
     controlsLocked: Boolean = false,
     onBlockedControl: () -> Unit = {},
+    autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val pillShape = remember { RoundedCornerShape(percent = 50) }
@@ -579,16 +580,14 @@ fun MorphingBottomBar(
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val artUrl = rememberRemoteArtworkUrl(inlineSong)?.artworkAt(ROW_ART_PX)
-                            AsyncImage(
-                                model = artUrl,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
+                            Box(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant),
-                            )
+                            ) {
+                                MiniPlayerArtwork(inlineSong, autoMixArtwork)
+                            }
 
                             Spacer(Modifier.width(8.dp))
 

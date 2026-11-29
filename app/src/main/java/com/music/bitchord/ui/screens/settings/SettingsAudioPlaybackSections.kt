@@ -436,6 +436,35 @@ internal fun SettingsPlaybackSection(
                 )
             }
         }
+        val artwork by AppSettings.autoMixArtwork.collectAsStateWithLifecycle()
+        val artTransitionTitle = stringResource(R.string.automix_art_transition)
+        row(
+            artTransitionTitle, "automix", "artwork", "cover", "transition",
+            divided = false,
+            visible = smartFade,
+        ) {
+            SettingsSubRow(
+                title = artTransitionTitle,
+                subtitle = stringResource(R.string.automix_art_transition_subtitle),
+                checked = artwork.artTransition,
+                onCheckedChange = AppSettings::setAutoMixArtTransition,
+                enabled = !bitPerfectReady,
+            )
+        }
+        val miniArtTransitionTitle = stringResource(R.string.automix_mini_art_transition)
+        row(
+            miniArtTransitionTitle, "automix", "mini player", "artwork", "transition",
+            divided = false,
+            visible = smartFade,
+        ) {
+            SettingsSubRow(
+                title = miniArtTransitionTitle,
+                subtitle = stringResource(R.string.automix_mini_art_transition_subtitle),
+                checked = artwork.miniPlayerTransition,
+                onCheckedChange = AppSettings::setAutoMixMiniPlayerTransition,
+                enabled = !bitPerfectReady,
+            )
+        }
         val skipSilenceTitle = stringResource(R.string.skip_silence)
         row(skipSilenceTitle, "silence") {
             BypassedByBitPerfect(bitPerfectReady) {

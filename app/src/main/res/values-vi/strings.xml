@@ -1920,4 +1920,19 @@
     <string name="spotify_sync_notification_stopped">Không thể tiếp tục nhập từ Spotify</string>
     <string name="spotify_sync_notifications_off">Thông báo đang tắt, nên bạn không thể theo dõi việc nhập bên ngoài ứng dụng</string>
     <string name="spotify_sync_notifications_enable">Bật</string>
+    <string name="queue_removed_song">Đã xóa %1$s</string>
+    <plurals name="queue_removed_count">
+        <item quantity="other">Đã xóa %1$d bài hát</item>
+    </plurals>
+    <string name="queue_undo_action">Hoàn tác</string>
+    <string name="player_controls_animation">Hiệu ứng nút điều khiển</string>
+    <string name="player_controls_animation_subtitle">Cách phát, tạm dừng và chuyển bài chuyển động khi chạm</string>
+    <string name="player_controls_full_player">Trình phát lớn</string>
+    <string name="player_controls_mini_player">Trình phát mini</string>
+    <string name="player_controls_classic">Cổ điển</string>
+    <string name="player_controls_new">Mới</string>
+    <string name="automix_art_transition">Chuyển ảnh bìa</string>
+    <string name="automix_art_transition_subtitle">Chuyển mượt ảnh bìa giữa các bài khi dùng AutoMix.</string>
+    <string name="automix_mini_art_transition">Chuyển ảnh bìa trên trình phát mini</string>
+    <string name="automix_mini_art_transition_subtitle">Hiển thị hiệu ứng chuyển ảnh bìa trên trình phát mini khi dùng AutoMix.</string>
 </resources>

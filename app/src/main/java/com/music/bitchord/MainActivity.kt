@@ -322,9 +322,11 @@ import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.ui.screens.MoodGridPage
 import com.music.bitchord.ui.player.NowPlayingScreen
+import com.music.bitchord.ui.player.QueueBulkAction
 import com.music.bitchord.ui.player.MixViewRequest
 import com.music.bitchord.ui.player.MusicVideoEngine
 import com.music.bitchord.ui.player.PlayerSheetMotion
+import com.music.bitchord.ui.player.rememberMiniAutoMixArtwork
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.window.DialogWindowProvider
@@ -816,6 +818,9 @@ private fun BitChordApp(
      * question has to be answered by whoever opened the menu.
      */
     var menuFromPlayer by remember { mutableStateOf(false) }
+    // A queue row's menu: drawn in the player like its ⋯, but for that row's
+    // song, so none of the playing track's own items (sleep timer, Sing, ...).
+    var menuFromQueue by remember { mutableStateOf(false) }
     /** Whether the track menu was opened from the History screen. */
     var menuFromHistory by remember { mutableStateOf(false) }
     /**
@@ -1209,6 +1214,13 @@ private fun BitChordApp(
     val controlsLocked = partyState.controlsLocked
     var queueNotice by remember { mutableStateOf<QueueActionNotice?>(null) }
     var queueNoticeId by remember { mutableIntStateOf(0) }
+    // The queue screen's own "Removed · Undo", drawn inside the queue rather than over the app.
+    var queueUndoNotice by remember { mutableStateOf<QueueActionNotice?>(null) }
+    LaunchedEffect(queueUndoNotice?.id) {
+        val shown = queueUndoNotice ?: return@LaunchedEffect
+        delay(shown.durationMs)
+        if (queueUndoNotice?.id == shown.id) queueUndoNotice = null
+    }
     val showQueueNotice: (String) -> Unit = { message ->
         queueNoticeId += 1
         queueNotice = QueueActionNotice(queueNoticeId, message)
@@ -2045,6 +2057,53 @@ private fun BitChordApp(
     }
     val onSongSwipe: (Song) -> Unit = { song ->
         if (AppSettings.swipeToPlayNext.value) playNext(song) else addToQueue(song)
+    }
+    /**
+     * Removes queue-screen rows and offers one Undo for them; only the latest
+     * removal can be undone. Undo puts each song back at the index it left.
+     */
+    // shortcut: the songs go back by index, so a track change in between can land them a row off; fine for a few seconds' Undo.
+    val removeFromQueueWithUndo: (List<Int>) -> Unit = remove@{ indices ->
+        val c = controller ?: return@remove
+        if (refusedByHost()) return@remove
+        val timeline = player.queue.takeIf { it.size == c.mediaItemCount } ?: return@remove
+        val doomed = indices.distinct().filter { it in timeline.indices && it != c.currentMediaItemIndex }.sorted()
+        if (doomed.isEmpty()) return@remove
+        val taken = doomed.map { it to timeline[it] }
+        doomed.asReversed().forEach(c::removeMediaItem)
+        queueNoticeId += 1
+        queueUndoNotice = QueueActionNotice(
+            id = queueNoticeId,
+            message = if (taken.size == 1) {
+                context.getString(R.string.queue_removed_song, taken[0].second.title)
+            } else {
+                context.resources.getQuantityString(R.plurals.queue_removed_count, taken.size, taken.size)
+            },
+            // Longer than a plain notice: there has to be time to reach for Undo.
+            durationMs = 6_000L,
+            actionLabel = context.getString(R.string.queue_undo_action),
+            onAction = {
+                queueUndoNotice = null
+                // First to last, so each lands before the later ones are counted.
+                taken.forEach { (index, song) -> c.addMediaItem(index.coerceAtMost(c.mediaItemCount), song.toMediaItem()) }
+            },
+        )
+    }
+    /** A queue-screen swipe moves the row into Next in queue rather than adding a second copy. */
+    val moveQueueRowToUser: (Int, Song) -> Boolean = move@{ index, song ->
+        val c = controller ?: return@move false
+        if (ListenTogether.state.value.controlsLocked) return@move false
+        if (index !in 0 until c.mediaItemCount || index == c.currentMediaItemIndex) return@move false
+        if (c.getMediaItemAt(index).mediaId != song.videoId) return@move false
+        c.removeMediaItem(index)
+        val timeline = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
+        val at = QueueCoordinator.findUserQueueInsertionIndex(
+            timeline = timeline,
+            currentIndex = c.currentMediaItemIndex,
+            isNext = AppSettings.swipeToPlayNext.value,
+        )
+        c.addMediaItem(at, song.asQueueEntry(QueueTier.USER_QUEUE).toMediaItem())
+        true
     }
     val onSongSwipeAction: (Song, SongSwipeAction) -> Unit = { song, action ->
         when (action) {
@@ -3067,7 +3126,40 @@ private fun BitChordApp(
                     }
                 }
             },
-            onRemoveFromQueue = { controller?.removeMediaItem(it) },
+            onRemoveFromQueue = { removeFromQueueWithUndo(listOf(it)) },
+            onQueueSwipeToQueue = { index, queueSong -> moveQueueRowToUser(index, queueSong) },
+            onQueueRemoveEntries = { entries ->
+                removeFromQueueWithUndo(QueueCoordinator.indicesOf(player.queue, entries))
+            },
+            onQueueBulkAction = { songs, action ->
+                when (action) {
+                    QueueBulkAction.PLAYLIST -> playlistTargetSongs = songs
+                    QueueBulkAction.DOWNLOAD -> {
+                        val requested = songs.filter { it.localUri == null }.distinctBy { it.videoId }
+                        if (requested.isEmpty()) {
+                            showQueueNotice(context.getString(R.string.already_downloaded))
+                        } else {
+                            startDownload(requested, null)
+                        }
+                    }
+                }
+                true
+            },
+            onQueueAddAllToPlaylist = { songs -> playlistTargetSongs = songs },
+            queueUndoNotice = { _ ->
+                QueueActionNoticeHost(queueUndoNotice, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+            },
+            onQueueSongMenu = { _, queueSong ->
+                menuFromPlayer = true
+                menuFromQueue = true
+                // The player's own popover, hung off the held row: the lifted-row
+                // menu is drawn at app level, under the player sheet's window.
+                val held = LongPressOrigin.consume()
+                songMenuOrigin = null
+                songMenuAnchor = held?.bounds ?: MenuAnchor.consume()
+                songActions = queueSong
+                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+            },
             onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },
             onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
             onOpenMenu = {
@@ -4824,6 +4916,7 @@ private fun BitChordApp(
                                 },
                             ) {
                                 player.song?.let { song ->
+                                    val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                                     Box(
                                         modifier = Modifier
                                             .windowInsetsPadding(com.music.bitchord.ui.components.floatingBarInsets)
@@ -4833,6 +4926,7 @@ private fun BitChordApp(
                                             song = song,
                                             isPlaying = player.isPlaying,
                                             isLoading = playPauseBusy,
+                                            animationsActive = !showNowPlaying,
                                             hazeState = hazeState,
                                             onPlayPause = { togglePlayPause() },
                                             onNext = { controller?.seekToNextMediaItem() },
@@ -4849,6 +4943,7 @@ private fun BitChordApp(
                                             // artwork out of this cover.
                                             dock = null,
                                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                                            autoMixArtwork = miniArtwork,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
@@ -4972,6 +5067,7 @@ private fun BitChordApp(
                     ) {
                         QueueActionNoticeHost(queueNotice)
                         val showTopMiniPlayer = player.song != null && !effectiveInline
+                        val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                         AnimatedVisibility(
                             visible = showTopMiniPlayer,
                             enter = if (reducePlayerMotion) {
@@ -5009,6 +5105,7 @@ private fun BitChordApp(
                                         song = song,
                                         isPlaying = player.isPlaying,
                                         isLoading = playPauseBusy,
+                                        animationsActive = !showNowPlaying,
                                         hazeState = hazeState,
                                         onPlayPause = {
                                             togglePlayPause()
@@ -5027,6 +5124,7 @@ private fun BitChordApp(
                                         // rather than flying its artwork out of this cover.
                                         dock = null,
                                         pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                                        autoMixArtwork = miniArtwork,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Spacer(Modifier.height(8.dp))
@@ -5060,6 +5158,7 @@ private fun BitChordApp(
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             controlsLocked = controlsLocked,
                             onBlockedControl = showHostOnlyNotice,
+                            autoMixArtwork = miniArtwork,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -5099,7 +5198,7 @@ private fun BitChordApp(
             // Set by whoever opened it — see [menuFromPlayer]. It cannot be
             // read off the player's own visibility any more, because on a
             // tablet the player is visible whatever the menu was opened from.
-            val fromPlayer = menuFromPlayer
+            val fromPlayer = menuFromPlayer && !menuFromQueue
             // A row from search results, recents or a feed rarely knows which
             // album or artist page it belongs to, which left the menu with no
             // way to get there. Ask as the menu opens, the way the player
@@ -5777,6 +5876,7 @@ private fun BitChordApp(
                     songMenuOrigin = null
                     songMenuAnchor = null
                     menuFromHistory = false
+                    menuFromQueue = false
                 }
             }
         }

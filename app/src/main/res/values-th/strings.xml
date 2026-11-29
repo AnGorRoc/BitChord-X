@@ -1986,4 +1986,19 @@
     <string name="spotify_sync_notification_stopped">การนำเข้าจาก Spotify ดำเนินการต่อไม่ได้</string>
     <string name="spotify_sync_notifications_off">การแจ้งเตือนปิดอยู่ จึงติดตามการนำเข้านอกแอปไม่ได้</string>
     <string name="spotify_sync_notifications_enable">เปิด</string>
+    <string name="queue_removed_song">นำ %1$s ออกแล้ว</string>
+    <plurals name="queue_removed_count">
+        <item quantity="other">นำออก %1$d เพลงแล้ว</item>
+    </plurals>
+    <string name="queue_undo_action">เลิกทำ</string>
+    <string name="player_controls_animation">แอนิเมชันปุ่มควบคุม</string>
+    <string name="player_controls_animation_subtitle">ปุ่มเล่น หยุดชั่วคราว และข้ามเคลื่อนไหวอย่างไรเมื่อแตะ</string>
+    <string name="player_controls_full_player">เครื่องเล่นใหญ่</string>
+    <string name="player_controls_mini_player">มินิเพลเยอร์</string>
+    <string name="player_controls_classic">แบบคลาสสิก</string>
+    <string name="player_controls_new">แบบใหม่</string>
+    <string name="automix_art_transition">การเปลี่ยนภาพปก</string>
+    <string name="automix_art_transition_subtitle">ผสานภาพปกระหว่างเพลงอย่างนุ่มนวลระหว่าง AutoMix</string>
+    <string name="automix_mini_art_transition">การเปลี่ยนภาพปกในมินิเพลเยอร์</string>
+    <string name="automix_mini_art_transition_subtitle">แสดงการเปลี่ยนภาพปกในมินิเพลเยอร์ระหว่าง AutoMix</string>
 </resources>

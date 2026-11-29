@@ -2007,4 +2007,20 @@
     <string name="spotify_sync_notification_stopped">הייבוא מ-Spotify לא הצליח להמשיך</string>
     <string name="spotify_sync_notifications_off">ההתראות כבויות, ולכן לא תוכלו לעקוב אחרי הייבוא מחוץ לאפליקציה</string>
     <string name="spotify_sync_notifications_enable">הפעלה</string>
+    <string name="queue_removed_song">הוסר %1$s</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">%1$d שיר הוסר</item>
+        <item quantity="other">%1$d שירים הוסרו</item>
+    </plurals>
+    <string name="queue_undo_action">ביטול</string>
+    <string name="player_controls_animation">אנימציית הפקדים</string>
+    <string name="player_controls_animation_subtitle">איך ניגון, השהיה ודילוג זזים בהקשה</string>
+    <string name="player_controls_full_player">נגן מלא</string>
+    <string name="player_controls_mini_player">מיני נגן</string>
+    <string name="player_controls_classic">קלאסית</string>
+    <string name="player_controls_new">חדשה</string>
+    <string name="automix_art_transition">מעבר עטיפות</string>
+    <string name="automix_art_transition_subtitle">ממזג בעדינות את העטיפות בין שירים במהלך AutoMix.</string>
+    <string name="automix_mini_art_transition">מעבר עטיפות בנגן המוקטן</string>
+    <string name="automix_mini_art_transition_subtitle">מציג מעברי עטיפות בנגן המוקטן במהלך AutoMix.</string>
 </resources>

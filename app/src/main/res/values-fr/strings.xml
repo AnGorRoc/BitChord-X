@@ -2002,4 +2002,20 @@
     <string name="spotify_sync_notification_stopped">L\'import Spotify n\'a pas pu continuer</string>
     <string name="spotify_sync_notifications_off">Les notifications sont désactivées : vous ne pourrez pas suivre l\'import en dehors de l\'app</string>
     <string name="spotify_sync_notifications_enable">Activer</string>
+    <string name="queue_removed_song">%1$s retiré</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">%1$d titre retiré</item>
+        <item quantity="other">%1$d titres retirés</item>
+    </plurals>
+    <string name="queue_undo_action">Annuler</string>
+    <string name="player_controls_animation">Animation des commandes</string>
+    <string name="player_controls_animation_subtitle">Comment lecture, pause et saut bougent quand on les touche</string>
+    <string name="player_controls_full_player">Grand lecteur</string>
+    <string name="player_controls_mini_player">Mini-lecteur</string>
+    <string name="player_controls_classic">Classique</string>
+    <string name="player_controls_new">Nouvelle</string>
+    <string name="automix_art_transition">Transition de pochette</string>
+    <string name="automix_art_transition_subtitle">Fond en douceur les pochettes entre les titres pendant AutoMix.</string>
+    <string name="automix_mini_art_transition">Transition de pochette du mini-lecteur</string>
+    <string name="automix_mini_art_transition_subtitle">Affiche les transitions de pochette dans le mini-lecteur pendant AutoMix.</string>
 </resources>

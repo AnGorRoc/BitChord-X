@@ -1850,4 +1850,20 @@
     <string name="about_app_original_thanks">BitChord X grew out of the original BitChord project. Thanks for opening it up to everyone.</string>
     <string name="about_app_original_repo">The original BitChord on GitHub</string>
     <string name="about_app_made_by">Made with ♥ by %1$s</string>
+    <string name="queue_removed_song">Removed %1$s</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">Removed %1$d song</item>
+        <item quantity="other">Removed %1$d songs</item>
+    </plurals>
+    <string name="queue_undo_action">Undo</string>
+    <string name="player_controls_animation">Controls animation</string>
+    <string name="player_controls_animation_subtitle">How play, pause and skip move when tapped</string>
+    <string name="player_controls_full_player">Full player</string>
+    <string name="player_controls_mini_player">Mini player</string>
+    <string name="player_controls_classic">Classic</string>
+    <string name="player_controls_new">New</string>
+    <string name="automix_art_transition">Art transition</string>
+    <string name="automix_art_transition_subtitle">Smoothly blends cover art between tracks during AutoMix.</string>
+    <string name="automix_mini_art_transition">Mini-player art transition</string>
+    <string name="automix_mini_art_transition_subtitle">Shows artwork transitions in the mini-player during AutoMix.</string>
 </resources>

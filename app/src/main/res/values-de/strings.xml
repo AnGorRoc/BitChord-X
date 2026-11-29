@@ -2001,4 +2001,20 @@
     <string name="spotify_sync_notification_stopped">Spotify-Import konnte nicht fortgesetzt werden</string>
     <string name="spotify_sync_notifications_off">Benachrichtigungen sind aus, daher kannst du den Import außerhalb der App nicht verfolgen</string>
     <string name="spotify_sync_notifications_enable">Einschalten</string>
+    <string name="queue_removed_song">%1$s entfernt</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">%1$d Song entfernt</item>
+        <item quantity="other">%1$d Songs entfernt</item>
+    </plurals>
+    <string name="queue_undo_action">Rückgängig</string>
+    <string name="player_controls_animation">Animation der Steuerung</string>
+    <string name="player_controls_animation_subtitle">Wie sich Wiedergabe, Pause und Überspringen beim Tippen bewegen</string>
+    <string name="player_controls_full_player">Großer Player</string>
+    <string name="player_controls_mini_player">Mini-Player</string>
+    <string name="player_controls_classic">Klassisch</string>
+    <string name="player_controls_new">Neu</string>
+    <string name="automix_art_transition">Cover-Übergang</string>
+    <string name="automix_art_transition_subtitle">Blendet Cover während AutoMix sanft zwischen Titeln über.</string>
+    <string name="automix_mini_art_transition">Cover-Übergang im Mini-Player</string>
+    <string name="automix_mini_art_transition_subtitle">Zeigt Cover-Übergänge im Mini-Player während AutoMix.</string>
 </resources>

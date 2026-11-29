@@ -2006,4 +2006,20 @@
     <string name="spotify_sync_notification_stopped">A importação do Spotify não pôde continuar</string>
     <string name="spotify_sync_notifications_off">As notificações estão desativadas, então você não vai acompanhar a importação fora do app</string>
     <string name="spotify_sync_notifications_enable">Ativar</string>
+    <string name="queue_removed_song">Removido: %1$s</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">%1$d música removida</item>
+        <item quantity="other">%1$d músicas removidas</item>
+    </plurals>
+    <string name="queue_undo_action">Desfazer</string>
+    <string name="player_controls_animation">Animação dos controles</string>
+    <string name="player_controls_animation_subtitle">Como play, pausa e pular se movem ao tocar</string>
+    <string name="player_controls_full_player">Player grande</string>
+    <string name="player_controls_mini_player">Mini player</string>
+    <string name="player_controls_classic">Clássica</string>
+    <string name="player_controls_new">Nova</string>
+    <string name="automix_art_transition">Transição de capa</string>
+    <string name="automix_art_transition_subtitle">Funde suavemente as capas entre faixas durante o AutoMix.</string>
+    <string name="automix_mini_art_transition">Transição de capa no miniplayer</string>
+    <string name="automix_mini_art_transition_subtitle">Mostra transições de capa no miniplayer durante o AutoMix.</string>
 </resources>

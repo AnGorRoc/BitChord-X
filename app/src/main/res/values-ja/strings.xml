@@ -1981,4 +1981,19 @@
     <string name="spotify_sync_notification_stopped">Spotify インポートを続行できませんでした</string>
     <string name="spotify_sync_notifications_off">通知がオフのため、アプリの外ではインポートの状況を確認できません</string>
     <string name="spotify_sync_notifications_enable">オンにする</string>
+    <string name="queue_removed_song">%1$sを削除しました</string>
+    <plurals name="queue_removed_count">
+        <item quantity="other">%1$d曲を削除しました</item>
+    </plurals>
+    <string name="queue_undo_action">元に戻す</string>
+    <string name="player_controls_animation">コントロールのアニメーション</string>
+    <string name="player_controls_animation_subtitle">再生・一時停止・スキップをタップしたときの動き</string>
+    <string name="player_controls_full_player">フルプレーヤー</string>
+    <string name="player_controls_mini_player">ミニプレーヤー</string>
+    <string name="player_controls_classic">クラシック</string>
+    <string name="player_controls_new">新しい</string>
+    <string name="automix_art_transition">アートワークのトランジション</string>
+    <string name="automix_art_transition_subtitle">AutoMix中に曲と曲の間でカバーアートを滑らかに切り替えます。</string>
+    <string name="automix_mini_art_transition">ミニプレーヤーのアートトランジション</string>
+    <string name="automix_mini_art_transition_subtitle">AutoMix中にミニプレーヤーでアートワークのトランジションを表示します。</string>
 </resources>

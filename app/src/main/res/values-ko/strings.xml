@@ -1836,4 +1836,19 @@
     <string name="spotify_sync_notification_stopped">Spotify 가져오기를 계속할 수 없음</string>
     <string name="spotify_sync_notifications_off">알림이 꺼져 있어 앱 밖에서는 가져오기 진행 상황을 볼 수 없습니다</string>
     <string name="spotify_sync_notifications_enable">켜기</string>
+    <string name="queue_removed_song">%1$s 제거됨</string>
+    <plurals name="queue_removed_count">
+        <item quantity="other">%1$d곡 제거됨</item>
+    </plurals>
+    <string name="queue_undo_action">실행취소</string>
+    <string name="player_controls_animation">컨트롤 애니메이션</string>
+    <string name="player_controls_animation_subtitle">재생, 일시정지, 건너뛰기를 탭할 때의 움직임</string>
+    <string name="player_controls_full_player">전체 플레이어</string>
+    <string name="player_controls_mini_player">미니 플레이어</string>
+    <string name="player_controls_classic">클래식</string>
+    <string name="player_controls_new">새로운</string>
+    <string name="automix_art_transition">아트 전환</string>
+    <string name="automix_art_transition_subtitle">AutoMix 중 곡 사이의 커버 아트를 부드럽게 전환합니다.</string>
+    <string name="automix_mini_art_transition">미니 플레이어 아트 전환</string>
+    <string name="automix_mini_art_transition_subtitle">AutoMix 중 미니 플레이어에 아트워크 전환을 표시합니다.</string>
 </resources>

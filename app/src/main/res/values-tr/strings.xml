@@ -1958,4 +1958,20 @@
     <string name="spotify_sync_notification_stopped">Spotify içe aktarma devam edemedi</string>
     <string name="spotify_sync_notifications_off">Bildirimler kapalı, bu yüzden içe aktarmayı uygulama dışından takip edemezsin</string>
     <string name="spotify_sync_notifications_enable">Aç</string>
+    <string name="queue_removed_song">%1$s kaldırıldı</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">%1$d şarkı kaldırıldı</item>
+        <item quantity="other">%1$d şarkı kaldırıldı</item>
+    </plurals>
+    <string name="queue_undo_action">Geri al</string>
+    <string name="player_controls_animation">Kontrol animasyonu</string>
+    <string name="player_controls_animation_subtitle">Oynat, duraklat ve atla dokununca nasıl hareket eder</string>
+    <string name="player_controls_full_player">Büyük oynatıcı</string>
+    <string name="player_controls_mini_player">Mini oynatıcı</string>
+    <string name="player_controls_classic">Klasik</string>
+    <string name="player_controls_new">Yeni</string>
+    <string name="automix_art_transition">Kapak geçişi</string>
+    <string name="automix_art_transition_subtitle">AutoMix sırasında parçalar arasında kapakları yumuşakça geçiştirir.</string>
+    <string name="automix_mini_art_transition">Mini oynatıcı kapak geçişi</string>
+    <string name="automix_mini_art_transition_subtitle">AutoMix sırasında mini oynatıcıda kapak geçişlerini gösterir.</string>
 </resources>

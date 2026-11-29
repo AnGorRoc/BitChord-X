@@ -2030,4 +2030,22 @@
     <string name="spotify_sync_notification_stopped">Импорт из Spotify не удалось продолжить</string>
     <string name="spotify_sync_notifications_off">Уведомления выключены, поэтому следить за импортом вне приложения не получится</string>
     <string name="spotify_sync_notifications_enable">Включить</string>
+    <string name="queue_removed_song">Удалено: %1$s</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">Удалён %1$d трек</item>
+        <item quantity="few">Удалено %1$d трека</item>
+        <item quantity="many">Удалено %1$d треков</item>
+        <item quantity="other">Удалено %1$d трека</item>
+    </plurals>
+    <string name="queue_undo_action">Отменить</string>
+    <string name="player_controls_animation">Анимация кнопок</string>
+    <string name="player_controls_animation_subtitle">Как двигаются воспроизведение, пауза и переключение при нажатии</string>
+    <string name="player_controls_full_player">Большой плеер</string>
+    <string name="player_controls_mini_player">Мини-плеер</string>
+    <string name="player_controls_classic">Классическая</string>
+    <string name="player_controls_new">Новая</string>
+    <string name="automix_art_transition">Переход обложек</string>
+    <string name="automix_art_transition_subtitle">Плавно смешивает обложки между треками во время AutoMix.</string>
+    <string name="automix_mini_art_transition">Переход обложек в мини-плеере</string>
+    <string name="automix_mini_art_transition_subtitle">Показывает переходы обложек в мини-плеере во время AutoMix.</string>
 </resources>

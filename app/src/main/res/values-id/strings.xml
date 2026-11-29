@@ -1980,4 +1980,19 @@
     <string name="spotify_sync_notification_stopped">Impor Spotify tidak dapat dilanjutkan</string>
     <string name="spotify_sync_notifications_off">Notifikasi nonaktif, jadi kamu tidak bisa memantau impor di luar aplikasi</string>
     <string name="spotify_sync_notifications_enable">Aktifkan</string>
+    <string name="queue_removed_song">%1$s dihapus</string>
+    <plurals name="queue_removed_count">
+        <item quantity="other">%1$d lagu dihapus</item>
+    </plurals>
+    <string name="queue_undo_action">Urungkan</string>
+    <string name="player_controls_animation">Animasi kontrol</string>
+    <string name="player_controls_animation_subtitle">Cara putar, jeda, dan lewati bergerak saat diketuk</string>
+    <string name="player_controls_full_player">Pemutar besar</string>
+    <string name="player_controls_mini_player">Pemutar mini</string>
+    <string name="player_controls_classic">Klasik</string>
+    <string name="player_controls_new">Baru</string>
+    <string name="automix_art_transition">Transisi sampul</string>
+    <string name="automix_art_transition_subtitle">Memadukan sampul antarlagu dengan mulus selama AutoMix.</string>
+    <string name="automix_mini_art_transition">Transisi sampul di pemutar mini</string>
+    <string name="automix_mini_art_transition_subtitle">Menampilkan transisi sampul di pemutar mini selama AutoMix.</string>
 </resources>

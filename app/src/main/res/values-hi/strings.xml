@@ -2001,4 +2001,20 @@
     <string name="spotify_sync_notification_stopped">Spotify इंपोर्ट जारी नहीं रह सका</string>
     <string name="spotify_sync_notifications_off">सूचनाएँ बंद हैं, इसलिए आप ऐप के बाहर इंपोर्ट नहीं देख पाएँगे</string>
     <string name="spotify_sync_notifications_enable">चालू करें</string>
+    <string name="queue_removed_song">%1$s हटाया गया</string>
+    <plurals name="queue_removed_count">
+        <item quantity="one">%1$d गाना हटाया गया</item>
+        <item quantity="other">%1$d गाने हटाए गए</item>
+    </plurals>
+    <string name="queue_undo_action">पहले जैसा करें</string>
+    <string name="player_controls_animation">कंट्रोल एनिमेशन</string>
+    <string name="player_controls_animation_subtitle">टैप करने पर प्ले, पॉज़ और स्किप कैसे हिलते हैं</string>
+    <string name="player_controls_full_player">बड़ा प्लेयर</string>
+    <string name="player_controls_mini_player">मिनी प्लेयर</string>
+    <string name="player_controls_classic">क्लासिक</string>
+    <string name="player_controls_new">नया</string>
+    <string name="automix_art_transition">आर्ट ट्रांज़िशन</string>
+    <string name="automix_art_transition_subtitle">AutoMix के दौरान गानों के बीच कवर आर्ट को सहजता से मिलाता है।</string>
+    <string name="automix_mini_art_transition">मिनी-प्लेयर आर्ट ट्रांज़िशन</string>
+    <string name="automix_mini_art_transition_subtitle">AutoMix के दौरान मिनी-प्लेयर में आर्टवर्क ट्रांज़िशन दिखाता है।</string>
 </resources>

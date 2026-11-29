@@ -14,9 +14,11 @@ import com.music.bitchord.data.canvas.SpotifyToken
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.sources.SourceKind
+import com.music.bitchord.playback.AutoMixVisualFeed
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
 import com.music.bitchord.playback.SingMethod
+import com.music.bitchord.ui.player.AutoMixArtworkPreferences
 import com.music.bitchord.data.Http
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
@@ -344,6 +346,8 @@ object AppSettings {
      * See [com.music.bitchord.playback.smart.TransitionPlanner].
      */
     val smartFadeEnabled = MutableStateFlow(false)
+    private val _autoMixArtwork = MutableStateFlow(AutoMixArtworkPreferences())
+    val autoMixArtwork = _autoMixArtwork.asStateFlow()
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
@@ -596,6 +600,12 @@ object AppSettings {
     val telemetryNoticeSeen = MutableStateFlow(true)
 
     val showQueueHistory = MutableStateFlow(false)
+
+    /** The full player's transport keeps its original press-and-swap animations instead of the new ones. */
+    val classicPlayerControls = MutableStateFlow(false)
+
+    /** The mini player's play and next keep their original, plain glyphs instead of the new animations. */
+    val classicMiniPlayerControls = MutableStateFlow(false)
 
     /** Swiping a song row plays it next instead of adding it to the end of the queue. */
     val swipeToPlayNext = MutableStateFlow(false)
@@ -1264,6 +1274,10 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        _autoMixArtwork.value = AutoMixArtworkPreferences(
+            artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
+            miniPlayerTransition = prefs.getBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, false),
+        )
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
@@ -1331,6 +1345,8 @@ object AppSettings {
             ?: if (prefs.getBoolean(KEY_TELEMETRY_ENABLED, true)) TelemetryLevel.FULL else TelemetryLevel.OFF
         telemetryNoticeSeen.value = prefs.getBoolean(KEY_TELEMETRY_NOTICE_SEEN, false)
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
+        classicPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_PLAYER_CONTROLS, false)
+        classicMiniPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_MINI_PLAYER_CONTROLS, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         swipeRightAction.value = prefs.getString(KEY_SWIPE_RIGHT_ACTION, null)
             ?.let { runCatching { SongSwipeAction.valueOf(it) }.getOrNull() }
@@ -1751,11 +1767,41 @@ object AppSettings {
     }
 
     fun setSmartFadeEnabled(value: Boolean) {
+        if (smartFadeEnabled.value != value) {
+            val previous = _autoMixArtwork.value
+            _autoMixArtwork.value = previous.copy(
+                skipArtworkThrough = artworkCutoff(previous.skipArtworkThrough),
+                skipMiniThrough = artworkCutoff(previous.skipMiniThrough),
+            )
+        }
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
         // The models are not in the APK: the first time Automix is on, fetch them.
         if (value) com.music.bitchord.playback.smart.AutomixModels.ensureDownloaded()
     }
+
+    fun setAutoMixArtTransition(value: Boolean) {
+        val previous = _autoMixArtwork.value
+        if (previous.artTransition == value) return
+        _autoMixArtwork.value = previous.copy(
+            artTransition = value,
+            skipArtworkThrough = artworkCutoff(previous.skipArtworkThrough),
+        )
+        prefs.edit().putBoolean(KEY_AUTOMIX_ART_TRANSITION, value).apply()
+    }
+
+    fun setAutoMixMiniPlayerTransition(value: Boolean) {
+        val previous = _autoMixArtwork.value
+        if (previous.miniPlayerTransition == value) return
+        _autoMixArtwork.value = previous.copy(
+            miniPlayerTransition = value,
+            skipMiniThrough = artworkCutoff(previous.skipMiniThrough),
+        )
+        prefs.edit().putBoolean(KEY_AUTOMIX_MINI_ART_TRANSITION, value).apply()
+    }
+
+    private fun artworkCutoff(previous: Long): Long =
+        maxOf(previous, AutoMixVisualFeed.state.value?.generation ?: 0L)
 
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
         automixPerformanceMode.value = value
@@ -1960,6 +2006,16 @@ object AppSettings {
     fun markTelemetryNoticeSeen() {
         telemetryNoticeSeen.value = true
         prefs.edit().putBoolean(KEY_TELEMETRY_NOTICE_SEEN, true).apply()
+    }
+
+    fun setClassicPlayerControls(value: Boolean) {
+        classicPlayerControls.value = value
+        prefs.edit().putBoolean(KEY_CLASSIC_PLAYER_CONTROLS, value).apply()
+    }
+
+    fun setClassicMiniPlayerControls(value: Boolean) {
+        classicMiniPlayerControls.value = value
+        prefs.edit().putBoolean(KEY_CLASSIC_MINI_PLAYER_CONTROLS, value).apply()
     }
 
     fun setShowQueueHistory(value: Boolean) {
@@ -2926,6 +2982,8 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
+    private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
@@ -2985,6 +3043,8 @@ object AppSettings {
     private const val KEY_TELEMETRY_LEVEL = "telemetry_level"
     private const val KEY_TELEMETRY_NOTICE_SEEN = "telemetry_notice_seen"
     private const val KEY_SHOW_QUEUE_HISTORY = "show_queue_history"
+    private const val KEY_CLASSIC_PLAYER_CONTROLS = "classic_player_controls"
+    private const val KEY_CLASSIC_MINI_PLAYER_CONTROLS = "classic_mini_player_controls"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_SWIPE_RIGHT_ACTION = "swipe_right_action"
     private const val KEY_SWIPE_LEFT_ACTION = "swipe_left_action"
