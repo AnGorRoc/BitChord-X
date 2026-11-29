@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +50,8 @@ fun ShelfRow(
     state: LazyListState = rememberLazyListState(),
     artwork: List<String?> = emptyList(),
     artworkGroups: List<List<String?>> = emptyList(),
+    /** Card-by-card snapping by default; a short row can glide freely instead. */
+    flingBehavior: FlingBehavior = rememberSnapFlingBehavior(lazyListState = state),
     content: LazyListScope.() -> Unit,
 ) {
     if (artworkGroups.isNotEmpty()) {
@@ -62,7 +65,7 @@ fun ShelfRow(
             state = state,
             contentPadding = contentPadding,
             horizontalArrangement = horizontalArrangement,
-            flingBehavior = rememberSnapFlingBehavior(lazyListState = state),
+            flingBehavior = flingBehavior,
             content = content,
         )
     }

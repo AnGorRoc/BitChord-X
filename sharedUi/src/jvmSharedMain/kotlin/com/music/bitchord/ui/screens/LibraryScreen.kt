@@ -16,6 +16,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -346,12 +347,16 @@ private fun PlaylistShelf(
     onShowAll: () -> Unit,
     pinnedPlaylists: List<String> = emptyList(),
 ) {
+    // Your own playlists first once there are any; "New" and "Import" then
+    // close the row instead of pushing them along it.
+    val creationAtEnd = shelf.items.isNotEmpty()
     LibraryGridShelf(
         shelf = shelf,
         onItemClick = onItemClick,
         onItemLongPress = onItemLongPress,
         onShowAll = onShowAll,
         pinnedPlaylists = pinnedPlaylists,
+        creationAtEnd = creationAtEnd,
         leadingRows = {
             NewShelfListRow(
                 icon = BitChordIcons.Plus,
@@ -416,6 +421,8 @@ internal fun LibraryGridShelf(
     /** [leadingCard] in the list style: [leadingRowCount] rows, each counting against the cap. */
     leadingRows: (@Composable () -> Unit)? = null,
     leadingRowCount: Int = 1,
+    /** [leadingCard] and [leadingRows] go after the items instead of before them. */
+    creationAtEnd: Boolean = false,
 ) {
     val list = AppUi.host.libraryViewType.collectAsStateWithLifecycle().value == LibraryViewType.LIST
     val leadingCount = when {
@@ -430,7 +437,7 @@ internal fun LibraryGridShelf(
             onShowAll = onShowAll.takeIf { shelf.items.size + leadingCount > LIBRARY_ROW_MAX_ITEMS },
         )
         if (list) {
-            leadingRows?.invoke()
+            if (!creationAtEnd) leadingRows?.invoke()
             LeavingRows(items = visibleItems) { item ->
                 ShelfListRow(
                     item = item,
@@ -439,15 +446,19 @@ internal fun LibraryGridShelf(
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }
+            if (creationAtEnd) leadingRows?.invoke()
             return@Column
         }
         val keys = uniqueShelfKeys(visibleItems)
+        val itemArt = visibleItems.map { it.thumbnailUrl.artworkAt(CARD_ART_PX) }
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            artwork = List(leadingCount) { null } + visibleItems.map { it.thumbnailUrl.artworkAt(CARD_ART_PX) },
+            artwork = if (creationAtEnd) itemArt + List(leadingCount) { null } else List(leadingCount) { null } + itemArt,
+            // Five cards at most: a free glide reads smoother than snapping card by card.
+            flingBehavior = ScrollableDefaults.flingBehavior(),
         ) {
-            leadingCard?.let { card -> item(key = "leading") { card() } }
+            if (!creationAtEnd) leadingCard?.let { card -> item(key = "leading") { card() } }
             items(visibleItems.size, key = { keys[it] }) { index ->
                 val item = visibleItems[index]
                 ShelfCard(
@@ -458,6 +469,7 @@ internal fun LibraryGridShelf(
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }
+            if (creationAtEnd) leadingCard?.let { card -> item(key = "leading") { card() } }
         }
     }
 }
