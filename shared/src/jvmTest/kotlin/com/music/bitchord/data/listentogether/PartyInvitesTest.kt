@@ -53,6 +53,14 @@ class PartyInvitesTest {
     }
 
     @Test
+    fun `an invite link read entirely in upper case, as QR codes carry them`() {
+        val invite = PartyInvites.parse("HTTPS://BITCHORD.KUSHAGRASINGH.IN/INVITE/ABC123")
+        assertEquals("ABC123", invite?.code)
+        assertEquals(PartyServers.ORIGINAL_OFFICIAL, invite?.serverUrl)
+        assertEquals("ZZ99QQ", PartyInvites.parse("HTTPS://HOST.EXAMPLE/INVITE/zz99qq")?.code)
+    }
+
+    @Test
     fun `app scheme links read with and without a server`() {
         val named = PartyInvites.parse("bitchord://party/a1b2c3?server=https%3A%2F%2Fbitchord.pymp.net")
         assertEquals("A1B2C3", named?.code)
