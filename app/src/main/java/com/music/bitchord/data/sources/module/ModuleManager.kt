@@ -361,19 +361,16 @@ class ModuleManager {
      * module's own default. Silent, and worth exactly one misplaced brace.
      */
     internal fun contextArg(settings: Map<String, String>): String =
-        buildJsonObject {
-            putJsonObject("settings") {
-                settings.forEach { (key, value) -> putJsonObject(key) { put("value", value) } }
-            }
-        }.toString()
+        settingsContextArg(settings)
 
     /**
      * [value] as a JavaScript string literal. The arguments are spliced into
      * the source [QuickJsExecutor] evaluates, so a title with a `"` or a `\`
      * in it must be escaped, or the call is a syntax error at best and runs
-     * whatever the rest of the title says at worst. JSON strings are valid JS.
+     * whatever the rest of the title says at worst. JSON strings are valid JS,
+     * with U+2028 and U+2029 escaped via [JsLiteral].
      */
-    internal fun jsString(value: String): String = JsonPrimitive(value).toString()
+    internal fun jsString(value: String): String = JsLiteral.encode(value)
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
 
