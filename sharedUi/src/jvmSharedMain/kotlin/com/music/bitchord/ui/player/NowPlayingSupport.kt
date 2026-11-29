@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.player
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -647,6 +648,15 @@ private fun BoxCompatDeck(
                     // No second translation: the weighted sibling above moves
                     // this component's origin as its reported height changes.
                     placeable.placeRelative(0, 0)
+                }
+            }
+            // A hit target across the whole deck, gaps included, so a tap in the
+            // space round the transport can't fall through to a queue row laid
+            // out behind it. Observed, never consumed: the controls and the
+            // player's own gestures still see every touch that starts here.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent()
                 }
             },
     ) {
