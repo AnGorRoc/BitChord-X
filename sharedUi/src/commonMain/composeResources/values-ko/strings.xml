@@ -413,4 +413,12 @@
     <string name="shelf_continue_listening">이어서 듣기</string>
     <string name="shelf_because_you_listened">%1$s 음악을 들으셨기 때문에</string>
     <string name="shelf_new_from_your_artists">내 아티스트의 신곡</string>
+    <string name="queue_selected_count">%1$d개 선택됨</string>
+    <string name="queue_select_all">모두 선택</string>
+    <string name="queue_select">선택</string>
+    <string name="queue_close_selection">선택 모드 닫기</string>
+    <string name="queue_add_to_playlist">재생목록</string>
+    <string name="queue_download">다운로드</string>
+    <string name="queue_selection_remove">제거</string>
+    <string name="queue_add_all_to_playlist">모두 재생목록에 추가</string>
 </resources>

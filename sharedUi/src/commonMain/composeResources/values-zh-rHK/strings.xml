@@ -412,4 +412,12 @@
     <string name="shelf_continue_listening">繼續收聽</string>
     <string name="shelf_because_you_listened">因為你聽過 %1$s</string>
     <string name="shelf_new_from_your_artists">你喜愛的藝人新作</string>
+    <string name="queue_selected_count">已選擇 %1$d 項</string>
+    <string name="queue_select_all">全選</string>
+    <string name="queue_select">選擇</string>
+    <string name="queue_close_selection">關閉選擇模式</string>
+    <string name="queue_add_to_playlist">播放列表</string>
+    <string name="queue_download">下載</string>
+    <string name="queue_selection_remove">移除</string>
+    <string name="queue_add_all_to_playlist">全部新增到播放列表</string>
 </resources>

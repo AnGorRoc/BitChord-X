@@ -43,6 +43,8 @@ import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.performance.resolvePerformanceRefreshRate
 import com.music.bitchord.ui.performance.supportedPerformanceRefreshRates
 import com.music.bitchord.ui.player.fullBleedArtworkAvailable
+import com.music.bitchord.ui.player.PlayerControlsPreview
+import com.music.bitchord.ui.components.MiniPlayerControlsPreview
 import java.util.Locale
 
 @Composable
@@ -378,6 +380,8 @@ internal fun SettingsPlayerSection(
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
+    val classicPlayerControls by AppSettings.classicPlayerControls.collectAsStateWithLifecycle()
+    val classicMiniPlayerControls by AppSettings.classicMiniPlayerControls.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
 
     SearchableSettingsGroup(search, header = stringResource(R.string.settings_player)) {
@@ -393,6 +397,49 @@ internal fun SettingsPlayerSection(
                 selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
                 onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
                 modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+            )
+        }
+        val controlsAnimationTitle = stringResource(R.string.player_controls_animation)
+        row(controlsAnimationTitle, "animation", "play", "pause", "skip", "mini player", "classic") {
+            SettingsRow(
+                icon = SfIcons.Animation,
+                title = controlsAnimationTitle,
+                subtitle = stringResource(R.string.player_controls_animation_subtitle),
+            )
+            // One style per player, each with its own preview playing right under its choice.
+            val styles = listOf(
+                stringResource(R.string.player_controls_classic),
+                stringResource(R.string.player_controls_new),
+            )
+            val inset = Modifier.padding(start = ROW_INSET, end = ROW_INSET)
+            Text(
+                text = stringResource(R.string.player_controls_full_player),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = inset.padding(bottom = 6.dp),
+            )
+            SegmentedControl(
+                options = styles,
+                selectedIndex = if (classicPlayerControls) 0 else 1,
+                onSelect = { AppSettings.setClassicPlayerControls(it == 0) },
+                modifier = inset,
+            )
+            PlayerControlsPreview(classic = classicPlayerControls, modifier = inset.padding(top = 8.dp, bottom = 14.dp))
+            Text(
+                text = stringResource(R.string.player_controls_mini_player),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = inset.padding(bottom = 6.dp),
+            )
+            SegmentedControl(
+                options = styles,
+                selectedIndex = if (classicMiniPlayerControls) 0 else 1,
+                onSelect = { AppSettings.setClassicMiniPlayerControls(it == 0) },
+                modifier = inset,
+            )
+            MiniPlayerControlsPreview(
+                classic = classicMiniPlayerControls,
+                modifier = inset.padding(top = 8.dp, bottom = 14.dp),
             )
         }
         val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)

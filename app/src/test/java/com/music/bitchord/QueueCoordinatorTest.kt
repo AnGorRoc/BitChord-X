@@ -3,6 +3,7 @@ package com.music.bitchord
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.music.bitchord.data.model.PlaybackSourceType
+import com.music.bitchord.data.model.QueueEntryIdentity
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.playback.QueueCoordinator
@@ -72,6 +73,22 @@ class QueueCoordinatorTest {
                 else -> null
             }
         } as Player
+    }
+
+    @Test
+    fun `indicesOf finds the selected occurrence of a repeated song`() {
+        val timeline = listOf(
+            testSong("a", entryId = "e1"),
+            testSong("b"),
+            testSong("b"),
+            testSong("c", entryId = "e3"),
+        )
+        val picked = listOf(
+            QueueEntryIdentity("b", null, 1),
+            QueueEntryIdentity("c", "e3", 0),
+            QueueEntryIdentity("gone", null, 0),
+        )
+        assertEquals(listOf(2, 3), QueueCoordinator.indicesOf(timeline, picked))
     }
 
     @Test

@@ -412,4 +412,12 @@
     <string name="shelf_continue_listening">Słuchaj dalej</string>
     <string name="shelf_because_you_listened">Bo słuchasz %1$s</string>
     <string name="shelf_new_from_your_artists">Nowości od Twoich artystów</string>
+    <string name="queue_selected_count">Wybrano: %1$d</string>
+    <string name="queue_select_all">Zaznacz wszystko</string>
+    <string name="queue_select">Zaznacz</string>
+    <string name="queue_close_selection">Zamknij zaznaczanie</string>
+    <string name="queue_add_to_playlist">Playlista</string>
+    <string name="queue_download">Pobierz</string>
+    <string name="queue_selection_remove">Usuń</string>
+    <string name="queue_add_all_to_playlist">Dodaj wszystkie do playlisty</string>
 </resources>

@@ -412,4 +412,12 @@
     <string name="shelf_continue_listening">सुनना जारी रखें</string>
     <string name="shelf_because_you_listened">क्योंकि आपने %1$s सुना</string>
     <string name="shelf_new_from_your_artists">आपके कलाकारों से नया</string>
+    <string name="queue_selected_count">%1$d चुने गए</string>
+    <string name="queue_select_all">सभी चुनें</string>
+    <string name="queue_select">चुनें</string>
+    <string name="queue_close_selection">चयन बंद करें</string>
+    <string name="queue_add_to_playlist">प्लेलिस्ट</string>
+    <string name="queue_download">डाउनलोड करें</string>
+    <string name="queue_selection_remove">हटाएं</string>
+    <string name="queue_add_all_to_playlist">सभी को प्लेलिस्ट में जोड़ें</string>
 </resources>

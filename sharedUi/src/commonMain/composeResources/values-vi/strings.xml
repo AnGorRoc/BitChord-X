@@ -412,4 +412,12 @@
     <string name="shelf_continue_listening">Nghe tiếp</string>
     <string name="shelf_because_you_listened">Vì bạn đã nghe %1$s</string>
     <string name="shelf_new_from_your_artists">Mới từ nghệ sĩ của bạn</string>
+    <string name="queue_selected_count">Đã chọn %1$d</string>
+    <string name="queue_select_all">Chọn tất cả</string>
+    <string name="queue_select">Chọn</string>
+    <string name="queue_close_selection">Đóng chế độ chọn</string>
+    <string name="queue_add_to_playlist">Danh sách phát</string>
+    <string name="queue_download">Tải xuống</string>
+    <string name="queue_selection_remove">Xóa</string>
+    <string name="queue_add_all_to_playlist">Thêm tất cả vào danh sách phát</string>
 </resources>

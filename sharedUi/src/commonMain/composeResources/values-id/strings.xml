@@ -412,4 +412,12 @@
     <string name="shelf_continue_listening">Lanjutkan mendengarkan</string>
     <string name="shelf_because_you_listened">Karena kamu mendengarkan %1$s</string>
     <string name="shelf_new_from_your_artists">Baru dari artismu</string>
+    <string name="queue_selected_count">%1$d dipilih</string>
+    <string name="queue_select_all">Pilih semua</string>
+    <string name="queue_select">Pilih</string>
+    <string name="queue_close_selection">Tutup mode pilih</string>
+    <string name="queue_add_to_playlist">Playlist</string>
+    <string name="queue_download">Unduh</string>
+    <string name="queue_selection_remove">Hapus</string>
+    <string name="queue_add_all_to_playlist">Tambahkan semua ke playlist</string>
 </resources>

@@ -412,4 +412,12 @@
     <string name="shelf_continue_listening">להמשיך להאזין</string>
     <string name="shelf_because_you_listened">כי האזנת ל-%1$s</string>
     <string name="shelf_new_from_your_artists">חדש מהאמנים שלך</string>
+    <string name="queue_selected_count">%1$d נבחרו</string>
+    <string name="queue_select_all">בחירת הכול</string>
+    <string name="queue_select">בחירה</string>
+    <string name="queue_close_selection">סגירת מצב הבחירה</string>
+    <string name="queue_add_to_playlist">פלייליסט</string>
+    <string name="queue_download">הורדה</string>
+    <string name="queue_selection_remove">הסר</string>
+    <string name="queue_add_all_to_playlist">הוספת הכול לפלייליסט</string>
 </resources>

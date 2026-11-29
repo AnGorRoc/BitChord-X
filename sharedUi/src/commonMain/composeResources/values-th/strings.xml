@@ -412,4 +412,12 @@
     <string name="shelf_continue_listening">ฟังต่อ</string>
     <string name="shelf_because_you_listened">เพราะคุณฟัง %1$s</string>
     <string name="shelf_new_from_your_artists">ใหม่จากศิลปินของคุณ</string>
+    <string name="queue_selected_count">เลือก %1$d รายการ</string>
+    <string name="queue_select_all">เลือกทั้งหมด</string>
+    <string name="queue_select">เลือก</string>
+    <string name="queue_close_selection">ปิดโหมดเลือก</string>
+    <string name="queue_add_to_playlist">เพลย์ลิสต์</string>
+    <string name="queue_download">ดาวน์โหลด</string>
+    <string name="queue_selection_remove">นำออก</string>
+    <string name="queue_add_all_to_playlist">เพิ่มทั้งหมดลงเพลย์ลิสต์</string>
 </resources>

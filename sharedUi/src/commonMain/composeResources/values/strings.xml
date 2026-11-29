@@ -411,4 +411,12 @@
     <string name="shelf_continue_listening">Continue listening</string>
     <string name="shelf_because_you_listened">Because you listened to %1$s</string>
     <string name="shelf_new_from_your_artists">New from your artists</string>
+    <string name="queue_selected_count">%1$d selected</string>
+    <string name="queue_select_all">Select all</string>
+    <string name="queue_select">Select</string>
+    <string name="queue_close_selection">Close selection mode</string>
+    <string name="queue_add_to_playlist">Playlist</string>
+    <string name="queue_download">Download</string>
+    <string name="queue_selection_remove">Remove</string>
+    <string name="queue_add_all_to_playlist">Add all to playlist</string>
 </resources>
