@@ -1263,6 +1263,7 @@ class SourcesTest {
             limit: Int,
             waitForAll: Boolean,
             request: StreamRequest?,
+            target: TrackMatcher.Target?,
         ): List<Song> {
             asked = true
             try {
@@ -1304,6 +1305,7 @@ class SourcesTest {
             limit: Int,
             waitForAll: Boolean,
             request: StreamRequest?,
+            target: TrackMatcher.Target?,
         ): List<Song> = rows.map { it.first }
 
         override suspend fun stream(trackId: String, request: StreamRequest): SourceStream? =
@@ -1494,7 +1496,13 @@ class SourcesTest {
             override val kind = SourceKind.MONOCHROME
             override val displayName = "Monochrome"
             override suspend fun health() = SourceHealth.Ok()
-            override suspend fun search(query: String, limit: Int, waitForAll: Boolean, request: StreamRequest?) =
+            override suspend fun search(
+                query: String,
+                limit: Int,
+                waitForAll: Boolean,
+                request: StreamRequest?,
+                target: TrackMatcher.Target?,
+            ) =
                 (1..3).map { song(RACE_TITLE, RACE_ARTIST, "2:00").copy(videoId = "row-$it") }
             override suspend fun stream(trackId: String, request: StreamRequest): SourceStream? {
                 opened += trackId

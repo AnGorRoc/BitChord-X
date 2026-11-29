@@ -1540,6 +1540,7 @@ object SourceResolver {
                     // catalogue that files its rows by tier should describe
                     // them at the tier this is about to ask for.
                     request = request,
+                    target = target,
                 )
             } ?: return null
             // JioSaavn files one master on the artist's album and on every

@@ -153,6 +153,7 @@ interface MusicSource {
         limit: Int = 25,
         waitForAll: Boolean = false,
         request: StreamRequest? = null,
+        target: TrackMatcher.Target? = null,
     ): List<Song>
 
     /**

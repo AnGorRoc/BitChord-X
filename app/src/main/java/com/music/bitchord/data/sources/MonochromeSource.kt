@@ -131,6 +131,7 @@ class MonochromeSource(
         limit: Int,
         waitForAll: Boolean,
         request: StreamRequest?,
+        target: TrackMatcher.Target?,
     ): List<Song> {
         if (query.isBlank()) return emptyList()
         val url = searchUrl(query, SEARCH_LIMIT) ?: return emptyList()
