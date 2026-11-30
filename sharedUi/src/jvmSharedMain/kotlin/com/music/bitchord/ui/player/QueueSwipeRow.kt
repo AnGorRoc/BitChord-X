@@ -4,7 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,7 +36,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -54,6 +60,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import org.jetbrains.compose.resources.stringResource
 
 internal enum class QueueSwipeAction { REMOVE, QUEUE }
@@ -224,9 +231,10 @@ internal fun QueueSwipeRow(
             }
             .pointerInput(track.key, enabled, committing, ltr) {
                 if (!enabled || committing) return@pointerInput
-                // Main-pass horizontal slop yields to the existing child handle's
-                // consumed drag, vertical list scrolling and long-press consumption.
-                detectHorizontalDragGestures(
+                // Main-pass slop yields to the existing child handle's consumed
+                // drag, vertical list scrolling and long-press consumption — and
+                // to any drag that isn't clearly sideways; see [detectSidewaysSwipe].
+                detectSidewaysSwipe(
                     onDragStart = {
                         ++releaseId
                         releaseJob?.cancel()
@@ -281,5 +289,59 @@ internal fun QueueSwipeRow(
             // menus. The original row still owns its locked-control semantics.
             content(!dragging && !committing && !settling)
         }
+    }
+}
+
+/**
+ * How much more sideways than vertical a drag has to be, at the moment it
+ * crosses the touch slop, for a row to take it as a swipe.
+ */
+private const val SWIPE_DOMINANCE = 1.5f
+
+/**
+ * [androidx.compose.foundation.gestures.detectHorizontalDragGestures], except
+ * that a drag only becomes a swipe when it is clearly sideways.
+ *
+ * The stock detector looks at the horizontal axis alone: whatever has moved
+ * eight-odd dp sideways is a swipe, however far it has gone up or down. And the
+ * row sees each move before the list it sits in does, so it wins every tie. A
+ * thumb rarely starts a scroll dead straight — it lands, rolls a little to one
+ * side, then goes up — so a scroll that began like that went to the row
+ * instead: the row slid a few pixels and back, and the list never moved. Here
+ * the drag is judged on both axes once either crosses the slop, and anything
+ * that isn't mostly sideways is left for the list.
+ */
+private suspend fun PointerInputScope.detectSidewaysSwipe(
+    onDragStart: () -> Unit,
+    onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
+    onHorizontalDrag: (change: PointerInputChange, dragAmount: Float) -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val slop = viewConfiguration.touchSlop
+        var total = Offset.Zero
+        var start: PointerInputChange
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            // Lifted, or taken by the handle, the list or a long press.
+            if (!change.pressed || change.isConsumed) return@awaitEachGesture
+            total += change.positionChange()
+            val x = abs(total.x)
+            val y = abs(total.y)
+            if (x < slop && y < slop) continue
+            if (x < y * SWIPE_DOMINANCE) return@awaitEachGesture
+            start = change
+            break
+        }
+        start.consume()
+        onDragStart()
+        // What lies past the slop, as the stock detector hands it over.
+        onHorizontalDrag(start, total.x - slop * sign(total.x))
+        val ended = horizontalDrag(start.id) { change ->
+            onHorizontalDrag(change, change.positionChange().x)
+            change.consume()
+        }
+        if (ended) onDragEnd() else onDragCancel()
     }
 }
