@@ -434,16 +434,17 @@ private fun SoundingCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(DESKTOP_ROW_SHAPE)
                     .background(Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .border(1.dp, Color.White.copy(alpha = 0.09f), DESKTOP_ROW_SHAPE)
+                    .padding(DESKTOP_ROW_INSET),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .clip(RoundedCornerShape(7.dp))
+                        // Concentric with the row: its corner less the artwork's inset.
+                        .clip(RoundedCornerShape(DESKTOP_ROW_CORNER - DESKTOP_ROW_INSET))
                         .background(Color.White.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -721,7 +722,9 @@ private const val FORGET_AWAY_MS = 30L * 24 * 60 * 60 * 1000
 private val CARD_SHAPE = RoundedCornerShape(14.dp)
 
 /** Rows sized for a pointer: the phone's 16dp corners look swollen at this height. */
-private val DESKTOP_ROW_SHAPE = RoundedCornerShape(12.dp)
+private val DESKTOP_ROW_CORNER = 12.dp
+private val DESKTOP_ROW_SHAPE = RoundedCornerShape(DESKTOP_ROW_CORNER)
+private val DESKTOP_ROW_INSET = 6.dp
 
 private fun iconFor(type: String): ImageVector = when (type) {
     "computer" -> Icons.Rounded.Computer

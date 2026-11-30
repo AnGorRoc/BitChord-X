@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -124,6 +125,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.liveSection(
 }
 
 private val LIVE_CARD_WIDTH = 264.dp
+private val LIVE_CARD_CORNER = 16.dp
+private val LIVE_BADGE_INSET = 10.dp
 
 @Composable
 private fun LiveHeader() {
@@ -187,7 +190,7 @@ private fun LiveTuner(selected: LiveStation, onSelect: (LiveStation) -> Unit) {
 /** A 16:9 frame of the broadcast with a small live badge. */
 @Composable
 private fun BroadcastCard(broadcast: Song, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(LIVE_CARD_CORNER)
     Column(modifier = Modifier.width(LIVE_CARD_WIDTH)) {
         Box(
             modifier = Modifier
@@ -215,7 +218,11 @@ private fun BroadcastCard(broadcast: Song, onClick: () -> Unit) {
                         ),
                     ),
             )
-            LiveBadge(Modifier.align(Alignment.TopStart).padding(10.dp))
+            // Concentric with the card: its corner less the inset the badge sits at.
+            LiveBadge(
+                Modifier.align(Alignment.TopStart).padding(LIVE_BADGE_INSET),
+                corner = LIVE_CARD_CORNER - LIVE_BADGE_INSET,
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -238,10 +245,10 @@ private fun BroadcastCard(broadcast: Song, onClick: () -> Unit) {
 
 /** The red "● LIVE" plate, shared with the player. */
 @Composable
-fun LiveBadge(modifier: Modifier = Modifier) {
+fun LiveBadge(modifier: Modifier = Modifier, corner: Dp = 6.dp) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(corner))
             .background(OnAirRed)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,

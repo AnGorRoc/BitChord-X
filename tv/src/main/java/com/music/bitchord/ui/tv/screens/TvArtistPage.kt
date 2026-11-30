@@ -347,6 +347,10 @@ private val HeroSide = Brush.horizontalGradient(
     0.55f to Color.Transparent,
 )
 
+/** The latest-release plate's corner, and the inset its cover sits at. */
+private val LATEST_RELEASE_CORNER = 13.dp
+private val LATEST_RELEASE_INSET = 11.dp
+
 /** The newest release, as a wide card: its cover and what it is. */
 @Composable
 private fun TvLatestRelease(item: ShelfItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -355,14 +359,19 @@ private fun TvLatestRelease(item: ShelfItem, onClick: () -> Unit, modifier: Modi
     Row(
         modifier = modifier
             .width(432.dp)
-            .tvLift(interaction, RoundedCornerShape(13.dp), focusedScale = 1.04f, elevation = 14.dp)
+            .tvLift(interaction, RoundedCornerShape(LATEST_RELEASE_CORNER), focusedScale = 1.04f, elevation = 14.dp)
             .tvPlatter(interaction, resting = TvGlass.Fill)
             .tvClick(interaction, onClick = onClick)
-            .padding(11.dp),
+            .padding(LATEST_RELEASE_INSET),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TvArtwork(url = item.thumbnailUrl, shape = RoundedCornerShape(8.dp), modifier = Modifier.size(106.dp))
+        // Concentric with the plate: its corner less the cover's inset.
+        TvArtwork(
+            url = item.thumbnailUrl,
+            shape = RoundedCornerShape(LATEST_RELEASE_CORNER - LATEST_RELEASE_INSET),
+            modifier = Modifier.size(106.dp),
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.title,

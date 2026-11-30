@@ -329,14 +329,20 @@ object TvAuthServer {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>BitChord TV • Mobile Remote</title>
 <style>
+:root {
+  --remote-card-radius: 24px;
+  --remote-card-pad: 20px;
+  --remote-result-radius: 10px;
+  --remote-result-pad: 8px;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; min-height: 100vh; padding: 18px; display: flex; flex-direction: column; align-items: center; }
 .header { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 400px; padding: 10px 0 16px; }
 .logo-badge { width: 34px; height: 34px; border-radius: 50%; background: #FA2D48; display: flex; align-items: center; justify-content: center; font-size: 18px; }
 .header h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
-.card { width: 100%; max-width: 400px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 24px; padding: 20px; margin-bottom: 16px; backdrop-filter: blur(20px); }
+.card { width: 100%; max-width: 400px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: var(--remote-card-radius); padding: var(--remote-card-pad); margin-bottom: 16px; backdrop-filter: blur(20px); }
 .now-playing { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
-.art { width: 68px; height: 68px; border-radius: 14px; background: #222; object-fit: cover; box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+.art { width: 68px; height: 68px; border-radius: calc(var(--remote-card-radius) - var(--remote-card-pad)); background: #222; object-fit: cover; box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
 .info { flex: 1; min-width: 0; }
 .title { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .artist { font-size: 13px; color: #A0A0AB; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -353,9 +359,9 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSys
 .search-card { width: 100%; max-width: 400px; }
 .search-input { width: 100%; height: 44px; border-radius: 14px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #FFF; padding: 0 14px; font-size: 15px; outline: none; }
 .search-results { margin-top: 10px; max-height: 220px; overflow-y: auto; }
-.result-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; cursor: pointer; margin-bottom: 4px; }
+.result-item { display: flex; align-items: center; gap: 10px; padding: var(--remote-result-pad); border-radius: var(--remote-result-radius); cursor: pointer; margin-bottom: 4px; }
 .result-item:hover { background: rgba(255,255,255,0.1); }
-.result-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+.result-thumb { width: 40px; height: 40px; border-radius: calc(var(--remote-result-radius) - var(--remote-result-pad)); object-fit: cover; }
 .result-text { flex: 1; min-width: 0; }
 .result-title { font-size: 13px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result-sub { font-size: 11px; color: #888; }

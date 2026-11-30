@@ -305,16 +305,17 @@ private fun SoundingCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(SONG_INFO_CORNER))
                     .background(Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                    .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(SONG_INFO_CORNER))
+                    .padding(SONG_INFO_INSET),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        // Concentric with the plate: its corner less the artwork's inset.
+                        .clip(RoundedCornerShape(SONG_INFO_CORNER - SONG_INFO_INSET))
                         .background(Color.White.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -590,6 +591,10 @@ private fun Hint(text: String) {
 /** A device that has been away longer than this is left out of the list, however long the server remembers it. */
 private const val FORGET_AWAY_MS = 30L * 24 * 60 * 60 * 1000
 private val CARD_SHAPE = RoundedCornerShape(20.dp)
+
+/** The now-playing plate's corner, and the inset its artwork sits at. */
+private val SONG_INFO_CORNER = 12.dp
+private val SONG_INFO_INSET = 8.dp
 
 private fun iconFor(type: String): ImageVector = when (type) {
     "computer" -> Icons.Rounded.Computer

@@ -25,6 +25,8 @@
       --red: #f87171;
       --red-soft: rgba(248, 113, 113, 0.14);
       --radius: 12px;
+      --seg-radius: 9px;
+      --seg-pad: 3px;
       --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -106,11 +108,11 @@
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .seg {
       display: inline-flex; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 9px; padding: 3px;
+      border-radius: var(--seg-radius); padding: var(--seg-pad);
     }
     .seg button {
       background: transparent; border: 0; color: var(--muted); padding: 5px 11px;
-      border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+      border-radius: calc(var(--seg-radius) - var(--seg-pad)); cursor: pointer; font-size: 12px; font-weight: 600;
     }
     .seg button.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
     select, input[type="text"], button.btn, a.btn {

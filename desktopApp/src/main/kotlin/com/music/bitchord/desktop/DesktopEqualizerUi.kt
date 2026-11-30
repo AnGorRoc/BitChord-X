@@ -246,15 +246,19 @@ internal fun DesktopEqualizerDialog(onDismiss: () -> Unit) {
     }
 }
 
+/** The mode track's corner, and the inset each tab sits at. */
+private val MODE_TRACK_CORNER = 10.dp
+private val MODE_TRACK_INSET = 4.dp
+
 @Composable
 private fun ModeTabs(mode: DesktopEqualizerMode, onSelect: (DesktopEqualizerMode) -> Unit) {
     Row(
         Modifier
             .padding(horizontal = panelInset(22.dp))
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(MODE_TRACK_CORNER))
             .background(Color.White.copy(alpha = 0.08f))
-            .padding(4.dp),
+            .padding(MODE_TRACK_INSET),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         DesktopEqualizerMode.entries.forEach { option ->
@@ -262,7 +266,8 @@ private fun ModeTabs(mode: DesktopEqualizerMode, onSelect: (DesktopEqualizerMode
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(7.dp))
+                    // Concentric with the track: its corner less the tab's inset.
+                    .clip(RoundedCornerShape(MODE_TRACK_CORNER - MODE_TRACK_INSET))
                     .background(if (selected) Color.White.copy(alpha = 0.92f) else Color.Transparent)
                     .clickable { onSelect(option) }
                     .padding(vertical = 7.dp),

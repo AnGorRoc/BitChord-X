@@ -295,6 +295,10 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
  * A "last 30 days" chip would have to be answered from monthly totals, which
  * would make it a lie for the first thirty days of every month.
  */
+/** The period track's corner, and the inset each chip sits at. */
+private val PERIOD_TRACK_CORNER = 12.dp
+private val PERIOD_TRACK_INSET = 3.dp
+
 @Composable
 private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit, dark: Boolean) {
     val context = LocalContext.current
@@ -305,9 +309,9 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(PERIOD_TRACK_CORNER))
             .background(textColor.copy(alpha = 0.10f))
-            .padding(3.dp),
+            .padding(PERIOD_TRACK_INSET),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         ReplayPeriod.entries.forEach { period ->
@@ -327,7 +331,8 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    // Concentric with the track: its corner less the chip's inset.
+                    .clip(RoundedCornerShape(PERIOD_TRACK_CORNER - PERIOD_TRACK_INSET))
                     .background(background)
                     .clickable { onSelect(period) }
                     .padding(horizontal = 6.dp, vertical = 8.dp),

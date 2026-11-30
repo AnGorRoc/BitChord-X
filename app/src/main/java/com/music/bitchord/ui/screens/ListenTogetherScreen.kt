@@ -1254,6 +1254,10 @@ private fun SizeStepButton(label: String, enabled: Boolean, onClick: () -> Unit)
     }
 }
 
+/** The source switch's corner, and the inset each tab sits at. */
+private val JAM_SWITCH_CORNER = 12.dp
+private val JAM_SWITCH_INSET = 4.dp
+
 /**
  * The first thing on the page and the thing people come here for: who is in, the code, and the ways
  * to hand it to somebody. The QR is behind a button because most of the time the link is enough.
@@ -1284,13 +1288,14 @@ private fun PartyHero(
                 Row(
                     modifier = Modifier
                         .padding(bottom = 16.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                        .padding(4.dp),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(JAM_SWITCH_CORNER))
+                        .padding(JAM_SWITCH_INSET),
                 ) {
                     listOf("BitChord", "Spotify Jam").forEachIndexed { index, label ->
                         Surface(
                             modifier = Modifier.clickable { tab = index },
-                            shape = RoundedCornerShape(8.dp),
+                            // Concentric with the switch: its corner less the tab's inset.
+                            shape = RoundedCornerShape(JAM_SWITCH_CORNER - JAM_SWITCH_INSET),
                             color = if (tab == index) MaterialTheme.colorScheme.surface else Color.Transparent,
                         ) {
                             Text(

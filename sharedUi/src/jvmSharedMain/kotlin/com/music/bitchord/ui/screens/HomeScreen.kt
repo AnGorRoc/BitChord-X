@@ -116,6 +116,7 @@ private const val RECENTS_TITLE = "Recents"
 /** The spotlight billboard's size, shared with the placeholder that holds its place. */
 private val SPOTLIGHT_HEIGHT = 210.dp
 private val SPOTLIGHT_CORNER = 24.dp
+private val SPOTLIGHT_BADGE_INSET = 16.dp
 private val SPOTLIGHT_GAP = 20.dp
 
 /** Holds the spotlight billboard's place while the feed loads. */
@@ -1015,8 +1016,9 @@ private fun HeroBillboardSpotlight(
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 16.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .padding(start = SPOTLIGHT_BADGE_INSET, top = SPOTLIGHT_BADGE_INSET)
+                // Concentric with the billboard: its corner less the badge's inset.
+                .clip(RoundedCornerShape(SPOTLIGHT_CORNER - SPOTLIGHT_BADGE_INSET))
                 .background(Color.Black.copy(alpha = 0.55f))
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,

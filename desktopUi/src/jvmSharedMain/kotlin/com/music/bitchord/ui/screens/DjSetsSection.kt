@@ -118,6 +118,8 @@ internal fun LazyListScope.djSetsSection(
 }
 
 private val DJ_SET_CARD_WIDTH = 264.dp
+private val DJ_SET_CARD_CORNER = 16.dp
+private val DJ_SET_BADGE_INSET = 10.dp
 
 @Composable
 private fun DjSetsHeader() {
@@ -179,7 +181,7 @@ private fun DjSetsCategoryChips(selected: DjSetCategory, onSelect: (DjSetCategor
 
 @Composable
 private fun DjSetCard(setSong: Song, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(DJ_SET_CARD_CORNER)
     Column(modifier = Modifier.width(DJ_SET_CARD_WIDTH)) {
         Box(
             modifier = Modifier
@@ -211,8 +213,9 @@ private fun DjSetCard(setSong: Song, onClick: () -> Unit) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(10.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .padding(DJ_SET_BADGE_INSET)
+                    // Concentric with the card: its corner less the badge's inset.
+                    .clip(RoundedCornerShape(DJ_SET_CARD_CORNER - DJ_SET_BADGE_INSET))
                     .background(Color.Black.copy(alpha = 0.65f))
                     .padding(horizontal = 7.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -236,8 +239,8 @@ private fun DjSetCard(setSong: Song, onClick: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .padding(DJ_SET_BADGE_INSET)
+                        .clip(RoundedCornerShape(DJ_SET_CARD_CORNER - DJ_SET_BADGE_INSET))
                         .background(Color.Black.copy(alpha = 0.72f))
                         .padding(horizontal = 7.dp, vertical = 3.dp),
                 ) {
