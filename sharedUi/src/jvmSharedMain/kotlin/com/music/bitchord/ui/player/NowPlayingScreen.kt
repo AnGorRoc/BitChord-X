@@ -458,7 +458,23 @@ fun NowPlayingScreen(
         fullscreenRequested = false
         screenOrientation.portrait()
     }
-    var canvasAspect by remember(canvas?.url) { mutableFloatStateOf(promotedCanvas?.incomingAspect ?: 0f) }
+    // Every clip's known shape, by url, standby clips included: a clip warmed in
+    // standby (or remounted on a skip back) has already had its one size report
+    // by the time it becomes the current clip, and won't send another.
+    val knownClipAspects = remember { mutableMapOf<String, Float>() }
+    var canvasAspect by remember(canvas?.url) {
+        mutableFloatStateOf(
+            promotedCanvas?.incomingAspect ?: canvas?.url?.let { knownClipAspects[it] } ?: 0f,
+        )
+    }
+    // Only the current clip writes the current clip's state. The outgoing clip
+    // zeroes its aspect and cover as it unmounts — after the skip, when its
+    // callbacks already point at the new track's state — which wiped the new
+    // clip's scrim on a skip back.
+    val reportClipAspect: (String, Boolean, Float) -> Unit = { url, standby, aspect ->
+        if (aspect > 0f) knownClipAspects[url] = aspect
+        if (!standby && url == canvas?.url) canvasAspect = aspect
+    }
     val canvasRenderedState = remember(canvas?.url) { mutableStateOf(false) }
     var canvasRendered by canvasRenderedState
     RememberDisplayedAutoMixCanvas(canvasPair, coverEntry, canvas, canvasRendered)
@@ -2113,7 +2129,7 @@ fun NowPlayingScreen(
                                 (standby && pair?.started != true) || (!standby && freezeOutgoingCanvas),
                             contentMode = CanvasContentMode.CROP,
                             alignPortraitTop = false,
-                            onAspectRatioChanged = { if (!standby) canvasAspect = it },
+                            onAspectRatioChanged = { reportClipAspect(clip.url, standby, it) },
                             portraitRevealBounds = playerBounds,
                             presentationAlpha = {
                                 if (gesturePair != null || stillTakesOver()) 0f
@@ -2166,7 +2182,7 @@ fun NowPlayingScreen(
                             } else {
                                 meshRefreshMs
                             },
-                            onCoverChanged = { if (!standby) canvasCover.floatValue = it },
+                            onCoverChanged = { if (!standby && clip.url == canvas?.url) canvasCover.floatValue = it },
                             bottomFade = if (clipFullscreen) 0f else HERO_FADE_FRACTION,
                             bottomFadeEndPx = null,
                             modifier = Modifier
@@ -3082,7 +3098,7 @@ fun NowPlayingScreen(
                                                     pair?.reportOutgoing(it)
                                                 }
                                             },
-                                            onCoverChanged = { if (!standby) canvasCover.floatValue = it },
+                                            onCoverChanged = { if (!standby && clip.url == canvas?.url) canvasCover.floatValue = it },
                                             nowPlaying = true,
                                             organicReveal = if (standby) pair?.standbyReveal(!stillMoving) else null,
                                             frameCapturePx = if (!standby && tintsOffClip && !tabletArtworkBackdrop) {
