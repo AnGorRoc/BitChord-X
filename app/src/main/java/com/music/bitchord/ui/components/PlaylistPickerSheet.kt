@@ -85,6 +85,7 @@ import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.utils.guardSheetFromContentTouches
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -180,6 +181,9 @@ fun PlaylistPickerSheet(
                 .pointerInput(Unit) {
                     detectVerticalDragGestures { change, _ -> change.consume() }
                 }
+                // And a touch that lands just after a scroll ends, which the
+                // sheet takes on its down while it settles; see the guard.
+                .guardSheetFromContentTouches(sheetState)
                 .statusBarsPadding(),
         ) {
             if (creating) {
