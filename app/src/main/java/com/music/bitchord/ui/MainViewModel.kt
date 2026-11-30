@@ -1152,9 +1152,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         song: Song,
         onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit = { _, _, _ -> },
     ) {
-        if (!requireSignIn() || playlists.isEmpty()) return
+        if (playlists.isEmpty()) return
+        // A playlist on the device takes the track with or without an account;
+        // only the account's own ask for one.
+        val (onDevice, onAccount) = playlists.partition {
+            com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(it.playlistId) != null
+        }
+        val remote = if (onAccount.isNotEmpty() && !requireSignIn()) emptyList() else onAccount
+        if (onDevice.isEmpty() && remote.isEmpty()) return
         viewModelScope.launch {
-            val outcomes = playlists.map { addOne(it, song) }
+            val outcomes = onDevice.map { addToDevicePlaylist(it, song) } + remote.map { addOne(it, song) }
             onResult(
                 outcomes.count { it == AddOutcome.ADDED },
                 outcomes.count { it == AddOutcome.ALREADY_THERE },
@@ -1172,12 +1179,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val videoIds = songs.map { it.videoId }
             var addedCount = 0
+            var alreadyCount = 0
             var failedCount = 0
             playlists.forEach { playlist ->
                 val local = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId)
                 if (local != null) {
-                    com.music.bitchord.data.spotify.LocalPlaylistStore.addSongs(local.id, songs)
-                    addedCount++
+                    // Nothing new for it means every track was in it already.
+                    if (com.music.bitchord.data.spotify.LocalPlaylistStore.addSongs(local.id, songs) > 0) {
+                        addedCount++
+                    } else {
+                        alreadyCount++
+                    }
                 } else if (authStore.isSignedIn) {
                     var allSuccess = true
                     videoIds.chunked(50).forEach { chunk ->
@@ -1196,11 +1208,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (allSuccess) addedCount++ else failedCount++
                 }
             }
-            onResult(addedCount, 0, failedCount)
+            onResult(addedCount, alreadyCount, failedCount)
         }
     }
 
     private enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
+
+    /** [addOne] for a playlist in the app's own store: no request, no wait. */
+    private fun addToDevicePlaylist(playlist: UserPlaylist, song: Song): AddOutcome {
+        val added = com.music.bitchord.data.spotify.LocalPlaylistStore.addSongs(playlist.playlistId, listOf(song))
+        return if (added > 0) AddOutcome.ADDED else AddOutcome.ALREADY_THERE
+    }
 
     private suspend fun addOne(playlist: UserPlaylist, song: Song): AddOutcome {
         val openSongs = (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }

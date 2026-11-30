@@ -5875,8 +5875,20 @@ private fun BitChordApp(
                 playlistTargetDefaultTitle = null
                 creatingPlaylist = false
             }
+            // The On Device shelf's own playlists go in the same list, ahead of
+            // the account's: they are where a track goes without an account,
+            // and the Library shows them side by side already. Keyed by their
+            // `local:playlist:` id, which no account playlist can share.
+            val localChoices = localPlaylists.map { local ->
+                UserPlaylist(
+                    playlistId = local.browseId,
+                    title = local.title,
+                    subtitle = stringResource(R.string.local_playlist_subtitle, local.songs.size),
+                    thumbnailUrl = local.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                )
+            }
             PlaylistPickerSheet(
-                playlists = playlists,
+                playlists = localChoices + playlists,
                 loading = playlistsLoading,
                 song = target,
                 songs = targetSongs,
