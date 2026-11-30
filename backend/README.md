@@ -93,7 +93,7 @@ verify it there. Nothing above that function would need to move.
   period outlived: all come back through the same path, so a party of five does
   not fill with ghosts of the same five devices.
 - **A dropped socket is not a departure.** The membership survives
-  `JAM_DISCONNECT_GRACE_MS` (default 45 s), which is what makes a tunnel or a
+  `JAM_DISCONNECT_GRACE_MS` (default 120 s), which is what makes a tunnel or a
   screen-off invisible to everyone else.
 - **The host is privileged only if it says so.** By default anyone may control
   the music and the role just decides who inherits it, passing on when the host
@@ -144,7 +144,7 @@ Client → server:
 {"type": "control", "action": "setTrack",    "track": {…}, "positionMs": 0, "isPlaying": true}
 {"type": "control", "action": "setQueue",    "queue": [{…}], "queueIndex": 0}
 {"type": "control", "action": "queueAdd",    "tracks": [{…}], "playNext": false}
-{"type": "control", "action": "queueRemove", "videoId": "…"}
+{"type": "control", "action": "queueRemove", "videoId": "…", "index": 4}   // index optional: which copy
 {"type": "control", "action": "queueClear"}
 {"type": "control", "action": "queueMove",   "fromIndex": 2, "toIndex": 5, "videoId": "…"}
 {"type": "control", "action": "next"}
@@ -164,8 +164,19 @@ snapshot; it is deliberately not on the state frame, which rides the heartbeat.
 Absent from either — an older server — it reads as `false`, which is the
 behaviour the feature shipped with.
 
+Any control may carry a `requestId` (up to 64 characters, unique per control).
+A control repeated with an id the server has just seen from that member — the
+client never saw the echo and sent it again — is not applied a second time; the
+server re-sends the current `queue` and `state` instead, which is the echo the
+client was waiting for. So retrying is always safe: a repeated `queueAdd` does not
+queue the song twice, a repeated `next` does not skip two songs. A refused control
+does not count as seen. `queueRemove` and `queueMove` by `videoId` only ever touch
+a copy still to come, never one in history; `index` / `fromIndex` pick which copy
+when a song is queued twice.
+
 A `bye` frame carries a `reason`: `left` when a member gives up their own slot,
-`kicked` when the host removes them. The server holds no grudge — a removed
+`kicked` when the host removes them, `ended` when the party reached its maximum
+age or stayed empty too long. The server holds no grudge — a removed
 device may rejoin immediately as far as it is concerned — but the reason lets a
 client shut its own door, which is what the Android app does for 24 hours.
 
@@ -188,9 +199,27 @@ Server → client:
 {"type": "state",   "playback": {…}, "serverMs": …}
 {"type": "queue",   "queue": {"seq": 3, "index": 1, "items": [{…}]}, "serverMs": …}
 {"type": "members", "members": [{…}], "maxMembers": 5, "serverMs": …}
-{"type": "error",   "error": "rate_limited", "message": "…"}
+{"type": "error",   "error": "rate_limited", "message": "…", "refused": "seek", "requestId": "…"}
 {"type": "bye",     "reason": "left"}
 ```
+
+An `error` names what it `refused` — the control's action, or the frame type — and
+echoes its `requestId`, so a client can drop just that control rather than
+everything it was waiting on. Both are absent on servers that predate them.
+
+**Ending a socket.** The server pings every socket every 25 s; any WebSocket
+client answers on its own, and a socket that answers neither frames nor pings
+for `JAM_SOCKET_DEAD_MS` is closed and its member marked disconnected, which
+starts the disconnect grace. A socket the server cannot serve is still upgraded,
+then sent an `error` frame and closed with an application close code, so a
+client can tell an ending it must accept from a network drop it should heal:
+
+| Close code | `error` / `bye` | Meaning |
+|---|---|---|
+| `4401` | `bad_token` | The token belongs to no member (the grace ran out). Rejoining may work. |
+| `4403` | `bye` `kicked` / `left` | Removed by the host, or left. |
+| `4404` | `no_such_party` / `bye` `ended` | No party with that code: it ended, or the server restarted. |
+| `1001` | — | The server is restarting. Reconnect. |
 
 Every mutation bumps `playback.seq`. **Clients must ignore any state whose `seq`
 is not greater than the last one they applied** — that is what makes two people
@@ -400,7 +429,7 @@ Every one of these is optional — `config/config.go` carries the same defaults.
 | `JAM_PLAY_LEAD_MS` | `350` | How far ahead a resume is scheduled. |
 | `JAM_MAX_UPCOMING_QUEUE` | `25` | Maximum upcoming tracks in shared queue. |
 | `JAM_MAX_QUEUE_LENGTH` | `26` | Hard limit on total queue length (`1 + MaxUpcomingQueue`). |
-| `JAM_DISCONNECT_GRACE_MS` | `45000` | How long a lost socket keeps its slot. |
+| `JAM_DISCONNECT_GRACE_MS` | `120000` | How long a lost socket keeps its slot. |
 | `JAM_EMPTY_PARTY_TTL_MS` | `120000` | How long an empty party survives. |
 | `JAM_PARTY_MAX_AGE_MS` | `43200000` | Hard ceiling on a party's life. |
 | `JAM_CONTROL_RATE_PER_SECOND` | `25` | Per-member control ceiling. |
@@ -410,7 +439,8 @@ Every one of these is optional — `config/config.go` carries the same defaults.
 | `JAM_RATE_LIMIT_MAX_ENTRIES` | `10000` | Maximum tracked client IPs before new creations are rejected, preventing the limiter itself from growing without bound. |
 | `JAM_REQUEST_MAX_BYTES` | `16384` | Maximum REST request size. |
 | `JAM_WEBSOCKET_MAX_BYTES` | `16384` | Maximum incoming WebSocket message size. |
-| `JAM_CONNECTION_IDLE_MS` | `900000` | Close a WebSocket that sends no message for 15 minutes. |
+| `JAM_CONNECTION_IDLE_MS` | `900000` | Close an account WebSocket that sends no message for 15 minutes. |
+| `JAM_SOCKET_DEAD_MS` | `75000` | A party socket that answers neither frames nor the server's 25 s pings for this long is dead: its member is marked disconnected and the grace starts. |
 | `JAM_ALLOWED_ORIGINS` | *(none)* | Comma-separated browser Origin allowlist. Native clients send no Origin and remain supported. |
 | `JAM_TRUST_PROXY` | `false` | Read `X-Forwarded-For` for rate limiting only when a trusted proxy terminates requests. |
 | `JAM_PUBLIC_ORIGIN` | *(none)* | Public origin emitted verbatim in invite deep links, e.g. `https://party.example.com`. Set it when TLS terminates upstream and `X-Forwarded-Proto` may be rewritten or dropped along the way. |

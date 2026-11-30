@@ -20,6 +20,16 @@ const (
 	FrameActivity = "activity"
 )
 
+// WebSocket close codes the server ends a party socket with (4000-4999 is the range RFC 6455
+// leaves to applications). An ending with one of these is final: reconnecting with the same
+// token cannot succeed, so a client stops its reconnect loop. Anything else (1001 going away
+// on a restart, 1006 a dropped network) is a drop to heal by reconnecting.
+const (
+	CloseBadToken   = 4401 // the token belongs to no member of this party
+	CloseRemoved    = 4403 // the host removed this member, or it left
+	ClosePartyEnded = 4404 // no party with this code, or it just ended
+)
+
 // Client -> Server frame types
 const (
 	FramePing      = "ping"

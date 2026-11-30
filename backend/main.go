@@ -13,9 +13,12 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"os/signal"
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -180,9 +183,40 @@ func main() {
 		WriteTimeout:      20 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-	if err := server.ListenAndServe(); err != nil {
+	serveUntilStopped(server)
+}
+
+// serveUntilStopped runs the server until SIGINT or SIGTERM (what a container platform sends
+// before replacing the container), then shuts down in order: stop taking requests, let the ones
+// in flight finish, and close every socket with "going away" (1001) so the apps reconnect at once
+// rather than waiting for TCP to notice. Killed outright, sockets died silently and requests in
+// flight were cut, and the deferred cleanups in main (the telemetry store) never ran.
+func serveUntilStopped(server *http.Server) {
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	failed := make(chan error, 1)
+	go func() {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			failed <- err
+		}
+	}()
+	select {
+	case err := <-failed:
 		log.Fatalf("Server stopped: %v", err)
+	case sig := <-stop:
+		log.Printf("Received %v; shutting down", sig)
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	// Hijacked WebSocket connections are not tracked by Shutdown; they are closed here.
+	for _, sc := range hubInst.All() {
+		sc.CloseWith(websocket.CloseGoingAway, "restarting")
+	}
+	if err := server.Shutdown(ctx); err != nil {
+		log.Printf("Shutdown did not finish cleanly: %v", err)
+	}
+	// Give the write loops a moment to put the close frames on the wire.
+	time.Sleep(200 * time.Millisecond)
 }
 
 func securityHeadersMiddleware(next http.Handler) http.Handler {
@@ -409,6 +443,7 @@ var serverFeatures = []string{
 	"addedBy",            // tracks carry who queued them
 	"accountDevices",     // /api/account/connect + /ws/account: a person's devices see each other
 	"devicePrefs",        // prefs frame: hidden / noControl / unreachable on a device
+	"requestIds",         // controls may carry requestId: repeats are not applied twice; errors carry refused + requestId
 }
 
 // handleInfo describes this server so a client can tell an extended build from
@@ -845,13 +880,13 @@ func handleCreateParty(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusInternalServerError, "server_error", "Failed to create party.")
 		return
 	}
+	p.Lock()
 	// This must be present in the creation response. Waiting for the first
 	// WebSocket control can lose the setting before that socket is established.
+	// Under the lock: the party is already in the store, where the heartbeat reads it.
 	if req.AutoplayEnabled != nil {
 		p.Playback.AutoplayEnabled = *req.AutoplayEnabled
 	}
-
-	p.Lock()
 	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName)
 	if err != nil {
 		p.Unlock()
@@ -1111,6 +1146,8 @@ func handleLeaveParty(w http.ResponseWriter, r *http.Request) {
 		"type":   protocol.FrameBye,
 		"reason": "left",
 	})
+	// The member no longer exists; its socket must not keep receiving the party's frames.
+	hubInst.CloseMemberWith(p.Code, memberId, protocol.CloseRemoved, "left")
 	hubInst.Broadcast(p.Code, membersFrame, memberId)
 
 	jsonResponse(w, http.StatusOK, map[string]bool{"ok": true})
@@ -1403,7 +1440,12 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 
 	p, err := store.Get(code)
 	if err != nil {
-		http.Error(w, "no such party", http.StatusNotFound)
+		// Answered like a failed join: whether a code exists is what a guesser is after.
+		if !failedLookupLimiter.Allow(clientIP(r)) {
+			http.Error(w, "too many attempts", http.StatusTooManyRequests)
+			return
+		}
+		refuseSocket(w, r, protocol.ClosePartyEnded, "no_such_party", "This party has ended.")
 		return
 	}
 
@@ -1411,7 +1453,7 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	member, err := p.Authenticate(token)
 	if err != nil {
 		p.Unlock()
-		http.Error(w, "bad token", http.StatusUnauthorized)
+		refuseSocket(w, r, protocol.CloseBadToken, "bad_token", "This device is no longer a member of that party.")
 		return
 	}
 	p.Unlock()
@@ -1426,7 +1468,12 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn.SetReadLimit(config.WebSocketMaxBytes)
-	_ = conn.SetReadDeadline(time.Now().Add(time.Duration(config.ConnectionIdleMs) * time.Millisecond))
+	deadAfter := time.Duration(config.SocketDeadMs) * time.Millisecond
+	_ = conn.SetReadDeadline(time.Now().Add(deadAfter))
+	// The pong to the hub's ping proves the peer is still there even when it has nothing to say.
+	conn.SetPongHandler(func(string) error {
+		return conn.SetReadDeadline(time.Now().Add(deadAfter))
+	})
 
 	p.Lock()
 	p.MarkConnected(member, true)
@@ -1466,9 +1513,49 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 		if err := conn.ReadJSON(&raw); err != nil {
 			break
 		}
-		_ = conn.SetReadDeadline(time.Now().Add(time.Duration(config.ConnectionIdleMs) * time.Millisecond))
+		_ = conn.SetReadDeadline(time.Now().Add(deadAfter))
 		handleSocketFrame(p, member, sc, raw)
 	}
+}
+
+// refuseSocket ends a party socket that cannot be served, in a way a client can act on.
+//
+// Answering the handshake with a plain 404 or 401, as this server used to, left the apps unable
+// to tell "the party is gone" from "the network failed": the WebSocket library reports both as a
+// failed connect, so after every server restart each member kept dialling a party that no longer
+// existed for as long as the app stayed open, stuck on "connecting". Upgrading first lets the
+// refusal arrive the way the apps already understand it, an error frame naming the reason,
+// followed by a close code from the application range (see protocol.Close*).
+func refuseSocket(w http.ResponseWriter, r *http.Request, closeCode int, reason, message string) {
+	conn, err := upgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer conn.Close()
+	deadline := time.Now().Add(2 * time.Second)
+	_ = conn.SetWriteDeadline(deadline)
+	_ = conn.WriteJSON(map[string]interface{}{
+		"type":    protocol.FrameError,
+		"error":   reason,
+		"message": message,
+	})
+	_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(closeCode, reason), deadline)
+}
+
+// refusal is the error frame for a frame or control the server did not carry out. refused names
+// what was refused (the control's action, or the frame type) and requestId echoes the client's
+// id, so a client can drop the one control that failed instead of everything it was waiting on.
+func refusal(errCode, message, refused, requestId string) map[string]interface{} {
+	frame := map[string]interface{}{
+		"type":    protocol.FrameError,
+		"error":   errCode,
+		"message": message,
+		"refused": refused,
+	}
+	if requestId != "" {
+		frame["requestId"] = requestId
+	}
+	return frame
 }
 
 func handleSocketFrame(p *party.Party, member *party.Member, sc *hub.SafeConn, frame map[string]interface{}) {
@@ -1477,12 +1564,16 @@ func handleSocketFrame(p *party.Party, member *party.Member, sc *hub.SafeConn, f
 		return
 	}
 
+	requestId, _ := frame["requestId"].(string)
+
 	p.Lock()
 	defer p.Unlock()
 	if !p.SpendFrameBudget(member) {
-		_ = sc.WriteJSON(map[string]interface{}{
-			"type": protocol.FrameError, "error": "rate_limited", "message": "Too many messages at once.",
-		})
+		refused := kind
+		if kind == protocol.FrameControl {
+			refused, _ = frame["action"].(string)
+		}
+		_ = sc.WriteJSON(refusal("rate_limited", "Too many messages at once.", refused, requestId))
 		return
 	}
 
@@ -1516,18 +1607,25 @@ func handleSocketFrame(p *party.Party, member *party.Member, sc *hub.SafeConn, f
 		}
 
 	case protocol.FrameControl:
+		action, _ := frame["action"].(string)
 		if !p.SpendControlBudget(member) {
-			_ = sc.WriteJSON(map[string]interface{}{
-				"type":    protocol.FrameError,
-				"error":   "rate_limited",
-				"message": "Too many controls at once.",
-			})
+			_ = sc.WriteJSON(refusal("rate_limited", "Too many controls at once.", action, requestId))
+			return
+		}
+		// A repeat of a control already carried out: the client never saw its echo and sent it
+		// again. Applying it twice would queue a song twice or skip two songs; the state it
+		// produced is re-sent instead, which is the echo the client is waiting for.
+		if member.SeenRequest(requestId) {
+			_ = sc.WriteJSON(queueFrame(p))
+			_ = sc.WriteJSON(stateFrame(p))
 			return
 		}
 
 		queueBefore := p.Playback.QueueSeq
-		action, _ := frame["action"].(string)
 		success, errCode, errMsg := applyControl(p, member, action, frame)
+		if !success {
+			member.ForgetRequest(requestId)
+		}
 		if success {
 			p.Touch()
 			// If queue changed, broadcast queue first
@@ -1543,11 +1641,7 @@ func handleSocketFrame(p *party.Party, member *party.Member, sc *hub.SafeConn, f
 			}
 			hubInst.Broadcast(p.Code, activityFrame(member, action, frame), "")
 		} else if errCode != "" {
-			_ = sc.WriteJSON(map[string]interface{}{
-				"type":    protocol.FrameError,
-				"error":   errCode,
-				"message": errMsg,
-			})
+			_ = sc.WriteJSON(refusal(errCode, errMsg, action, requestId))
 		}
 	}
 }
@@ -1765,7 +1859,7 @@ func applyControl(p *party.Party, member *party.Member, action string, frame map
 				"reason":  "kicked",
 				"message": "The host removed you from this party.",
 			})
-			hubInst.CloseMember(p.Code, gone.MemberId)
+			hubInst.CloseMemberWith(p.Code, gone.MemberId, protocol.CloseRemoved, "kicked")
 		}
 		return true, "", ""
 
@@ -1795,7 +1889,9 @@ func activityFrame(member *party.Member, action string, frame map[string]interfa
 	case protocol.ActionSetTrack:
 		if title := trackTitle(frame["track"]); title != "" { detail = "Changed the song to \"" + title + "\"" }
 	case protocol.ActionQueueAdd:
-		if tracks, ok := frame["tracks"].([]interface{}); ok && len(tracks) > 0 {
+		if title := trackTitle(frame["track"]); title != "" {
+			detail = "Added \"" + title + "\" to the queue"
+		} else if tracks, ok := frame["tracks"].([]interface{}); ok && len(tracks) > 0 {
 			title := trackTitle(tracks[0])
 			if title != "" {
 				if len(tracks) == 1 { detail = "Added \"" + title + "\" to the queue" } else { detail = fmt.Sprintf("Added \"%s\" and %d more to the queue", title, len(tracks)-1) }
@@ -1833,13 +1929,9 @@ func queueFrame(p *party.Party) map[string]interface{} {
 }
 
 func membersFrame(p *party.Party) map[string]interface{} {
-	membersList := make([]map[string]interface{}, 0, len(p.Members))
-	for _, m := range p.Members {
-		membersList = append(membersList, m.ToWire())
-	}
 	return map[string]interface{}{
 		"type":            protocol.FrameMembers,
-		"members":         membersList,
+		"members":         p.MembersWire(),
 		"maxMembers":      p.MaxMembers,
 		"hostOnlyControl": p.HostOnlyControl,
 		"serverMs":        clock.NowMs(),
@@ -1867,26 +1959,39 @@ func startHeartbeatTicker() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		now := clock.NowMs()
-		for _, p := range store.All() {
-			if len(hubInst.MembersOnline(p.Code)) > 0 {
-				p.Lock()
-				sf := stateFrame(p)
-				p.Unlock()
-				hubInst.Broadcast(p.Code, sf, "")
-			}
-		}
-
-		changed := store.Sweep(now)
-		for _, p := range changed {
-			p.Lock()
-			mf := membersFrame(p)
-			p.Unlock()
-			hubInst.Broadcast(p.Code, mf, "")
-		}
-
-		dropOrphanRooms()
+		heartbeat(clock.NowMs())
 	}
+}
+
+// heartbeat re-states every live party to its members and sweeps what has run out.
+func heartbeat(now int64) {
+	for _, p := range store.All() {
+		if len(hubInst.MembersOnline(p.Code)) > 0 {
+			p.Lock()
+			sf := stateFrame(p)
+			p.Unlock()
+			hubInst.Broadcast(p.Code, sf, "")
+		}
+	}
+
+	changed, ended := store.SweepAll(now)
+	for _, p := range changed {
+		p.Lock()
+		mf := membersFrame(p)
+		p.Unlock()
+		hubInst.Broadcast(p.Code, mf, "")
+	}
+	// A party that ran out its life says so before its sockets close; closed without a word,
+	// every member reconnected and only then learned it was gone.
+	for _, code := range ended {
+		hubInst.EndRoom(code, map[string]interface{}{
+			"type":    protocol.FrameBye,
+			"reason":  "ended",
+			"message": "This party has ended.",
+		}, protocol.ClosePartyEnded, "ended")
+	}
+
+	dropOrphanRooms()
 }
 
 // dropOrphanRooms closes the sockets of rooms that belong to no live party, which is what is

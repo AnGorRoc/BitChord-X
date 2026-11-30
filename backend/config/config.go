@@ -79,7 +79,7 @@ var (
 	MaxMembers           = getInt("JAM_MAX_MEMBERS", 5)
 	StateHeartbeatMs     = getInt("JAM_STATE_HEARTBEAT_MS", 5000)
 	PlayLeadMs           = getInt("JAM_PLAY_LEAD_MS", 350)
-	DisconnectGraceMs    = int64(getInt("JAM_DISCONNECT_GRACE_MS", 45000))
+	DisconnectGraceMs    = int64(getInt("JAM_DISCONNECT_GRACE_MS", 120000))
 	EmptyPartyTTLMs      = int64(getInt("JAM_EMPTY_PARTY_TTL_MS", 120000))
 	PartyMaxAgeMs        = int64(getInt("JAM_PARTY_MAX_AGE_MS", 12*60*60*1000))
 	ControlRatePerSecond = float64(getInt("JAM_CONTROL_RATE_PER_SECOND", 25))
@@ -105,6 +105,12 @@ var (
 	// A whole 500-song queue arrives in one frame, around 200 KB.
 	WebSocketMaxBytes    = int64(getInt("JAM_WEBSOCKET_MAX_BYTES", 512*1024))
 	ConnectionIdleMs     = int64(getInt("JAM_CONNECTION_IDLE_MS", 15*60*1000))
+	// How long a party socket may go without anything from its client — a frame or the pong every
+	// client answers the server's ping with (hub.PingInterval, 25 s) — before it is taken for dead
+	// and its member for disconnected. The apps also ping every 15 s. Before this the only bound
+	// was ConnectionIdleMs, so a phone that vanished without closing its socket stayed "connected"
+	// for up to a quarter of an hour, and its disconnect grace never started.
+	SocketDeadMs         = int64(getInt("JAM_SOCKET_DEAD_MS", 75000))
 	FrameRatePerSecond   = float64(getInt("JAM_FRAME_RATE_PER_SECOND", 30))
 	AllowedOrigins       = getCSV("JAM_ALLOWED_ORIGINS", "")
 	TrustProxy           = getBool("JAM_TRUST_PROXY", false)

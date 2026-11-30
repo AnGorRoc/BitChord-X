@@ -30,6 +30,8 @@ type SafeConn struct {
 	mu     sync.Mutex // guards closed and sending on out
 	closed bool
 	out    chan []byte
+	// closeFrame, when set by CloseWith, is sent once everything queued has been written.
+	closeFrame []byte
 }
 
 func NewSafeConn(conn *websocket.Conn) *SafeConn {
@@ -38,21 +40,64 @@ func NewSafeConn(conn *websocket.Conn) *SafeConn {
 	return s
 }
 
+// PingInterval is how often the server pings each socket. Every WebSocket client answers a ping
+// with a pong on its own (it is part of the protocol, not of any app), so a reader that extends
+// its deadline on each pong notices a connection that died without a FIN — a phone that lost its
+// network, a NAT that forgot the mapping — within a couple of intervals instead of the many
+// minutes TCP takes to give up. A var so tests can shorten it.
+var PingInterval = 25 * time.Second
+
 // writeLoop is the only writer of the socket. After Close it still delivers what was queued (a
 // "bye" sent just before the close must arrive), then closes the connection.
 func (s *SafeConn) writeLoop() {
+	ticker := time.NewTicker(PingInterval)
+	defer ticker.Stop()
 	failed := false
-	for frame := range s.out {
-		if failed {
-			continue // drain, so nothing is left blocked on the channel
-		}
-		_ = s.conn.SetWriteDeadline(time.Now().Add(writeTimeout))
-		if err := s.conn.WriteMessage(websocket.TextMessage, frame); err != nil {
-			failed = true
-			_ = s.conn.Close() // ends the read loop, which cleans up
+	for {
+		select {
+		case frame, open := <-s.out:
+			if !open {
+				if s.closeFrame != nil && !failed {
+					_ = s.conn.WriteControl(websocket.CloseMessage, s.closeFrame, time.Now().Add(time.Second))
+				}
+				_ = s.conn.Close()
+				return
+			}
+			if failed {
+				continue // drain, so nothing is left blocked on the channel
+			}
+			_ = s.conn.SetWriteDeadline(time.Now().Add(writeTimeout))
+			if err := s.conn.WriteMessage(websocket.TextMessage, frame); err != nil {
+				failed = true
+				_ = s.conn.Close() // ends the read loop, which cleans up
+			}
+		case <-ticker.C:
+			if failed {
+				continue
+			}
+			if err := s.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(writeTimeout)); err != nil {
+				failed = true
+				_ = s.conn.Close()
+			}
 		}
 	}
-	_ = s.conn.Close()
+}
+
+// CloseWith sends a close frame with code and reason after whatever is already queued, then
+// closes. Clients read the code to tell an ending they must accept (the party is gone) from a
+// drop they should heal by reconnecting.
+func (s *SafeConn) CloseWith(code int, reason string) {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return
+	}
+	s.closed = true
+	// Read by the write loop only after it has drained the channel, which the close below
+	// orders after this write: the close frame goes out after every frame queued before it.
+	s.closeFrame = websocket.FormatCloseMessage(code, reason)
+	close(s.out)
+	s.mu.Unlock()
 }
 
 // WriteBytes queues an already-encoded text frame.
@@ -152,6 +197,48 @@ func (h *Hub) DropParty(code string) {
 			_ = sc.Close()
 		}
 	}
+}
+
+// EndRoom tells every socket of a room why it is ending (payload, typically a "bye"), then
+// closes each with closeCode, and forgets the room.
+func (h *Hub) EndRoom(code string, payload interface{}, closeCode int, reason string) {
+	frame, err := json.Marshal(payload)
+	h.mu.Lock()
+	room := h.sockets[code]
+	delete(h.sockets, code)
+	h.mu.Unlock()
+	for _, sc := range room {
+		if err == nil {
+			_ = sc.WriteBytes(frame)
+		}
+		sc.CloseWith(closeCode, reason)
+	}
+}
+
+// CloseMemberWith closes one member's socket with closeCode, after what is already queued for it.
+func (h *Hub) CloseMemberWith(code, memberId string, closeCode int, reason string) {
+	h.mu.RLock()
+	var target *SafeConn
+	if room := h.sockets[code]; room != nil {
+		target = room[memberId]
+	}
+	h.mu.RUnlock()
+	if target != nil {
+		target.CloseWith(closeCode, reason)
+	}
+}
+
+// All returns every open socket, for a server that is shutting down.
+func (h *Hub) All() []*SafeConn {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	var out []*SafeConn
+	for _, room := range h.sockets {
+		for _, sc := range room {
+			out = append(out, sc)
+		}
+	}
+	return out
 }
 
 func (h *Hub) MembersOnline(code string) []string {

@@ -579,8 +579,15 @@ func TestWebSocketTokenAsSubprotocol(t *testing.T) {
 	}
 
 	bad := websocket.Dialer{Subprotocols: []string{socketProtocol, socketTokenPrefix + "nottherighttoken"}}
-	if _, resp, err := bad.Dial(u.String(), nil); err == nil || resp == nil || resp.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("expected 401 for a wrong subprotocol token, got %v", err)
+	// A wrong token is refused inside the socket (error frame, then close 4401), which a browser
+	// can read and a refused handshake would hide from it.
+	refusedWs, _, err := bad.Dial(u.String(), nil)
+	if err != nil {
+		t.Fatalf("dial with a wrong subprotocol token: %v", err)
+	}
+	defer refusedWs.Close()
+	if closeCode, frames := closeCodeAfter(t, refusedWs); closeCode != protocol.CloseBadToken || !hasFrame(frames, protocol.FrameError, "error", "bad_token") {
+		t.Fatalf("expected bad_token and close %d for a wrong subprotocol token, got %d %v", protocol.CloseBadToken, closeCode, frames)
 	}
 }
 
