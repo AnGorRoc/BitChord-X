@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,11 +68,17 @@ interface PlayerFrost {
 val LocalPlayerFrost = staticCompositionLocalOf<PlayerFrost?> { null }
 
 /**
- * [LocalPlayerFrost] for the player's own content, kept apart so its bars still
- * blur live: only a popup the player raises from inside itself reads this —
- * see [playerPopupSurface].
+ * What a popup the player raises from inside itself — the quality badge's card —
+ * draws its panel with: the player's still where there is one, else the haze to
+ * blur it live off (a Canvas playing under it), and [open], the count of such
+ * popups up, which keeps the Canvas's controls from standing down behind one.
+ *
+ * Apart from [LocalPlayerFrost] so the player's own bars still blur live. See
+ * [playerPopupSurface].
  */
-internal val LocalPlayerPopupFrost = staticCompositionLocalOf<PlayerFrost?> { null }
+internal class PlayerPopups(val frost: PlayerFrost?, val haze: HazeState?, val open: MutableIntState)
+
+internal val LocalPlayerPopups = staticCompositionLocalOf<PlayerPopups?> { null }
 
 /**
  * The player's outermost frame: the player itself, the source of [frost]'s
@@ -90,6 +98,10 @@ internal fun FrostedPlayerFrame(
     chrome: Boolean,
     frost: PlayerFrost?,
     live: Boolean,
+    /** What the player's own popups blur live, while [live]. */
+    hazeState: HazeState?,
+    /** Counts the player's own popups up — see [PlayerPopups.open]. */
+    popupsOpen: MutableIntState,
     /** Read off composition, so a panel opening recomposes nothing here. */
     overlayOpen: () -> Boolean,
     overlays: @Composable () -> Unit,
@@ -109,12 +121,15 @@ internal fun FrostedPlayerFrame(
             }
         }
     }
+    val popups = remember(frost, live, hazeState, popupsOpen) {
+        PlayerPopups(frost?.takeIf { !live }, hazeState, popupsOpen)
+    }
     Box(modifier.fillMaxSize()) {
         val source = if (frost != null) with(frost) { Modifier.frostSource() } else Modifier
         Box(Modifier.fillMaxSize().then(source)) {
             CompositionLocalProvider(
                 LocalPlayerChrome provides chrome,
-                LocalPlayerPopupFrost provides frost?.takeIf { !live },
+                LocalPlayerPopups provides popups,
                 content = content,
             )
         }
@@ -158,26 +173,35 @@ fun Modifier.playerMenuSurface(
 
 /**
  * The drawers' panel, in [shape], for a small popup the player raises from
- * inside itself — the quality badge's card. Takes the player's still while it
- * is up and lets it go after, since no drawer is open to have taken one. Flat
- * with reduced blur on, and wherever there is no still to blur: a haze can't
- * reach into the popup's own window.
+ * inside itself — the quality badge's card. Over the player's still, which it
+ * takes while it is up and lets go after, since no drawer is open to have taken
+ * one; blurred live off the haze while a Canvas plays; flat with reduced blur
+ * on. Counted in [PlayerPopups.open] while it is up.
  */
 @Composable
 internal fun Modifier.playerPopupSurface(shape: Shape): Modifier {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val frost = LocalPlayerPopupFrost.current?.takeIf { !reduceDynamicBlur }
+    val popups = LocalPlayerPopups.current
+    if (popups != null) {
+        DisposableEffect(popups) {
+            popups.open.intValue++
+            onDispose { popups.open.intValue-- }
+        }
+    }
+    val frost = popups?.frost?.takeIf { !reduceDynamicBlur }
     if (frost != null) {
         DisposableEffect(frost) {
             frost.capture()
             onDispose { frost.release() }
         }
     }
+    val haze = popups?.haze
     return clip(shape).then(
-        if (frost != null) {
-            with(frost) { Modifier.frostPanel(shape, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA)) }
-        } else {
-            Modifier.background(MenuFrostDark)
+        when {
+            reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+            frost != null -> with(frost) { Modifier.frostPanel(shape, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA)) }
+            haze != null -> Modifier.liveMenuFrost(haze, MenuFrostDark)
+            else -> Modifier.background(MenuFrostDark)
         },
     )
 }

@@ -369,6 +369,8 @@ fun NowPlayingScreen(
     // source tree, so it needs its own source for the same frosted material as
     // the bottom navigation pill.
     val playerHaze = remember { HazeState() }
+    // The player's own popups up — the badge's card. See [PlayerPopups.open].
+    val popupsOpen = remember { mutableIntStateOf(0) }
     // The queue list is the source the selection bar and undo notice frost.
     val queueHaze = remember { HazeState() }
     var showAudioPipeline by remember { mutableStateOf(false) }
@@ -1027,8 +1029,14 @@ fun NowPlayingScreen(
             !spotifyCanvasAutoHide || !isPlaying || scrub.scrubbing || volume.dragging ||
             lyricsOpen || queueOpen || mixing
         ) return@LaunchedEffect
-        delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
-        spotifyCanvasControlsOpen = false
+        // Nor behind a drawer, the ⋯ menu or the badge's card: those are the
+        // listener at work too. Read here, off composition, and counted again
+        // in full once the last one goes.
+        snapshotFlow { overlayOpen.value || popupsOpen.intValue > 0 }.collectLatest { held ->
+            if (held) return@collectLatest
+            delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
+            spotifyCanvasControlsOpen = false
+        }
     }
 
     // Returning from a subview, or regaining the TextureView after backgrounding,
@@ -1572,6 +1580,8 @@ fun NowPlayingScreen(
         chrome = !disableBlendEffects && !(landscape && videoMode),
         frost = frost,
         live = spotifyCanvasPresentation,
+        hazeState = playerHaze,
+        popupsOpen = popupsOpen,
         // Not the host's ⋯ menu: that takes its own still, of everything.
         overlayOpen = { overlayOpen.value && !currentMenuOpen() },
         overlays = playerOverlays,
