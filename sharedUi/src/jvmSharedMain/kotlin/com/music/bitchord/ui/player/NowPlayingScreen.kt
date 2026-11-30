@@ -163,10 +163,6 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.QueueEntryIdentity
 import com.music.bitchord.playback.BACK_RESTARTS_AFTER_MS
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -2242,7 +2238,6 @@ fun NowPlayingScreen(
                 }
                 if (spotifyCanvasActive && spotifyDeckShowing) {
                     val reveal = playerDeckReveal.value.coerceIn(0f, 1f)
-                    val animatedDeckBlur = 48.dp * reveal
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
@@ -2252,49 +2247,24 @@ fun NowPlayingScreen(
                                 alpha = (canvasCover.floatValue * reveal * dockFade()).coerceIn(0f, 1f)
                                 translationY = (1f - reveal) * size.height
                             }
-                            .then(
-                                // Flat, too, while a drawer or the ⋯ menu is up: those
-                                // blur the playing Canvas live themselves, and the
-                                // deck's glass under them would be a second live blur
-                                // of the same video for a deck nobody can see.
-                                if (reduceDynamicBlur || !renderEffectBlurSupported || overlayOpen.value) {
-                                    Modifier.background(
-                                        Brush.verticalGradient(
-                                            0.00f to Color.Transparent,
-                                            SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.40f),
-                                            1.00f to Color.Black.copy(alpha = 0.40f),
-                                        ),
-                                    )
-                                } else {
-                                    Modifier.optimizedHazeEffect(
-                                        state = playerHaze,
-                                        style = HazeStyle(
-                                            backgroundColor = Color.Transparent,
-                                            tints = emptyList(),
-                                            blurRadius = animatedDeckBlur,
-                                            noiseFactor = 0f,
-                                            fallbackTint = HazeTint(Color.Transparent),
-                                        ),
-                                    ) {
-                                        inputScale = HazeInputScale.Fixed(0.18f)
-                                        canDrawArea = { true }
-                                        mask = Brush.verticalGradient(
-                                            0.00f to Color.Transparent,
-                                            SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black,
-                                            1.00f to Color.Black,
-                                        )
-                                    }
-                                },
+                            // No blur under the buttons over a full-bleed vertical clip:
+                            // the deck is only a faint darkening, enough to keep white
+                            // UI legible on a light frame and no more.
+                            .background(
+                                Brush.verticalGradient(
+                                    0.00f to Color.Transparent,
+                                    SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.18f),
+                                    1.00f to Color.Black.copy(alpha = 0.18f),
+                                ),
                             ),
                     )
-                    // While the control deck is up, the whole Canvas sits under a flat 50%
-                    // dim so the buttons and text read against any clip. Drawn above the
-                    // glass deck so the deck's blur samples the un-dimmed video layer.
+                    // While the control deck is up, the whole Canvas gets only a minimal
+                    // dim, so white controls and text stay readable on a light clip.
                     Box(
                         Modifier.matchParentSize()
                             .graphicsLayer {
                                 val reveal = playerDeckReveal.value.coerceIn(0f, 1f)
-                                alpha = (0.5f * canvasCover.floatValue * reveal * dockFade()).coerceIn(0f, 0.5f)
+                                alpha = (0.12f * canvasCover.floatValue * reveal * dockFade()).coerceIn(0f, 0.12f)
                             }
                             .background(Color.Black),
                     )
