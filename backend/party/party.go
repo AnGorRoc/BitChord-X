@@ -813,6 +813,27 @@ func (p *Party) IsExpired(now int64) bool {
 	return false
 }
 
+// MembersWire lists the members in the order they joined, ties broken by id. Both the snapshot
+// and the members frame use it: walking the map gave every frame a different order, so a member
+// list redrawn from each one shuffled its rows whenever anybody connected or dropped.
+func (p *Party) MembersWire() []map[string]interface{} {
+	membersList := make([]*Member, 0, len(p.Members))
+	for _, m := range p.Members {
+		membersList = append(membersList, m)
+	}
+	sort.Slice(membersList, func(i, j int) bool {
+		if membersList[i].JoinedAtMs != membersList[j].JoinedAtMs {
+			return membersList[i].JoinedAtMs < membersList[j].JoinedAtMs
+		}
+		return membersList[i].MemberId < membersList[j].MemberId
+	})
+	membersWire := make([]map[string]interface{}, 0, len(membersList))
+	for _, m := range membersList {
+		membersWire = append(membersWire, m.ToWire())
+	}
+	return membersWire
+}
+
 func (p *Party) ToWire() map[string]interface{} {
 	now := clock.NowMs()
 	return map[string]interface{}{
@@ -926,10 +947,17 @@ func (s *PartyStore) All() []*Party {
 }
 
 func (s *PartyStore) Sweep(now int64) []*Party {
+	changed, _ := s.SweepAll(now)
+	return changed
+}
+
+// SweepAll drops the members whose grace ran out and the parties that are over. It returns the
+// parties that lost members (their rooms need a members frame) and the codes of the parties
+// that ended (their rooms need to be told before their sockets are closed).
+func (s *PartyStore) SweepAll(now int64) (changed []*Party, ended []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	var changed []*Party
 	for code, party := range s.parties {
 		party.Lock()
 		gone := party.ExpiredMembers(now)
@@ -941,13 +969,14 @@ func (s *PartyStore) Sweep(now int64) []*Party {
 
 		if expired {
 			delete(s.parties, code)
+			ended = append(ended, code)
 			continue
 		}
 		if len(gone) > 0 {
 			changed = append(changed, party)
 		}
 	}
-	return changed
+	return changed, ended
 }
 
 func randomHex(n int) string {

@@ -1661,18 +1661,19 @@ func applyControl(p *party.Party, member *party.Member, action string, frame map
 
 	case protocol.ActionQueueRemove:
 		vid, _ := frame["videoId"].(string)
-		if vid == "" {
-			if idxNum, ok := frame["index"].(float64); ok {
-				idx := int(idxNum)
-				if idx >= 0 && idx < len(p.Playback.Queue) {
-					vid = p.Playback.Queue[idx].VideoId
-				}
-			}
+		// The index the sender saw the track at: with a videoId it only picks which copy of a song
+		// queued twice goes, and without one it names the track.
+		hint := -1
+		if idxNum, ok := frame["index"].(float64); ok && !math.IsNaN(idxNum) && !math.IsInf(idxNum, 0) {
+			hint = int(idxNum)
+		}
+		if vid == "" && hint >= 0 && hint < len(p.Playback.Queue) {
+			vid = p.Playback.Queue[hint].VideoId
 		}
 		if vid == "" {
 			return false, "missing_track", "queueRemove requires videoId or index"
 		}
-		if !p.Playback.RemoveUpcoming(&member.MemberId, vid) {
+		if !p.Playback.RemoveUpcoming(&member.MemberId, vid, hint) {
 			return false, "not_found", "Track is not in the upcoming queue"
 		}
 		return true, "", ""
