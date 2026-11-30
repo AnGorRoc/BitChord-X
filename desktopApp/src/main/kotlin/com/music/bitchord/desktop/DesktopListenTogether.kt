@@ -15,6 +15,7 @@ import com.music.bitchord.data.listentogether.PartyInvites
 import com.music.bitchord.data.listentogether.PartyMembership
 import com.music.bitchord.data.listentogether.PartyPlayback
 import com.music.bitchord.data.listentogether.PartyPreview
+import com.music.bitchord.data.listentogether.PartyProtocol
 import com.music.bitchord.data.listentogether.PartyQueue
 import com.music.bitchord.data.listentogether.PartyServers
 import com.music.bitchord.data.listentogether.PartySnapshot
@@ -66,6 +67,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -113,7 +115,8 @@ internal object DesktopListenTogether {
         val error: String? = null,
     ) {
         val inParty: Boolean get() = code != null
-        val isFull: Boolean get() = members.size >= maxMembers
+        /** People, not devices, as the server counts them: one person's two devices are one seat. */
+        val isFull: Boolean get() = members.distinctBy { it.person }.size >= maxMembers
         val controlsLocked: Boolean get() = inParty && hostOnlyControl && you?.isHost != true
     }
 
@@ -418,7 +421,11 @@ internal object DesktopListenTogether {
         }.map { it.code }
     }
 
-    suspend fun leaveParty() = withContext(Dispatchers.IO) {
+    /**
+     * Leaves the party. [reason], when given, stays on the screen afterwards: a party that ended
+     * under this device, or a seat it could not get back, should not just vanish without a word.
+     */
+    suspend fun leaveParty(reason: String? = null) = withContext(Dispatchers.IO) {
         val code = _state.value.code
         val held = token
         val server = activePartyServerBase ?: effectiveIdleServerBase
@@ -433,7 +440,7 @@ internal object DesktopListenTogether {
         persistence.saveString(KEY_TOKEN, "")
         persistence.saveString(KEY_ACTIVE_SERVER, "")
         _activity.value = emptyList()
-        _state.value = State()
+        _state.value = State(error = reason)
         synchronized(intents) { intents.clear() }
         if (code != null && held != null && server.isNotBlank()) {
             runCatching {
@@ -715,6 +722,9 @@ internal object DesktopListenTogether {
     private fun controlFrame(action: String, body: JsonObjectBuilder.() -> Unit) = buildJsonObject {
         put("type", "control")
         put("action", action)
+        // Kept by a repeat of this frame, so a server that already applied it does not apply it
+        // twice. See [PartyProtocol.newRequestId].
+        put("requestId", PartyProtocol.newRequestId())
         body()
     }
 
@@ -807,9 +817,11 @@ internal object DesktopListenTogether {
 
     private suspend fun runSocketLoop() {
         var backoffMs = 1_000L
+        var failedConnects = 0
         while (currentCoroutineContext().isActive) {
             val code = _state.value.code ?: return
             val held = token ?: return
+            var opened = false
             try {
                 _state.update { it.copy(connection = Connection.CONNECTING) }
                 val server = activePartyServerBase ?: return
@@ -818,6 +830,8 @@ internal object DesktopListenTogether {
                     request = { header("Authorization", "Bearer $held") },
                 ) {
                     session = this
+                    opened = true
+                    failedConnects = 0
                     backoffMs = 1_000L
                     _state.update { it.copy(connection = Connection.LIVE, error = null) }
                     val pingJob = launch { pingLoop() }
@@ -839,6 +853,22 @@ internal object DesktopListenTogether {
                 session = null
             }
             if (!currentCoroutineContext().isActive) return
+            // A socket that keeps failing to open may be a party that is gone, on a server that
+            // says so only with a bare handshake status. See [PartyProtocol.endingForCheck].
+            if (!opened && ++failedConnects >= PartyProtocol.FAILED_CONNECTS_BEFORE_CHECK) {
+                failedConnects = 0
+                when (checkMembership(code, held)) {
+                    PartyProtocol.Ending.LEAVE -> {
+                        scope.launch { leaveParty(PartyProtocol.PARTY_ENDED) }
+                        return
+                    }
+                    PartyProtocol.Ending.REJOIN -> {
+                        scope.launch { rejoinOrLeave() }
+                        return
+                    }
+                    PartyProtocol.Ending.NONE -> Unit
+                }
+            }
             _state.update { it.copy(connection = Connection.CONNECTING) }
             clock.reset()
             _state.update { it.copy(clockSynced = false) }
@@ -848,6 +878,94 @@ internal object DesktopListenTogether {
             delay(backoffMs / 2 + Random.nextLong(backoffMs + 1))
             backoffMs = (backoffMs * 2).coerceAtMost(30_000L)
         }
+    }
+
+    /**
+     * Asks the party's server whether this membership still stands. Anything short of a clear
+     * answer (no network, a server busy or restarting) is [PartyProtocol.Ending.NONE]: keep trying.
+     */
+    private suspend fun checkMembership(code: String, held: String): PartyProtocol.Ending {
+        val server = activePartyServerBase ?: return PartyProtocol.Ending.NONE
+        return runCatching {
+            val response = http.get("$server/api/parties/$code") {
+                header("Authorization", "Bearer $held")
+                timeout { requestTimeoutMillis = 8_000 }
+            }
+            val errorCode = if (response.status.isSuccess()) null else runCatching {
+                json.decodeFromString(ApiError.serializer(), response.bodyAsText()).code
+            }.getOrNull()
+            PartyProtocol.endingForCheck(response.status.value, errorCode)
+        }.getOrElse { PartyProtocol.Ending.NONE }
+    }
+
+    @Volatile
+    private var lastRejoinAtMs = 0L
+    private val rejoining = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * The server no longer knows this device's token: its seat lapsed while it was away. Joining
+     * again with the same device gets a seat back when there is room (and the host has not removed
+     * it). Otherwise, or when a rejoin just happened and did not hold, the party is left with the
+     * reason. Same rule as the Android client.
+     */
+    private suspend fun rejoinOrLeave() {
+        if (!rejoining.compareAndSet(false, true)) return
+        try {
+            val now = System.nanoTime() / 1_000_000L
+            val failure: Throwable? = if (lastRejoinAtMs != 0L && now - lastRejoinAtMs < REJOIN_MIN_GAP_MS) {
+                PartyException("bad_token", PartyProtocol.SEAT_LOST)
+            } else {
+                lastRejoinAtMs = now
+                runCatching { rejoinCurrentParty() }.exceptionOrNull()
+            }
+            when {
+                failure == null -> Unit
+                // No answer at all (the network went again): that says nothing about the seat.
+                failure !is PartyException -> {
+                    DesktopTrackLog.log("listen together: seat not taken back yet: ${redact(failure.message)}")
+                    lastRejoinAtMs = 0L
+                    connect()
+                }
+                else -> {
+                    DesktopTrackLog.log("listen together: could not take the seat back: ${redact(failure.message)}")
+                    if (failure.code == "removed") _state.value.code?.let(::recordKick)
+                    leaveParty(failure.message?.takeIf { it.isNotBlank() } ?: PartyProtocol.SEAT_LOST)
+                }
+            }
+        } finally {
+            rejoining.set(false)
+        }
+    }
+
+    private suspend fun rejoinCurrentParty() = withContext(Dispatchers.IO) {
+        val code = _state.value.code ?: return@withContext
+        val server = activePartyServerBase ?: throw PartyException("no_server", PartyProtocol.SEAT_LOST)
+        val who = identity() ?: throw PartyException("not_signed_in", "Sign in to listen together.")
+        socketJob?.cancel()
+        socketJob = null
+        session = null
+        val membership = post(
+            "$server/api/parties/$code/join",
+            JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+        )
+        token = membership.token
+        persistence.saveString(KEY_TOKEN, membership.token)
+        clock.reset()
+        _state.update {
+            it.copy(
+                you = membership.you,
+                members = membership.party.members,
+                maxMembers = membership.party.maxMembers,
+                hostOnlyControl = membership.party.hostOnlyControl,
+                playback = membership.party.playback,
+                queue = membership.party.queue,
+                connection = Connection.CONNECTING,
+                clockSynced = false,
+                error = null,
+            )
+        }
+        DesktopTrackLog.log("listen together: took the party seat back after it lapsed")
+        connect()
     }
 
     /** A burst on connect converges the offset faster than a long series would. */
@@ -990,16 +1108,30 @@ internal object DesktopListenTogether {
                 val reason = frame["error"]?.jsonPrimitive?.content
                 val message = frame["message"]?.jsonPrimitive?.content
                 _state.update { it.copy(error = message) }
-                // Whatever was held is not going to happen.
-                synchronized(intents) { intents.refused() }
-                if (reason == "bad_token" || reason == "no_such_party") scope.launch { leaveParty() }
+                // What was held is not going to happen when the refused control was one of them;
+                // a refusal of anything else (a full queue, say) leaves a pending pause alone.
+                if (PartyProtocol.refusalDropsHeld(frame["refused"]?.jsonPrimitive?.contentOrNull)) {
+                    synchronized(intents) { intents.refused() }
+                }
+                when (PartyProtocol.endingForError(reason)) {
+                    PartyProtocol.Ending.LEAVE -> scope.launch { leaveParty(PartyProtocol.PARTY_ENDED) }
+                    PartyProtocol.Ending.REJOIN -> scope.launch { rejoinOrLeave() }
+                    PartyProtocol.Ending.NONE -> Unit
+                }
             }
 
             "bye" -> {
-                if (frame["reason"]?.jsonPrimitive?.content == "kicked") {
+                val why = frame["reason"]?.jsonPrimitive?.contentOrNull
+                if (why == "kicked") {
                     _state.value.code?.let(::recordKick)
                 }
-                scope.launch { leaveParty() }
+                // Leaving by choice needs no explanation; anything else does.
+                val shown = when (why) {
+                    "left" -> null
+                    "ended" -> PartyProtocol.PARTY_ENDED
+                    else -> frame["message"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                }
+                scope.launch { leaveParty(shown) }
             }
         }
     }
@@ -1283,6 +1415,8 @@ internal object DesktopListenTogether {
     private const val SERVER_PLACEHOLDER = "<party server>"
     private const val UNREACHABLE = "Couldn't reach the party server."
     private const val PING_INTERVAL_MS = 15_000L
+    /** A lapsed seat is taken back at most this often; a second lapse right after leaves. */
+    private const val REJOIN_MIN_GAP_MS = 60_000L
     private const val REPORT_INTERVAL_MS = 10_000L
     private const val CUSTOM_SERVER_TIMEOUT_MS = 4_000L
     private const val DEFAULT_SERVER_TIMEOUT_MS = 3_500L
