@@ -2219,7 +2219,7 @@ fun NowPlayingScreen(
                 }
                 // Painted by the handle strip rather than laid out here — see there.
 
-                if (false && artworkMeshBackdrop && clipPortrait && canvasAspect < PORTRAIT_SCRIM_MAX_ASPECT) {
+                if (clipPortrait && canvasAspect < PORTRAIT_SCRIM_MAX_ASPECT) {
                     // A clip tall enough to run on under the controls stays visible
                     // through them; a plain scrim protects text and touch targets
                     // without erasing the video. A 3:4 cover has stopped by then.
@@ -2263,8 +2263,8 @@ fun NowPlayingScreen(
                             .background(
                                 Brush.verticalGradient(
                                     0.00f to Color.Transparent,
-                                    SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.18f),
-                                    1.00f to Color.Black.copy(alpha = 0.18f),
+                                    SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.30f),
+                                    1.00f to Color.Black.copy(alpha = 0.45f),
                                 ),
                             ),
                     )
