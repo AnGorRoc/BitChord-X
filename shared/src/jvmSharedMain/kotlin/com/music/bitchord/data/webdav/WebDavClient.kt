@@ -18,6 +18,7 @@ import java.io.InputStream
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
+import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -228,8 +229,7 @@ object WebDavClient {
     fun parseMultistatus(xml: String, dirUrl: String): List<Entry> {
         if (xml.isBlank()) return emptyList()
         val doc = runCatching {
-            val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-            factory.newDocumentBuilder().parse(xml.byteInputStream(Charsets.UTF_8))
+            xmlFactory().newDocumentBuilder().parse(xml.byteInputStream(Charsets.UTF_8))
         }.getOrNull() ?: return emptyList()
         val responses = doc.getElementsByTagNameNS("*", "response")
         val out = ArrayList<Entry>(responses.length)
@@ -250,6 +250,25 @@ object WebDavClient {
             out.add(Entry(url = url, displayName = displayName, isCollection = isCollection, contentType = contentType))
         }
         return out
+    }
+
+    /**
+     * Hardened XML parser for untrusted PROPFIND responses.
+     * Disables DOCTYPE declarations, external entities, and XInclude to prevent XXE.
+     */
+    private fun xmlFactory(): DocumentBuilderFactory = DocumentBuilderFactory.newInstance().apply {
+        isNamespaceAware = true
+        isXIncludeAware = false
+        isExpandEntityReferences = false
+        harden(XMLConstants.FEATURE_SECURE_PROCESSING, true)
+        harden("http://apache.org/xml/features/disallow-doctype-decl", true)
+        harden("http://xml.org/sax/features/external-general-entities", false)
+        harden("http://xml.org/sax/features/external-parameter-entities", false)
+        harden("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+    }
+
+    private fun DocumentBuilderFactory.harden(feature: String, value: Boolean) {
+        runCatching { setFeature(feature, value) }
     }
 
     fun resolveHref(baseUrl: String, href: String): String {

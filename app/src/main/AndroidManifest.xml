@@ -752,6 +752,14 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- WorkManager promotes the recovery worker before it starts the
+             download service. Android 14+ requires the type to be declared on
+             the library's service as well. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
         <!-- Holds a Spotify library import alive, with its progress, while the app is away. -->
         <service
             android:name=".data.spotify.SpotifySyncService"

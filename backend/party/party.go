@@ -387,15 +387,33 @@ func (p *PlaybackState) AddUpcoming(memberId *string, tracks []*Track, playNext 
 	return true, ""
 }
 
-func (p *PlaybackState) RemoveUpcoming(memberId *string, videoId string) bool {
-	match := -1
-	for i, item := range p.Queue {
-		if item.VideoId == videoId {
-			match = i
-			break
+// upcomingIndexOf finds videoId among the tracks still to come, never in what has already
+// played or in the current slot. hint is the index the sender saw it at: it wins when it
+// still names that track, so of two copies waiting the one the person pointed at is used.
+// Without a usable hint the first copy waiting is used. Searching from the top of the
+// whole queue used to find a copy in history whenever the song had played before, and the
+// remove or move was then refused or, worse, took the wrong copy.
+func (p *PlaybackState) upcomingIndexOf(videoId string, hint int) int {
+	first := p.QueueIndex + 1
+	if first < 0 {
+		first = 0
+	}
+	if hint >= first && hint < len(p.Queue) && p.Queue[hint].VideoId == videoId {
+		return hint
+	}
+	for i := first; i < len(p.Queue); i++ {
+		if p.Queue[i].VideoId == videoId {
+			return i
 		}
 	}
-	if match == -1 || match == p.QueueIndex {
+	return -1
+}
+
+// RemoveUpcoming drops one waiting copy of videoId; hint is the index the sender saw it at,
+// or -1. See upcomingIndexOf.
+func (p *PlaybackState) RemoveUpcoming(memberId *string, videoId string, hint int) bool {
+	match := p.upcomingIndexOf(videoId, hint)
+	if match == -1 {
 		return false
 	}
 
@@ -425,13 +443,7 @@ func (p *PlaybackState) ClearUpcoming(memberId *string) bool {
 
 func (p *PlaybackState) MoveUpcoming(memberId *string, fromIdx, toIdx int, videoId string) bool {
 	if videoId != "" {
-		match := -1
-		for i, item := range p.Queue {
-			if item.VideoId == videoId {
-				match = i
-				break
-			}
-		}
+		match := p.upcomingIndexOf(videoId, fromIdx)
 		if match == -1 {
 			return false
 		}
@@ -539,6 +551,48 @@ type Member struct {
 	ControlBudgetAtMs  int64   `json:"-"`
 	FrameBudget        float64 `json:"-"`
 	FrameBudgetAtMs    int64   `json:"-"`
+	// recentRequests are the last request ids this member's controls carried, oldest first.
+	// See SeenRequest.
+	recentRequests []string
+}
+
+// recentRequestWindow is how many request ids are remembered per member. A client repeats a
+// control within seconds, so a short window is enough.
+const recentRequestWindow = 64
+
+// maxRequestIdLength bounds what is stored for one id.
+const maxRequestIdLength = 64
+
+// SeenRequest makes a control safe to send twice. A client that never saw the echo of a control
+// (a slow network, a socket that died just after sending) sends it again with the same id; this
+// reports true for that repeat, so it is acknowledged without being applied a second time: a
+// "queueAdd" retried must not queue the song twice, nor a retried seek throw everybody back. An
+// empty id (every client that predates ids) is never a repeat. The caller holds the party lock.
+func (m *Member) SeenRequest(id string) bool {
+	if id == "" || len(id) > maxRequestIdLength {
+		return false
+	}
+	for _, seen := range m.recentRequests {
+		if seen == id {
+			return true
+		}
+	}
+	if len(m.recentRequests) >= recentRequestWindow {
+		m.recentRequests = append(m.recentRequests[:0], m.recentRequests[1:]...)
+	}
+	m.recentRequests = append(m.recentRequests, id)
+	return false
+}
+
+// ForgetRequest takes back an id SeenRequest recorded, for a control that was refused: a refusal
+// changes nothing, so trying the same control again later must not be taken for a repeat.
+func (m *Member) ForgetRequest(id string) {
+	for i, seen := range m.recentRequests {
+		if seen == id {
+			m.recentRequests = append(m.recentRequests[:i], m.recentRequests[i+1:]...)
+			return
+		}
+	}
 }
 
 func (m *Member) ToWire() map[string]interface{} {
@@ -761,25 +815,12 @@ func (p *Party) IsExpired(now int64) bool {
 
 func (p *Party) ToWire() map[string]interface{} {
 	now := clock.NowMs()
-	membersList := make([]*Member, 0, len(p.Members))
-	for _, m := range p.Members {
-		membersList = append(membersList, m)
-	}
-	sort.Slice(membersList, func(i, j int) bool {
-		return membersList[i].JoinedAtMs < membersList[j].JoinedAtMs
-	})
-
-	membersWire := make([]map[string]interface{}, 0, len(membersList))
-	for _, m := range membersList {
-		membersWire = append(membersWire, m.ToWire())
-	}
-
 	return map[string]interface{}{
 		"code":            p.Code,
 		"createdAtMs":     p.CreatedAtMs,
 		"maxMembers":      p.MaxMembers,
 		"hostOnlyControl": p.HostOnlyControl,
-		"members":         membersWire,
+		"members":         p.MembersWire(),
 		"playback":        p.Playback.ToWire(now),
 		"queue":           p.Playback.QueueToWire(),
 		"serverMs":        now,
