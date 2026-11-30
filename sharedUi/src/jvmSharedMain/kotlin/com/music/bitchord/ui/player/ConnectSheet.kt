@@ -4,9 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.music.bitchord.ui.components.touchTarget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -366,16 +369,19 @@ private fun SoundingCard(
                     imageVector = if (currentVol <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeDown,
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.65f),
+                    // 8dp from the slider on each side: half the gap, so a
+                    // drag that starts at the slider's end still drags.
                     modifier = Modifier
-                        .size(18.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            val newVol = if (currentVol > 0.01f) 0f else 0.5f
-                            lastUserChangeMs = System.currentTimeMillis()
-                            scope.launch { volumeAnim.animateTo(newVol, tween(120, easing = LinearEasing)) }
-                            onVolumeChange(newVol)
+                        .touchTarget(18.dp, maxEnd = 4.dp) {
+                            clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                val newVol = if (currentVol > 0.01f) 0f else 0.5f
+                                lastUserChangeMs = System.currentTimeMillis()
+                                scope.launch { volumeAnim.animateTo(newVol, tween(120, easing = LinearEasing)) }
+                                onVolumeChange(newVol)
+                            }
                         },
                 )
                 Spacer(Modifier.width(8.dp))
@@ -402,14 +408,15 @@ private fun SoundingCard(
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.65f),
                     modifier = Modifier
-                        .size(18.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            lastUserChangeMs = System.currentTimeMillis()
-                            scope.launch { volumeAnim.animateTo(1f, tween(120, easing = LinearEasing)) }
-                            onVolumeChange(1f)
+                        .touchTarget(18.dp, maxStart = 4.dp) {
+                            clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                lastUserChangeMs = System.currentTimeMillis()
+                                scope.launch { volumeAnim.animateTo(1f, tween(120, easing = LinearEasing)) }
+                                onVolumeChange(1f)
+                            }
                         },
                 )
             }
@@ -508,12 +515,15 @@ private fun DeviceRow(
                 color = MaterialTheme.colorScheme.primary,
             )
         } else if (onForce != null && device.connected) {
+            val morePress = remember { MutableInteractionSource() }
             Box {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
                     contentDescription = stringResource(Res.string.connect_more),
                     tint = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.size(22.dp).clickable { menu = true },
+                    modifier = Modifier
+                        .touchTarget(22.dp) { clickable(interactionSource = morePress, indication = null) { menu = true } }
+                        .indication(morePress, LocalIndication.current),
                 )
                 DropdownMenu(
                     expanded = menu,

@@ -16,6 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Shape
 import com.music.bitchord.ui.components.MenuFrostDark
 import com.music.bitchord.ui.components.liveMenuFrost
+import com.music.bitchord.ui.components.touchTarget
 import dev.chrisbanes.haze.HazeState
 
 import org.jetbrains.compose.resources.DrawableResource
@@ -974,20 +975,20 @@ internal fun CircleGlyph(
     val haptics = rememberHaptics()
     Box(
         modifier = modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onLongClick = onLongClick?.let { hold ->
-                    {
-                        haptics.play(Haptic.Expand)
-                        hold()
-                    }
-                },
-            ) {
-                haptics.play(haptic)
-                onClick()
+            .touchTarget(38.dp) {
+                combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onLongClick = onLongClick?.let { hold ->
+                        {
+                            haptics.play(Haptic.Expand)
+                            hold()
+                        }
+                    },
+                ) {
+                    haptics.play(haptic)
+                    onClick()
+                }
             },
         contentAlignment = Alignment.Center,
     ) {

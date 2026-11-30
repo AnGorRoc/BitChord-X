@@ -3,8 +3,11 @@ package com.music.bitchord.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -403,11 +406,12 @@ private fun RowAction(
     label: String,
     onClick: () -> Unit,
 ) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .touchTarget(36.dp) { clickable(interactionSource = press, indication = null, onClick = onClick) }
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .indication(press, LocalIndication.current),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

@@ -107,6 +107,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
+import com.music.bitchord.ui.components.touchTarget
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
@@ -1520,16 +1521,17 @@ internal fun TranslationToggleButton(
     )
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .touchTarget(34.dp) {
+                clickable(
+                    enabled = enabled,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                )
+            }
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
+            .background(Color.White.copy(alpha = discAlpha)),
         contentAlignment = Alignment.Center,
     ) {
         if (state is LyricsTranslationUiState.Loading) {
@@ -1573,16 +1575,17 @@ internal fun RomanizationToggleButton(
     )
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .touchTarget(34.dp) {
+                clickable(
+                    enabled = enabled,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                )
+            }
             .clip(CircleShape)
             .additiveChrome(chrome)
-            .background(Color.White.copy(alpha = discAlpha))
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
+            .background(Color.White.copy(alpha = discAlpha)),
         contentAlignment = Alignment.Center,
     ) {
         if (state is LyricsTranslationUiState.Loading) {

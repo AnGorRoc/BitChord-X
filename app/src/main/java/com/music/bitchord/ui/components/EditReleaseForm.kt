@@ -4,9 +4,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -342,16 +345,19 @@ fun EditReleaseForm(
                     )
 
                     // Discrete close button to restore/remove custom logo
+                    val removePress = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .touchTarget(28.dp) {
+                                clickable(interactionSource = removePress, indication = null) {
+                                    scope.launch {
+                                        CustomArtworkStore.removeLogo(context, target.browseId, target.title, artistName)
+                                    }
+                                }
+                            }
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
-                            .clickable {
-                                scope.launch {
-                                    CustomArtworkStore.removeLogo(context, target.browseId, target.title, artistName)
-                                }
-                            },
+                            .indication(removePress, LocalIndication.current),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -429,12 +435,15 @@ fun EditReleaseForm(
                     )
 
                     if (name.isNotEmpty()) {
+                        val clearPress = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .touchTarget(24.dp) {
+                                    clickable(interactionSource = clearPress, indication = null) { name = "" }
+                                }
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f))
-                                .clickable { name = "" },
+                                .indication(clearPress, LocalIndication.current),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(

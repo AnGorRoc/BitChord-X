@@ -1,8 +1,10 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.max
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -144,14 +147,22 @@ fun SearchBottomPill(
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val submitPress = remember { MutableInteractionSource() }
             Icon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = stringResource(Res.string.search),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .size(28.dp)
+                    .touchTarget(28.dp) {
+                        clickable(
+                            interactionSource = submitPress,
+                            indication = null,
+                            enabled = query.isNotBlank(),
+                            onClick = submit,
+                        )
+                    }
                     .clip(CircleShape)
-                    .clickable(enabled = query.isNotBlank(), onClick = submit),
+                    .indication(submitPress, LocalIndication.current),
             )
             Spacer(Modifier.width(10.dp))
             Box(
@@ -180,27 +191,35 @@ fun SearchBottomPill(
                     keyboardActions = KeyboardActions(onSearch = { submit() }),
                 )
             }
+            // Clear and back stand 2dp apart: each reaches only half the gap
+            // toward the other, so neither takes the other's taps.
             if (query.isNotEmpty()) {
+                val clearPress = remember { MutableInteractionSource() }
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(Res.string.clear),
                     tint = contentColor.copy(alpha = 0.7f),
                     modifier = Modifier
-                        .size(32.dp)
+                        .touchTarget(32.dp, maxEnd = 1.dp) {
+                            clickable(interactionSource = clearPress, indication = null) { onQueryChange("") }
+                        }
                         .clip(CircleShape)
-                        .clickable { onQueryChange("") }
+                        .indication(clearPress, LocalIndication.current)
                         .padding(6.dp),
                 )
                 Spacer(Modifier.width(2.dp))
             }
+            val dismissPress = remember { MutableInteractionSource() }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "Cerrar",
                 tint = contentColor.copy(alpha = 0.85f),
                 modifier = Modifier
-                    .size(32.dp)
+                    .touchTarget(32.dp, maxStart = if (query.isNotEmpty()) 1.dp else Dp.Infinity) {
+                        clickable(interactionSource = dismissPress, indication = null, onClick = dismiss)
+                    }
                     .clip(CircleShape)
-                    .clickable(onClick = dismiss)
+                    .indication(dismissPress, LocalIndication.current)
                     .padding(6.dp),
             )
         }

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
 import com.music.bitchord.ui.theme.pageBackdrop
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
@@ -988,14 +990,15 @@ fun RowMoreButton(
     iconSize: Dp = 20.dp,
     hangOutset: Dp = ROW_MORE_OUTSET,
 ) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .leftOutOfHeldPicture()
             .then(if (hangOutset > 0.dp) Modifier.hangIntoGutter(hangOutset) else Modifier)
-            .size(36.dp)
+            .touchTarget(36.dp) { clickable(interactionSource = press, indication = null, onClick = onClick) }
             .menuAnchor()
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .indication(press, LocalIndication.current),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

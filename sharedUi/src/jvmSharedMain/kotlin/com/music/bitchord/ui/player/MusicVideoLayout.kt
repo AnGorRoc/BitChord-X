@@ -4,9 +4,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +39,9 @@ import androidx.compose.material3.MaterialTheme
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.video_quality
 import com.music.bitchord.sharedui.resources.video_quality_auto
+import com.music.bitchord.ui.components.MIN_TOUCH_TARGET
+import com.music.bitchord.ui.components.touchBleed
+import com.music.bitchord.ui.components.touchTarget
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
@@ -345,12 +350,16 @@ internal fun VideoCornerControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         VideoQualityBox(onClick = onOpenQuality)
+        val fullscreenPress = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
-                .size(30.dp)
+                // 6dp from the quality box: half the gap toward it.
+                .touchTarget(30.dp, maxStart = 3.dp) {
+                    clickable(interactionSource = fullscreenPress, indication = null, onClick = onToggleFullscreen)
+                }
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color.Black.copy(alpha = 0.38f))
-                .clickable(onClick = onToggleFullscreen),
+                .indication(fullscreenPress, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -377,29 +386,41 @@ private fun VideoQualityBox(onClick: () -> Unit) {
     val quality by PlayerPlatform.host.musicVideoQuality.collectAsStateWithLifecycle()
     if (quality.heights.size < 2) return
     val label = quality.selected()?.let(::videoQualityLabel) ?: "Auto"
-    Box(
-        modifier = Modifier
-            .height(30.dp)
-            .widthIn(min = 44.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.38f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        AnimatedContent(
-            targetState = label,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
-            label = "videoQualityLabel",
-        ) { text ->
-            Text(
-                text = text,
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp,
-                maxLines = 1,
-            )
+    val press = remember { MutableInteractionSource() }
+    // Its width follows the label, so the tap reaches out on a layer of its
+    // own rather than through touchTarget: up and down to a full finger, and
+    // across only half the gap to the fullscreen button beside it.
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .touchBleed(start = 3.dp, end = 3.dp, vertical = { (MIN_TOUCH_TARGET - 30.dp) / 2 })
+                .clickable(interactionSource = press, indication = null, onClick = onClick),
+        )
+        Box(
+            modifier = Modifier
+                .height(30.dp)
+                .widthIn(min = 44.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.Black.copy(alpha = 0.38f))
+                .indication(press, LocalIndication.current)
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(
+                targetState = label,
+                transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) },
+                label = "videoQualityLabel",
+            ) { text ->
+                Text(
+                    text = text,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

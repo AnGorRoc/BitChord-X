@@ -1,6 +1,10 @@
 package com.music.bitchord.ui.replay.year
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.snapshotFlow
+import com.music.bitchord.ui.components.touchTarget
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import android.content.Context
@@ -409,18 +413,33 @@ private fun YearChrome(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val mutePress = remember { MutableInteractionSource() }
+            val closePress = remember { MutableInteractionSource() }
             Icon(
                 imageVector = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = stringResource(if (muted) R.string.replay_year_unmute else R.string.replay_year_mute),
                 tint = Color.White,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onMute).padding(4.dp),
+                // 8dp from the close button: each reaches half the gap toward the other.
+                modifier = Modifier
+                    .touchTarget(30.dp, maxEnd = 4.dp) {
+                        clickable(interactionSource = mutePress, indication = null, onClick = onMute)
+                    }
+                    .clip(CircleShape)
+                    .indication(mutePress, LocalIndication.current)
+                    .padding(4.dp),
             )
             Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.close_replay),
                 tint = Color.White,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onClose).padding(4.dp),
+                modifier = Modifier
+                    .touchTarget(30.dp, maxStart = 4.dp) {
+                        clickable(interactionSource = closePress, indication = null, onClick = onClose)
+                    }
+                    .clip(CircleShape)
+                    .indication(closePress, LocalIndication.current)
+                    .padding(4.dp),
             )
         }
         Spacer(Modifier.height(6.dp))

@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.data.model.ROW_ART_PX
@@ -649,19 +652,20 @@ fun MorphingBottomBar(
                                     )
                                 }
                             } else {
+                                val playPress = remember { MutableInteractionSource() }
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null,
-                                        ) {
-                                            if (controlsLocked) {
-                                                onBlockedControl()
-                                            } else {
-                                                haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
-                                                onPlayPause()
+                                        .touchTarget(36.dp) {
+                                            clickable(
+                                                interactionSource = playPress,
+                                                indication = null,
+                                            ) {
+                                                if (controlsLocked) {
+                                                    onBlockedControl()
+                                                } else {
+                                                    haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                                                    onPlayPause()
+                                                }
                                             }
                                         },
                                     contentAlignment = Alignment.Center,
@@ -746,14 +750,22 @@ fun MorphingBottomBar(
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val submitPress = remember { MutableInteractionSource() }
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = stringResource(Res.string.search),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
-                                .size(26.dp)
+                                .touchTarget(26.dp) {
+                                    clickable(
+                                        interactionSource = submitPress,
+                                        indication = null,
+                                        enabled = query.isNotBlank(),
+                                        onClick = submitSearch,
+                                    )
+                                }
                                 .clip(CircleShape)
-                                .clickable(enabled = query.isNotBlank(), onClick = submitSearch),
+                                .indication(submitPress, LocalIndication.current),
                         )
                         Spacer(Modifier.width(8.dp))
                         Box(
@@ -784,27 +796,35 @@ fun MorphingBottomBar(
                                 keyboardActions = KeyboardActions(onSearch = { submitSearch() }),
                             )
                         }
+                        // Clear and back stand 4dp apart: each reaches only half
+                        // the gap toward the other, so neither takes the other's taps.
                         if (query.isNotEmpty()) {
+                            val clearPress = remember { MutableInteractionSource() }
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(Res.string.clear),
                                 tint = contentColor.copy(alpha = 0.7f),
                                 modifier = Modifier
-                                    .size(26.dp)
+                                    .touchTarget(26.dp, maxEnd = 2.dp) {
+                                        clickable(interactionSource = clearPress, indication = null) { onQueryChange("") }
+                                    }
                                     .clip(CircleShape)
-                                    .clickable { onQueryChange("") }
+                                    .indication(clearPress, LocalIndication.current)
                                     .padding(3.dp),
                             )
                             Spacer(Modifier.width(4.dp))
                         }
+                        val backPress = remember { MutableInteractionSource() }
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = androidx.compose.ui.res.stringResource(com.music.bitchord.R.string.back),
                             tint = contentColor.copy(alpha = 0.7f),
                             modifier = Modifier
-                                .size(26.dp)
+                                .touchTarget(26.dp, maxStart = if (query.isNotEmpty()) 2.dp else Dp.Infinity) {
+                                    clickable(interactionSource = backPress, indication = null, onClick = dismissSearch)
+                                }
                                 .clip(CircleShape)
-                                .clickable(onClick = dismissSearch)
+                                .indication(backPress, LocalIndication.current)
                                 .padding(3.dp),
                         )
                     }

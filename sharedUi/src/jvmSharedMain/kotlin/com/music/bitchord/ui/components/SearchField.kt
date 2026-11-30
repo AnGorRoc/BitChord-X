@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -96,14 +99,22 @@ fun SearchField(
         // text field is the search affordance on every platform — and now that
         // pressing it is the only thing that runs a search, leaving it
         // decorative would mean the keyboard's own key was the single way in.
+        val submitPress = remember { MutableInteractionSource() }
         Icon(
             Icons.Rounded.Search,
             contentDescription = stringResource(Res.string.search),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .size(32.dp)
+                .touchTarget(32.dp) {
+                    clickable(
+                        interactionSource = submitPress,
+                        indication = null,
+                        enabled = query.isNotBlank(),
+                        onClick = submit,
+                    )
+                }
                 .clip(CircleShape)
-                .clickable(enabled = query.isNotBlank(), onClick = submit)
+                .indication(submitPress, LocalIndication.current)
                 .padding(6.dp),
         )
         Spacer(Modifier.width(4.dp))
@@ -137,17 +148,20 @@ fun SearchField(
         // Emptying the field is also how the recent searches are got back to,
         // so it needs to be one tap rather than a held backspace.
         if (query.isNotEmpty()) {
+            val clearPress = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .touchTarget(28.dp) {
+                        clickable(interactionSource = clearPress, indication = null) {
+                            onQueryChange("")
+                            // Clearing is an edit, not a dismissal: leave the user
+                            // ready to immediately type their next search.
+                            focusRequester.requestFocus()
+                            keyboardController?.show()
+                        }
+                    }
                     .clip(CircleShape)
-                    .clickable {
-                        onQueryChange("")
-                        // Clearing is an edit, not a dismissal: leave the user
-                        // ready to immediately type their next search.
-                        focusRequester.requestFocus()
-                        keyboardController?.show()
-                    },
+                    .indication(clearPress, LocalIndication.current),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

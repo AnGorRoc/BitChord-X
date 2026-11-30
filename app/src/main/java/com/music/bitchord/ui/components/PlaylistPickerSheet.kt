@@ -1,8 +1,11 @@
 package com.music.bitchord.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -521,11 +524,14 @@ private fun NewPlaylistForm(
                 )
             }
             if (name.isNotEmpty()) {
+                val clearPress = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .touchTarget(28.dp) {
+                            clickable(interactionSource = clearPress, indication = null) { name = "" }
+                        }
                         .clip(CircleShape)
-                        .clickable { name = "" },
+                        .indication(clearPress, LocalIndication.current),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

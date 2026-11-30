@@ -9,10 +9,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +84,7 @@ import com.music.bitchord.data.feedback.PreparedFile
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.PillTextField
+import com.music.bitchord.ui.components.touchTarget
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.theme.cardSurface
 import kotlinx.coroutines.Dispatchers
@@ -289,14 +293,17 @@ private fun ImageStrip(images: List<PickedImage>, onRemove: (Int) -> Unit) {
         images.forEachIndexed { i, img ->
             Box(Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 img.preview?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(84.dp)) }
+                val removePress = remember { MutableInteractionSource() }
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
                         .padding(4.dp)
-                        .size(24.dp)
+                        .touchTarget(24.dp) {
+                            clickable(interactionSource = removePress, indication = null) { onRemove(i) }
+                        }
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
-                        .clickable { onRemove(i) },
+                        .indication(removePress, LocalIndication.current),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(SfIcons.Close, contentDescription = stringResource(R.string.feedback_remove_attachment), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(12.dp))

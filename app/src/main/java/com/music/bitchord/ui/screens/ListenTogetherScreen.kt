@@ -1,8 +1,12 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.OwnDevicePartyAlert
 import com.music.bitchord.data.listentogether.account.AccountDevice
+import com.music.bitchord.ui.components.touchTarget
 import com.music.bitchord.ui.icons.SfIcons
 import android.content.Intent
 import android.text.format.DateFormat
@@ -1238,12 +1242,15 @@ private fun InAParty(
 
 @Composable
 private fun SizeStepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .touchTarget(36.dp) {
+                clickable(interactionSource = press, indication = null, enabled = enabled, onClick = onClick)
+            }
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.10f else 0.04f))
-            .clickable(enabled = enabled, onClick = onClick),
+            .indication(press, LocalIndication.current),
         contentAlignment = Alignment.Center,
     ) {
         Text(

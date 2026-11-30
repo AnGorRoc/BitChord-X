@@ -10,7 +10,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import coil3.request.CachePolicy
+import com.music.bitchord.ui.components.touchTarget
 import java.io.File
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -1931,14 +1935,19 @@ private fun DetailSearchField(
                     .focusRequester(focus),
             )
         }
+        val clearPress = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
                 // Clearing and closing are the same gesture: an empty filter
                 // showing an unfiltered list is a row of furniture with nothing
                 // left to do.
-                .clickable { if (query.isEmpty()) onClose() else onQueryChange("") },
+                .touchTarget(30.dp) {
+                    clickable(interactionSource = clearPress, indication = null) {
+                        if (query.isEmpty()) onClose() else onQueryChange("")
+                    }
+                }
+                .clip(CircleShape)
+                .indication(clearPress, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -2849,12 +2858,13 @@ private fun SuggestedSongRow(
             DownloadedBadge(song.videoId, downloadedTint)
         }
         Spacer(Modifier.width(8.dp))
+        val addPress = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .touchTarget(36.dp) { clickable(interactionSource = addPress, indication = null, onClick = onAdd) }
                 .clip(CircleShape)
                 .background(palette.accent.copy(alpha = 0.16f))
-                .clickable(onClick = onAdd),
+                .indication(addPress, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -2990,16 +3000,19 @@ private fun TopReleaseCard(
         }
         if (onToggleSaved != null && saved != null) {
             Spacer(Modifier.width(10.dp))
+            val savePress = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .touchTarget(32.dp) {
+                        clickable(interactionSource = savePress, indication = null) {
+                            haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
+                            onToggleSaved()
+                        }
+                    }
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
                     .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
-                    .clickable {
-                        haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
-                        onToggleSaved()
-                    },
+                    .indication(savePress, LocalIndication.current),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

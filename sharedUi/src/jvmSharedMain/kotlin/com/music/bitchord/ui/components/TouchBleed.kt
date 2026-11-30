@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -43,4 +45,36 @@ fun Modifier.touchBleed(
     )
     // place, not placeRelative: left and right are already the physical sides.
     layout(width, height) { placeable.place(-left, -bleedY) }
+}
+
+/** The smallest square a finger lands on reliably, Material's and Android's own. */
+val MIN_TOUCH_TARGET = 48.dp
+
+/**
+ * A small control laid out at [width] by [height] whose tap reaches out to
+ * [MIN_TOUCH_TARGET] around it: [interaction] (its `clickable`) is applied to
+ * the grown box, and everything after this modifier — clip, background, the
+ * press indication, the content — is back at the control's own size, so it
+ * looks and lays out exactly as before. Pass the same interaction source to an
+ * `indication` after the clip to keep a ripple at the control's size.
+ *
+ * Where a later sibling sits close by, it wins the overlap and takes taps
+ * inside this control's own circle; [maxStart] and [maxEnd] cap the reach on
+ * that side, to half the gap, so neither steals from the other.
+ */
+inline fun Modifier.touchTarget(
+    width: Dp,
+    height: Dp = width,
+    maxStart: Dp = Dp.Infinity,
+    maxEnd: Dp = Dp.Infinity,
+    interaction: Modifier.() -> Modifier,
+): Modifier {
+    val reachX = ((MIN_TOUCH_TARGET - width) / 2).coerceAtLeast(0.dp)
+    val reachY = ((MIN_TOUCH_TARGET - height) / 2).coerceAtLeast(0.dp)
+    val start = reachX.coerceAtMost(maxStart).coerceAtLeast(0.dp)
+    val end = reachX.coerceAtMost(maxEnd).coerceAtLeast(0.dp)
+    return size(width, height)
+        .touchBleed(start = start, end = end, vertical = { reachY })
+        .interaction()
+        .padding(start = start, end = end, top = reachY, bottom = reachY)
 }

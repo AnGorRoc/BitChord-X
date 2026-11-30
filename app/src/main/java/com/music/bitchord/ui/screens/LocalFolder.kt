@@ -1,8 +1,11 @@
 package com.music.bitchord.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,6 +95,7 @@ import com.music.bitchord.ui.components.SongRow
 import com.music.bitchord.ui.components.longPressMenuClickable
 import com.music.bitchord.ui.components.rememberRemoteArtworkUrl
 import com.music.bitchord.ui.components.thumbnailBorder
+import com.music.bitchord.ui.components.touchTarget
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.theme.ArtworkPalette
 import com.music.bitchord.ui.theme.DestructiveRed
@@ -937,16 +941,19 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
     val saved by Downloads.saved.collectAsStateWithLifecycle()
     val state = active[song.videoId]
     val done = state == null && song.videoId in saved
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .clickable(enabled = !done) {
-                when (state) {
-                    is DownloadState.Queued, is DownloadState.Running -> Downloads.cancel(song.videoId)
-                    else -> onDownload()
+            .touchTarget(36.dp) {
+                clickable(interactionSource = press, indication = null, enabled = !done) {
+                    when (state) {
+                        is DownloadState.Queued, is DownloadState.Running -> Downloads.cancel(song.videoId)
+                        else -> onDownload()
+                    }
                 }
-            },
+            }
+            .clip(CircleShape)
+            .indication(press, LocalIndication.current),
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
