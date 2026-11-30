@@ -235,6 +235,7 @@ import com.music.bitchord.playback.playBoundedContext
 import com.music.bitchord.playback.contextEntryKey
 import com.music.bitchord.playback.toMediaItem
 import com.music.bitchord.playback.toSong
+import com.music.bitchord.playback.knownDurationMs
 import com.music.bitchord.playback.toggleAutoplay
 import com.music.bitchord.playback.toggleShuffle
 import com.music.bitchord.playback.upgradeQuality
@@ -3046,7 +3047,10 @@ private fun BitChordApp(
                     // the duration, so a fraction dropped seconds after
                     // a transition would otherwise be scaled by the
                     // previous song's length.
-                    val duration = player.duration
+                    // A queue restored at launch is not prepared and has no
+                    // duration of its own yet; the item's saved length lets a
+                    // seek there land instead of being dropped.
+                    val duration = player.knownDurationMs()
                     if (duration > 0) {
                         player.seekTo(
                             (fraction * duration).toLong()
@@ -3069,7 +3073,7 @@ private fun BitChordApp(
                     // final millisecond, which ends the track and starts
                     // the next one: tapping the last line of a song
                     // skipped it.
-                    val duration = player.duration
+                    val duration = player.knownDurationMs()
                     player.seekTo(
                         if (duration > 0) {
                             target.coerceIn(0L, (duration - SEEK_END_GUARD_MS).coerceAtLeast(0L))

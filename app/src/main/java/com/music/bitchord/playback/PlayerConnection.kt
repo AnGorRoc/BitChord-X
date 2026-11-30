@@ -31,6 +31,7 @@ import com.music.bitchord.data.model.PlaybackSourceType
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.TrackFilter
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.settings.AppSettings
@@ -403,7 +404,7 @@ fun rememberPlayerState(controller: MediaController?): State<PlayerState> {
             state = state.copy(
                 song = item?.toSong(),
                 isPlaying = playing,
-                durationMs = player.duration.coerceAtLeast(0L),
+                durationMs = player.knownDurationMs(),
                 error = error,
                 isLoading = player.playbackState == Player.STATE_BUFFERING,
                 repeatMode = player.repeatMode,
@@ -505,13 +506,28 @@ fun rememberPlayerState(controller: MediaController?): State<PlayerState> {
                     )
                     // An unprepared item has no duration of its own, so the party's track length is used there.
                     val duration = (if (followingParty) ListenTogether.shownTrack()?.durationMs else null)
-                        ?: controller.duration.coerceAtLeast(0L)
+                        ?: controller.knownDurationMs()
                     if (duration != state.durationMs) state = state.copy(durationMs = duration)
                     delay(500)
                 }
             }
     }
     return stateHolder
+}
+
+/**
+ * The current item's length, from the item itself until the player has read the stream.
+ *
+ * A queue restored at launch is loaded but not prepared, so the player has no duration for it
+ * yet. Without this the scrubber sat at zero over the saved position until play was pressed.
+ */
+fun Player.knownDurationMs(): Long {
+    duration.takeIf { it > 0L }?.let { return it }
+    val metadata = currentMediaItem?.mediaMetadata ?: return 0L
+    metadata.durationMs?.takeIf { it > 0L }?.let { return it }
+    return TrackFilter
+        .parseDurationSeconds(metadata.extras?.getString(EXTRA_DURATION))
+        ?.let { it * 1000L } ?: 0L
 }
 
 /** In a party whose sound comes from another of the person's devices: this player only shows it. */

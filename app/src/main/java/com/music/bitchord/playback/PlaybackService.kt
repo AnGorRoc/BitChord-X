@@ -1178,6 +1178,10 @@ class PlaybackService : MediaLibraryService() {
                 // The watch extrapolates its progress ring from the last
                 // position it was given, the same way Discord does.
                 WearBridge.republish(this@PlaybackService, exoPlayer)
+                // Nothing else saves a seek made while paused: the periodic
+                // save only runs while playing, and a paused app swiped away
+                // is killed without the service being told.
+                savePlaybackState(exoPlayer)
             }
         }
 
@@ -1351,6 +1355,9 @@ class PlaybackService : MediaLibraryService() {
             // A queue edit can change what follows gaplessly, and the loudness
             // stage switches to that track on its own at the boundary.
             activeLoudness().nextMediaId = nextMediaIdOf(exoPlayer)
+            // The track's length arrives here once its stream is read; kept so
+            // a cold start can show the position against it.
+            if (reason == Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE) savePlaybackState(exoPlayer)
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 speakers.onLocalQueueChanged()
                 saveQueueSnapshot(exoPlayer)
@@ -2096,6 +2103,7 @@ class PlaybackService : MediaLibraryService() {
             restoreBoundedQueueOrLast(exoPlayer)
         }
         if (restored) {
+            applyRestoredDuration(exoPlayer)
             publishWidgetState()
         } else {
             MediaWidgetSnapshot.save(this, MediaWidgetSnapshot.EMPTY)
@@ -8567,6 +8575,28 @@ class PlaybackService : MediaLibraryService() {
         LastPlayed.savePlaybackState(
             index = player.currentMediaItemIndex - persistedQueueStart,
             positionMs = player.currentPosition,
+            mediaId = player.currentMediaItem?.mediaId,
+            durationMs = player.duration,
+        )
+    }
+
+    /**
+     * Give the restored current track the length it had last session.
+     *
+     * The restored queue is not prepared, so the player has no duration of its
+     * own until play is pressed, and a track from search or a radio carries
+     * none either. Without one the player screen drew 0:00 over the position
+     * it had stopped at.
+     */
+    private fun applyRestoredDuration(player: ExoPlayer) {
+        val item = player.currentMediaItem ?: return
+        if ((item.mediaMetadata.durationMs ?: 0L) > 0L) return
+        val durationMs = LastPlayed.durationFor(item.mediaId) ?: return
+        player.replaceMediaItem(
+            player.currentMediaItemIndex,
+            item.buildUpon()
+                .setMediaMetadata(item.mediaMetadata.buildUpon().setDurationMs(durationMs).build())
+                .build(),
         )
     }
 
@@ -10927,7 +10957,17 @@ class PlaybackService : MediaLibraryService() {
          * its song cannot be sought: without this the scrubber of a remote's own app and
          * notification did nothing while another device was the speaker.
          */
-        private val remoteSeek: Boolean get() = cast.active
+        private val remoteSeek: Boolean get() = cast.active || restoredSeek
+
+        /**
+         * The queue restored at launch is loaded but not prepared until play is
+         * pressed, and until then its track reports itself as not seekable. The
+         * player still takes the position and starts from it, so without this
+         * the scrubber moved on screen while the controller dropped the seek,
+         * and the next launch came back to where it was before.
+         */
+        private val restoredSeek: Boolean
+            get() = playbackState == Player.STATE_IDLE && currentMediaItem != null
         private val remoteVolume: Boolean get() = dac || cast.active
 
         override fun getAvailableCommands(): Player.Commands {

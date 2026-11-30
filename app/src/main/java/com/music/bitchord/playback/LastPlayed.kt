@@ -76,14 +76,28 @@ object LastPlayed {
             .commit()
     }
 
-    /** Update only cheap scalar state; this performs no queue conversion or JSON work. */
-    fun savePlaybackState(index: Int, positionMs: Long) {
+    /**
+     * Update only cheap scalar state; this performs no queue conversion or JSON work.
+     *
+     * The current track's length is kept too, when the player knows it: a track
+     * picked from search or a radio arrives without one, and a restored queue is
+     * not prepared, so without it the player could not show where it stopped.
+     */
+    fun savePlaybackState(index: Int, positionMs: Long, mediaId: String? = null, durationMs: Long = 0L) {
         if (!prefs.contains(KEY_QUEUE)) return
-        prefs.edit()
+        val edit = prefs.edit()
             .putInt(KEY_INDEX, index.coerceAtLeast(0))
             .putLong(KEY_POSITION, positionMs.coerceAtLeast(0L))
-            .apply()
+        if (mediaId != null && durationMs > 0L) {
+            edit.putString(KEY_DURATION_ID, mediaId).putLong(KEY_DURATION, durationMs)
+        }
+        edit.apply()
     }
+
+    /** The length last read for [mediaId] while it was playing, if that was the latest track. */
+    fun durationFor(mediaId: String): Long? =
+        prefs.getLong(KEY_DURATION, 0L)
+            .takeIf { it > 0L && prefs.getString(KEY_DURATION_ID, null) == mediaId }
 
     fun load(): Snapshot? {
         val raw = prefs.getString(KEY_QUEUE, null) ?: return null
@@ -206,4 +220,6 @@ object LastPlayed {
     private const val KEY_QUEUE = "queue"
     private const val KEY_INDEX = "index"
     private const val KEY_POSITION = "position"
+    private const val KEY_DURATION_ID = "duration_id"
+    private const val KEY_DURATION = "duration"
 }
