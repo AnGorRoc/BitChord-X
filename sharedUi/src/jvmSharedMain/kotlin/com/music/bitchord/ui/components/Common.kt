@@ -46,7 +46,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.CornerRadius
@@ -424,7 +427,32 @@ fun SongRow(
     }
 }
 
-private val SwipeHoldPlaylistColor = Color(0xFFFF2D55)
+/** The colour each swipe action wears, on the row and in its settings. */
+object SwipeActionColors {
+    val PlayNext = Color(0xFF5856D6)
+    val AddToQueue = Color(0xFFFF9500)
+    val AddToPlaylist = Color(0xFFFF2D55)
+}
+
+/**
+ * The icons a swiped row shows for each action. The app hands in the ones its
+ * ⋮ song menu uses, so a swipe and the menu entry it stands for look alike;
+ * these Material ones are only the fallback.
+ */
+@Immutable
+data class SwipeActionIcons(
+    val playNext: ImageVector,
+    val addToQueue: ImageVector,
+    val addToPlaylist: ImageVector,
+)
+
+val LocalSwipeActionIcons = staticCompositionLocalOf {
+    SwipeActionIcons(
+        playNext = Icons.AutoMirrored.Rounded.PlaylistPlay,
+        addToQueue = Icons.AutoMirrored.Rounded.PlaylistAdd,
+        addToPlaylist = Icons.Rounded.LibraryAdd,
+    )
+}
 
 @Stable
 data class SwipeSettings(
@@ -670,10 +698,12 @@ private fun BoxScope.QueueSwipeBackground(
     holdRingFraction: Float,
     iconPopScale: Float,
 ) {
+    // A direction with no action of its own can still only add to a playlist, by holding.
     val tint = when {
-        holdCommitted -> SwipeHoldPlaylistColor
-        action == SongSwipeAction.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> MaterialTheme.colorScheme.primary
+        holdCommitted -> SwipeActionColors.AddToPlaylist
+        action == SongSwipeAction.PLAY_NEXT -> SwipeActionColors.PlayNext
+        action == SongSwipeAction.ADD_TO_QUEUE -> SwipeActionColors.AddToQueue
+        else -> SwipeActionColors.AddToPlaylist
     }
     val armPx = (boxWidth * SWIPE_ARM_FRACTION).coerceAtLeast(1f)
     val progress = (abs(offset) / armPx).coerceIn(0f, 1f)
@@ -750,11 +780,13 @@ private fun QueueSwipeIcon(
                 )
             }
         }
+        val icons = LocalSwipeActionIcons.current
         Icon(
             imageVector = when {
-                holdCommitted -> Icons.Rounded.LibraryAdd
-                action == SongSwipeAction.PLAY_NEXT -> Icons.AutoMirrored.Rounded.PlaylistPlay
-                else -> Icons.AutoMirrored.Rounded.PlaylistAdd
+                holdCommitted -> icons.addToPlaylist
+                action == SongSwipeAction.PLAY_NEXT -> icons.playNext
+                action == SongSwipeAction.ADD_TO_QUEUE -> icons.addToQueue
+                else -> icons.addToPlaylist
             },
             contentDescription = description,
             tint = tint,

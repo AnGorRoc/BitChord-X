@@ -165,6 +165,9 @@ import com.music.bitchord.data.settings.LosslessDataNotice
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.ProvideSwipeSettings
+import com.music.bitchord.ui.components.LocalSwipeActionIcons
+import com.music.bitchord.ui.components.SwipeActionIcons
+import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
 import com.music.bitchord.ui.components.LocalPlayingBarsMotion
@@ -546,6 +549,8 @@ class MainActivity : AppCompatActivity() {
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 ProvideSwipeSettings {
                     CompositionLocalProvider(
+                        // A swiped row shows the ⋮ menu's own icon for the action it stands for.
+                        LocalSwipeActionIcons provides swipeActionIcons,
                         LocalOverscrollFactory provides iosOverscrollFactory,
                         LocalLiquidGlassEnabled provides liquidGlassEnabled,
                         LocalAppBackdrop provides appBackdrop,
@@ -7049,3 +7054,12 @@ private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
 private const val TAB_LIBRARY = 2
 private const val TAB_SEARCH = 3
+
+/** The ⋮ song menu's icons, for the swipes that do the same things. */
+private val swipeActionIcons by lazy {
+    SwipeActionIcons(
+        playNext = SfIcons.PlayNext,
+        addToQueue = SfIcons.PlayLast,
+        addToPlaylist = SfIcons.AddToPlaylist,
+    )
+}

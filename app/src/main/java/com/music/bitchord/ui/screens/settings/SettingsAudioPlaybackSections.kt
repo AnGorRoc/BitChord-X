@@ -50,6 +50,7 @@ import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.components.SwipeActionColors
 import com.music.bitchord.ui.components.SwipeToQueueBox
 import com.music.bitchord.ui.icons.SfIcons
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -532,8 +533,8 @@ internal fun SettingsPlaybackSection(
                                     .background(
                                         Brush.linearGradient(
                                             listOf(
-                                                Color(0xFF5856D6).copy(alpha = 0.8f),
-                                                Color(0xFFFF9500).copy(alpha = 0.8f),
+                                                SwipeActionColors.PlayNext.copy(alpha = 0.8f),
+                                                SwipeActionColors.AddToQueue.copy(alpha = 0.8f),
                                             ),
                                         ),
                                     ),
@@ -569,13 +570,13 @@ internal fun SettingsPlaybackSection(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    tint = swipeLeftAction.accent().copy(alpha = 0.8f),
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    tint = swipeRightAction.accent().copy(alpha = 0.8f),
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -587,7 +588,12 @@ internal fun SettingsPlaybackSection(
         row(swipeRightTitle, "swipe", "queue", "playlist", "right", stringResource(R.string.play_next_on_swipe)) {
             val rightLabel = swipeRightAction.label()
             SettingsRow(
-                icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                iconContent = {
+                    SwipeActionTile(
+                        icon = swipeRightAction.menuIcon() ?: Icons.AutoMirrored.Rounded.ArrowForward,
+                        accent = swipeRightAction.accent(),
+                    )
+                },
                 title = swipeRightTitle,
                 subtitle = rightLabel,
                 trailing = {
@@ -605,7 +611,12 @@ internal fun SettingsPlaybackSection(
         row(swipeLeftTitle, "swipe", "queue", "playlist", "left", stringResource(R.string.play_next_on_swipe)) {
             val leftLabel = swipeLeftAction.label()
             SettingsRow(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                iconContent = {
+                    SwipeActionTile(
+                        icon = swipeLeftAction.menuIcon() ?: Icons.AutoMirrored.Rounded.ArrowBack,
+                        accent = swipeLeftAction.accent(),
+                    )
+                },
                 title = swipeLeftTitle,
                 subtitle = leftLabel,
                 trailing = {
@@ -622,7 +633,7 @@ internal fun SettingsPlaybackSection(
         }
         row(swipeHoldHint, "swipe", "playlist", "hold") {
             SettingsRow(
-                icon = SfIcons.AddToPlaylist,
+                iconContent = { SwipeActionTile(SfIcons.AddToPlaylist, SwipeActionColors.AddToPlaylist) },
                 title = swipeHoldHint,
             )
         }

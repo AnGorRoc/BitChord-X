@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,6 +86,7 @@ import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.PillSegmentedControl
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.icons.SfIcons
+import com.music.bitchord.ui.components.SwipeActionColors
 import java.util.Locale
 import kotlin.math.abs
 
@@ -784,23 +786,62 @@ internal fun SongSwipeAction.label(): String = when (this) {
     SongSwipeAction.DISABLED -> stringResource(R.string.swipe_action_disabled)
 }
 
+/** The colour a swiped row washes itself in for [this] action. */
+@Composable
+internal fun SongSwipeAction.accent(): Color = when (this) {
+    SongSwipeAction.PLAY_NEXT -> SwipeActionColors.PlayNext
+    SongSwipeAction.ADD_TO_QUEUE -> SwipeActionColors.AddToQueue
+    SongSwipeAction.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+/** The ⋮ menu's icon for [this] action, the one a swiped row reveals; null when it does nothing. */
+internal fun SongSwipeAction.menuIcon(): ImageVector? = when (this) {
+    SongSwipeAction.PLAY_NEXT -> SfIcons.PlayNext
+    SongSwipeAction.ADD_TO_QUEUE -> SfIcons.PlayLast
+    SongSwipeAction.DISABLED -> null
+}
+
+/**
+ * A settings row's leading icon drawn the way a swiped song row shows it: the
+ * action's icon in its colour, on a faint wash of the same colour. Laid out in
+ * the usual icon slot, so the row's text stays aligned with its neighbours.
+ */
+@Composable
+internal fun SwipeActionTile(icon: ImageVector, accent: Color) {
+    Box(Modifier.size(ICON_SIZE), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .requiredSize(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(accent.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
 @Composable
 internal fun SwipeActionPill(action: SongSwipeAction, label: String) {
-    val accent = when (action) {
-        SongSwipeAction.PLAY_NEXT -> Color(0xFF5856D6)
-        SongSwipeAction.ADD_TO_QUEUE -> Color(0xFFFF9500)
-        SongSwipeAction.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = accent,
+    val accent = action.accent()
+    Row(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(accent.copy(alpha = 0.16f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        action.menuIcon()?.let {
+            Icon(it, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+        )
+    }
 }
 
 @Composable
