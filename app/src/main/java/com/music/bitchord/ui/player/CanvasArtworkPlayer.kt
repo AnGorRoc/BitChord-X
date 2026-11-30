@@ -21,23 +21,27 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
@@ -61,9 +65,12 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasCache
+import com.music.bitchord.data.settings.AppSettings
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -82,18 +89,12 @@ private const val REPAINT_TIMEOUT_MS = 700L
 /** How long after a clip leaves the screen its player is released — see its onDispose. */
 private const val DEFERRED_RELEASE_MS = 1_000L
 
-/** Duration of the smooth fade-in when a clip's first transformed frame lands. */
-private const val CANVAS_FADE_DURATION_MS = 500
-
-/** Maximum longest edge for synchronous transition still captures. */
-private const val STILL_CAPTURE_MAX_PX = 720
-
 private val mainHandler = Handler(Looper.getMainLooper())
 
 /** Whether and when a clip plays on — see the playback gate and [onResumed]. */
-private class ResumeGate(initiallyPaused: Boolean) {
-    /** Whether the last pause was for a transition. */
-    var heldForTransition = initiallyPaused
+private class ResumeGate {
+    /** Whether the last pause was for a transition; starts true for the player opening. */
+    var heldForTransition = true
 
     /** Whether the frame on screen is one a caller holds a still of. */
     var holdingStill = false
@@ -148,6 +149,7 @@ internal fun AndroidCanvasArtworkPlayer(
     portraitRevealBounds: IntSize = IntSize.Zero,
     /** Fades a full-player portrait clip away as the existing sleeve collapses. */
     presentationAlpha: () -> Float = { 1f },
+    organicReveal: CanvasOrganicReveal? = null,
     /** Fires once the clip has an actual frame on screen, and again if it drops back to none. */
     onRenderedChanged: (Boolean) -> Unit = {},
     /** A single frame off the playing clip, for callers that want to re-tint around it. */
@@ -199,7 +201,7 @@ internal fun AndroidCanvasArtworkPlayer(
     onCoverChanged: (Float) -> Unit = {},
     /**
      * Share of the clip's height, measured up from its bottom edge, over which
-     * it dissolves to nothing — 0 for a hard edge. See [setBottomFade] for why
+     * it dissolves to nothing — 0 for a hard edge. See [createBottomFade] for why
      * this is a parameter here rather than a mask the caller could draw.
      */
     bottomFade: Float = 0f,
@@ -223,36 +225,29 @@ internal fun AndroidCanvasArtworkPlayer(
     captureStill: Boolean = false,
     onStillCaptured: (ImageBitmap?, Long) -> Unit = { _, _ -> },
     onResumed: () -> Unit = {},
+    nowPlaying: Boolean = false,
 ) {
     val context = LocalContext.current
 
-    // Single stable MutableState instances for the life of this player, so the
-    // closures in DisposableEffect(player) and AndroidView.factory never point
-    // at stale state objects when [canvas] is swapped in place.
-    var activePrimaryUrl by remember { mutableStateOf(canvas.url) }
-    var url by remember { mutableStateOf(canvas.url) }
-    var rendered by remember { mutableStateOf(false) }
+    var url by remember(canvas) { mutableStateOf(canvas.url) }
+    var rendered by remember(canvas) { mutableStateOf(false) }
     // Aspect of the clip itself. Zero until the decoder reports it, which is
     // also the signal that there is nothing sensible to crop to yet.
-    var clipAspect by remember { mutableFloatStateOf(0f) }
+    var clipAspect by remember(canvas) { mutableFloatStateOf(0f) }
     var bounds by remember { mutableStateOf(IntSize.Zero) }
-    var textureView by remember { mutableStateOf<TextureView?>(null) }
+    var textureView by remember(canvas) { mutableStateOf<TextureView?>(null) }
+    // A redraw on the same TextureView can still refer to the failed rendition.
+    var lastMediaTimestamp by remember { mutableLongStateOf(0L) }
+    var pendingTextureFrame by remember { mutableStateOf<SurfaceTexture?>(null) }
     // Frames are counted rather than flagged, because [rendered] cannot answer
     // the question the repaint below has to ask: "did a frame land on *this*
     // surface", not "has one ever landed".
-    var frameTick by remember { mutableIntStateOf(0) }
+    var frameTick by remember(canvas) { mutableIntStateOf(0) }
     // Bumped each time the view is handed a surface to replace one that was
     // taken away — which, in practice, means each time the app comes back from
     // off screen. Not bumped for the first surface of all, which arrives with
     // nothing needing doing to it. See the repaint effect below.
-    var surfaceGeneration by remember { mutableIntStateOf(0) }
-    if (activePrimaryUrl != canvas.url) {
-        activePrimaryUrl = canvas.url
-        url = canvas.url
-        rendered = false
-        clipAspect = 0f
-    }
-    val currentCanvas by rememberUpdatedState(canvas)
+    var surfaceGeneration by remember(canvas) { mutableIntStateOf(0) }
     val currentContentMode by rememberUpdatedState(contentMode)
     val currentAlignPortraitTop by rememberUpdatedState(alignPortraitTop)
     val currentPortraitRevealBounds by rememberUpdatedState(portraitRevealBounds)
@@ -262,31 +257,44 @@ internal fun AndroidCanvasArtworkPlayer(
     val currentStartPositionMs by rememberUpdatedState(startPositionMs)
     val currentResumeDelayMs by rememberUpdatedState(resumeDelayMs)
     val reportResumed by rememberUpdatedState(onResumed)
-    val reportStill by rememberUpdatedState(onStillCaptured)
-    val reportRendered by rememberUpdatedState(onRenderedChanged)
-    val reportCover by rememberUpdatedState(onCoverChanged)
     val teardown = remember { Teardown() }
-    val gate = remember { ResumeGate(pausedForTransition) }
+    val gate = remember { ResumeGate() }
 
-    val player = remember {
-        ExoPlayer.Builder(context)
-            // Shares the app's one OkHttp client, as everything that fetches
-            // over the network here does — and wrapped in CanvasCache so a
-            // loop past the first is read off disk rather than re-fetched;
-            // see that object's doc for why this matters far more here than
-            // it would for a clip played once.
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),
-            )
-            .build()
-            .apply {
-                volume = 0f
-                repeatMode = Player.REPEAT_MODE_ONE
-                trackSelectionParameters = trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                    .apply { CanvasPlaybackLimits.maxFrameRate?.let(::setMaxVideoFrameRate) }
-                    .build()
-            }
+    val owned = if (nowPlaying) rememberNowPlayingDecoder(context, teardown) else null
+    val player = if (nowPlaying) owned?.player ?: return else remember { newCanvasDecoder(context) }
+
+    fun confirmTextureFrame(surface: SurfaceTexture): Boolean {
+        if (owned?.closed == true) return false
+        val view = textureView ?: return false
+        if (nowPlaying && (surface !== view.surfaceTexture || surface.timestamp == lastMediaTimestamp ||
+                player.playerError != null || clipAspect <= 0f)
+        ) return false
+        if (gate.holdingStill && player.playWhenReady) {
+            gate.holdingStill = false
+            reportResumed()
+        }
+        if (rendered) return true
+        val transformed = view.applyContentTransform(clipAspect, currentContentMode, currentAlignPortraitTop)
+        val portrait = currentContentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect > 0f && clipAspect < 1f
+        val expected = currentPortraitRevealBounds
+        val layoutReady = !portrait ||
+            (expected != IntSize.Zero && view.width == expected.width && view.height == expected.height)
+        if (!layoutReady || (currentContentMode != CanvasContentMode.CROP && !transformed)) return false
+        rendered = true
+        frameTick++
+        return true
+    }
+
+    LaunchedEffect(pendingTextureFrame, url) {
+        val surface = pendingTextureFrame ?: return@LaunchedEffect
+        // The render thread may latch the buffer after TextureView notifies.
+        // Paused clips might not send a second notification.
+        withTimeoutOrNull(REPAINT_TIMEOUT_MS) {
+            do {
+                withFrameMillis { }
+            } while (textureView?.surfaceTexture === surface && !confirmTextureFrame(surface))
+        }
+        pendingTextureFrame = null
     }
 
     DisposableEffect(player) {
@@ -296,11 +304,7 @@ internal fun AndroidCanvasArtworkPlayer(
                 val aspect = if (width.isFinite() && width > 0f && videoSize.height > 0) {
                     width / videoSize.height
                 } else 0f
-                // Only drop rendered when the display shape actually changes
-                // (not on an adaptive HLS rendition switch of the same aspect).
-                if (clipAspect > 0f && (aspect <= 0f || kotlin.math.abs(aspect - clipAspect) > 0.02f)) {
-                    rendered = false
-                }
+                if (aspect != clipAspect) rendered = false
                 clipAspect = aspect
                 reportAspect(aspect)
                 textureView?.applyContentTransform(clipAspect, currentContentMode, currentAlignPortraitTop)
@@ -310,76 +314,108 @@ internal fun AndroidCanvasArtworkPlayer(
                 // One retry, at the other rendition. If that is the one that
                 // just failed there is nowhere left to go: leave the still
                 // art up rather than looping through a broken URL.
-                val alternate = currentCanvas.fallbackUrl
+                val alternate = canvas.fallbackUrl
+                if (nowPlaying) {
+                    pendingTextureFrame = null
+                    lastMediaTimestamp = textureView?.surfaceTexture?.timestamp ?: 0L
+                }
+                rendered = false
                 if (alternate != null && alternate != url) {
                     url = alternate
-                } else {
-                    rendered = false
                 }
             }
         }
         player.addListener(listener)
         onDispose {
-            player.removeListener(listener)
-            // Not release(), which blocks the main thread until the decoder
-            // has been torn down — 40-50ms, landing on the last frame of the
-            // player closing. stop() hands the decoder back on the player's
-            // own thread; the release left after that is a thread quitting,
-            // and runs once the close is long over. The surface goes with it,
-            // for the reason [Teardown.orphan] gives.
+            if (owned?.closed != true) player.removeListener(listener)
             teardown.disposed = true
-            player.stop()
-            mainHandler.postDelayed(
-                {
-                    player.release()
-                    teardown.releaseOrphan()
-                },
-                DEFERRED_RELEASE_MS,
-            )
+            if (!nowPlaying) {
+                // Unmanaged callers retain the deferred teardown. Now Playing
+                // holds its decoder lease until release() finishes.
+                player.stop()
+                mainHandler.postDelayed(
+                    {
+                        player.release()
+                        teardown.releaseOrphan()
+                    },
+                    DEFERRED_RELEASE_MS,
+                )
+            }
         }
     }
 
     LaunchedEffect(url) {
+        if (nowPlaying) lastMediaTimestamp = textureView?.surfaceTexture?.timestamp ?: 0L
         rendered = false
         clipAspect = 0f
         reportAspect(0f)
-        reportCover(0f)
         val item = MediaItem.Builder().setUri(url)
         mimeTypeOf(url)?.let { item.setMimeType(it) }
         // From where a still of this clip was taken, if there is one, so the
         // first frame painted is that still and takes over from it unseen.
         val startAt = currentStartPositionMs
         gate.holdingStill = startAt > 0L
-        player.setMediaItem(item.build(), startAt)
-        player.prepare()
+        if (nowPlaying) {
+            runCatching {
+                player.setMediaItem(item.build(), startAt)
+                player.prepare()
+            }.onFailure { rendered = false }
+        } else {
+            player.setMediaItem(item.build(), startAt)
+            player.prepare()
+        }
     }
 
     // Gated on the app being on screen as well as on the caller's own state.
+    //
+    // This is a video decoder. Left to [isPlaying] alone it goes on decoding
+    // frames into a surface nobody can see for as long as the composition is
+    // alive — which, with the phone in a pocket and music playing, is the whole
+    // album. Worse on a detail page, whose caller passes a constant `true`
+    // because "the page is only up while it's being read": true of a page being
+    // looked at, not of one left open behind a locked screen.
+    //
+    // Held inside this component rather than asked of each caller, so no call
+    // site can forget it. The player now runs continuously in the foreground
+    // regardless of playback state, so coming back from background always has
+    // a surface ready and `onRenderedFirstFrame()` fires naturally.
     val foreground = rememberIsForeground()
     LaunchedEffect(foreground, pausedForTransition) {
         val play = foreground && !pausedForTransition
         val afterTransition = gate.heldForTransition
         gate.heldForTransition = pausedForTransition
+        // Held a moment longer on the way out of a transition, if asked: the
+        // player has only just settled, and the clip starting with it reads
+        // as part of the movement rather than as the clip.
         if (play && afterTransition && currentResumeDelayMs > 0L) delay(currentResumeDelayMs)
         player.playWhenReady = play
     }
 
-    // Capture the active frame synchronously on the very frame a caller-driven
-    // transition starts, so the moving sleeve takes over immediately on frame 0
-    // rather than 3-4 frames into the collapse.
-    var wasCapturingStill by remember { mutableStateOf(false) }
-    if (captureStill && !wasCapturingStill) {
-        wasCapturingStill = true
+    // The frame on screen, kept for the caller to stand in for the clip while
+    // it moves — see [captureStill]. Read off the decoder's own output, not the
+    // view: the copy runs on the render thread and leaves this one free.
+    val reportStill by rememberUpdatedState(onStillCaptured)
+    LaunchedEffect(captureStill) {
+        if (!captureStill) return@LaunchedEffect
+        // The pause was asked for this frame. Let the decoder's last frame land.
+        withFrameMillis { }
+        withFrameMillis { }
+        // Nothing on screen to keep — a clip that has only just mounted, its
+        // caller still holding the last still. Leave that one standing.
         val view = textureView
-        if (rendered && view != null && view.width > 0 && view.height > 0) {
-            val position = player.currentPosition
-            val maxEdge = minOf(maxOf(view.width, view.height), STILL_CAPTURE_MAX_PX)
-            val still = view.captureAt(maxEdge, clipAspect, contentMode, alignPortraitTop)
-            if (still != null) gate.holdingStill = true
-            reportStill(still?.asImageBitmap(), position)
+        if (!rendered || view == null) return@LaunchedEffect
+        val surface = view.surfaceTexture ?: return@LaunchedEffect
+        val report = reportStill
+        val position = player.currentPosition
+        val capturedUrl = url
+        val still = view.copyStill(player.videoSize, clipAspect, contentMode, alignPortraitTop)
+        // Do not assign a copy to a new rendition or a replacement surface.
+        if (!isActive || !rendered || url != capturedUrl || view.surfaceTexture !== surface) {
+            still?.recycle()
+            return@LaunchedEffect
         }
-    } else if (!captureStill && wasCapturingStill) {
-        wasCapturingStill = false
+        if (still != null) gate.holdingStill = true
+        report(still?.asImageBitmap(), position)
     }
 
     // Repaint onto a surface that has just been handed back. A TextureView's
@@ -390,7 +426,7 @@ internal fun AndroidCanvasArtworkPlayer(
     // clip when onSurfaceTextureUpdated confirms real pixels below.
     LaunchedEffect(surfaceGeneration) {
         if (surfaceGeneration == 0) return@LaunchedEffect
-        rendered = false
+        if (!nowPlaying) rendered = false
         val before = frameTick
         if (player.playbackState != Player.STATE_IDLE) {
             player.seekTo(player.currentPosition)
@@ -401,25 +437,29 @@ internal fun AndroidCanvasArtworkPlayer(
         }
     }
 
+    val reportRendered by rememberUpdatedState(onRenderedChanged)
     LaunchedEffect(rendered) {
         reportRendered(rendered)
+    }
+    val reportFrame by rememberUpdatedState(onFrameCaptured)
+    LaunchedEffect(rendered, frameCapturePx) {
         if (!rendered) return@LaunchedEffect
+        // Let the surface actually paint the frame that just triggered this
+        // before reading it back — grabbing it the instant the callback fires
+        // can still catch the previous, empty buffer.
         if (frameCapturePx <= 0) return@LaunchedEffect
-        // Wait for the crossfade to finish before reading back from the GPU and
-        // triggering a backdrop mesh recomposition, so the transition itself
-        // never drops a frame.
-        if (!revealInstantly) {
-            delay(CANVAS_FADE_DURATION_MS.toLong() + 40L)
-        } else {
-            withFrameMillis { }
-        }
+        withFrameMillis { }
         val view = textureView ?: return@LaunchedEffect
         view.captureAt(frameCapturePx, clipAspect, contentMode, alignPortraitTop)
-            ?.let { onFrameCaptured(it.asImageBitmap()) }
+            ?.let { reportFrame(it.asImageBitmap()) }
     }
 
     // The opt-in follow-up to the capture above, for a caller that asked for
-    // one — see [refreshFrameEveryMs].
+    // one — see [refreshFrameEveryMs]. A separate effect rather than a loop
+    // folded into the one above: that one is keyed on [rendered] so it fires
+    // again on every fade-in, and this one only needs to start once a fade-in
+    // has actually happened and then keep going for as long as it holds. Not
+    // while the clip holds still, whose next frame would be this one again.
     LaunchedEffect(
         rendered, refreshFrameEveryMs, frameCapturePx, clipAspect, contentMode, alignPortraitTop,
         isPlaying, pausedForTransition,
@@ -431,30 +471,27 @@ internal fun AndroidCanvasArtworkPlayer(
             delay(interval)
             val view = textureView ?: continue
             view.captureAt(frameCapturePx, clipAspect, contentMode, alignPortraitTop)
-                ?.let { onFrameCaptured(it.asImageBitmap()) }
+                ?.let { reportFrame(it.asImageBitmap()) }
         }
     }
 
     val alpha by animateFloatAsState(
         targetValue = if (rendered) 1f else 0f,
-        animationSpec = if (!rendered || revealInstantly) {
-            snap()
-        } else {
-            tween(durationMillis = CANVAS_FADE_DURATION_MS, easing = FastOutSlowInEasing)
-        },
+        animationSpec = if (revealInstantly) snap() else tween(durationMillis = 320),
         label = "canvasAlpha",
     )
 
-    SideEffect {
-        val presAlpha = currentPresentationAlpha()
-        val effectiveCover = if (!rendered || (contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect <= 0f)) {
-            0f
-        } else {
-            alpha * presAlpha
-        }
-        reportCover(effectiveCover)
+    // Published rather than left for the caller to mirror with a second
+    // animation off [onRenderedChanged]: one fade, one account of how far along
+    // it is. Zeroed on the way out, or a caller would be left holding something
+    // hidden behind a clip that is no longer mounted.
+    val reportCover by rememberUpdatedState(onCoverChanged)
+    // Standby reports readiness, not coverage. Its callers ignore coverage until
+    // promotion; do not create a second observer of every reveal sample.
+    val reportsCover = organicReveal == null
+    LaunchedEffect(reportsCover) {
+        if (reportsCover) snapshotFlow { alpha * currentPresentationAlpha() }.collect { reportCover(it) }
     }
-
     DisposableEffect(Unit) {
         onDispose {
             // The parent owns the still/canvas handoff. Never leave it holding
@@ -465,6 +502,8 @@ internal fun AndroidCanvasArtworkPlayer(
         }
     }
 
+    val reducedMotion = if (organicReveal?.allowSpatialMask == true) AppSettings.reduceAnimation.collectAsState() else null
+    val systemMotion = if (organicReveal?.allowSpatialMask == true) rememberCoroutineScope().coroutineContext[MotionDurationScale] else null
     AndroidView(
         factory = { viewContext ->
             val texture = TextureView(viewContext).apply {
@@ -475,8 +514,19 @@ internal fun AndroidCanvasArtworkPlayer(
                 // Blend rather than punch a hole: the still sleeve stays
                 // visible underneath for the length of the fade.
                 isOpaque = false
-                this.alpha = 0f
+                if (nowPlaying) setLayerPaint(Paint().apply { this.alpha = 0 }) else this.alpha = 0f
                 player.setVideoTextureView(this)
+                // setVideoTextureView installs ExoPlayer's own listener, and
+                // the player has to keep it — it is how the surface reaches
+                // the video renderer at all. So wrap it rather than replace
+                // it: everything is passed straight through, and the one
+                // callback that matters here is noted on the way past.
+                //
+                // Asking the lifecycle instead would be simpler and wrong. The
+                // surface comes back on the first traversal after the activity
+                // is visible, which is *after* ON_RESUME — a repaint fired
+                // there lands on the placeholder surface and the real one
+                // arrives blank a moment later.
                 val delegate = surfaceTextureListener
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     /** Whether the next surface is a replacement for one taken away. */
@@ -487,13 +537,11 @@ internal fun AndroidCanvasArtworkPlayer(
                         width: Int,
                         height: Int,
                     ) {
+                        if (nowPlaying) lastMediaTimestamp = 0L
                         delegate?.onSurfaceTextureAvailable(surface, width, height)
                         // The player has moved onto the new surface, so the
                         // one it was left holding can go.
                         teardown.releaseOrphan()
-                        this@apply.applyContentTransform(
-                            clipAspect, currentContentMode, currentAlignPortraitTop,
-                        )
                         // The first surface needs nothing: prepare() paints it.
                         if (!replacing) return
                         replacing = false
@@ -506,9 +554,6 @@ internal fun AndroidCanvasArtworkPlayer(
                         height: Int,
                     ) {
                         delegate?.onSurfaceTextureSizeChanged(surface, width, height)
-                        this@apply.applyContentTransform(
-                            clipAspect, currentContentMode, currentAlignPortraitTop,
-                        )
                         if (currentContentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect in 0f..1f) {
                             rendered = false
                         }
@@ -521,7 +566,8 @@ internal fun AndroidCanvasArtworkPlayer(
                         // artwork immediately so an empty replacement surface
                         // can never become the only visible artwork layer.
                         rendered = false
-                        reportCover(0f)
+                        pendingTextureFrame = null
+                        if (owned?.released == true) return true
                         // Going with the player — see [Teardown.orphan].
                         if (currentPausedForTransition || teardown.disposed) {
                             teardown.orphan = surface
@@ -532,31 +578,8 @@ internal fun AndroidCanvasArtworkPlayer(
 
                     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
                         delegate?.onSurfaceTextureUpdated(surface)
-                        // This callback is the proof that the current
-                        // TextureView, rather than some previously destroyed
-                        // surface, contains a drawable video buffer.
-                        // Neither CROP nor FIT_PORTRAIT reveals a frame until
-                        // its aspect ratio is known and its crop transform is set.
-                        if (!rendered) {
-                            val transformed = this@apply.applyContentTransform(
-                                clipAspect, currentContentMode, currentAlignPortraitTop,
-                            )
-                            val portrait = currentContentMode == CanvasContentMode.FIT_PORTRAIT &&
-                                clipAspect > 0f && clipAspect < 1f
-                            val expected = currentPortraitRevealBounds
-                            val layoutReady = !portrait ||
-                                (expected != IntSize.Zero && this@apply.width == expected.width &&
-                                    this@apply.height == expected.height)
-                            if (transformed && layoutReady) {
-                                rendered = true
-                                frameTick++
-                                Log.d(TAG, "first frame on surface (tick $frameTick, gen $surfaceGeneration)")
-                            }
-                        }
-                        // A frame while playing (and rendered!) is the clip moving on from its still.
-                        if (rendered && gate.holdingStill && player.playWhenReady) {
-                            gate.holdingStill = false
-                            reportResumed()
+                        if (!confirmTextureFrame(surface) && nowPlaying && !rendered && owned?.closed != true) {
+                            pendingTextureFrame = surface
                         }
                     }
                 }
@@ -576,24 +599,20 @@ internal fun AndroidCanvasArtworkPlayer(
         update = { frame ->
             val view = frame.getChildAt(0) as TextureView
             val applied = frame.applied
-            val presAlpha = presentationAlpha()
-            val effectiveCover = if (!rendered || (contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect <= 0f)) {
-                0f
-            } else {
-                alpha * presAlpha
-            }
-            // Synchronously publish cover progress so the still sleeve above
-            // never lags the TextureView's alpha by a frame.
-            reportCover(effectiveCover)
             // Set on the view itself. A Compose alpha layer over a TextureView
             // is not reliably composited, and this is the same fade either way.
-            view.alpha = if (effectiveCover <= 0f) {
+            val visibility = if ((nowPlaying && !rendered) ||
+                (contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect <= 0f)
+            ) {
                 0f
-            } else if (opaqueUnderCover) {
-                presAlpha
             } else {
-                effectiveCover
+                // Called here, in the view's update, so a fade driven by the
+                // player's collapse re-runs this block rather than
+                // recomposing the player around it.
+                alpha * presentationAlpha()
             }
+            val progress = organicReveal?.progress?.invoke() ?: 1f
+            val outgoingStill = organicReveal?.outgoingStill
             // Only when something they are made of has changed. The fade above
             // re-runs this block on every frame of a collapse or of the player
             // closing into the mini player, and each pass built a fresh matrix,
@@ -602,14 +621,33 @@ internal fun AndroidCanvasArtworkPlayer(
             if (applied.transformDiffers(clipAspect, contentMode, alignPortraitTop, view.width, view.height)) {
                 view.applyContentTransform(clipAspect, contentMode, alignPortraitTop)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (applied.fadeDiffers(bottomFade, bounds, bottomFadeEndPx)) {
-                    view.setBottomFade(bottomFade, bounds, bottomFadeEndPx)
+            val masked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val fadeChanged = applied.fadeDiffers(bottomFade, bounds, bottomFadeEndPx)
+                if (fadeChanged) frame.updateBottomFade(bottomFade, bounds, bottomFadeEndPx)
+                val generation = organicReveal?.generation?.takeIf {
+                    organicReveal.allowSpatialMask && nowPlaying && visibility > 0f &&
+                        reducedMotion?.value != true && systemMotion?.scaleFactor != 0f
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    frame.applyOrganicReveal(view, generation, progress, fadeChanged, outgoingStill)
+                } else {
+                    if (fadeChanged) view.setRenderEffect(frame.bottomEffect)
+                    false
                 }
             } else {
                 frame.fadeFraction = bottomFade
                 frame.fadeEndPx = bottomFadeEndPx
+                false
             }
+            // Texture paint keeps hidden standby traversable so it can latch a frame.
+            // Only readiness/presentation goes here when the shader supplies coverage.
+            val opacity = when {
+                outgoingStill != null -> if (masked) alpha * outgoingStill.presentationAlpha() else visibility
+                masked -> visibility
+                opaqueUnderCover && visibility > 0f -> presentationAlpha()
+                else -> visibility * progress
+            }
+            if (nowPlaying) frame.setTextureOpacity(view, opacity) else view.alpha = opacity
         },
         modifier = modifier.onSizeChanged { bounds = it },
     )
@@ -673,8 +711,7 @@ private fun TextureView.captureAt(
  * The clip's current frame at the size it is shown, for a caller to draw in
  * its place — see [AndroidCanvasArtworkPlayer]'s `captureStill`.
  *
- * Copied off the decoder's last buffer with [PixelCopy], which on API 34+
- * runs on the render thread and leaves the main thread alone, and comes back
+ * Copied asynchronously off the decoder's last buffer with [PixelCopy]. It comes back
  * as the picture itself: no view transform, no transparent margins, the
  * clip's own shape, for the caller to crop exactly as the view does. Where
  * that copy fails, read back off the view instead, as [captureAt] does.
@@ -705,26 +742,34 @@ private suspend fun TextureView.copyStill(
         (videoHeight * scale).roundToInt().coerceAtLeast(1),
         Bitmap.Config.ARGB_8888,
     )
-    val result = runCatching {
-        suspendCancellableCoroutine { continuation ->
-            val surface = Surface(texture)
+    val result = suspendCancellableCoroutine<Int> { continuation ->
+        val surface = Surface(texture)
+        try {
             PixelCopy.request(
                 surface,
                 bitmap,
                 { result ->
-                    // Let go here rather than on cancellation: the copy may
-                    // still be reading from it.
+                    // The request may still be using both objects after cancellation.
                     surface.release()
-                    if (continuation.isActive) continuation.resume(result)
+                    if (continuation.isActive) continuation.resume(result) else bitmap.recycle()
                 },
                 mainHandler,
             )
+        } catch (_: IllegalArgumentException) {
+            surface.release()
+            continuation.resume(PixelCopy.ERROR_SOURCE_INVALID)
         }
-    }.getOrDefault(PixelCopy.ERROR_UNKNOWN)
+    }
     if (result == PixelCopy.SUCCESS) return bitmap
     Log.w(TAG, "still copy failed ($result), reading the view instead")
     bitmap.recycle()
-    return captureAt(maxOf(width, height), clipAspect, contentMode, alignPortraitTop)
+    val fallback = captureAt(maxOf(width, height), clipAspect, contentMode, alignPortraitTop) ?: return null
+    // getBitmap can return an unchanged, transparent bitmap on copy failure.
+    if (fallback.getPixel(fallback.width / 2, fallback.height / 2) ushr 24 == 0) {
+        fallback.recycle()
+        return null
+    }
+    return fallback
 }
 
 /**
@@ -782,15 +827,12 @@ private fun TextureView.applyContentTransform(
  * the older way, with a saveLayer and a Porter-Duff mask.
  */
 @RequiresApi(Build.VERSION_CODES.S)
-private fun TextureView.setBottomFade(fraction: Float, bounds: IntSize, endPx: Float?) {
+private fun createBottomFade(fraction: Float, bounds: IntSize, endPx: Float?): LinearGradient? {
     val endY = endPx?.coerceIn(0f, bounds.height.toFloat()) ?: bounds.height.toFloat()
-    if (fraction <= 0.001f || endY <= 0f) {
-        setRenderEffect(null)
-        return
-    }
+    if (fraction <= 0.001f || endY <= 0f) return null
     // Along smootherstep, as the still sleeve's banner dissolves, so the clip
     // and a still of it standing in for it end the same way.
-    val gradient = LinearGradient(
+    return LinearGradient(
         0f,
         endY * (1f - fraction.coerceAtMost(1f)),
         0f,
@@ -801,21 +843,11 @@ private fun TextureView.setBottomFade(fraction: Float, bounds: IntSize, endPx: F
         FloatArray(FADE_CURVE_STOPS + 1) { i -> i / FADE_CURVE_STOPS.toFloat() },
         Shader.TileMode.CLAMP,
     )
-    // createOffsetEffect(0, 0) is the identity effect over the node's own
-    // content, which is the only way to name "what this view drew" as the
-    // destination of a blend.
-    setRenderEffect(
-        RenderEffect.createBlendModeEffect(
-            RenderEffect.createOffsetEffect(0f, 0f),
-            RenderEffect.createShaderEffect(gradient),
-            BlendMode.DST_IN,
-        ),
-    )
 }
 
 /**
  * The pre-[Build.VERSION_CODES.S] bottom fade: the same dissolve
- * [setBottomFade] gets from a [RenderEffect], done the way it was done before
+ * [createBottomFade] gets from a [RenderEffect], done the way it was done before
  * there was one.
  *
  * Draw the child into an offscreen layer, paint a gradient over that layer with
@@ -833,21 +865,15 @@ private fun TextureView.setBottomFade(fraction: Float, bounds: IntSize, endPx: F
  * transform or a fade only when one of its inputs has actually changed.
  */
 private class AppliedLook {
-    var aspect = Float.NaN
-        private set
-    var mode: CanvasContentMode? = null
-        private set
-    var alignTop = false
-        private set
+    private var aspect = Float.NaN
+    private var mode: CanvasContentMode? = null
+    private var alignTop = false
     private var width = -1
     private var height = -1
 
     private var fade = Float.NaN
     private var fadeBounds = IntSize(-1, -1)
     private var fadeEnd: Float? = Float.NaN
-
-    val hasTransform: Boolean
-        get() = aspect.isFinite() && aspect > 0f && mode != null
 
     fun transformDiffers(
         clipAspect: Float,
@@ -879,6 +905,124 @@ private class AppliedLook {
 private class FadingBottomFrame(context: Context) : FrameLayout(context) {
     /** See [AppliedLook]. */
     val applied = AppliedLook()
+    private var bottomShader: LinearGradient? = null
+    var bottomEffect: RenderEffect? = null
+        private set
+    private var textureOpacity = 0
+    private var reveal: LiveAutoMixMask? = null
+    private var revealFailed = false
+    private var revealProgress = 0f
+    private var revealBounds = IntSize.Zero
+    private var revealGeneration: Long? = null
+    private var outgoingMask: OutgoingStillRevealMask? = null
+    private var outgoingMaskFailed = false
+    private var stillBounds = IntSize.Zero
+    private var stillFraction = 0f
+    private var stillShader: LinearGradient? = null
+    private var outgoingEffectApplied = false
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    fun updateBottomFade(fraction: Float, bounds: IntSize, endPx: Float?) {
+        bottomShader = createBottomFade(fraction, bounds, endPx)
+        bottomEffect = bottomShader?.let {
+            RenderEffect.createBlendModeEffect(
+                RenderEffect.createOffsetEffect(0f, 0f), // This node's own content.
+                RenderEffect.createShaderEffect(it),
+                BlendMode.DST_IN,
+            )
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun applyOrganicReveal(
+        view: TextureView,
+        generation: Long?,
+        progress: Float,
+        fadeChanged: Boolean,
+        outgoingStill: CanvasStillRevealTarget?,
+    ): Boolean {
+        val bounds = IntSize(view.width, view.height)
+        if (generation == null || !view.isHardwareAccelerated || !(progress > 0f && progress < 1f) ||
+            bounds.width <= 0 || bounds.height <= 0
+        ) {
+            restoreBottomEffect(view, fadeChanged)
+            return false
+        }
+        if (outgoingStill != null) {
+            if (outgoingMaskFailed || !stillRevealMaskAvailable() || outgoingStill.bounds.width != bounds.width ||
+                outgoingStill.bounds.height !in 1..bounds.height
+            ) {
+                restoreBottomEffect(view, fadeChanged)
+                return false
+            }
+            val stillChanged = stillBounds != outgoingStill.bounds || stillFraction != outgoingStill.bottomFade
+            if (stillChanged) {
+                stillBounds = outgoingStill.bounds
+                stillFraction = outgoingStill.bottomFade
+                stillShader = createBottomFade(stillFraction, stillBounds, null)
+            }
+            val feather = stillShader
+            if (feather == null) {
+                restoreBottomEffect(view, fadeChanged)
+                return false
+            }
+            if (!fadeChanged && !stillChanged && outgoingEffectApplied &&
+                progress == revealProgress && bounds == revealBounds && generation == revealGeneration
+            ) return true
+            return runCatching {
+                val mask = outgoingMask ?: OutgoingStillRevealMask().also { outgoingMask = it }
+                view.setRenderEffect(
+                    mask.effect(stillBounds.width.toFloat(), stillBounds.height.toFloat(), progress, generation, bottomShader, feather),
+                )
+                outgoingEffectApplied = true
+                revealProgress = progress
+                revealBounds = bounds
+                revealGeneration = generation
+                true
+            }.getOrElse {
+                outgoingMaskFailed = true
+                restoreBottomEffect(view, fadeChanged)
+                false
+            }
+        }
+        if (revealFailed) {
+            restoreBottomEffect(view, fadeChanged)
+            return false
+        }
+        if (!fadeChanged && !outgoingEffectApplied && progress == revealProgress &&
+            bounds == revealBounds && generation == revealGeneration
+        ) return true
+        return runCatching {
+            val mask = reveal ?: LiveAutoMixMask().also { reveal = it }
+            // Bind to the RenderNode that records drawTextureLayer, preserving its
+            // existing bottom gradient without an intermediate image filter.
+            view.setRenderEffect(mask.effect(bounds.width.toFloat(), bounds.height.toFloat(), progress, generation, bottomShader))
+            outgoingEffectApplied = false
+            revealProgress = progress
+            revealBounds = bounds
+            revealGeneration = generation
+            true
+        }.getOrElse {
+            revealFailed = true
+            restoreBottomEffect(view, fadeChanged)
+            false
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun restoreBottomEffect(view: TextureView, fadeChanged: Boolean) {
+        if (revealProgress == 0f && !fadeChanged) return
+        view.setRenderEffect(bottomEffect)
+        revealProgress = 0f
+        outgoingEffectApplied = false
+    }
+
+    fun setTextureOpacity(view: TextureView, opacity: Float) {
+        val alpha = (opacity.coerceIn(0f, 1f) * 255).roundToInt()
+        if (alpha == textureOpacity) return
+        textureOpacity = alpha
+        view.setLayerPaint(if (alpha == 255) null else Paint().apply { this.alpha = alpha })
+    }
 
     /** Share of the height, from the bottom, over which the child dissolves. */
     var fadeFraction: Float = 0f
@@ -909,15 +1053,6 @@ private class FadingBottomFrame(context: Context) : FrameLayout(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         gradient = null
-        (getChildAt(0) as? TextureView)?.let { view ->
-            if (applied.hasTransform) {
-                view.applyContentTransform(
-                    applied.aspect,
-                    applied.mode ?: CanvasContentMode.CROP,
-                    applied.alignTop,
-                )
-            }
-        }
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -955,7 +1090,7 @@ private class FadingBottomFrame(context: Context) : FrameLayout(context) {
  * Apple serves HLS, Tidal and the community index serve MP4. Naming the type
  * saves ExoPlayer a sniff, and an unrecognised URL is left for it to work out.
  */
-private fun mimeTypeOf(url: String): String? {
+internal fun mimeTypeOf(url: String): String? {
     val path = url.substringBefore('?').lowercase(Locale.ROOT)
     return when {
         path.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
@@ -964,9 +1099,56 @@ private fun mimeTypeOf(url: String): String? {
     }
 }
 
+/** Shared by the displayed clip and the AutoMix standby; silent and no audio focus. */
+internal fun newCanvasDecoder(context: Context): ExoPlayer {
+    val player = ExoPlayer.Builder(context)
+        .setMediaSourceFactory(
+            DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),
+        )
+        .build()
+    try {
+        player.volume = 0f
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+            .apply { CanvasPlaybackLimits.maxFrameRate?.let(::setMaxVideoFrameRate) }
+            .build()
+        return player
+    } catch (e: Exception) {
+        runCatching { player.release() }
+        throw e
+    }
+}
+
+@Composable
+private fun rememberNowPlayingDecoder(context: Context, teardown: Teardown): NowPlayingCanvasDecoders.Lease? {
+    var lease by remember(context) { mutableStateOf<NowPlayingCanvasDecoders.Lease?>(null) }
+    LaunchedEffect(context) {
+        // Do not allocate a third player during the apply pass of a layout switch.
+        NowPlayingCanvasDecoders.awaitCapacity()
+        val opened = NowPlayingCanvasDecoders.open(context) ?: return@LaunchedEffect
+        try {
+            lease = opened
+            awaitCancellation()
+        } finally {
+            teardown.disposed = true
+            // The surface stays orphaned until the deferred release has let go of it.
+            opened.close { teardown.releaseOrphan() }
+        }
+    }
+    return lease
+}
+
 /** The phone's decoder behind [CanvasArtworkPlayer] — see [PlayerHost.CanvasVideo]. */
 @Composable
 internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
+    key(spec.canvas.url.takeIf { spec.nowPlaying }) {
+        AndroidCanvasVideoContents(spec, modifier)
+    }
+}
+
+@Composable
+private fun AndroidCanvasVideoContents(spec: CanvasVideoSpec, modifier: Modifier) {
     AndroidCanvasArtworkPlayer(
         canvas = spec.canvas,
         isPlaying = spec.isPlaying,
@@ -976,6 +1158,7 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
         onAspectRatioChanged = spec.onAspectRatioChanged,
         portraitRevealBounds = spec.portraitRevealBounds,
         presentationAlpha = spec.presentationAlpha,
+        organicReveal = spec.organicReveal,
         onRenderedChanged = spec.onRenderedChanged,
         onFrameCaptured = spec.onFrameCaptured,
         refreshFrameEveryMs = spec.refreshFrameEveryMs,
@@ -991,6 +1174,7 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
         captureStill = spec.captureStill,
         onStillCaptured = spec.onStillCaptured,
         onResumed = spec.onResumed,
+        nowPlaying = spec.nowPlaying,
     )
 }
 

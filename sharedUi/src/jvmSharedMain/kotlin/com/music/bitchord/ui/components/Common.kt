@@ -46,6 +46,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameNanos
@@ -1152,6 +1153,8 @@ fun PullToRefresh(
     onRefresh: () -> Unit,
     state: PullToRefreshState,
     modifier: Modifier = Modifier,
+    /** The page itself gives a little under the pull, held there while it refreshes. */
+    stretch: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (!LocalPullToRefreshEnabled.current) {
@@ -1165,9 +1168,32 @@ fun PullToRefresh(
         modifier = modifier.fillMaxSize(),
         indicator = {},
     ) {
-        content()
+        if (stretch) {
+            // The list's own bounce took a fast pull's leftover speed and threw the
+            // page up and back while the refresh held it: none while pulled.
+            val pulled by remember(state) { derivedStateOf { state.distanceFraction > 0f } }
+            val bounce = androidx.compose.foundation.LocalOverscrollFactory.current
+            Box(
+                Modifier.graphicsLayer {
+                    // Held while refreshing: Material lets the pull go on release and only
+                    // brings it back once it sees the refresh, which read as a bounce.
+                    val f = if (refreshing) 1f else state.distanceFraction.coerceAtMost(1f)
+                    translationY = f * PULL_STRETCH.toPx()
+                },
+            ) {
+                CompositionLocalProvider(
+                    androidx.compose.foundation.LocalOverscrollFactory provides if (pulled || refreshing) null else bounce,
+                    content = content,
+                )
+            }
+        } else {
+            content()
+        }
     }
 }
+
+/** How far a [PullToRefresh] page with `stretch` gives at the refresh threshold. */
+private val PULL_STRETCH = 24.dp
 
 /**
  * The prompt atop Home while signed out: a card in the welcome pages' living

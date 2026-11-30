@@ -41,6 +41,28 @@ enum class TopPickKind {
 
     /** Music the listener hasn't played yet — YouTube's Discover Mix. */
     DISCOVERY_STATION,
+
+    /** A radio off one song — the listener's song of the week. */
+    SONG_RADIO,
+}
+
+/**
+ * What the row's heading says in place of "Top Picks for You", on the phone.
+ * Carried by the lead card, which is chosen to match it: "Shall we carry on
+ * with X?" leads with X, "Good evening" with a release the listener may like.
+ */
+@Serializable
+enum class TopPickHeadline {
+    MORNING, AFTERNOON, EVENING, LATE_NIGHT, FRIDAY, SUNDAY, WELCOME_BACK, HELLO,
+    /** Names [TopPick.headlineSubject], the artist. */
+    CONTINUE_ARTIST,
+    /** Names [TopPick.headlineSubject], the artist with something new out. */
+    NEW_RELEASE,
+    /** Names [TopPick.headlineSubject], an artist the listener used to play and hasn't lately. */
+    MISSED_ARTIST,
+    /** Names [TopPick.headlineSubject], the song played most this week. */
+    SONG_OF_WEEK,
+    SOMETHING_DIFFERENT,
 }
 
 /**
@@ -152,4 +174,8 @@ data class TopPick(
     val exclude: List<String> = emptyList(),
     /** Words that steer a mood station toward the listener's own scene, e.g. "bollywood". */
     val hints: List<String> = emptyList(),
+    /** On the lead card only: what the row's heading says. See [TopPickHeadline]. */
+    val headline: TopPickHeadline? = null,
+    /** The artist or song [headline] names, where it names one. */
+    val headlineSubject: String? = null,
 )

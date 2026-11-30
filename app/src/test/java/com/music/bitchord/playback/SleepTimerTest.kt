@@ -2,6 +2,7 @@ package com.music.bitchord.playback
 
 import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -51,6 +52,6 @@ class SleepTimerTest {
 
     @Test
     fun `sleep pause tolerates a torn-down service`() {
-        assertEquals(null, sleepPauseTarget(null, null))
+        assertNull(sleepPauseTarget(null, null))
     }
 }

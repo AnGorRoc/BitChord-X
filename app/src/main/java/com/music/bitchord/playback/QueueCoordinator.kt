@@ -2,6 +2,7 @@ package com.music.bitchord.playback
 
 import androidx.media3.common.Player
 import com.music.bitchord.data.listentogether.PartyTrack
+import com.music.bitchord.data.model.QueueEntryIdentity
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 
@@ -61,6 +62,23 @@ object QueueCoordinator {
         currentIndex: Int,
         isNext: Boolean,
     ): Int = QueueTimeline.findUserQueueInsertionIndex(timeline, currentIndex, isNext)
+
+    /**
+     * Where each of [entries] sits in [timeline] now, ascending; an entry no
+     * longer there is dropped. The nth occurrence of a media + entry id pair is
+     * the one meant, as the queue screen counted them when it was selected.
+     */
+    fun indicesOf(timeline: List<Song>, entries: List<QueueEntryIdentity>): List<Int> {
+        val wanted = entries.toHashSet()
+        val seen = HashMap<Pair<String, String?>, Int>()
+        return timeline.indices.filter { index ->
+            val song = timeline[index]
+            val key = song.videoId to song.queueEntryId
+            val occurrence = seen[key] ?: 0
+            seen[key] = occurrence + 1
+            QueueEntryIdentity(song.videoId, song.queueEntryId, occurrence) in wanted
+        }
+    }
 
     /**
      * Clears only the upcoming USER_QUEUE items from the player's timeline.

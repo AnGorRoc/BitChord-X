@@ -82,6 +82,9 @@ internal object QuickJsExecutor {
      */
     private const val ENGINES_PER_MODULE = 3
 
+    /** Execution time ceiling for a single QuickJS evaluation (matches upstream). */
+    private const val EVALUATION_TIMEOUT_MS = 60_000L
+
     /**
      * One module's interpreters, and the source to make more from.
      *
@@ -96,6 +99,9 @@ internal object QuickJsExecutor {
         var started = 0
         /** Engines actually made, for closing them on unload. Guarded by [lock]. */
         val made = mutableListOf<QuickJs>()
+
+        /** Callers inside one of [made] right now; busy modules are never evicted. */
+        val inUse = java.util.concurrent.atomic.AtomicInteger()
     }
 
     /** Whether [moduleId] still has a live pool, i.e. hasn't been evicted. */
@@ -113,6 +119,16 @@ internal object QuickJsExecutor {
 
     private val engineLock = Any()
 
+    /** Which modules may be closed to make room, oldest idle first (busy modules skipped). */
+    internal fun evictionVictims(
+        lruOrder: List<String>,
+        inUse: (String) -> Int,
+        excess: Int,
+    ): List<String> {
+        if (excess <= 0) return emptyList()
+        return lruOrder.filter { inUse(it) == 0 }.take(excess)
+    }
+
     /** LRU map: access-ordered so the oldest-used entry is first. */
     private val pools = LinkedHashMap<String, Pool>(16, 0.75f, true)
 
@@ -125,10 +141,16 @@ internal object QuickJsExecutor {
                 return Result.success(Unit)
             }
             buildList {
-                while (pools.size >= MAX_MODULES) {
-                    val lruId = pools.keys.firstOrNull() ?: break
-                    TrackLog.d(TAG, "  Evicting LRU module engine: $lruId")
-                    pools.remove(lruId)?.let { addAll(it.made) }
+                if (pools.size >= MAX_MODULES) {
+                    val victims = evictionVictims(
+                        lruOrder = pools.keys.toList(),
+                        inUse = { id -> pools[id]?.inUse?.get() ?: 0 },
+                        excess = pools.size - MAX_MODULES + 1,
+                    )
+                    victims.forEach { id ->
+                        TrackLog.d(TAG, "  Evicting LRU module engine: $id")
+                        pools.remove(id)?.let { addAll(it.made) }
+                    }
                 }
             }
         }
@@ -157,6 +179,7 @@ internal object QuickJsExecutor {
         val qjs = QuickJs.create(Dispatchers.Default)
         qjs.maxStackSize = 512 * 1024L
         qjs.memoryLimit = 64L * 1024 * 1024
+        qjs.evaluationTimeoutMillis = EVALUATION_TIMEOUT_MS
         try {
             bindConsole(qjs)
             bindAsyncFetch(qjs, fetchBase)
@@ -243,9 +266,11 @@ internal object QuickJsExecutor {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 return@withContext Result.failure(e)
             }
+            pool.inUse.incrementAndGet()
             try {
                 callOn(qjs, moduleId, functionName, args)
             } finally {
+                pool.inUse.decrementAndGet()
                 // Back into circulation on every path, including a throw: an
                 // engine that is never returned is a slot the pool can never
                 // hand out again, and three of those would deadlock the module.
@@ -294,8 +319,9 @@ internal object QuickJsExecutor {
                 val rawResult = qjs.evaluate<String>("__spine_resolved_json")
                 TrackLog.d(TAG, "  callExport result (${rawResult.length} chars): ${rawResult.take(500)}")
                 rawResult
-            }.onFailure {
-                TrackLog.e(TAG, "  ✗ callExport FAILED for $moduleId.$functionName: ${it.message}", it)
+            }.onFailure { failure ->
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                TrackLog.e(TAG, "  ✗ callExport FAILED for $moduleId.$functionName: ${failure.message}", failure)
             }
         }
 

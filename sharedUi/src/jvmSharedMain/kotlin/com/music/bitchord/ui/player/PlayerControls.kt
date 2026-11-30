@@ -62,6 +62,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -109,6 +118,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -219,9 +229,15 @@ private fun ScrubberTimestamps(
     val elapsedText = remember(elapsedSeconds) {
         formatTime(elapsedSeconds * 1000L)
     }
-    val remainingText = remember(elapsedSeconds, durationMs) {
+    val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
+    // The right-hand time: the track's whole length if asked for, otherwise what is left.
+    val remainingText = remember(elapsedSeconds, durationMs, showTotalDuration) {
         val totalSeconds = durationMs / 1000L
-        "-" + formatTime((totalSeconds - elapsedSeconds).coerceAtLeast(0L) * 1000L)
+        if (showTotalDuration && durationMs > 0L) {
+            formatTime(totalSeconds * 1000L)
+        } else {
+            "-" + formatTime((totalSeconds - elapsedSeconds).coerceAtLeast(0L) * 1000L)
+        }
     }
 
     Row(
@@ -611,10 +627,30 @@ internal fun TransportRow(
      * on the seek bar or the volume bar never lands on a skip.
      */
     touchReach: () -> Dp = { 0.dp },
+    /** False while a panel or the lyric picker covers the row: taps then skip the glyph motion. */
+    animationsActive: Boolean = true,
+    /** Forces a style instead of the setting's; the settings preview shows both. */
+    classicOverride: Boolean? = null,
+    /**
+     * Settings preview only: each new value plays a tap on one button —
+     * value % 3 is 0 for back, 1 for play/pause, 2 for next. Negative is none.
+     */
+    demoCue: Int = -1,
 ) {
     val playSize = if (compact) 58.dp else 74.dp
     val playTouch = if (compact) 76.dp else 92.dp
     val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val classicSetting by PlayerSettings.classicPlayerControls.collectAsStateWithLifecycle()
+    val classic = classicOverride ?: classicSetting
+    val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val playPauseMotion = rememberExpandedPlayPauseMotion(
+        isPlaying = isPlaying,
+        active = animationsActive && !isLoading,
+        reduceMotion = reduceAnimation,
+    )
+    fun cueFor(button: Int) = if (demoCue >= 0 && demoCue % 3 == button) demoCue else -1
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Laid out as SpaceAround always was — the outer margins half a gap,
         // the glyphs where they have always been — but each button's cell takes
@@ -638,7 +674,10 @@ internal fun TransportRow(
                 enabled = previousEnabled,
                 haptic = Haptic.SkipPrevious,
                 touchReach = touchReach,
+                skipMotion = previousMotion.takeUnless { classic },
+                skipPrevious = true,
                 nudge = -1,
+                cue = cueFor(0),
                 modifier = skipCell,
             )
             val playCell = Modifier.width(playTouch + gap).fillMaxHeight()
@@ -653,6 +692,8 @@ internal fun TransportRow(
                 haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
                 touchReach = touchReach,
                 breathing = isLoading,
+                playPauseMotion = playPauseMotion.takeUnless { classic },
+                cue = cueFor(1),
                 modifier = playCell,
             )
             TransportGlyph(
@@ -664,12 +705,59 @@ internal fun TransportRow(
                 enabled = nextEnabled,
                 haptic = Haptic.SkipNext,
                 touchReach = touchReach,
+                skipMotion = nextMotion.takeUnless { classic },
                 nudge = 1,
+                cue = cueFor(2),
                 modifier = skipCell,
             )
         }
     }
 }
+
+/**
+ * The full player's transport in one style, playing itself on a loop — next,
+ * play/pause, back, play/pause — so Settings can show the style before it is
+ * picked. Real taps work too. White glyphs, so it sits on its own dark plate.
+ */
+@Composable
+fun PlayerControlsPreview(classic: Boolean, modifier: Modifier = Modifier) {
+    var playing by remember { mutableStateOf(true) }
+    var cue by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(Unit) {
+        val order = intArrayOf(2, 1, 0, 1)
+        var step = 0
+        while (true) {
+            delay(PREVIEW_STEP_MS)
+            // A fresh value every step, landing on the button the order names.
+            val next = cue + 1 + ((order[step % order.size] - (cue + 1)).mod(3))
+            cue = next
+            step++
+        }
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFF1C1C1E))
+            .padding(horizontal = 8.dp),
+    ) {
+        TransportRow(
+            isPlaying = playing,
+            isLoading = false,
+            previousEnabled = true,
+            nextEnabled = true,
+            onPrevious = {},
+            onPlayPause = { playing = !playing },
+            onNext = {},
+            compact = true,
+            classicOverride = classic,
+            demoCue = cue,
+        )
+    }
+}
+
+/** How long the settings preview waits between its pretend taps. */
+private const val PREVIEW_STEP_MS = 1_300L
 
 /** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
 internal val VOLUME_ROW_HEIGHT = 32.dp
@@ -942,20 +1030,50 @@ private fun TransportGlyph(
      * dimmer and back — and takes no tap until the music is ready.
      */
     breathing: Boolean = false,
+    /** Skips: the arrows run forward on a tap (upstream's conveyor) instead of the press-in. */
+    skipMotion: PlayerSkipMotion? = null,
+    skipPrevious: Boolean = false,
+    /** Play button: play and pause cross-fade through a blur instead of swapping. */
+    playPauseMotion: ExpandedPlayPauseMotion? = null,
     /**
-     * Which way a tap sends the glyph: -1 for back, 1 for forward, 0 for the
-     * play button, which only gives under the finger.
+     * Classic style only: which way a tap pushes the glyph, -1 for back, 1 for
+     * forward, 0 for the play button, which only gives under the finger.
      */
     nudge: Int = 0,
+    /** See [TransportRow]'s demoCue: each new non-negative value plays a tap. */
+    cue: Int = -1,
 ) {
     val haptics = rememberHaptics()
-    // A tap presses the glyph in and lets it spring back — and a skip pushes it
-    // a little the way it is sending the music — so the tap is felt on screen.
+    // Classic: a tap presses the glyph in and lets it spring back, and a skip
+    // pushes it a little the way it is sending the music. The new glyphs bring
+    // their own motion instead.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val press = remember { Animatable(1f) }
     val push = remember { Animatable(0f) }
     val pushPx = with(LocalDensity.current) { TRANSPORT_PUSH.toPx() }
+    val interactionSource = remember { MutableInteractionSource() }
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    fun tapMotion() {
+        skipMotion?.onTap()
+        playPauseMotion?.onTap()
+        if (reduceAnimation || skipMotion != null || playPauseMotion != null) return
+        scope.launch {
+            press.snapTo(TRANSPORT_PRESS_SCALE)
+            press.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
+        }
+        if (nudge != 0) {
+            scope.launch {
+                push.animateTo(nudge * pushPx, tween(durationMillis = 90))
+                push.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 400f))
+            }
+        }
+    }
+    LaunchedEffect(cue) {
+        if (cue >= 0) {
+            tapMotion()
+            onClick()
+        }
+    }
     // Faded rather than hidden: the row keeps its shape at the ends of a queue.
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.3f,
@@ -984,6 +1102,8 @@ private fun TransportGlyph(
     } else {
         null
     }
+    val tint = Color.White.copy(alpha = alpha)
+    // No disc behind a tapped glyph (upstream draws one): the glyph's own motion is the feedback.
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(
             Modifier
@@ -991,27 +1111,52 @@ private fun TransportGlyph(
                 .touchBleed(vertical = touchReach)
                 .semantics { this.contentDescription = contentDescription }
                 .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interactionSource,
                     indication = null,
                     enabled = enabled && !breathing,
                     role = Role.Button,
                 ) {
                     haptics.play(haptic)
+                    tapMotion()
                     onClick()
-                    if (!reduceAnimation) {
-                        scope.launch {
-                            press.snapTo(TRANSPORT_PRESS_SCALE)
-                            press.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
-                        }
-                        if (nudge != 0) {
-                            scope.launch {
-                                push.animateTo(nudge * pushPx, tween(durationMillis = 90))
-                                push.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 400f))
-                            }
-                        }
-                    }
                 },
         )
+        // The click box above already speaks for the button; the glyph stays silent.
+        val breathLayer = Modifier.clearAndSetSemantics {}.graphicsLayer {
+            // Read here, in the draw phase, so each frame of the breath and
+            // the press redraws the glyph without recomposing the row.
+            val cycle = breath?.value
+            // Still under Reduce animation: only dimmed, never resized.
+            val breathScale = if (cycle == null) 1f else 1f - BREATH_SCALE_DROP * breathDepth * cycle
+            scaleX = breathScale * press.value
+            scaleY = breathScale * press.value
+            translationX = push.value
+            this.alpha = 1f - BREATH_ALPHA_DROP * breathDepth * (cycle ?: 1f)
+        }
+        if (skipMotion != null) {
+            PlayerSkipGlyph(
+                motion = skipMotion,
+                contentDescription = "",
+                tint = tint,
+                previous = skipPrevious,
+                modifier = breathLayer
+                    .size(size)
+                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
+            )
+            return@Box
+        }
+        if (playPauseMotion != null) {
+            ExpandedPlayPauseGlyph(
+                motion = playPauseMotion,
+                interactionSource = interactionSource,
+                playPainter = painterResource(Res.drawable.ic_player_play),
+                pausePainter = painterResource(Res.drawable.ic_player_pause),
+                contentDescription = "",
+                tint = tint,
+                modifier = breathLayer.size(size),
+            )
+            return@Box
+        }
         // Play and pause hand over rather than swap: the one going shrinks and
         // fades as the next grows in with a little overshoot.
         AnimatedContent(
@@ -1027,17 +1172,7 @@ private fun TransportGlyph(
             },
             contentAlignment = Alignment.Center,
             label = "transportGlyph",
-            modifier = Modifier.graphicsLayer {
-                // Read here, in the draw phase, so each frame of the breath and
-                // the press redraws the glyph without recomposing the row.
-                val cycle = breath?.value
-                // Still under Reduce animation: only dimmed, never resized.
-                val breathScale = if (cycle == null) 1f else 1f - BREATH_SCALE_DROP * breathDepth * cycle
-                scaleX = breathScale * press.value
-                scaleY = breathScale * press.value
-                translationX = push.value
-                this.alpha = 1f - BREATH_ALPHA_DROP * breathDepth * (cycle ?: 1f)
-            },
+            modifier = breathLayer,
         ) { glyph ->
             Icon(
                 painter = painterResource(glyph),
@@ -1054,7 +1189,7 @@ private fun TransportGlyph(
 /** How far a tap presses a transport glyph in. */
 private const val TRANSPORT_PRESS_SCALE = 0.84f
 
-/** How far a skip's tap pushes its glyph the way it is going. */
+/** Classic style: how far a skip's tap pushes its glyph the way it is going. */
 private val TRANSPORT_PUSH = 7.dp
 
 /** Half a breath of the loading play button: in, then out over the same again. */
@@ -1980,6 +2115,139 @@ private fun LosslessOrStats(
     nerdStats: NerdStats.Snapshot?,
     modifier: Modifier = Modifier,
 ) {
+    // A tap on the badge opens a compact card of what is playing, as Apple
+    // Music does on its Lossless badge: where it comes from, the codec, the
+    // bitrate, the depth and the rate. Nothing to show before it is measured.
+    var infoOpen by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
+    Box(
+        modifier = modifier.then(
+            if (nerdStats != null) {
+                Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    haptics.play(Haptic.Tap)
+                    infoOpen = true
+                }
+            } else {
+                Modifier
+            },
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        LosslessBadge(isLoading, stillRacing, losslessRequested, nerdStats)
+        if (infoOpen && nerdStats != null) {
+            Popup(
+                popupPositionProvider = remember { AboveAnchor() },
+                onDismissRequest = { infoOpen = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                BadgeInfoCard(nerdStats, onClose = { infoOpen = false })
+            }
+        }
+    }
+}
+
+/** Places a popup centred over its anchor, just above it, kept inside the window. */
+private class AboveAnchor : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val gap = 12
+        val x = (anchorBounds.center.x - popupContentSize.width / 2)
+            .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val above = anchorBounds.top - popupContentSize.height - gap
+        val y = if (above >= 0) above else anchorBounds.bottom + gap
+        return IntOffset(x, y)
+    }
+}
+
+/**
+ * What the badge stands for, spelled out: the source (and whether it is the
+ * listener's own file or the cache), the codec, depth, rate, bitrate and
+ * channels — the stats-for-nerds line, compacted, for whoever asks.
+ */
+@Composable
+private fun BadgeInfoCard(stats: NerdStats.Snapshot, onClose: () -> Unit) {
+    val name = stats.sourceName
+    val source = when {
+        name == NerdStats.LOCAL_SOURCE -> stringResource(Res.string.badge_info_your_copy)
+        name.isNullOrBlank() || name == "Unknown" -> null
+        name.startsWith("YouTube", ignoreCase = true) -> "YouTube"
+        else -> name
+    }?.let { if (stats.fromCache) "$it · ${stringResource(Res.string.from_cache)}" else it }
+    val rows = buildList {
+        source?.let { add(stringResource(Res.string.badge_info_source) to it) }
+        (codecLabel(stats.mimeType)?.let { codec -> stats.container?.let { "$codec ($it)" } ?: codec })
+            ?.let { add(stringResource(Res.string.badge_info_format) to it) }
+        stats.bitDepth?.takeIf { it > 1 }?.let { add(stringResource(Res.string.badge_info_bit_depth) to stringResource(Res.string.bit_depth, it)) }
+        stats.sampleRateHz?.let {
+            add(
+                stringResource(Res.string.badge_info_sample_rate) to
+                    (NerdStats.megahertzLabel(it) ?: "%.1f kHz".format(Locale.ROOT, it / 1000f).replace(".0 kHz", " kHz")),
+            )
+        }
+        (stats.bitrateKbps ?: stats.pcmDataRateKbps)?.let { add(stringResource(Res.string.badge_info_bitrate) to "$it kbps") }
+        stats.channels?.let {
+            add(
+                stringResource(Res.string.badge_info_channels) to when (it) {
+                    1 -> stringResource(Res.string.mono)
+                    2 -> stringResource(Res.string.stereo)
+                    else -> stringResource(Res.string.channel_count, it)
+                },
+            )
+        }
+    }
+    Column(
+        modifier = Modifier
+            .widthIn(min = 200.dp, max = 300.dp)
+            .shadow(16.dp, RoundedCornerShape(18.dp))
+            .background(Color(0xF2202024), RoundedCornerShape(18.dp))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        rows.forEach { (label, value) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LosslessBadge(
+    isLoading: Boolean,
+    stillRacing: Boolean,
+    losslessRequested: Boolean,
+    nerdStats: NerdStats.Snapshot?,
+    modifier: Modifier = Modifier,
+) {
+    // A file on the phone is described by what it is — "24-bit · 96 kHz" —
+    // since "Hi-Res" would be a claim about a file nobody vouched for.
+    val fromDevice = nerdStats?.sourceName == NerdStats.LOCAL_SOURCE
+    val deviceQuality = if (fromDevice) nerdStats?.qualityLine() else null
+    // Who is serving a lossy stream (or, out of the cache, who first did),
+    // named the way the listener knows it: "YouTube", not "YouTube Music".
+    val lossySource = nerdStats?.sourceName
+        ?.takeUnless { it.isBlank() || it == NerdStats.LOCAL_SOURCE || it == "Unknown" }
+        ?.let { if (it.startsWith("YouTube", ignoreCase = true)) "YouTube" else it }
     when {
         // Still resolving — either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background
@@ -2012,10 +2280,20 @@ private fun LosslessOrStats(
             animated = false,
             modifier = modifier,
         )
+        deviceQuality != null -> LosslessLabel(
+            text = deviceQuality,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
+            animated = nerdStats?.isLossless == true,
+            modifier = modifier,
+        )
         nerdStats?.isLossless == true -> LosslessLabel(
             // Same line Tidal, Qobuz and Apple Music draw it at — see
             // [NerdStats.Snapshot.isHiRes].
-            text = stringResource(if (nerdStats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
+            // The industry's own words in every language, as Apple Music
+            // shows them: 24-bit is Hi-Res, 16-bit is Lossless. Only when the
+            // depth is unknown does the sample rate decide. DSD reads as 1-bit
+            // and is hi-res by any measure.
+            text = if (nerdStats.bitDepth?.let { it > 16 || it == 1 } ?: nerdStats.isHiRes) "Hi-Res Lossless" else "Lossless",
             iconPainter = painterResource(Res.drawable.ic_lossless),
             // Shimmer is reserved for the thing that was asked for and
             // confirmed. It is what makes the badge read as an achievement
@@ -2029,15 +2307,12 @@ private fun LosslessOrStats(
             iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             modifier = modifier,
         )
-        // Lossy, but the good end of lossy — a module's 320kbps tier, which
-        // for a great many tracks is the best copy that exists anywhere the
-        // app can reach. See [NerdStats.Snapshot.isHiQuality].
-        nerdStats?.isHiQuality == true -> LosslessLabel(
-            text = stringResource(Res.string.high_quality),
+        // Lossy: say who is serving it — YouTube, JioSaavn, an addon — with the
+        // same glyph, without the shimmer lossless earns.
+        lossySource != null -> LosslessLabel(
+            text = lossySource,
             animated = false,
-            iconPainter = rememberVectorPainter(Icons.Rounded.Headphones),
-            // A Material glyph's own size is 24dp; the badge's are drawn small.
-            iconSize = 13.dp,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
             modifier = modifier,
         )
         // Below that, no badge: "Medium Quality" and "Data Saver" are gone.
@@ -2196,6 +2471,9 @@ private fun ShimmerText(
 @Composable
 private fun NerdStats.Snapshot.describe(): String? {
     val parts = buildList {
+        // Read back off disk rather than streamed: worth saying, since the
+        // badge under the seek bar names who first served it.
+        if (fromCache) add(stringResource(Res.string.from_cache))
         codecLabel(mimeType)?.let(::add)
         bitDepth?.let { add(stringResource(Res.string.bit_depth, it)) }
         sampleRateHz?.let { add(NerdStats.megahertzLabel(it) ?: "%.1f kHz".format(Locale.ROOT, it / 1000f)) }
@@ -2209,6 +2487,24 @@ private fun NerdStats.Snapshot.describe(): String? {
                 },
             )
         }
+    }
+    return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
+}
+
+/**
+ * A file's own quality for the badge under the seek bar: "24-bit · 96 kHz"
+ * when it is lossless, "MP3 · 320 kbps" when it is not, null while the
+ * decoder has not said.
+ */
+@Composable
+private fun NerdStats.Snapshot.qualityLine(): String? {
+    val parts = if (isLossless) {
+        listOfNotNull(
+            bitDepth?.takeIf { it > 1 }?.let { stringResource(Res.string.bit_depth, it) } ?: container,
+            sampleRateHz?.let { NerdStats.megahertzLabel(it) ?: "%.1f kHz".format(Locale.ROOT, it / 1000f).replace(".0 kHz", " kHz") },
+        )
+    } else {
+        listOfNotNull(codecLabel(mimeType), bitrateKbps?.let { "$it kbps" })
     }
     return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
 }

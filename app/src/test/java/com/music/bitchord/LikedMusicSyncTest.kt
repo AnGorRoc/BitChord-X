@@ -15,6 +15,7 @@ import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +36,42 @@ class LikedMusicSyncTest {
     @After
     fun tearDown() {
         LikeState.clear()
+    }
+
+    // ---- Converted songs read their video's rating -------------------------
+
+    @Test
+    fun `a song converted from a liked video reads as liked through the video`() {
+        LikeState.clear()
+        LikeState.seedLiked(setOf("likedVideo"))
+        YtMusicRepository.rememberVideoVersion("convertedSong", song("likedVideo"))
+
+        assertEquals("likedVideo", LikeState.ratedIdOf("convertedSong"))
+        // A song with a rating of its own keeps it.
+        LikeState.set("convertedSong", LikeStatus.DISLIKE)
+        assertEquals("convertedSong", LikeState.ratedIdOf("convertedSong"))
+        // Nothing to go on: the playing id itself.
+        assertEquals("unrelated", LikeState.ratedIdOf("unrelated"))
+    }
+
+    @Test
+    fun `a pair YouTube states counts both ways round`() {
+        LikeState.clear()
+        LikeState.seedLiked(setOf("pairedVideo"))
+        YtMusicRepository.pairVersions(listOf("pairedVideo", "pairedSong"))
+
+        assertEquals("pairedVideo", LikeState.ratedIdOf("pairedSong"))
+        assertEquals("pairedVideo", LikeState.ratedIdOf("pairedVideo"))
+    }
+
+    @Test
+    fun `only Liked Music's own tracks count as played out of it`() {
+        val fromList = song("x").copy(playbackSourceId = "VLLM", queueTier = com.music.bitchord.data.model.QueueTier.CONTEXT)
+        assertTrue(LikeState.fromLikedMusic(fromList))
+        assertTrue(LikeState.fromLikedMusic(fromList.copy(playbackSourceId = "LM")))
+        // AutoPlay appended after the list carries the same source, and is not liked for it.
+        assertFalse(LikeState.fromLikedMusic(fromList.copy(queueTier = com.music.bitchord.data.model.QueueTier.AUTOPLAY)))
+        assertFalse(LikeState.fromLikedMusic(fromList.copy(playbackSourceId = "VLPL123")))
     }
 
     // ---- A. Pagination beyond the old 1000-song (10 page) boundary ---------

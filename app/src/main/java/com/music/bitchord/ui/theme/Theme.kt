@@ -96,6 +96,35 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPageWash(color: Color, 
         drawRect(color)
     }
 }
+
+/**
+ * The colour a page paints behind itself, when it paints one (a release, an
+ * artist, a device folder): told to the app so the wash under every page is
+ * that colour too. In landscape a page sits between the side controls, and the
+ * strips beside it showed the wash underneath — two colours side by side.
+ * Held per page, so one leaving doesn't clear the one arriving.
+ */
+class PageColorReport {
+    private var owner: Any? = null
+    private val state = androidx.compose.runtime.mutableStateOf<Color?>(null)
+
+    /** The colour of the page on top, or null when it paints none. Read where it is drawn. */
+    val color: Color? get() = state.value
+
+    fun report(page: Any, color: Color) {
+        owner = page
+        state.value = color
+    }
+
+    fun clear(page: Any) {
+        if (owner === page) {
+            owner = null
+            state.value = null
+        }
+    }
+}
+
+val LocalPageColorReport = androidx.compose.runtime.staticCompositionLocalOf { PageColorReport() }
 private val ViceColors = darkColorScheme(
     primary = Color(0xFFFF5DB8),
     onPrimary = Color(0xFF14002A),

@@ -396,14 +396,40 @@ internal fun PlaybackQualityLabel(
          smartAnalysis.next == TrackAnalysisState.ANALYSING ||
          smartAnalysis.next == TrackAnalysisState.REFINING)
 
-    LosslessOrStats(
-        isLoading = isLoading,
-        stillRacing = song.videoId in racingLossless,
-        losslessRequested = effectiveQuality == AudioQuality.LOSSLESS,
-        nerdStats = nerdStats,
-        isAutomixAnalyzing = isAutomixAnalyzing,
-        modifier = modifier,
-    )
+    // A click on the badge opens a compact card of what is playing, as on the
+    // phone. Nothing to show before it is measured.
+    var infoOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box(
+        modifier = modifier.then(
+            if (nerdStats != null) {
+                Modifier.clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { infoOpen = true }
+            } else {
+                Modifier
+            },
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        LosslessOrStats(
+            isLoading = isLoading,
+            stillRacing = song.videoId in racingLossless,
+            losslessRequested = effectiveQuality == AudioQuality.LOSSLESS,
+            nerdStats = nerdStats,
+            isAutomixAnalyzing = isAutomixAnalyzing,
+        )
+        val stats = nerdStats
+        if (infoOpen && stats != null) {
+            androidx.compose.ui.window.Popup(
+                popupPositionProvider = remember { BadgeAboveAnchor() },
+                onDismissRequest = { infoOpen = false },
+                properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+            ) {
+                BadgeInfoCard(stats, onClose = { infoOpen = false })
+            }
+        }
+    }
 }
 
 /**
@@ -1907,6 +1933,14 @@ private fun LosslessOrStats(
     isAutomixAnalyzing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    // As on the phone: a file on this computer is described by what it is
+    // ("24-bit · 96 kHz"), a lossy stream by who serves it, named the way the
+    // listener knows it ("YouTube", not "YouTube Music").
+    val fromDevice = nerdStats?.sourceName == NerdStats.LOCAL_SOURCE
+    val deviceQuality = if (fromDevice) nerdStats?.qualityLine() else null
+    val lossySource = nerdStats?.sourceName
+        ?.takeUnless { it.isBlank() || it == NerdStats.LOCAL_SOURCE || it == "Unknown" }
+        ?.let { if (it.startsWith("YouTube", ignoreCase = true)) "YouTube" else it }
     when {
         // Still resolving — either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background
@@ -1947,10 +1981,18 @@ private fun LosslessOrStats(
             iconSize = 13.dp,
             modifier = modifier,
         )
+        deviceQuality != null -> LosslessLabel(
+            text = deviceQuality,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
+            animated = nerdStats?.isLossless == true,
+            modifier = modifier,
+        )
         nerdStats?.isLossless == true -> LosslessLabel(
-            // Same line Tidal, Qobuz and Apple Music draw it at — see
-            // [NerdStats.Snapshot.isHiRes].
-            text = stringResource(if (nerdStats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
+            // The industry's own words in every language, as Apple Music
+            // shows them: 24-bit is Hi-Res, 16-bit is Lossless. Only when the
+            // depth is unknown does the sample rate decide. DSD reads as 1-bit
+            // and is hi-res by any measure.
+            text = if (nerdStats.bitDepth?.let { it > 16 || it == 1 } ?: nerdStats.isHiRes) "Hi-Res Lossless" else "Lossless",
             iconPainter = painterResource(Res.drawable.ic_lossless),
             // Shimmer is reserved for the thing that was asked for and
             // confirmed. It is what makes the badge read as an achievement
@@ -1964,15 +2006,12 @@ private fun LosslessOrStats(
             iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             modifier = modifier,
         )
-        // Lossy, but the good end of lossy — a module's 320kbps tier, which
-        // for a great many tracks is the best copy that exists anywhere the
-        // app can reach. See [NerdStats.Snapshot.isHiQuality].
-        nerdStats?.isHiQuality == true -> LosslessLabel(
-            text = stringResource(Res.string.high_quality),
+        // Lossy: say who is serving it — YouTube, JioSaavn, an addon — with the
+        // same glyph, without the shimmer lossless earns.
+        lossySource != null -> LosslessLabel(
+            text = lossySource,
             animated = false,
-            iconPainter = rememberVectorPainter(Icons.Rounded.Headphones),
-            // A Material glyph's own size is 24dp; the badge's are drawn small.
-            iconSize = 13.dp,
+            iconPainter = painterResource(Res.drawable.ic_lossless),
             modifier = modifier,
         )
         // Below that, no badge: "Medium Quality" and "Data Saver" are gone.
@@ -2142,6 +2181,106 @@ private fun NerdStats.Snapshot.describe(): String? {
                 },
             )
         }
+    }
+    return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
+}
+
+/** Places a popup centred over its anchor, just above it, kept inside the window. */
+private class BadgeAboveAnchor : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize,
+    ): IntOffset {
+        val gap = 12
+        val x = (anchorBounds.center.x - popupContentSize.width / 2)
+            .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val above = anchorBounds.top - popupContentSize.height - gap
+        val y = if (above >= 0) above else anchorBounds.bottom + gap
+        return IntOffset(x, y)
+    }
+}
+
+/**
+ * What the badge stands for, spelled out: the source (and whether it is the
+ * listener's own file), the codec, depth, rate, bitrate and channels — the
+ * stats line, compacted, for whoever clicks.
+ */
+@Composable
+private fun BadgeInfoCard(stats: NerdStats.Snapshot, onClose: () -> Unit) {
+    val name = stats.sourceName
+    val source = when {
+        name == NerdStats.LOCAL_SOURCE -> stringResource(Res.string.badge_info_your_copy)
+        name.isNullOrBlank() || name == "Unknown" -> null
+        name.startsWith("YouTube", ignoreCase = true) -> "YouTube"
+        else -> name
+    }
+    val rows = buildList {
+        source?.let { add(stringResource(Res.string.badge_info_source) to it) }
+        (codecLabel(stats.mimeType)?.let { codec -> stats.container?.let { "$codec ($it)" } ?: codec })
+            ?.let { add(stringResource(Res.string.badge_info_format) to it) }
+        stats.bitDepth?.takeIf { it > 1 }?.let { add(stringResource(Res.string.badge_info_bit_depth) to stringResource(Res.string.bit_depth, it)) }
+        stats.sampleRateHz?.let {
+            add(
+                stringResource(Res.string.badge_info_sample_rate) to
+                    (NerdStats.megahertzLabel(it) ?: "%.1f kHz".format(Locale.ROOT, it / 1000f).replace(".0 kHz", " kHz")),
+            )
+        }
+        (stats.bitrateKbps ?: stats.pcmDataRateKbps)?.let { add(stringResource(Res.string.badge_info_bitrate) to "$it kbps") }
+        stats.channels?.let {
+            add(
+                stringResource(Res.string.badge_info_channels) to when (it) {
+                    1 -> stringResource(Res.string.mono)
+                    2 -> stringResource(Res.string.stereo)
+                    else -> stringResource(Res.string.channel_count, it)
+                },
+            )
+        }
+    }
+    Column(
+        modifier = Modifier
+            .widthIn(min = 200.dp, max = 300.dp)
+            .shadow(16.dp, RoundedCornerShape(18.dp))
+            .background(Color(0xF2202024), RoundedCornerShape(18.dp))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        rows.forEach { (label, value) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A file's own quality for the badge under the seek bar: "24-bit · 96 kHz"
+ * when it is lossless, "MP3 · 320 kbps" when it is not, null while the
+ * decoder has not said.
+ */
+@Composable
+private fun NerdStats.Snapshot.qualityLine(): String? {
+    val parts = if (isLossless) {
+        listOfNotNull(
+            bitDepth?.takeIf { it > 1 }?.let { stringResource(Res.string.bit_depth, it) } ?: container,
+            sampleRateHz?.let { NerdStats.megahertzLabel(it) ?: "%.1f kHz".format(Locale.ROOT, it / 1000f).replace(".0 kHz", " kHz") },
+        )
+    } else {
+        listOfNotNull(codecLabel(mimeType), bitrateKbps?.let { "$it kbps" })
     }
     return parts.joinToString(" · ").takeIf { it.isNotEmpty() }
 }

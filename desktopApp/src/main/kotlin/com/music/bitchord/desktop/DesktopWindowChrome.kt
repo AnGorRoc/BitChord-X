@@ -1,5 +1,6 @@
 package com.music.bitchord.desktop
 
+import com.music.bitchord.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -125,7 +126,7 @@ internal fun DesktopMacWindowButtons(modifier: Modifier = Modifier) {
     val maximized by DesktopWindowMode.maximized.collectAsState()
     val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
     val isFocused = windowInfo.isWindowFocused
-    val inactiveFill = if (!isFocused && DesktopPlatform.isMac) Color.White.copy(alpha = 0.22f) else null
+    val inactiveFill = if (!isFocused && DesktopPlatform.isMac) Ink.copy(alpha = 0.22f) else null
 
     Row(
         modifier = modifier.height(CAPTION_HEIGHT).padding(start = 2.dp),
@@ -277,10 +278,10 @@ private fun WindowsCaptionButton(
     val hovered by interaction.collectIsHoveredAsState()
     val bgColor = when {
         isClose && hovered -> Color(0xFFE81123)
-        hovered -> Color.White.copy(alpha = 0.09f)
+        hovered -> Ink.copy(alpha = 0.09f)
         else -> Color.Transparent
     }
-    val glyphColor = if (isClose && hovered) Color.White else Color.White.copy(alpha = 0.88f)
+    val glyphColor = if (isClose && hovered) Ink else Ink.copy(alpha = 0.88f)
 
     Box(
         modifier = Modifier
@@ -356,6 +357,16 @@ private fun Modifier.captionPress(scope: WindowScope, actions: DesktopWindowActi
             }
             lastPressAt = down.uptimeMillis
             lastPressPosition = down.position
+            // The system's move loop is only entered once the pointer has actually moved: entered
+            // on the press itself it swallowed the release, and often the second click of a
+            // double click with it, so a double click on the strip only sometimes maximized.
+            var moved = false
+            while (!moved) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                if (!change.pressed) return@awaitEachGesture
+                moved = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+            }
             if (DesktopPlatform.drawsOwnWindowFrame && DesktopWindowsFrame.startDrag()) return@awaitEachGesture
             if (DesktopPlatform.isMac && DesktopMacFrame.startDrag()) return@awaitEachGesture
             val window = scope.window

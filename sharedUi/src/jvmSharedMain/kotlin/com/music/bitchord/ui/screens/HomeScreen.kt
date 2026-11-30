@@ -88,6 +88,8 @@ import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.model.selectSpotlightSong
+import com.music.bitchord.data.homeOrder
+import com.music.bitchord.data.tailLast
 import java.util.Locale
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.components.HERO_CARD_RATIO
@@ -208,6 +210,8 @@ fun HomeScreen(
     onOpenDownloads: (() -> Unit)? = null,
     /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
     replayYear: ReplayYearBadge? = null,
+    /** Home's own shelves, from the listener's history — see `PersonalShelves`. */
+    personalShelves: List<HomeShelf> = emptyList(),
 ) {
     val isOffline = AppUi.host.isOffline()
     // The billboard keeps the card it opened with while the feed still holds
@@ -216,15 +220,20 @@ fun HomeScreen(
     val heldSpotlight = remember { arrayOfNulls<ShelfItem>(1) }
     val spotlightItem = remember(state, currentSong, topPicks) {
         val shelves = (state as? UiState.Success)?.data ?: return@remember null
+        // The shelf drawn right under the billboard (Recents aside, which is
+        // only ever played tracks): its cards are never the billboard's too.
+        val below = shelves.tailLast()
+            .firstOrNull { !it.title.equals(RECENTS_TITLE, ignoreCase = true) }
+            ?.items?.mapNotNull { it.videoId }?.toSet().orEmpty()
         val held = heldSpotlight[0]
         val kept = held?.let { previous ->
-            if (currentSong?.videoId != previous.videoId) {
+            if (currentSong?.videoId != previous.videoId && previous.videoId !in below) {
                 shelves.firstNotNullOfOrNull { shelf ->
                     shelf.items.firstOrNull { it.videoId == previous.videoId && it.browseId == previous.browseId }
                 }
             } else null
         }
-        (kept ?: selectSpotlightSong(shelves, currentSong, topPicks))
+        (kept ?: selectSpotlightSong(shelves, currentSong, topPicks, avoid = below))
             .also { heldSpotlight[0] = it }
     }
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
@@ -242,6 +251,7 @@ fun HomeScreen(
         onRefresh = onRefresh,
         state = pullState,
         modifier = modifier,
+        stretch = true,
     ) {
         // A feed opened at the top stays there until the listener scrolls it: the skeleton gives
         // way to the real shelves (and Recents and Top Picks land above them) and the list may
@@ -359,15 +369,19 @@ fun HomeScreen(
                     // The loading skeleton already owns the hero slot. Until
                     // Recently Played lands, every real shelf must retain its
                     // compact-card layout instead of briefly becoming a hero.
+                    val ordered = state.data.homeOrder(personalShelves)
                     itemsIndexedShelves(
-                        shelves = state.data,
+                        shelves = ordered,
                         onMoodClick = onMoodClick,
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
                         currentSong = currentSong,
                         isPlaying = isPlaying,
-                        firstIsHero = leadHero && (!recentlyPlayedLoading || isOffline),
+                        // The full-bleed lead is YouTube's to fill: one of our own
+                        // shelves at the top keeps its ordinary cards.
+                        firstIsHero = leadHero && (!recentlyPlayedLoading || isOffline) &&
+                            ordered.firstOrNull()?.personal != true,
                     )
                     if (loadingMore && !isOffline) feedMoreSkeleton()
                 }
@@ -390,10 +404,10 @@ fun HomeScreen(
             (if (spotlightItem != null) 1 else 0) +
             (if (recentlyPlayedLoading && !isOffline) 1 else 0)
         val hasMoods = onMoodClick != null
-        val artworkByItem = remember(state.data, leadingItems, hasMoods) {
+        val artworkByItem = remember(state.data, personalShelves, leadingItems, hasMoods) {
             buildList {
                 repeat(leadingItems) { add(emptyList()) }
-                state.data.forEachIndexed { index, shelf ->
+                state.data.homeOrder(personalShelves).forEachIndexed { index, shelf ->
                     if (index == 1 && hasMoods) add(emptyList())
                     add(shelf.items.take(6).map { item -> shelfArtwork(shelf, index, item) })
                 }
@@ -462,7 +476,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
         }
         item(key = keys[index]) {
             Box(Modifier.animateItem()) {
-            val openItem: (ShelfItem) -> Unit = remember(shelf.title, onItemClick) { { item -> onItemClick(item, shelf.title) } }
+            // Our own shelves are named by a key; what plays is "from" their
+            // title as shown, not the key.
+            val sourceTitle = if (shelf.personal) localizeShelfTitle(shelf.title) else shelf.title
+            val openItem: (ShelfItem) -> Unit = remember(sourceTitle, onItemClick) { { item -> onItemClick(item, sourceTitle) } }
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
             if (shelf.layout == ShelfLayout.LIST ||
@@ -765,6 +782,20 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
 @Composable
 internal fun localizeShelfTitle(title: String): String {
     val trimmed = title.trim()
+    // Home's own shelves carry a key, not a title — see PersonalShelves.
+    when {
+        trimmed == com.music.bitchord.data.PersonalShelves.CONTINUE ->
+            return stringResource(Res.string.shelf_continue_listening)
+        trimmed == com.music.bitchord.data.PersonalShelves.LISTEN_AGAIN ->
+            return stringResource(Res.string.shelf_listen_again)
+        trimmed == com.music.bitchord.data.PersonalShelves.NEW_FROM_ARTISTS ->
+            return stringResource(Res.string.shelf_new_from_your_artists)
+        trimmed.startsWith(com.music.bitchord.data.PersonalShelves.BECAUSE) ->
+            return stringResource(
+                Res.string.shelf_because_you_listened,
+                trimmed.removePrefix(com.music.bitchord.data.PersonalShelves.BECAUSE),
+            )
+    }
     return when {
         trimmed.equals("Recents", ignoreCase = true) ||
             trimmed.equals("Recently played", ignoreCase = true) ||

@@ -10,6 +10,14 @@ enum class QueueTier {
     AUTOPLAY,
 }
 
+/** Identity of one occurrence in a live queue, independent of its timeline index. */
+data class QueueEntryIdentity(
+    val mediaId: String,
+    val queueEntryId: String?,
+    /** Zero-based occurrence among entries with the same media and queue-entry ids. */
+    val occurrence: Int,
+)
+
 /**
  * One credited artist, as YouTube Music itself states them.
  *
@@ -159,6 +167,12 @@ data class Song(
      * `MUSIC_VIDEO_TYPE_UGC` (user-generated upload), etc.
      */
     val musicVideoType: String? = null,
+    /**
+     * The year the catalogue says this release came out, where a source row
+     * states one (JioSaavn does; YouTube's queue rows don't). Only used to tell
+     * an original release from the compilation or reissue that copied it.
+     */
+    val releaseYear: Int? = null,
 ) {
     /** Legacy derived property: true if and only if [queueTier] is [QueueTier.AUTOPLAY]. */
     val fromAutoplay: Boolean get() = queueTier == QueueTier.AUTOPLAY
@@ -632,6 +646,18 @@ data class HomeShelf(
     val moreBrowseId: String? = null,
     val moreParams: String? = null,
     val layout: ShelfLayout = ShelfLayout.CARDS,
+    /**
+     * Drawn after every other shelf on Home: a shelf borrowed from the New
+     * releases or Explore pages to fill Home out, which the Explore tab already
+     * shows, so it follows the listener's own feed rather than interrupting it.
+     */
+    val tail: Boolean = false,
+    /**
+     * Built by this app from the listener's own history rather than fetched
+     * from YouTube — see `PersonalShelves`. Home leads with at most two of them
+     * and works the rest in among the feed.
+     */
+    val personal: Boolean = false,
 )
 
 /** These shelves without their music videos, and without any shelf that leaves empty. */

@@ -315,15 +315,18 @@ import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.media3.common.Player
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.TopPicks
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.ui.screens.MoodGridPage
 import com.music.bitchord.ui.player.NowPlayingScreen
+import com.music.bitchord.ui.player.QueueBulkAction
 import com.music.bitchord.ui.player.MixViewRequest
 import com.music.bitchord.ui.player.MusicVideoEngine
 import com.music.bitchord.ui.player.PlayerSheetMotion
+import com.music.bitchord.ui.player.rememberMiniAutoMixArtwork
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.window.DialogWindowProvider
@@ -669,9 +672,15 @@ private fun BitChordApp(
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var lastNonSearchTab by rememberSaveable { mutableIntStateOf(0) }
-    // Explore loads the first time it's shown, not at launch beside Home.
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
+    val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
+    // If Explore is disabled while viewing it, return to Home immediately.
+    LaunchedEffect(showExploreTab, selectedTab) {
+        if (!showExploreTab) {
+            if (selectedTab == TAB_EXPLORE) selectedTab = TAB_HOME
+            if (lastNonSearchTab == TAB_EXPLORE) lastNonSearchTab = TAB_HOME
+        } else if (selectedTab == TAB_EXPLORE) {
+            viewModel.onExploreShown()
+        }
     }
     /**
      * Whether the player's sheet is up. The player is always a full-screen
@@ -815,6 +824,9 @@ private fun BitChordApp(
      * question has to be answered by whoever opened the menu.
      */
     var menuFromPlayer by remember { mutableStateOf(false) }
+    // A queue row's menu: drawn in the player like its ⋯, but for that row's
+    // song, so none of the playing track's own items (sleep timer, Sing, ...).
+    var menuFromQueue by remember { mutableStateOf(false) }
     /** Whether the track menu was opened from the History screen. */
     var menuFromHistory by remember { mutableStateOf(false) }
     /**
@@ -1081,11 +1093,15 @@ private fun BitChordApp(
         val uri = song.localUri
         when {
             uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
-            else -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
+            // Its other version when that is what is in Likes, or liked because
+            // it plays out of Liked Music under an id nothing recorded.
+            else -> likeStatuses[LikeState.ratedIdOf(song.videoId) { it in likeStatuses }]
+                ?: LikeStatus.LIKE.takeIf { LikeState.fromLikedMusic(song) }
+                ?: LikeStatus.INDIFFERENT
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLike(song.videoId)
+        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLikeOf(song)
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.
@@ -1204,6 +1220,13 @@ private fun BitChordApp(
     val controlsLocked = partyState.controlsLocked
     var queueNotice by remember { mutableStateOf<QueueActionNotice?>(null) }
     var queueNoticeId by remember { mutableIntStateOf(0) }
+    // The queue screen's own "Removed · Undo", drawn inside the queue rather than over the app.
+    var queueUndoNotice by remember { mutableStateOf<QueueActionNotice?>(null) }
+    LaunchedEffect(queueUndoNotice?.id) {
+        val shown = queueUndoNotice ?: return@LaunchedEffect
+        delay(shown.durationMs)
+        if (queueUndoNotice?.id == shown.id) queueUndoNotice = null
+    }
     val showQueueNotice: (String) -> Unit = { message ->
         queueNoticeId += 1
         queueNotice = QueueActionNotice(queueNoticeId, message)
@@ -1550,6 +1573,9 @@ private fun BitChordApp(
 
             convertedFromVideo = song
             convertedAudioId = audio.videoId
+            // So the song still reads as liked when it is the video that is in
+            // Likes — see LikeState.ratedIdOf. Music-only mode records the same.
+            YtMusicRepository.rememberVideoVersion(audio.videoId, song)
             TrackLog.d("Player", "audio switch applying '${audio.title}' (${audio.videoId})", song.videoId)
             val target = audio.copy(
                 isVideoOrigin = true,
@@ -2037,6 +2063,53 @@ private fun BitChordApp(
     }
     val onSongSwipe: (Song) -> Unit = { song ->
         if (AppSettings.swipeToPlayNext.value) playNext(song) else addToQueue(song)
+    }
+    /**
+     * Removes queue-screen rows and offers one Undo for them; only the latest
+     * removal can be undone. Undo puts each song back at the index it left.
+     */
+    // shortcut: the songs go back by index, so a track change in between can land them a row off; fine for a few seconds' Undo.
+    val removeFromQueueWithUndo: (List<Int>) -> Unit = remove@{ indices ->
+        val c = controller ?: return@remove
+        if (refusedByHost()) return@remove
+        val timeline = player.queue.takeIf { it.size == c.mediaItemCount } ?: return@remove
+        val doomed = indices.distinct().filter { it in timeline.indices && it != c.currentMediaItemIndex }.sorted()
+        if (doomed.isEmpty()) return@remove
+        val taken = doomed.map { it to timeline[it] }
+        doomed.asReversed().forEach(c::removeMediaItem)
+        queueNoticeId += 1
+        queueUndoNotice = QueueActionNotice(
+            id = queueNoticeId,
+            message = if (taken.size == 1) {
+                context.getString(R.string.queue_removed_song, taken[0].second.title)
+            } else {
+                context.resources.getQuantityString(R.plurals.queue_removed_count, taken.size, taken.size)
+            },
+            // Longer than a plain notice: there has to be time to reach for Undo.
+            durationMs = 6_000L,
+            actionLabel = context.getString(R.string.queue_undo_action),
+            onAction = {
+                queueUndoNotice = null
+                // First to last, so each lands before the later ones are counted.
+                taken.forEach { (index, song) -> c.addMediaItem(index.coerceAtMost(c.mediaItemCount), song.toMediaItem()) }
+            },
+        )
+    }
+    /** A queue-screen swipe moves the row into Next in queue rather than adding a second copy. */
+    val moveQueueRowToUser: (Int, Song) -> Boolean = move@{ index, song ->
+        val c = controller ?: return@move false
+        if (ListenTogether.state.value.controlsLocked) return@move false
+        if (index !in 0 until c.mediaItemCount || index == c.currentMediaItemIndex) return@move false
+        if (c.getMediaItemAt(index).mediaId != song.videoId) return@move false
+        c.removeMediaItem(index)
+        val timeline = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
+        val at = QueueCoordinator.findUserQueueInsertionIndex(
+            timeline = timeline,
+            currentIndex = c.currentMediaItemIndex,
+            isNext = AppSettings.swipeToPlayNext.value,
+        )
+        c.addMediaItem(at, song.asQueueEntry(QueueTier.USER_QUEUE).toMediaItem())
+        true
     }
     val onSongSwipeAction: (Song, SongSwipeAction) -> Unit = { song, action ->
         when (action) {
@@ -2773,6 +2846,30 @@ private fun BitChordApp(
     val pageTint: () -> Color? = remember(appTinted, playingPalette) {
         { if (appTinted) playingPalette.background else null }
     }
+    // The page's own colour, for everything that isn't a floating control: the
+    // colour the page on top paints behind itself (a release, an artist, a
+    // device folder — see PageColorReport), the playing record otherwise.
+    // Fades between the two, read only where it is drawn, so opening a page
+    // doesn't snap the strips beside it in landscape from one colour to the other.
+    val pageColorReport = remember { com.music.bitchord.ui.theme.PageColorReport() }
+    val pageHasColor by remember { derivedStateOf { pageColorReport.color != null } }
+    val pageColorMix = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pageHasColor) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(300),
+        label = "pageWashSource",
+    )
+    // The last colour reported, so the fade back out still has one to fade.
+    val lastPageColor = remember { arrayOfNulls<Color>(1) }
+    val reportedPageColor: () -> Color? = {
+        pageColorReport.color?.also { lastPageColor[0] = it } ?: lastPageColor[0]
+    }
+    val chromePageColor: () -> Color = remember(playingPalette, pageColorMix) {
+        {
+            val page = reportedPageColor()
+            if (page == null) playingPalette.background
+            else androidx.compose.ui.graphics.lerp(playingPalette.background, page, pageColorMix.value)
+        }
+    }
     val cardTint: () -> Color? = remember(pageTint, darkTheme, vice) {
         if (vice) {
             // Over the easter egg's gradient the cards are frosted panes the
@@ -2784,7 +2881,18 @@ private fun BitChordApp(
     }
     // The easter egg's page wash, by night or by day; null on a plain page.
     val viceGradient = if (vice) com.music.bitchord.ui.theme.viceGradient(darkTheme) else null
+    // Under every page: the playing record's wash (or Vice's gradient), and the
+    // page's own colour over it while the page on top paints one. The page
+    // paints that colour too, but only in its own column: in landscape the
+    // strips beside it showed the wash underneath, two colours side by side.
+    val drawWash: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+        drawPageWash(playingPalette.background, viceGradient)
+        val mix = pageColorMix.value
+        val page = reportedPageColor()
+        if (mix > 0f && page != null) drawRect(page, alpha = mix)
+    }
     val tintLocals = arrayOf(
+        com.music.bitchord.ui.theme.LocalPageColorReport provides pageColorReport,
         com.music.bitchord.ui.theme.LocalPageBackground provides pageTint,
         com.music.bitchord.ui.theme.LocalCardSurface provides cardTint,
         // Rows that paint "the page" paint their slice of the gradient under Vice.
@@ -2923,6 +3031,12 @@ private fun BitChordApp(
             },
             onNext = { controller?.seekToNextMediaItem() },
             onPrevious = { controller?.seekToPrevious() },
+            previousRestarts = {
+                controller?.let {
+                    it.currentPosition > it.maxSeekToPreviousPosition || !it.hasPreviousMediaItem()
+                } ?: true
+            },
+            currentPlaybackSong = { controller?.currentMediaItem?.toSong() },
             onBlockedControl = showHostOnlyNotice,
             onSeekFraction = { fraction ->
                 controller?.let { player ->
@@ -3024,7 +3138,40 @@ private fun BitChordApp(
                     }
                 }
             },
-            onRemoveFromQueue = { controller?.removeMediaItem(it) },
+            onRemoveFromQueue = { removeFromQueueWithUndo(listOf(it)) },
+            onQueueSwipeToQueue = { index, queueSong -> moveQueueRowToUser(index, queueSong) },
+            onQueueRemoveEntries = { entries ->
+                removeFromQueueWithUndo(QueueCoordinator.indicesOf(player.queue, entries))
+            },
+            onQueueBulkAction = { songs, action ->
+                when (action) {
+                    QueueBulkAction.PLAYLIST -> playlistTargetSongs = songs
+                    QueueBulkAction.DOWNLOAD -> {
+                        val requested = songs.filter { it.localUri == null }.distinctBy { it.videoId }
+                        if (requested.isEmpty()) {
+                            showQueueNotice(context.getString(R.string.already_downloaded))
+                        } else {
+                            startDownload(requested, null)
+                        }
+                    }
+                }
+                true
+            },
+            onQueueAddAllToPlaylist = { songs -> playlistTargetSongs = songs },
+            queueUndoNotice = { _ ->
+                QueueActionNoticeHost(queueUndoNotice, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+            },
+            onQueueSongMenu = { _, queueSong ->
+                menuFromPlayer = true
+                menuFromQueue = true
+                // The player's own popover, hung off the held row: the lifted-row
+                // menu is drawn at app level, under the player sheet's window.
+                val held = LongPressOrigin.consume()
+                songMenuOrigin = null
+                songMenuAnchor = held?.bounds ?: MenuAnchor.consume()
+                songActions = queueSong
+                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+            },
             onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },
             onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
             onOpenMenu = {
@@ -3140,7 +3287,7 @@ private fun BitChordApp(
                         replayLandingPage = ReplayStoryPage.INTRO
                         navigator.push(AppRoute.Replay)
                     }
-                    PlaybackSourceType.EXPLORE -> selectedTab = TAB_EXPLORE
+                    PlaybackSourceType.EXPLORE -> selectedTab = if (showExploreTab) TAB_EXPLORE else TAB_HOME
                     PlaybackSourceType.SHARED_LINK -> {
                         val id = sourceId ?: return@openSource
                         context.startActivity(
@@ -3238,7 +3385,7 @@ private fun BitChordApp(
         selectedTab in TAB_HOME..TAB_LIBRARY
     val density = androidx.compose.ui.platform.LocalDensity.current
 
-    val tabSwipeModifier = Modifier.pointerInput(canSwipeTabs, selectedTab) {
+    val tabSwipeModifier = Modifier.pointerInput(canSwipeTabs, selectedTab, showExploreTab) {
         if (!canSwipeTabs) return@pointerInput
         val quickTriggerThreshold = with(density) { 36.dp.toPx() }
         val velocityThreshold = with(density) { 140.dp.toPx() }
@@ -3246,6 +3393,18 @@ private fun BitChordApp(
         val velocityTracker = VelocityTracker()
         var totalDragX = 0f
         var triggeredInDrag = false
+        fun swipeLeftTarget(): Int = when (selectedTab) {
+            TAB_HOME -> if (showExploreTab) TAB_EXPLORE else TAB_LIBRARY
+            TAB_EXPLORE -> TAB_LIBRARY
+            TAB_LIBRARY -> TAB_HOME
+            else -> TAB_HOME
+        }
+        fun swipeRightTarget(): Int = when (selectedTab) {
+            TAB_LIBRARY -> if (showExploreTab) TAB_EXPLORE else TAB_HOME
+            TAB_EXPLORE -> TAB_HOME
+            TAB_HOME -> TAB_LIBRARY
+            else -> TAB_HOME
+        }
         detectHorizontalDragGestures(
             onDragStart = {
                 totalDragX = 0f
@@ -3265,35 +3424,11 @@ private fun BitChordApp(
                         (totalDragX >= minDisplacement && velocityX >= velocityThreshold)
 
                     if (swipedLeft) {
-                        when (selectedTab) {
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, true)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, true)
-                            }
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, true)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeLeftTarget(), true)
                     } else if (swipedRight) {
-                        when (selectedTab) {
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, false)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, false)
-                            }
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, false)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeRightTarget(), false)
                     }
                 }
                 totalDragX = 0f
@@ -3307,35 +3442,11 @@ private fun BitChordApp(
                 if (!triggeredInDrag && kotlin.math.abs(totalDragX) >= quickTriggerThreshold) {
                     triggeredInDrag = true
                     if (totalDragX < 0) {
-                        when (selectedTab) {
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, true)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, true)
-                            }
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, true)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeLeftTarget(), true)
                     } else {
-                        when (selectedTab) {
-                            TAB_LIBRARY -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_EXPLORE, false)
-                            }
-                            TAB_EXPLORE -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_HOME, false)
-                            }
-                            TAB_HOME -> {
-                                haptics.play(Haptic.Select)
-                                selectTab(TAB_LIBRARY, false)
-                            }
-                        }
+                        haptics.play(Haptic.Select)
+                        selectTab(swipeRightTarget(), false)
                     }
                 }
             },
@@ -3394,18 +3505,18 @@ private fun BitChordApp(
         // takes its still of; the menus themselves are drawn outside it.
         CompositionLocalProvider(
             com.music.bitchord.ui.components.LocalLandscapeChrome provides isLandscapeChrome,
-            // The bars take on the page's wash as well — the palette's raised
-            // shade of it, as a release page's buttons do, so they stay a step
-            // lighter than the page they float on: as the frosted bars'
-            // container, or as a translucent tint over liquid glass. The setting
-            // off, or nothing loaded off a release page, leaves the theme's own.
+            // The floating controls take on the playing record — the palette's
+            // raised shade of it, a step lighter than a page in its colour: as
+            // the frosted bars' container, or as a translucent tint over liquid
+            // glass. On a release page too: the page is the release's colour, the
+            // controls stay the record's (in landscape the two met at the strips
+            // beside the page as two washes). The setting off leaves the theme's own.
             com.music.bitchord.ui.components.LocalChromeSurface provides remember(
-                tintWithPlaying, isDetailVisible, appTinted, detailPalette, playingPalette,
+                tintWithPlaying, appTinted, playingPalette,
             ) {
                 {
                     when {
                         !tintWithPlaying -> null
-                        isDetailVisible -> detailPalette.elevated
                         appTinted -> playingPalette.elevated
                         else -> null
                     }
@@ -3422,7 +3533,7 @@ private fun BitChordApp(
             // them. A release page paints its own artwork's colour over it.
             // Drawn, not composed: the colour is read in the draw phase, so its
             // fade redraws this layer and recomposes nothing.
-            Box(Modifier.weight(1f).fillMaxHeight().drawBehind { drawPageWash(playingPalette.background, viceGradient) }) {
+            Box(Modifier.weight(1f).fillMaxHeight().drawBehind { drawWash() }) {
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3534,7 +3645,7 @@ private fun BitChordApp(
                         // cover the wash painted under it and leave the pages
                         // black — and the glass refracting black — with Liquid
                         // Glass on. Off, this is the same colour drawn twice.
-                        .drawBehind { drawPageWash(playingPalette.background, viceGradient) }
+                        .drawBehind { drawWash() }
                         // Every page's scroll passes through here, so
                         // the dock collapses on all of them
                         // without each one having to know about it.
@@ -4239,11 +4350,6 @@ private fun BitChordApp(
                 // bars would sit on a band of the theme's black or white.
                 // A reader, called by each floor inside [WithColor], so only the
                 // floors follow the wash's fade.
-                val chromePageColor: () -> Color = if (isDetailVisible) {
-                    { detailPalette.background }
-                } else {
-                    { playingPalette.background }
-                }
                 // Apple's scroll edge: what passes up under the status bar and the
                 // controls is blurred — hardest at the top, none just below the
                 // controls — rather than faded out to the page colour. It is a
@@ -4786,6 +4892,7 @@ private fun BitChordApp(
                                 },
                             ) {
                                 player.song?.let { song ->
+                                    val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                                     Box(
                                         modifier = Modifier
                                             .windowInsetsPadding(com.music.bitchord.ui.components.floatingBarInsets)
@@ -4795,6 +4902,7 @@ private fun BitChordApp(
                                             song = song,
                                             isPlaying = player.isPlaying,
                                             isLoading = playPauseBusy,
+                                            animationsActive = !showNowPlaying,
                                             hazeState = hazeState,
                                             onPlayPause = { togglePlayPause() },
                                             onNext = { controller?.seekToNextMediaItem() },
@@ -4811,6 +4919,7 @@ private fun BitChordApp(
                                             // artwork out of this cover.
                                             dock = null,
                                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                                            autoMixArtwork = miniArtwork,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
@@ -4885,6 +4994,8 @@ private fun BitChordApp(
                                 )
                             }
                         } else null,
+                        // On Home the logo is the refresh indicator.
+                        logoRefresh = selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null,
                         accessory = if (isSearchActive) {
                             {
                                 SearchSourceSwitcher(
@@ -4932,6 +5043,7 @@ private fun BitChordApp(
                     ) {
                         QueueActionNoticeHost(queueNotice)
                         val showTopMiniPlayer = player.song != null && !effectiveInline
+                        val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
                         AnimatedVisibility(
                             visible = showTopMiniPlayer,
                             enter = if (reducePlayerMotion) {
@@ -4969,6 +5081,7 @@ private fun BitChordApp(
                                         song = song,
                                         isPlaying = player.isPlaying,
                                         isLoading = playPauseBusy,
+                                        animationsActive = !showNowPlaying,
                                         hazeState = hazeState,
                                         onPlayPause = {
                                             togglePlayPause()
@@ -4987,6 +5100,7 @@ private fun BitChordApp(
                                         // rather than flying its artwork out of this cover.
                                         dock = null,
                                         pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                                        autoMixArtwork = miniArtwork,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Spacer(Modifier.height(8.dp))
@@ -5020,6 +5134,7 @@ private fun BitChordApp(
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             controlsLocked = controlsLocked,
                             onBlockedControl = showHostOnlyNotice,
+                            autoMixArtwork = miniArtwork,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -5059,7 +5174,7 @@ private fun BitChordApp(
             // Set by whoever opened it — see [menuFromPlayer]. It cannot be
             // read off the player's own visibility any more, because on a
             // tablet the player is visible whatever the menu was opened from.
-            val fromPlayer = menuFromPlayer
+            val fromPlayer = menuFromPlayer && !menuFromQueue
             // A row from search results, recents or a feed rarely knows which
             // album or artist page it belongs to, which left the menu with no
             // way to get there. Ask as the menu opens, the way the player
@@ -5737,6 +5852,7 @@ private fun BitChordApp(
                     songMenuOrigin = null
                     songMenuAnchor = null
                     menuFromHistory = false
+                    menuFromQueue = false
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.player
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.PLAYER_ART_PX
+import com.music.bitchord.data.model.QueueEntryIdentity
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.LyricsProviderState
 import dev.chrisbanes.haze.HazeState
@@ -209,12 +211,18 @@ internal fun PlayerMeshBackdrop(
     alpha: () -> Float,
     sharedProgress: (() -> Float)? = null,
     modifier: Modifier = Modifier,
+    ambient: AutoMixAmbient? = null,
+    entry: QueueEntryIdentity? = null,
+    canvasKey: Any? = imageUrl,
 ) {
-    val mesh = key(trackKey) { rememberArtworkMesh(imageUrl, canvasFrame(), ART_PX) }
+    val seed = ambient?.incoming?.mesh
+    val snapKey = rememberAmbientSnapKey(ambient?.snapKey(seed != null))
+    val mix = ambient?.mixFor(seed != null)
+    val url = imageUrl ?: ambient?.incoming?.resolvedUrl
+    val frame = canvasFrame()
+    val mesh = key(entry ?: trackKey, snapKey) { rememberArtworkMesh(url, frame, ART_PX, seed, canvasKey) }
     val currentSeamTarget by rememberUpdatedState(seamTarget)
     val seam = remember { Animatable(Snapshot.withoutReadObservation { seamTarget() }, Dp.VectorConverter) }
-    // Glides to a clip's edge as the clip fades in, and is put straight where
-    // the first measure says: nothing should be seen settling as the player opens.
     LaunchedEffect(seam) {
         snapshotFlow { currentSeamTarget() }.collectLatest { target ->
             if (seam.value == 0.dp || target == 0.dp) {
@@ -224,12 +232,18 @@ internal fun PlayerMeshBackdrop(
             }
         }
     }
-    ArtworkMeshBackdrop(
-        mesh = mesh,
-        seam = { seam.value },
-        sharedProgress = sharedProgress,
-        modifier = modifier.graphicsLayer { this.alpha = alpha() },
-    )
+    key(snapKey) {
+        ArtworkMeshBackdrop(
+            mesh = mesh,
+            seam = { seam.value },
+            sharedProgress = sharedProgress,
+            modifier = modifier.graphicsLayer { this.alpha = alpha() },
+            mix = mix,
+            currentIsOutgoing = entry == mix?.outgoing,
+            directSelection = ambient?.direct,
+            directStill = ambient?.direct != null && frame == null,
+        )
+    }
 }
 
 /** The legacy theme's backdrop, in a scope of its own for the same reason. */
@@ -239,11 +253,27 @@ internal fun LegacyMeshBackdrop(
     canvasFrame: () -> ImageBitmap?,
     trackKey: String,
     modifier: Modifier,
+    ambient: AutoMixAmbient? = null,
+    entry: QueueEntryIdentity? = null,
+    canvasKey: Any? = imageUrl,
 ) {
+    val url = imageUrl ?: ambient?.incoming?.resolvedUrl
+    val settled = ambient?.incoming?.palette
+    val requestedSnap = ambient?.snapKey(settled != null)
+    val snapKey = rememberAmbientSnapKey(requestedSnap)
+    val seed = settled ?: cachedArtworkPalette(url).takeIf { ambient?.cancelled == true || ambient?.direct != null }
+    val frame = canvasFrame()
+    val palette = key(entry ?: trackKey, snapKey) { rememberArtworkColors(url, frame, seed, canvasKey) }
+    val mix = ambient?.mixFor(settled != null)
     MeshGradientBackground(
-        palette = rememberArtworkColors(imageUrl, canvasFrame()),
+        palette = palette,
         trackKey = trackKey,
         modifier = modifier,
+        mix = mix,
+        snapKey = snapKey,
+        settled = requestedSnap != null,
+        currentIsOutgoing = entry == mix?.outgoing,
+        directStill = ambient?.direct != null && frame == null,
     )
 }
 
@@ -251,7 +281,7 @@ internal fun LegacyMeshBackdrop(
 internal const val SPOTIFY_CANVAS_RESUME_DELAY_MS = 1_000L
 
 /** [image] filling this scope, centred and cropped as [ContentScale.Crop] would. */
-internal fun DrawScope.drawCropped(image: ImageBitmap) {
+internal fun DrawScope.drawCropped(image: ImageBitmap, alpha: Float = 1f) {
     if (size.width <= 0f || size.height <= 0f) return
     val scale = maxOf(size.width / image.width, size.height / image.height)
     val srcWidth = (size.width / scale).roundToInt().coerceIn(1, image.width)
@@ -261,6 +291,7 @@ internal fun DrawScope.drawCropped(image: ImageBitmap) {
         srcOffset = IntOffset((image.width - srcWidth) / 2, (image.height - srcHeight) / 2),
         srcSize = IntSize(srcWidth, srcHeight),
         dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+        alpha = alpha,
     )
 }
 
@@ -617,6 +648,15 @@ private fun BoxCompatDeck(
                     // No second translation: the weighted sibling above moves
                     // this component's origin as its reported height changes.
                     placeable.placeRelative(0, 0)
+                }
+            }
+            // A hit target across the whole deck, gaps included, so a tap in the
+            // space round the transport can't fall through to a queue row laid
+            // out behind it. Observed, never consumed: the controls and the
+            // player's own gestures still see every touch that starts here.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent()
                 }
             },
     ) {

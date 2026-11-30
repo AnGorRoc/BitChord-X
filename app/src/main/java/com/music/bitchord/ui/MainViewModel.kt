@@ -17,6 +17,7 @@ import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.listentogether.DeviceGroup
 import com.music.bitchord.data.TopPicks
+import com.music.bitchord.data.HomeGreeting
 import com.music.bitchord.data.CachedHomeFeed
 import com.music.bitchord.data.FeedCache
 import com.music.bitchord.data.AppleArtistPhotos
@@ -881,6 +882,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         videoId,
         if (likeStatusOf(videoId) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE,
     )
+
+    /**
+     * The player's star for [song]: [toggleLike] on whichever version of it
+     * holds the rating — see [LikeState.ratedIdOf]. A track shown liked only
+     * because it plays out of Liked Music has no rated id in hand; liking the
+     * id it plays under would add a second like, so the version YouTube pairs
+     * with it is asked for first and that is the one cleared.
+     */
+    fun toggleLikeOf(song: Song) {
+        val known: (String) -> Boolean = { it in likeStatuses.value }
+        val id = LikeState.ratedIdOf(song.videoId, known)
+        if (known(id) || !LikeState.fromLikedMusic(song)) {
+            toggleLike(id)
+            return
+        }
+        if (!requireSignIn()) return
+        viewModelScope.launch {
+            val liked = runCatching { YtMusicRepository.pairedVersion(song) }.getOrNull() ?: song.videoId
+            // What YouTube holds, so the change below is a clear, not a second like.
+            LikeState.set(liked, LikeStatus.LIKE)
+            if (liked != song.videoId) YtMusicRepository.pairVersions(listOf(liked, song.videoId))
+            setLike(liked, LikeStatus.INDIFFERENT)
+        }
+    }
 
     /** As [toggleLike], for the thumb-down. */
     fun toggleDislike(videoId: String): LikeStatus? {
@@ -1809,7 +1834,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * vanish because a track started playing.
      */
     private fun refreshHomeRecents() {
-        if (!_signedIn.value) return
         val identity = listenerKey()
         val generation = homeLoadGeneration.get()
         viewModelScope.launch {
@@ -1880,7 +1904,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _refreshing.value = _refreshing.value + feed
         viewModelScope.launch {
             when (feed) {
-                Feed.HOME -> refreshHome(identity)
+                Feed.HOME -> {
+                    loadPersonalShelves()
+                    refreshHome(identity)
+                }
                 Feed.EXPLORE -> {
                     coroutineScope {
                         launch { fetchExplore() }
@@ -2311,7 +2338,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         navigator.onDetailStackShrunk(0)
     }
 
+    /**
+     * Home's own shelves (Continue listening, Listen again, Because you
+     * listened to X, New from your artists), built from this device's history
+     * beside the feed rather than in it, so a revalidated feed never drops them.
+     */
+    private val _personalShelves = MutableStateFlow<List<HomeShelf>>(emptyList())
+    val personalShelves: StateFlow<List<HomeShelf>> = _personalShelves.asStateFlow()
+    private var personalShelvesJob: Job? = null
+
+    private fun loadPersonalShelves() {
+        if (AppSettings.effectiveOffline.value && _personalShelves.value.isNotEmpty()) return
+        personalShelvesJob?.cancel()
+        personalShelvesJob = viewModelScope.launch(Dispatchers.IO) {
+            runCatching { com.music.bitchord.data.PersonalShelves.build() }
+                .onSuccess { _personalShelves.value = it }
+        }
+    }
+
     fun loadHome() {
+        loadPersonalShelves()
         val identity = listenerKey()
         val generation = homeLoadGeneration.incrementAndGet()
         homePagedThisGeneration = false
@@ -2447,7 +2493,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeContinuation = null
         homeSeenTitles.clear()
         _homeLoadingMore.value = false
-        _homeRecentlyPlayedLoading.value = _signedIn.value
+        // Signed out as well: Recents is then read from this device's history.
+        _homeRecentlyPlayedLoading.value = true
         _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
         loadTopPicks(identity, rebuild = false, preread = storedPicks)
         viewModelScope.launch {
@@ -2468,19 +2515,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     homeShelfRequestSettled(identity, generation)
                 }
             }
-            if (_signedIn.value) {
-                launch {
-                    YtMusicRepository.homeRecentlyPlayed()
-                        .onSuccess { shelf ->
-                            if (isCurrentHomeLoad(identity, generation)) {
-                                _homeRecentlyPlayedLoading.value = false
-                                shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
-                            }
+            launch {
+                YtMusicRepository.homeRecentlyPlayed()
+                    .onSuccess { shelf ->
+                        if (isCurrentHomeLoad(identity, generation)) {
+                            _homeRecentlyPlayedLoading.value = false
+                            shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
                         }
-                        .onFailure {
-                            if (isCurrentHomeLoad(identity, generation)) _homeRecentlyPlayedLoading.value = false
-                        }
-                }
+                    }
+                    .onFailure {
+                        if (isCurrentHomeLoad(identity, generation)) _homeRecentlyPlayedLoading.value = false
+                    }
             }
             YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.forEach { browseId ->
                 launch {
@@ -2592,7 +2637,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val shelves = withTimeoutOrNull(8_000L) { _home.first { it !is UiState.Loading } }
             .let { (it as? UiState.Success)?.data.orEmpty() }
         return try {
-            TopPicks.build(shelves, localTaste())
+            // Lead with a card chosen to match a greeting, never the one shown last.
+            TopPicks.build(shelves, localTaste(), headline = true, previous = _topPicks.value?.firstOrNull()?.headline)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -2604,11 +2650,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** This app's own Replay chart for the month — Top Picks' second opinion, and all it has signed out. */
     private suspend fun localTaste(): TopPicks.LocalTaste {
         val month = runCatching { ListeningStats.summary(ReplayPeriod.THIS_MONTH) }.getOrNull()
-            ?: return TopPicks.LocalTaste()
+        val week = runCatching { ListeningStats.summary(ReplayPeriod.THIS_WEEK) }.getOrNull()
+        val allTime = runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME) }.getOrNull()
+        val last = runCatching { ListeningStats.recent(1).firstOrNull() }.getOrNull()
+        val monthArtists = month?.artists.orEmpty().mapTo(HashSet()) { it.title }
         return TopPicks.LocalTaste(
-            artists = month.artists.take(10).map { ArtistRef(name = it.title, browseId = it.browseId) },
-            songs = month.songs.take(5).map { it.song },
-            genres = month.genres.take(3).map { it.title },
+            artists = month?.artists.orEmpty().take(10).map { ArtistRef(name = it.title, browseId = it.browseId) },
+            songs = month?.songs.orEmpty().take(5).map { it.song },
+            genres = month?.genres.orEmpty().take(3).map { it.title },
+            lastPlayedAtMs = last?.second,
+            lastArtist = last?.first?.let { song ->
+                song.artists.firstOrNull { it.browseId != null }
+                    ?: ArtistRef(name = HomeGreeting.leadArtist(song.artist), browseId = song.artistId)
+            },
+            // Played enough this week to be called its song, not just its only one.
+            weekSong = week?.songs?.firstOrNull()?.takeIf { it.plays >= WEEK_SONG_MIN_PLAYS }?.song,
+            // One of the listener's all-time artists with nothing this month.
+            missedArtist = allTime?.artists.orEmpty().take(10)
+                .filter { it.browseId != null && it.title !in monthArtists }
+                .randomOrNull()
+                ?.let { ArtistRef(name = it.title, browseId = it.browseId) },
         )
     }
 
@@ -2730,7 +2791,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun fetchHome(): HomeFetch = coroutineScope {
         val core = async { YtMusicRepository.home() }
-        val recent = if (_signedIn.value) async { YtMusicRepository.homeRecentlyPlayed() } else null
+        // Signed out too: Recents then comes from this device's own history.
+        val recent = async { YtMusicRepository.homeRecentlyPlayed() }
         val supplements = YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.map { browseId ->
             async { YtMusicRepository.homeSupplement(browseId) }
         }
@@ -3525,6 +3587,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         /** Today's Top Picks row, kept so the next launch paints it before any request. */
         private const val TOP_PICKS_FILE = "top_picks_v4.json"
+
+        /** Plays this week below which the top song is not called "your song of the week". */
+        private const val WEEK_SONG_MIN_PLAYS = 3
 
         /** Per-addon budget for the Addons search tab; a slow addon is left out, not waited on. */
         private const val ADDON_SEARCH_TIMEOUT_MS = 12_000L

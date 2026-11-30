@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -60,13 +59,27 @@ import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.settings.AppSettings
-import com.music.bitchord.sharedui.resources.Res as SharedRes
-import com.music.bitchord.sharedui.resources.ic_player_next
 import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.playback.MusicOnlyPlayback
 import com.music.bitchord.ui.player.PlayerDock
+import com.music.bitchord.ui.player.PlayerPlayPauseGlyph
+import com.music.bitchord.ui.player.PlayerPlayPauseMotion
+import com.music.bitchord.sharedui.resources.Res as SharedRes
+import com.music.bitchord.sharedui.resources.ic_player_next
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Arrangement
+import kotlinx.coroutines.delay
+import com.music.bitchord.ui.player.PlayerSkipGlyph
+import com.music.bitchord.ui.player.PlayerSkipMotion
+import com.music.bitchord.ui.player.rememberPlayerPlayPauseMotion
+import com.music.bitchord.ui.player.rememberPlayerSkipMotion
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.music.bitchord.ui.player.AndroidMusicVideo
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,7 +89,6 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -368,11 +380,22 @@ fun MiniPlayer(
     dock: PlayerDock? = null,
     /** Dragging the bar up into the player. */
     pull: MiniPlayerPull? = null,
+    /** False while the expanded player covers this bar. */
+    animationsActive: Boolean = true,
+    autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val haptics = rememberHaptics()
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val classic by AppSettings.classicMiniPlayerControls.collectAsStateWithLifecycle()
+    val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val playPauseMotion = rememberPlayerPlayPauseMotion(
+        isPlaying = isPlaying,
+        active = animationsActive && !isLoading,
+        reduceMotion = reduceAnimation,
+    )
     // percent rather than a dp figure, so the corner stays exactly half the
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
@@ -439,12 +462,7 @@ fun MiniPlayer(
                     .thumbnailBorder(RoundedCornerShape(ART_CORNER))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                AsyncImage(
-                    model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                MiniPlayerArtwork(song, autoMixArtwork)
                 // A music video keeps playing in the cover's place, cropped to
                 // it, as the web player's mini player does — the full player,
                 // when it is up, takes the picture over.
@@ -503,17 +521,17 @@ fun MiniPlayer(
                 MiniTransportCell(
                     onClick = {
                         haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                        playPauseMotion.onTap()
                         onPlayPause()
                     },
                     glyphAlignment = Alignment.CenterStart,
                     bleedEnd = 0.dp,
                     reachY = reachY,
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                    MiniPlayPauseGlyph(
+                        isPlaying = isPlaying,
+                        motion = playPauseMotion.takeUnless { classic },
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(GLYPH_SIZE),
                     )
                 }
             }
@@ -522,6 +540,7 @@ fun MiniPlayer(
             MiniTransportCell(
                 onClick = {
                     haptics.play(Haptic.SkipNext)
+                    nextMotion.onTap()
                     onNext()
                 },
                 enabled = !controlsLocked,
@@ -530,11 +549,28 @@ fun MiniPlayer(
                 reachY = reachY,
             ) {
                 MiniPlayerNextGlyph(
+                    motion = nextMotion.takeUnless { classic },
                     tint = MaterialTheme.colorScheme.onBackground
                         .copy(alpha = if (controlsLocked) 0.3f else 1f),
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun MiniPlayerArtwork(song: Song, autoMixArtwork: (@Composable (String?, Modifier) -> Unit)?) {
+    val model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX)
+    val modifier = Modifier.fillMaxSize()
+    if (autoMixArtwork != null) {
+        autoMixArtwork(model, modifier)
+    } else {
+        AsyncImage(
+            model = model,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
     }
 }
 
@@ -591,15 +627,89 @@ private fun MiniTransportCell(
  * read as one glyph at two sizes. Shared with the glass bar's docked player.
  */
 @Composable
-internal fun MiniPlayerNextGlyph(tint: Color) {
-    Icon(
-        painter = painterResource(SharedRes.drawable.ic_player_next),
-        contentDescription = stringResource(R.string.widget_next),
-        tint = tint,
-        modifier = Modifier
-            .size(NEXT_GLYPH_SIZE)
-            .graphicsLayer { scaleY = 0.85f },
-    )
+internal fun MiniPlayerNextGlyph(tint: Color, motion: PlayerSkipMotion?) {
+    val modifier = Modifier
+        .size(NEXT_GLYPH_SIZE)
+        .graphicsLayer { scaleY = 0.85f }
+    // Null is the classic style: the glyph holds still.
+    if (motion == null) {
+        Icon(
+            painter = painterResource(SharedRes.drawable.ic_player_next),
+            contentDescription = stringResource(R.string.widget_next),
+            tint = tint,
+            modifier = modifier,
+        )
+    } else {
+        PlayerSkipGlyph(
+            motion = motion,
+            contentDescription = stringResource(R.string.widget_next),
+            tint = tint,
+            modifier = modifier,
+        )
+    }
 }
+
+/** Play/pause on the mini player: morphing, or with a null [motion] the classic plain swap. */
+@Composable
+private fun MiniPlayPauseGlyph(isPlaying: Boolean, motion: PlayerPlayPauseMotion?, tint: Color) {
+    val description = stringResource(if (isPlaying) R.string.pause else R.string.play)
+    if (motion == null) {
+        Icon(
+            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(GLYPH_SIZE),
+        )
+    } else {
+        PlayerPlayPauseGlyph(
+            motion = motion,
+            play = Icons.Rounded.PlayArrow,
+            pause = Icons.Rounded.Pause,
+            playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
+            pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(GLYPH_SIZE),
+        )
+    }
+}
+
+/**
+ * The mini player's play and next in one style, pressing themselves on a loop
+ * — next, play/pause — so Settings can show the style before it is picked.
+ */
+@Composable
+fun MiniPlayerControlsPreview(classic: Boolean, modifier: Modifier = Modifier) {
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    var playing by remember { mutableStateOf(true) }
+    val nextMotion = rememberPlayerSkipMotion(active = true, reduceMotion = reduceAnimation)
+    val playPauseMotion = rememberPlayerPlayPauseMotion(isPlaying = playing, active = true, reduceMotion = reduceAnimation)
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(PREVIEW_STEP_MS)
+            nextMotion.onTap()
+            delay(PREVIEW_STEP_MS)
+            playPauseMotion.onTap()
+            playing = !playing
+        }
+    }
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(TRANSPORT_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
+            MiniPlayPauseGlyph(playing, playPauseMotion.takeUnless { classic }, MaterialTheme.colorScheme.onBackground)
+        }
+        Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
+            MiniPlayerNextGlyph(MaterialTheme.colorScheme.onBackground, nextMotion.takeUnless { classic })
+        }
+    }
+}
+
+private const val PREVIEW_STEP_MS = 1_300L
 
 private val NEXT_GLYPH_SIZE = 25.dp

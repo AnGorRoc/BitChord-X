@@ -253,8 +253,12 @@ object WebDavClient {
     }
 
     /**
-     * Hardened XML parser for untrusted PROPFIND responses.
-     * Disables DOCTYPE declarations, external entities, and XInclude to prevent XXE.
+     * The parser PROPFIND responses are read with.
+     *
+     * Nothing legitimate here needs a DOCTYPE, an external entity or an
+     * XInclude: a multistatus response is elements and text. So they are all
+     * turned off rather than filtered, and a document that carries a DOCTYPE is
+     * refused outright by [parseMultistatus]'s `runCatching`.
      */
     private fun xmlFactory(): DocumentBuilderFactory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = true

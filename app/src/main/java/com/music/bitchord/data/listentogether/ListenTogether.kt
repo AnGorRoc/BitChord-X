@@ -11,6 +11,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import com.music.bitchord.BitChordApplication
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.auth.EncryptedPrefs
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.settings.AppSettings
 import io.ktor.client.HttpClient
@@ -723,6 +724,33 @@ object ListenTogether {
     private lateinit var appContext: Context
     private var token: String? = null
 
+    /**
+     * Keeps the party bearer token in the Keystore-backed store rather than in
+     * plain preferences, migrating any copy left by an earlier build on first read.
+     */
+    private fun secretPrefs(): SharedPreferences =
+        EncryptedPrefs.open(appContext, SECRET_PREFS, SECRET_PREFS_PLAIN)
+
+    private fun readStoredToken(): String? {
+        val legacy = prefs.getString(KEY_TOKEN, null)
+        val store = runCatching { secretPrefs() }.getOrNull()
+        if (legacy != null) {
+            prefs.edit().remove(KEY_TOKEN).apply()
+            store?.edit()?.putString(KEY_TOKEN, legacy)?.apply()
+            return legacy
+        }
+        return store?.getString(KEY_TOKEN, null)
+    }
+
+    private fun writeStoredToken(value: String?) {
+        val store = runCatching { secretPrefs() }.getOrNull() ?: return
+        if (value == null) {
+            store.edit().remove(KEY_TOKEN).apply()
+        } else {
+            store.edit().putString(KEY_TOKEN, value).apply()
+        }
+    }
+
     @Volatile
     private var session: DefaultClientWebSocketSession? = null
     private var socketJob: Job? = null
@@ -743,9 +771,10 @@ object ListenTogether {
         }
 
         val code = prefs.getString(KEY_CODE, null)
-        val saved = prefs.getString(KEY_TOKEN, null)
+        val saved = readStoredToken()
         val savedServer = prefs.getString(KEY_ACTIVE_SERVER, null)
-        prefs.edit().remove(KEY_CODE).remove(KEY_TOKEN).remove(KEY_ACTIVE_SERVER).apply()
+        prefs.edit().remove(KEY_CODE).remove(KEY_ACTIVE_SERVER).apply()
+        writeStoredToken(null)
         if (!code.isNullOrBlank() && !saved.isNullOrBlank()) {
             releaseStaleSlot(code, saved, savedServer)
         }
@@ -905,9 +934,9 @@ object ListenTogether {
             token = membership.token
             prefs.edit()
                 .putString(KEY_CODE, membership.code)
-                .putString(KEY_TOKEN, membership.token)
                 .putString(KEY_ACTIVE_SERVER, activePartyServerBase)
                 .apply()
+            writeStoredToken(membership.token)
             clock.reset()
             _state.value = State(
                 code = membership.code,
@@ -968,9 +997,9 @@ object ListenTogether {
             token = membership.token
             prefs.edit()
                 .putString(KEY_CODE, membership.code)
-                .putString(KEY_TOKEN, membership.token)
                 .putString(KEY_ACTIVE_SERVER, activePartyServerBase)
                 .apply()
+            writeStoredToken(membership.token)
             clock.reset()
             _state.value = State(
                 code = membership.code,
@@ -1109,9 +1138,9 @@ object ListenTogether {
                 token = membership.token
                 prefs.edit()
                     .putString(KEY_CODE, membership.code)
-                    .putString(KEY_TOKEN, membership.token)
                     .putString(KEY_ACTIVE_SERVER, activePartyServerBase)
                     .apply()
+                writeStoredToken(membership.token)
                 clock.reset()
                 _state.value = State(
                     code = membership.code,
@@ -1149,7 +1178,8 @@ object ListenTogether {
             token = null
             activePartyServerBase = null
             _listenHere.value = true
-            prefs.edit().remove(KEY_CODE).remove(KEY_TOKEN).remove(KEY_ACTIVE_SERVER).apply()
+            prefs.edit().remove(KEY_CODE).remove(KEY_ACTIVE_SERVER).apply()
+            writeStoredToken(null)
             _state.value = State(error = reason)
             synchronized(intents) { intents.clear() }
             if (code != null && held != null) {
@@ -1659,7 +1689,7 @@ object ListenTogether {
         )
         withContext(NonCancellable) {
             token = membership.token
-            prefs.edit().putString(KEY_TOKEN, membership.token).apply()
+            writeStoredToken(membership.token)
             clock.reset()
             _state.update {
                 it.copy(
@@ -2340,6 +2370,8 @@ object ListenTogether {
 
     private const val TAG = "ListenTogether"
     private const val PREFS = "bitchord_listen_together"
+    private const val SECRET_PREFS = "bitchord_party_secret"
+    private const val SECRET_PREFS_PLAIN = "bitchord_party_secret_plain"
     private const val KEY_SERVER = "server_url"
 
     /** What a redacted address reads as. Not a hostname, so it cannot be resolved back. */

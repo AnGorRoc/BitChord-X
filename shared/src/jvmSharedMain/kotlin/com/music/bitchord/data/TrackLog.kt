@@ -139,7 +139,7 @@ object TrackLog {
 
     /**
      * The line recorded for a message with an error: redacted as a whole,
-     * trace included - exception messages are where full signed URLs land
+     * trace included — exception messages are where full signed URLs land
      * (a data source's HTTP error carries the request URL).
      */
     internal fun withTrace(message: String, error: Throwable): String =

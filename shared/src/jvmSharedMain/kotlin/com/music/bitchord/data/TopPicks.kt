@@ -7,6 +7,7 @@ import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.TopPick
+import com.music.bitchord.data.model.TopPickHeadline
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.data.model.WatchTarget
@@ -66,12 +67,27 @@ object TopPicks {
         val artists: List<ArtistRef> = emptyList(),
         val songs: List<Song> = emptyList(),
         val genres: List<String> = emptyList(),
+        /** When this device last played anything — a long gap is a welcome back. */
+        val lastPlayedAtMs: Long? = null,
+        /** Who it played last, for "Shall we carry on with …?". */
+        val lastArtist: ArtistRef? = null,
+        /** The song played most this week, when it was played enough to call it that. */
+        val weekSong: Song? = null,
+        /** An artist played a lot before and not at all this month. */
+        val missedArtist: ArtistRef? = null,
     )
 
+    /**
+     * @param headline the phone's Home: lead the row with a card chosen to
+     *   match a greeting, which it carries for the row's heading — see
+     *   [TopPickHeadline]. [previous] is the last one shown, so it changes.
+     */
     suspend fun build(
         homeShelves: List<HomeShelf>,
         local: LocalTaste,
         now: LocalDateTime = LocalDateTime.now(),
+        headline: Boolean = false,
+        previous: TopPickHeadline? = null,
     ): List<TopPick> = coroutineScope {
         val historyAsync = async { YtMusicRepository.recentHistory().getOrNull().orEmpty() }
         val mixesAsync = async { findMixes(homeShelves) }
@@ -103,22 +119,166 @@ object TopPicks {
             add(moodPick(now, local))
             artists.getOrNull(0)?.let { andSimilar(it, photos) }?.let(::add)
             artists.getOrNull(1)?.let { featured(it, photos) }?.let(::add)
-            mixes[Mix.NEW_RELEASE]?.let { mix ->
-                add(
-                    TopPick(
-                        kind = TopPickKind.NEW_RELEASE_MIX,
-                        title = mix.title,
-                        subtitle = mix.subtitle,
-                        images = listOfNotNull(mix.thumbnailUrl),
-                        watch = mix.watchTarget(),
-                    ),
-                )
-            }
+            mixes[Mix.NEW_RELEASE]?.let(::newReleaseMix)?.let(::add)
             artists.getOrNull(2)?.let { andSimilar(it, photos) }?.let(::add)
             discoveryStation(mixes, artists, history)?.let(::add)
         }.shuffled()
-        listOfNotNull(lead) + rest
+        val row = listOfNotNull(lead) + rest
+        if (!headline) return@coroutineScope row
+        val head = headlined(lead, artists, photos, mixes, history, local, now, previous)
+            ?: return@coroutineScope row
+        listOf(head) + row.filterNot { it.sameCardAs(head) }
     }
+
+    // ---- Headline -----------------------------------------------------------
+
+    /**
+     * The lead card and the greeting it answers to. Each greeting in
+     * [headlineOrder] is tried in turn until one has a card behind it.
+     */
+    private suspend fun headlined(
+        lead: TopPick?,
+        artists: List<ArtistCard>,
+        photos: Map<String, String>,
+        mixes: Map<Mix, ShelfItem>,
+        history: List<Song>,
+        local: LocalTaste,
+        now: LocalDateTime,
+        previous: TopPickHeadline?,
+    ): TopPick? {
+        val nowMs = System.currentTimeMillis()
+        val heard = history.flatMapTo(HashSet()) { listOfNotNull(it.title, it.albumName) }
+            .mapTo(HashSet()) { it.lowercase(Locale.ROOT) }
+        // A release from this year the listener hasn't played anything off yet.
+        val fresh = lead?.takeIf { yearOf(it.subtitle) == now.year && it.title.lowercase(Locale.ROOT) !in heard }
+        val continuing = local.lastArtist?.takeIf {
+            local.lastPlayedAtMs != null && nowMs - local.lastPlayedAtMs <= CONTINUE_WINDOW_MS
+        }
+        val away = local.lastPlayedAtMs?.let { nowMs - it >= AWAY_MS } == true
+        val available = buildSet {
+            if (fresh != null) add(TopPickHeadline.NEW_RELEASE)
+            if (lead != null) add(TopPickHeadline.WELCOME_BACK)
+            if (continuing != null) add(TopPickHeadline.CONTINUE_ARTIST)
+            if (local.missedArtist != null) add(TopPickHeadline.MISSED_ARTIST)
+            if (local.weekSong != null) add(TopPickHeadline.SONG_OF_WEEK)
+        }
+        for (kind in headlineOrder(now, away, available, previous)) {
+            val (card, subject) = when (kind) {
+                TopPickHeadline.NEW_RELEASE -> fresh to fresh?.artistName
+                TopPickHeadline.WELCOME_BACK -> lead to null
+                TopPickHeadline.CONTINUE_ARTIST -> continuing?.let { artistCard(it, artists, photos) } to continuing?.name
+                TopPickHeadline.MISSED_ARTIST -> local.missedArtist?.let { artistCard(it, artists, photos) } to local.missedArtist?.name
+                TopPickHeadline.SONG_OF_WEEK -> local.weekSong?.let(::songRadio) to local.weekSong?.title
+                TopPickHeadline.FRIDAY -> (mixes[Mix.NEW_RELEASE]?.let(::newReleaseMix) ?: lead) to null
+                TopPickHeadline.SUNDAY, TopPickHeadline.LATE_NIGHT ->
+                    moodPick(now, local).copy(mood = TopPickMood.RELAX) to null
+                TopPickHeadline.SOMETHING_DIFFERENT -> discoveryStation(mixes, artists, history) to null
+                // "Good evening" and the like lead with a release the listener may like.
+                TopPickHeadline.MORNING, TopPickHeadline.AFTERNOON, TopPickHeadline.EVENING, TopPickHeadline.HELLO ->
+                    relatedRelease(artists) to null
+            }
+            if (card != null) return card.copy(headline = kind, headlineSubject = subject)
+        }
+        return null
+    }
+
+    /**
+     * The greetings to try, best first. Back after days away, and a new
+     * release from one of the listener's artists, come first; the rest are
+     * drawn at random, never [previous] first, with the hour's own greeting
+     * last of all as the one that always has something behind it.
+     */
+    internal fun headlineOrder(
+        now: LocalDateTime,
+        away: Boolean,
+        available: Set<TopPickHeadline>,
+        previous: TopPickHeadline?,
+        random: Random = Random.Default,
+    ): List<TopPickHeadline> {
+        val hour = when (now.hour) {
+            in 0..4 -> TopPickHeadline.LATE_NIGHT
+            in 5..11 -> TopPickHeadline.MORNING
+            in 12..18 -> TopPickHeadline.AFTERNOON
+            else -> TopPickHeadline.EVENING
+        }
+        val first = buildList {
+            if (away && TopPickHeadline.WELCOME_BACK in available) add(TopPickHeadline.WELCOME_BACK)
+            if (TopPickHeadline.NEW_RELEASE in available) add(TopPickHeadline.NEW_RELEASE)
+        }.filter { it != previous }
+        val drawn = buildList {
+            add(hour)
+            add(TopPickHeadline.HELLO)
+            add(TopPickHeadline.SOMETHING_DIFFERENT)
+            if (now.dayOfWeek == java.time.DayOfWeek.FRIDAY && now.hour >= 6) add(TopPickHeadline.FRIDAY)
+            if (now.dayOfWeek == java.time.DayOfWeek.SUNDAY && now.hour >= 6) add(TopPickHeadline.SUNDAY)
+            listOf(TopPickHeadline.CONTINUE_ARTIST, TopPickHeadline.MISSED_ARTIST, TopPickHeadline.SONG_OF_WEEK)
+                .filterTo(this) { it in available }
+        }.shuffled(random).sortedBy { it == previous }
+        return (first + drawn + hour).distinct()
+    }
+
+    /**
+     * A card about one artist, for a greeting that names them: their catalogue
+     * shuffled most often (what the listener knows best, with some they don't),
+     * sometimes their Mix with similar artists, sometimes their newest release.
+     */
+    private suspend fun artistCard(ref: ArtistRef, artists: List<ArtistCard>, photos: Map<String, String>): TopPick? {
+        val id = ref.browseId ?: return null
+        val artist = artists.firstOrNull { it.browseId == id }
+            ?: YtMusicRepository.artistLanding(id).getOrNull()
+                ?.let { ArtistCard(it.copy(name = it.name ?: ref.name), id) }
+            ?: return null
+        val faces = if (artist.name in photos) photos else photos + applePhotos(listOf(artist))
+        val roll = Random.nextFloat()
+        val tries = when {
+            roll < 0.55f -> listOf({ featured(artist, faces) }, { andSimilar(artist, faces) }, { latestRelease(listOf(artist)) })
+            roll < 0.8f -> listOf({ andSimilar(artist, faces) }, { featured(artist, faces) }, { latestRelease(listOf(artist)) })
+            else -> listOf({ latestRelease(listOf(artist)) }, { featured(artist, faces) }, { andSimilar(artist, faces) })
+        }
+        return tries.firstNotNullOfOrNull { it() }
+    }
+
+    /** The newest release of someone the listener's top artists' fans also play. */
+    private suspend fun relatedRelease(artists: List<ArtistCard>): TopPick? {
+        val own = artists.mapTo(HashSet()) { it.browseId }
+        val (name, channel) = artists.flatMap { it.related.entries }
+            .filter { it.value !in own }
+            .randomOrNull()
+            ?.toPair()
+            ?: return null
+        val page = YtMusicRepository.artistLanding(channel).getOrNull() ?: return null
+        return latestRelease(listOf(ArtistCard(page.copy(name = page.name ?: name), channel)))
+    }
+
+    private fun songRadio(song: Song): TopPick =
+        TopPick(
+            kind = TopPickKind.SONG_RADIO,
+            title = song.title,
+            subtitle = song.artist,
+            artistName = song.artist,
+            images = listOfNotNull(song.thumbnailUrl),
+            watch = WatchTarget(playlistId = "RDAMVM${song.videoId}", videoId = song.videoId),
+        )
+
+    private fun newReleaseMix(mix: ShelfItem): TopPick? {
+        val watch = mix.watchTarget() ?: return null
+        return TopPick(
+            kind = TopPickKind.NEW_RELEASE_MIX,
+            title = mix.title,
+            subtitle = mix.subtitle,
+            images = listOfNotNull(mix.thumbnailUrl),
+            watch = watch,
+        )
+    }
+
+    private fun TopPick.sameCardAs(other: TopPick): Boolean =
+        kind == other.kind && title == other.title && artistName == other.artistName && mood == other.mood
+
+    /** Within this, the last artist played is still "what you were listening to". */
+    private const val CONTINUE_WINDOW_MS = 2L * 24 * 3_600_000
+
+    /** Away this long, and the greeting is a welcome back. */
+    private const val AWAY_MS = 3L * 24 * 3_600_000
 
     /**
      * [count] of [ranked] at random, the higher an artist sits the likelier —

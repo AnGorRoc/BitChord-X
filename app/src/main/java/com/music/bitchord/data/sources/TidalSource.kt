@@ -65,6 +65,7 @@ class TidalSource(
         limit: Int,
         waitForAll: Boolean,
         request: StreamRequest?,
+        target: TrackMatcher.Target?,
     ): List<Song> {
         for (endpoint in TidalInstances.endpoints(config.baseUrl)) {
             // The memoized protocol goes first; a miss falls through to the

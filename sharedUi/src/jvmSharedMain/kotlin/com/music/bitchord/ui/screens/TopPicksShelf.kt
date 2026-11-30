@@ -108,6 +108,8 @@ import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.HEADER_ART_PX
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.model.TopPickKind
+import com.music.bitchord.data.model.TopPickHeadline
+import org.jetbrains.compose.resources.StringResource
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.sharedui.resources.*
@@ -170,7 +172,8 @@ internal fun TopPicksShelf(
             .collect { (scrolling, next) -> if (!scrolling) owner = next }
     }
     Column(Modifier.padding(bottom = 26.dp)) {
-        SectionHeader(stringResource(Res.string.top_picks_for_you))
+        // The greeting the lead card was chosen to match, in place of the plain title.
+        SectionHeader(headlineText(picks.firstOrNull(), listenerName) ?: stringResource(Res.string.top_picks_for_you))
         BoxWithConstraints {
             val cardWidth = topPickWidth(maxWidth)
             val pickArtwork = remember(picks) {
@@ -231,6 +234,32 @@ fun LazyListScope.topPicksSkeleton() {
     }
 }
 
+/** The row's heading for a lead card that carries a greeting, or null for the plain title. */
+@Composable
+private fun headlineText(pick: TopPick?, listenerName: String?): String? {
+    val kind = pick?.headline ?: return null
+    val name = listenerName?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() }
+    val subject = pick.headlineSubject.orEmpty()
+    @Composable
+    fun named(withName: StringResource, plain: StringResource): String =
+        if (name != null) stringResource(withName, name) else stringResource(plain)
+    return when (kind) {
+        TopPickHeadline.MORNING -> named(Res.string.greeting_morning_named, Res.string.greeting_morning)
+        TopPickHeadline.AFTERNOON -> named(Res.string.greeting_afternoon_named, Res.string.greeting_afternoon)
+        TopPickHeadline.EVENING -> named(Res.string.greeting_evening_named, Res.string.greeting_evening)
+        TopPickHeadline.LATE_NIGHT -> named(Res.string.greeting_late_night_named, Res.string.greeting_late_night)
+        TopPickHeadline.WELCOME_BACK -> named(Res.string.greeting_welcome_back_named, Res.string.greeting_welcome_back)
+        TopPickHeadline.FRIDAY -> stringResource(Res.string.greeting_friday)
+        TopPickHeadline.SUNDAY -> stringResource(Res.string.greeting_sunday)
+        TopPickHeadline.HELLO -> name?.let { stringResource(Res.string.greeting_hello_named, it) }
+        TopPickHeadline.CONTINUE_ARTIST -> stringResource(Res.string.greeting_continue_artist, subject)
+        TopPickHeadline.NEW_RELEASE -> stringResource(Res.string.greeting_new_release, subject)
+        TopPickHeadline.MISSED_ARTIST -> stringResource(Res.string.greeting_missed_artist, subject)
+        TopPickHeadline.SONG_OF_WEEK -> stringResource(Res.string.greeting_song_of_week, subject)
+        TopPickHeadline.SOMETHING_DIFFERENT -> stringResource(Res.string.greeting_something_different)
+    }
+}
+
 /** What a card says: the small coloured line, the title, and an optional line under it. */
 private class CardText(val eyebrow: String, val title: String, val subtitle: String)
 
@@ -277,6 +306,11 @@ private fun cardText(pick: TopPick, listenerName: String?): CardText {
             eyebrow = stringResource(Res.string.top_pick_made_for_you),
             title = stringResource(Res.string.top_pick_discovery_station),
             subtitle = "",
+        )
+        TopPickKind.SONG_RADIO -> CardText(
+            eyebrow = stringResource(Res.string.top_pick_song_radio),
+            title = pick.title,
+            subtitle = pick.subtitle,
         )
     }
 }
@@ -340,7 +374,7 @@ private fun TopPickCard(
                 eyebrowColor = palette.eyebrow
                 branded = true
             }
-            TopPickKind.LATEST_RELEASE, TopPickKind.NEW_RELEASE_MIX -> {
+            TopPickKind.LATEST_RELEASE, TopPickKind.NEW_RELEASE_MIX, TopPickKind.SONG_RADIO -> {
                 ReleaseArt(
                     pick.images.firstOrNull(),
                     Modifier.fillMaxSize(),

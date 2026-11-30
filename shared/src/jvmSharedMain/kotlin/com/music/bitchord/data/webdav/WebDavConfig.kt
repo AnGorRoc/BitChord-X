@@ -42,6 +42,18 @@ object WebDavConfig {
         return hostOf(normalized) != null
     }
 
+    /**
+     * When the build blocks plain HTTP, refuse `http://` WebDAV addresses up
+     * front with an actionable message instead of failing later as a network error.
+     */
+    fun cleartextRefusal(url: String, cleartextAllowed: Boolean): String? {
+        val normalized = normalizeUrl(url)
+        if (!cleartextAllowed && normalized.startsWith("http://", ignoreCase = true)) {
+            return "WebDAV requires an HTTPS address; plain HTTP is blocked by Android in release builds"
+        }
+        return null
+    }
+
     fun basicAuthHeader(username: String, password: String): String? {
         if (username.isBlank() && password.isBlank()) return null
         val credentials = "$username:$password"

@@ -154,7 +154,11 @@ import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.data.settings.permits
 import com.music.bitchord.data.settings.EqualizerMode
 import com.music.bitchord.data.sources.SourceKind
+import com.music.bitchord.data.canvas.CanvasRepository
+import com.music.bitchord.data.remote.RemoteArtworkStore
 import com.music.bitchord.data.sources.SourceResolver
+import com.music.bitchord.ui.player.discardBlockedAutoMixAmbient
+import com.music.bitchord.ui.player.prefetchAutoMixArtwork
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.data.sources.SourceStream
 import com.music.bitchord.data.sources.StreamFormat
@@ -238,6 +242,9 @@ private const val WATCH_SESSION_FOREGROUND_MS = 6 * 60 * 60 * 1000L
 
 /** How long after the service starts the Cast framework is brought up — see the end of onCreate. */
 private const val CAST_START_DELAY_MS = 4_000L
+
+/** How long the sleep timer lowers the volume before it pauses, when its fade is on. */
+private const val SLEEP_TIMER_FADE_MS = 4_000L
 
 const val ACTION_TOGGLE_FAVORITE = "com.music.bitchord.action.TOGGLE_FAVORITE"
 
@@ -1133,6 +1140,9 @@ class PlaybackService : MediaLibraryService() {
          * on the audio, which is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                crossfade?.cancelAutoMixVisual()
+            }
             // Something started the phone's own player while a receiver is the
             // speaker — an internal path, since the session player's door
             // already sends a listener's play to the receiver. The phone goes
@@ -1197,6 +1207,7 @@ class PlaybackService : MediaLibraryService() {
             // current — or it is the one that moved, and this is the phone
             // catching up, which [CastPlayback] tells apart by track.
             speakers.onLocalTransition(mediaItem, reason)
+            crossfade?.cancelAutoMixVisual()
 
             // No crossfade case to allow for here any more. A blended advance
             // never reaches this callback — the incoming track starts as the
@@ -1256,6 +1267,7 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            if (state == Player.STATE_IDLE) crossfade?.cancelAutoMixVisual()
             if (state == Player.STATE_ENDED) {
                 SleepTimer.cancel()
                 // The queue ran dry, so no transition will ever close the last
@@ -1330,6 +1342,9 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                crossfade?.checkAutoMixVisualTimeline(exoPlayer)
+            }
             // Whether or not it is playing: a held video buffers until this answers.
             convertVideosAround(exoPlayer)
             if (AppSettings.smartPreload.value) readAhead(exoPlayer) else if (exoPlayer.isPlaying) prefetchAround(exoPlayer)
@@ -2342,11 +2357,64 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private var autoMixArtworkJob: Job? = null
+    private var autoMixArtworkGeneration: Long? = null
+
+    private fun allowsAutoMixArtwork(generation: Long, mini: Boolean = false): Boolean =
+        AppSettings.autoMixArtwork.value.allows(AppSettings.smartFadeEnabled.value, generation, mini)
+
+    private fun allowsAnyAutoMixArtwork(generation: Long): Boolean =
+        allowsAutoMixArtwork(generation) || allowsAutoMixArtwork(generation, mini = true)
+
+    private fun prefetchAutoMixIncoming(item: MediaItem) {
+        autoMixArtworkJob?.cancel()
+        val coverGeneration = AutoMixVisualFeed.state.value?.takeIf {
+            it.phase == AutoMixVisualPhase.ARMED && allowsAnyAutoMixArtwork(it.generation)
+        }?.generation
+        autoMixArtworkGeneration = coverGeneration
+        if (coverGeneration == null) return
+        autoMixArtworkJob = scope.launch {
+            val song = item.toSong()
+            launch {
+                if (allowsAutoMixArtwork(coverGeneration) &&
+                    AppSettings.animatedCanvas.value &&
+                    (AppSettings.meteredConnection.value != true || AppSettings.canvasOverCellular.value)
+                ) {
+                    CanvasRepository.canvasFor(song)
+                }
+            }
+
+            try {
+                val artUrl = song.thumbnailUrl ?: if (
+                    song.videoId.startsWith("webdav:") || song.videoId.startsWith("smb:")
+                ) {
+                    withContext(Dispatchers.IO) { RemoteArtworkStore.resolveArt(this@PlaybackService, song) }
+                } else {
+                    null
+                }
+                if (artUrl != null) {
+                    prefetchAutoMixArtwork(
+                        this@PlaybackService, artUrl, coverGeneration,
+                        prepareCover = { allowsAutoMixArtwork(it) },
+                        prepareMiniCover = { allowsAutoMixArtwork(it, mini = true) },
+                    ) { generation ->
+                        AutoMixVisualFeed.pending(generation)?.phase == AutoMixVisualPhase.ARMED
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("BitChord", "AutoMix artwork prefetch failed", e)
+            }
+        }
+    }
+
     private fun createCrossfadeController() = CrossfadeController(
             scope,
             active = { requireNotNull(player) },
             standby = { requireNotNull(spare) },
             onHandoff = ::adoptPlayer,
+            onArmAutoMixIncoming = ::prefetchAutoMixIncoming,
             analysisFor = { item -> trackAnalyzer.analysisFor(item.mediaId) },
             requestAnalysis = { item, durationMs ->
                 item.localConfiguration?.uri?.let { uri ->
@@ -2483,7 +2551,9 @@ class PlaybackService : MediaLibraryService() {
         return if (song.localUri != null) {
             OfflinePlaylists.isLiked(song)
         } else {
-            LikeState.overrides.value[song.videoId] == LikeStatus.LIKE
+            // Its other version when that is what is in Likes, or out of Liked Music itself.
+            LikeState.overrides.value[LikeState.ratedIdOf(song.videoId)]?.let { it == LikeStatus.LIKE }
+                ?: LikeState.fromLikedMusic(song)
         }
     }
 
@@ -2679,7 +2749,7 @@ class PlaybackService : MediaLibraryService() {
             return null
         }
         // A receiver or watch owns the audio path; swapping the local player
-        // underneath it would restart/desync the remote stream.
+        // underneath it would restart or desync the remote stream.
         if (shouldDeferVersionSwap(remoteSpeakerActive = speakers.active)) {
             TrackLog.d("BitChord", "version swap deferred: remote speaker is active", about = currentItem.mediaId)
             return null
@@ -4350,9 +4420,15 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer.addMediaItems(restored)
     }
 
-    private fun toggleFavoriteFromNotification(videoId: String) {
+    private fun toggleFavoriteFromNotification(song: Song) {
+        // Rate what Likes holds: another version of the track when only that
+        // one is rated — see LikeState.ratedIdOf.
+        val rated = LikeState.ratedIdOf(song.videoId)
+        // Shown liked only because it plays out of Liked Music: the liked id
+        // isn't in hand, and liking this one would add a second like.
+        val unknownLike = rated !in LikeState.overrides.value && LikeState.fromLikedMusic(song)
         favoriteActionJob?.cancel()
-        val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
+        val previous = if (unknownLike) LikeStatus.LIKE else LikeState.overrides.value[rated] ?: LikeStatus.INDIFFERENT
         val target = if (previous == LikeStatus.LIKE) {
             LikeStatus.INDIFFERENT
         } else {
@@ -4361,9 +4437,15 @@ class PlaybackService : MediaLibraryService() {
 
         // Match the player UI: update both surfaces immediately, then reconcile
         // the optimistic state with YouTube in the background.
-        LikeState.set(videoId, target)
+        LikeState.set(rated, target)
         refreshCustomLayouts()
         favoriteActionJob = scope.launch {
+            // The version YouTube pairs with it is the one in Likes; ask rather than guess.
+            val videoId = if (!unknownLike) rated else {
+                runCatching { YtMusicRepository.pairedVersion(song) }.getOrNull()
+                    ?.also { YtMusicRepository.pairVersions(listOf(it, song.videoId)); LikeState.set(it, target) }
+                    ?: rated
+            }
             YtMusicRepository.rate(videoId, target)
                 .onFailure {
                     LikeState.set(videoId, previous)
@@ -4479,9 +4561,10 @@ class PlaybackService : MediaLibraryService() {
             reason = Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
             alreadyAudible = true,
         )
-        // A blended advance never reaches the listener-driven prune above: do
-        // it here so consumed USER_QUEUE rows cannot be replayed by repeat-all.
-        QueueCoordinator.consumePlayedUserQueue(incoming)
+        QueueCoordinator.consumePlayedUserQueue(
+            player = incoming,
+            preserveHistory = AppSettings.showQueueHistory.value,
+        )
         restoreAdoptedTelemetry(incoming)
         publishNerdStats()
 
@@ -4786,7 +4869,7 @@ class PlaybackService : MediaLibraryService() {
         // too, or the timer would never fire with repeat-one on.
         if (ended && SleepTimer.afterTrack.value) {
             heldBySleepTimer = true
-            exoPlayer.pause()
+            pauseActiveForSleep()
             SleepTimer.cancel()
         }
         if (exoPlayer.isPlaying) registerCurrentPlay()
@@ -8071,7 +8154,7 @@ class PlaybackService : MediaLibraryService() {
     ): String? {
         val id = mediaId ?: return null
         if (isLocalPlayback(id, mediaItem)) {
-            return "Local Storage"
+            return NerdStats.LOCAL_SOURCE
         }
 
         // Derive from the exact same authority as Source Inspection so Track Info
@@ -8082,7 +8165,19 @@ class PlaybackService : MediaLibraryService() {
                 val incompatibleYouTube = playing.kind == SourceKind.YOUTUBE && (isLossless || isDolbyAtmos)
                 if (!incompatibleYouTube) return playing.displayName
             }
-            is PlayingSource.Storage -> return playing.label
+            // The disk cache holds some provider's bytes: name that provider,
+            // from what the cache recorded when it wrote them (it survives a
+            // restart, which the stream choice does not). The stats line says
+            // "cache" separately — see NerdStats.Snapshot.fromCache.
+            is PlayingSource.Storage -> {
+                val origin = mediaItem?.localConfiguration?.uri?.let(AudioCache::originOf)
+                when (origin) {
+                    AudioCache.Origin.YOUTUBE -> return "YouTube"
+                    AudioCache.Origin.JIOSAAVN -> return "JioSaavn"
+                    AudioCache.Origin.MONOCHROME -> return "Monochrome"
+                    AudioCache.Origin.OTHER, null -> Unit
+                }
+            }
             null -> Unit
         }
 
@@ -8222,7 +8317,14 @@ class PlaybackService : MediaLibraryService() {
     private fun playingSourceOf(item: MediaItem): PlayingSource? {
         val mediaId = item.mediaId
         if (isLocalPlayback(mediaId, item)) {
-            return PlayingSource.Storage(SourceResolutionTracker.text(R.string.pipeline_storage_local))
+            // A catalogue track playing off a file of the listener's own (see
+            // LocalCopies) — not a download, not a Local Music row — is named
+            // as theirs; the badge under the seek bar only says how good it is.
+            val ownCopy = !mediaId.startsWith("content://") && !mediaId.startsWith("file://") &&
+                item.mediaMetadata.extras?.getString(EXTRA_LOCAL_URI).isNullOrBlank() &&
+                Downloads.verifiedSavedUri(mediaId) == null
+            val label = if (ownCopy) R.string.pipeline_storage_own_copy else R.string.pipeline_storage_local
+            return PlayingSource.Storage(SourceResolutionTracker.text(label), sounding = true)
         }
         fun provider(configId: String?, summary: String?): PlayingSource? {
             val id = configId ?: return null
@@ -8325,6 +8427,9 @@ class PlaybackService : MediaLibraryService() {
             mediaId = mediaId,
             alignmentOffsetMs = NerdStats.getAlignmentOffset(mediaId),
             syncDriftMs = NerdStats.getSyncDrift(mediaId),
+            fromCache = currentItem?.let { item ->
+                !isLocalPlayback(item.mediaId, item) && playingSourceOf(item) is PlayingSource.Storage
+            } == true,
         ), expectedGeneration = generation)
     }
 
@@ -8414,7 +8519,7 @@ class PlaybackService : MediaLibraryService() {
         val context = boundedContextRegistry.snapshot() ?: return
         val source = boundedContextSource ?: return
         if (context.contextToken != boundedContextToken || context.songs.isEmpty()) return
-        val currentIndex = player.currentMediaItemIndex.coerceIn(0, player.mediaItemCount - 1)
+        val currentIndex = safeCurrentIndex(player.currentMediaItemIndex, player.mediaItemCount)
         val range = LastPlayed.window(player.mediaItemCount, currentIndex)
         if (range.isEmpty()) return
         val entries = range.map { index ->
@@ -8583,12 +8688,14 @@ class PlaybackService : MediaLibraryService() {
      * play right up to the moment it is released.
      */
     private fun publishWidgetState(playing: Boolean? = null) {
-        val exoPlayer = player
-        val song = exoPlayer?.currentMediaItem?.toSong()
+        val exoPlayer = player ?: return
+        val song = exoPlayer.currentMediaItem?.toSong()
         if (song == null) {
             // Clearing the queue is a real state: do not leave the launcher
             // and the watch showing the last track's controls forever.
             MediaWidgetSnapshot.save(this, MediaWidgetSnapshot.EMPTY)
+            MediaWidget.refresh(this)
+            WearBridge.publish(this, MediaWidgetSnapshot.EMPTY, mediaSession?.player ?: exoPlayer, false)
             return
         }
         // LikeState only knows ratings this process has seen: a fresh service
@@ -8596,7 +8703,8 @@ class PlaybackService : MediaLibraryService() {
         // it. Unknown is not "not liked", so keep what was last published for
         // this same track rather than emptying a heart that was right.
         val liked = (if (song.localUri != null) OfflinePlaylists.isLiked(song) else null)
-            ?: LikeState.overrides.value[song.videoId]?.let { it == LikeStatus.LIKE }
+            ?: LikeState.overrides.value[LikeState.ratedIdOf(song.videoId)]?.let { it == LikeStatus.LIKE }
+            ?: LikeState.fromLikedMusic(song).takeIf { it }
             ?: MediaWidgetSnapshot.load(this).takeIf { it.mediaId == song.videoId }?.isLiked
             ?: false
         val reported: Player = mediaSession?.player ?: exoPlayer
@@ -9128,12 +9236,6 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Pause when the sleep timer runs out.
-     *
-     * `collectLatest` is what makes re-setting the timer work: the pending wait
-     * is cancelled and restarted on the new deadline instead of both firing.
-     */
-    /**
      * Pauses through the session wrapper, so a sleep timer stops whichever
      * destination is actually sounding: the phone, Cast, or the watch.
      */
@@ -9141,20 +9243,28 @@ class PlaybackService : MediaLibraryService() {
         sleepPauseTarget(mediaSession?.player, player)?.pause()
     }
 
+    /**
+     * Pause when the sleep timer runs out.
+     *
+     * `collectLatest` is what makes re-setting the timer work: the pending wait
+     * is cancelled and restarted on the new deadline instead of both firing.
+     */
     private fun watchSleepTimer() {
         scope.launch {
             SleepTimer.deadline.collectLatest { deadline ->
                 if (deadline == null) return@collectLatest
                 val originalVolume = player?.volume ?: 1f
                 try {
+                    // Read when the timer is set: switching it off mid-countdown waits for the next timer.
+                    val fadeMs = if (AppSettings.sleepTimerFadeOut.value) SLEEP_TIMER_FADE_MS else 0L
                     val remaining = deadline - SystemClock.elapsedRealtime()
-                    if (remaining > 4_000L) {
-                        delay(remaining - 4_000L)
+                    if (remaining > fadeMs) {
+                        delay(remaining - fadeMs)
                     }
-                    while (true) {
+                    while (fadeMs > 0L) {
                         val currentRemaining = deadline - SystemClock.elapsedRealtime()
                         if (currentRemaining <= 0) break
-                        val fraction = (currentRemaining.toFloat() / 4_000f).coerceIn(0f, 1f)
+                        val fraction = (currentRemaining.toFloat() / fadeMs).coerceIn(0f, 1f)
                         player?.volume = originalVolume * fraction
                         delay(100L)
                     }
@@ -9809,6 +9919,16 @@ class PlaybackService : MediaLibraryService() {
 
     private fun observeSettings() {
         scope.launch {
+            AppSettings.autoMixArtwork.collect {
+                discardBlockedAutoMixAmbient { allowsAutoMixArtwork(it) }
+            }
+        }
+        scope.launch {
+            AppSettings.smartFadeEnabled.collect { enabled ->
+                if (!enabled) crossfade?.cancelAutoMixVisual()
+            }
+        }
+        scope.launch {
             AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
         }
         scope.launch {
@@ -10459,6 +10579,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         if (AppSettings.stopOnTaskRemoved.value) {
+            crossfade?.cancelAutoMixVisual()
             // A receiver left playing with nothing on the phone to drive it
             // would run out its few queued tracks and stop on its own anyway;
             // better to say so now than leave the TV on a casting screen.
@@ -11148,6 +11269,7 @@ class PlaybackService : MediaLibraryService() {
         // is the listener's own business, and the lifecycle paths that call it
         // are not asking to move the party.
         override fun stop() {
+            crossfade.cancelAutoMixVisual()
             if (locked()) { super.stop(); return }
             onUserIntent()
             super.stop()
@@ -11431,6 +11553,16 @@ class PlaybackService : MediaLibraryService() {
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
+            if (!isControllerAllowed(
+                    packageName = controller.packageName,
+                    ownPackage = packageName,
+                    trusted = controller.isTrusted,
+                    automotive = session.isAutomotiveController(controller),
+                    autoCompanion = session.isAutoCompanionController(controller),
+                )
+            ) {
+                return MediaSession.ConnectionResult.reject()
+            }
             val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
                 .add(favoriteCommand)
@@ -11524,7 +11656,7 @@ class PlaybackService : MediaLibraryService() {
                             // reconcile, and the button follows [OfflinePlaylists.liked].
                             OfflinePlaylists.toggleLike(song)
                         } else {
-                            toggleFavoriteFromNotification(item.mediaId)
+                            toggleFavoriteFromNotification(song)
                         }
                     }
                 else -> return Futures.immediateFuture(
@@ -11840,7 +11972,7 @@ class PlaybackService : MediaLibraryService() {
                 // restoration, not a multi-megabyte Binder payload of thousands
                 // of fully-described MediaItems.
                 val count = activePlayer.mediaItemCount
-                val currentIndex = activePlayer.currentMediaItemIndex.coerceIn(0, count - 1)
+                val currentIndex = safeCurrentIndex(activePlayer.currentMediaItemIndex, count)
                 val window = LastPlayed.window(count, currentIndex)
                 val currentItems = window.map { activePlayer.getMediaItemAt(it) }
                 val startIndex = currentIndex - window.first
@@ -12877,6 +13009,23 @@ internal fun lyricsSettingChanges(
     listOf(s, src, o, p)
 }.distinctUntilChanged()
 
+/** The session wrapper when present, because it routes pause to the active speaker. */
+internal fun sleepPauseTarget(sessionPlayer: Player?, localPlayer: Player?): Player? = sessionPlayer ?: localPlayer
+
+/** Version swaps are local-only; a remote speaker would be left playing the old cut. */
+internal fun shouldDeferVersionSwap(remoteSpeakerActive: Boolean): Boolean = remoteSpeakerActive
+
+/** Releases old focus owners before starting the replacement player. */
+internal fun retireThenStart(oldActive: ExoPlayer, oldSpare: ExoPlayer, newActive: ExoPlayer, playWhenReady: Boolean) {
+    oldActive.release()
+    oldSpare.release()
+    newActive.playWhenReady = playWhenReady
+}
+
+/** A valid index even when the player is empty, where `coerceIn(0, -1)` would throw. */
+internal fun safeCurrentIndex(current: Int, count: Int): Int =
+    if (count <= 0) 0 else current.coerceIn(0, count - 1)
+
 /**
  * [selector] with no decoders for ALAC or AC-4, so `MediaCodecAudioRenderer`
  * reports them unsupported and the track selector hands them to FFmpeg —
@@ -12910,19 +13059,30 @@ private fun withoutUnreliablePlatformDecoders(selector: MediaCodecSelector) =
 private val ffmpegDecodesAlac by lazy { FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_ALAC) }
 private val ffmpegDecodesAc4 by lazy { FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_AC4) }
 
-/** The session wrapper when present, because it routes pause to the active speaker. */
-internal fun sleepPauseTarget(sessionPlayer: Player?, localPlayer: Player?): Player? = sessionPlayer ?: localPlayer
+/** System/companion controllers that legitimately drive the media session. */
+private val TRUSTED_CONTROLLER_PACKAGES = setOf(
+    "android",
+    "com.android.systemui",
+    "com.android.bluetooth",
+    "com.google.android.gms",
+    "com.google.android.googlequicksearchbox",
+    "com.google.android.projection.gearhead",
+    "com.google.android.wearable.app",
+)
 
-/** A valid index even when the player is empty. */
-internal fun safeCurrentIndex(current: Int, count: Int): Int =
-    if (count <= 0) 0 else current.coerceIn(0, count - 1)
-
-/** Version swaps are local-only; a remote speaker would be left playing the old cut. */
-internal fun shouldDeferVersionSwap(remoteSpeakerActive: Boolean): Boolean = remoteSpeakerActive
-
-/** Releases old focus owners before starting the replacement player. */
-internal fun retireThenStart(oldActive: ExoPlayer, oldSpare: ExoPlayer, newActive: ExoPlayer, playWhenReady: Boolean) {
-    oldActive.release()
-    oldSpare.release()
-    newActive.playWhenReady = playWhenReady
-}
+/**
+ * Only this app, its system media surfaces, and the automotive/assistant
+ * controllers may connect. A random installed app must not be able to browse
+ * the library or send transport/custom commands.
+ */
+internal fun isControllerAllowed(
+    packageName: String,
+    ownPackage: String,
+    trusted: Boolean,
+    automotive: Boolean,
+    autoCompanion: Boolean,
+): Boolean = packageName == ownPackage ||
+    trusted ||
+    automotive ||
+    autoCompanion ||
+    packageName in TRUSTED_CONTROLLER_PACKAGES

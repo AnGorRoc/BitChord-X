@@ -50,6 +50,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -66,6 +73,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import com.music.bitchord.ui.components.PrefetchVerticalArtworkAhead
 import com.music.bitchord.ui.components.prefetchArtwork
+import com.music.bitchord.data.homeOrder
 import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.HEADER_ART_PX
 import com.music.bitchord.data.model.HomeShelf
@@ -98,6 +106,9 @@ import com.music.bitchord.ui.player.MeshPalette
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
+
+/** How far the greeting's blur runs past its own spacing, thinning out over the feed. */
+private val GREETING_FADE_ROOM = 12.dp
 
 private const val RECENTS_TITLE = "Recents"
 private const val RECENT_TRACKS_PER_COLUMN = 4
@@ -166,6 +177,8 @@ fun HomeScreen(
     /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
     onOpenDownloads: (() -> Unit)? = null,
+    /** Home's own shelves, from the listener's history — see `PersonalShelves`. */
+    personalShelves: List<HomeShelf> = emptyList(),
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
@@ -184,9 +197,18 @@ fun HomeScreen(
         state = pullState,
         modifier = modifier,
     ) {
+        // The greeting leads the PC's Home as its heading and stays pinned to
+        // the top while the feed scrolls under it, through a blur that is
+        // strongest at the top edge and gone at the greeting's foot — the
+        // phone's top edge — rather than on a solid band of the page colour.
+        val greetingHaze = remember { HazeState() }
+        var greetingHeightPx by remember { mutableIntStateOf(0) }
+        val density = LocalDensity.current
+        val pageTop = contentPadding.calculateTopPadding()
+        Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(greetingHaze),
             // The heading sits higher than the other tabs' first row: pull the
             // whole feed up by [HOME_TITLE_LIFT] with it.
             contentPadding = if (title != null) {
@@ -195,11 +217,17 @@ fun HomeScreen(
                     bottom = contentPadding.calculateBottomPadding(),
                 )
             } else {
-                contentPadding
+                // The greeting overlay carries the page's top padding itself.
+                PaddingValues(bottom = contentPadding.calculateBottomPadding())
             },
         ) {
             if (title != null) {
                 item { HomeTitle() }
+            }
+            // Room for the greeting drawn over the top of the feed.
+            item(key = "home-greeting") {
+                // Less the fade under the words, which the first shelf may run into.
+                Spacer(Modifier.height(with(density) { greetingHeightPx.toDp() } - GREETING_FADE_ROOM))
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -254,7 +282,9 @@ fun HomeScreen(
                     // Recently Played lands, every real shelf must retain its
                     // compact-card layout instead of briefly becoming a hero.
                     itemsIndexedShelves(
-                        shelves = state.data,
+                        // At most two of our own shelves above the feed, the rest
+                        // worked in, and Explore's borrowed shelves last.
+                        shelves = state.data.homeOrder(personalShelves),
                         onMoodClick = onMoodClick,
                         onMoodsShowAll = onMoodsShowAll,
                         onItemClick = onItemClick,
@@ -277,14 +307,54 @@ fun HomeScreen(
                 }
             }
         }
+        val pageColor = MaterialTheme.colorScheme.background
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .onSizeChanged { greetingHeightPx = it.height }
+                .hazeEffect(state = greetingHaze) {
+                    // Clear, not the page colour: the window's own backdrop lies
+                    // behind the feed, and a filled base would be a band again.
+                    backgroundColor = Color.Transparent
+                    blurRadius = 28.dp
+                    noiseFactor = 0f
+                    // Full blur at the top edge, none at the greeting's foot. A mask
+                    // over one blur rather than haze's progressive blur: that one's
+                    // variable-radius shader took Direct3D the best part of a
+                    // minute to compile, and the window sat frozen until it had.
+                    mask = Brush.verticalGradient(
+                        0f to Color.Black,
+                        0.45f to Color.Black,
+                        1f to Color.Transparent,
+                    )
+                    // A veil of the page colour that thins out the same way, so
+                    // the greeting reads over a busy card without a hard edge.
+                    tints = listOf(
+                        HazeTint(
+                            Brush.verticalGradient(
+                                0f to pageColor.copy(alpha = 0.78f),
+                                0.55f to pageColor.copy(alpha = 0.45f),
+                                1f to pageColor.copy(alpha = 0f),
+                            ),
+                        ),
+                    )
+                    fallbackTint = HazeTint(pageColor.copy(alpha = 0.85f))
+                },
+        ) {
+            HomeGreetingLine(
+                name = listenerName,
+                modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = pageTop + 4.dp, bottom = 16.dp + GREETING_FADE_ROOM),
+            )
+        }
+        }
     }
 
     }
     }
 
     if (state is UiState.Success) {
-        val verticalShelvesArtwork = remember(state.data) {
-            state.data.map { shelf ->
+        val verticalShelvesArtwork = remember(state.data, personalShelves) {
+            state.data.homeOrder(personalShelves).map { shelf ->
                 val count = minOf(shelf.items.size, 6)
                 shelf.items.take(count).map { item ->
                     if (shelf.layout == ShelfLayout.VIDEO) item.thumbnailUrl
@@ -348,7 +418,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             item(key = "find-your-mood") { FindYourMoodShelf(onMoodClick, onMoodsShowAll) }
         }
         item(key = shelf.title + index) {
-            val openItem: (ShelfItem) -> Unit = remember(shelf) { { item -> onItemClick(item, shelf.title) } }
+            // Our own shelves are named by a key; what plays is "from" their
+            // title as shown, not the key.
+            val sourceTitle = if (shelf.personal) localizeShelfTitle(shelf.title) else shelf.title
+            val openItem: (ShelfItem) -> Unit = remember(shelf, sourceTitle) { { item -> onItemClick(item, sourceTitle) } }
             val isRecents = index == 0 && shelf.title.equals(RECENTS_TITLE, ignoreCase = true)
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
@@ -688,6 +761,20 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
 @Composable
 internal fun localizeShelfTitle(title: String): String {
     val trimmed = title.trim()
+    // Home's own shelves carry a key, not a title — see PersonalShelves.
+    when {
+        trimmed == com.music.bitchord.data.PersonalShelves.CONTINUE ->
+            return stringResource(Res.string.shelf_continue_listening)
+        trimmed == com.music.bitchord.data.PersonalShelves.LISTEN_AGAIN ->
+            return stringResource(Res.string.shelf_listen_again)
+        trimmed == com.music.bitchord.data.PersonalShelves.NEW_FROM_ARTISTS ->
+            return stringResource(Res.string.shelf_new_from_your_artists)
+        trimmed.startsWith(com.music.bitchord.data.PersonalShelves.BECAUSE) ->
+            return stringResource(
+                Res.string.shelf_because_you_listened,
+                trimmed.removePrefix(com.music.bitchord.data.PersonalShelves.BECAUSE),
+            )
+    }
     return when {
         trimmed.equals("Recents", ignoreCase = true) ||
             trimmed.equals("Recently played", ignoreCase = true) ||

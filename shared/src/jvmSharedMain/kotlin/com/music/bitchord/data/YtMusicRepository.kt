@@ -76,7 +76,30 @@ object YtMusicRepository {
     /** Switching [audioId] back to video returns to [video], the row it was converted from. */
     fun rememberVideoVersion(audioId: String, video: Song) {
         videoVersionCache[audioId] = video
+        pairVersions(listOf(audioId, video.videoId))
     }
+
+    // id -> the other versions of the same track (its video, its song), each
+    // way round. Only pairs YouTube stated or a switch made, never a search's guess.
+    private val versionPairs = ConcurrentHashMap<String, MutableSet<String>>()
+
+    /** Every other version of [videoId] known to be the same track. See [pairVersions]. */
+    fun versionsOf(videoId: String): Set<String> = versionPairs[videoId].orEmpty()
+
+    /** Records [ids] as versions of one track — what lets a like follow a song to its video. */
+    fun pairVersions(ids: Collection<String>) {
+        val all = ids.toSet()
+        if (all.size < 2) return
+        all.forEach { id -> versionPairs.getOrPut(id) { ConcurrentHashMap.newKeySet() }.addAll(all - id) }
+    }
+
+    /**
+     * The other version YouTube itself pairs with [song] (its song if it is a
+     * video, its video if not), or null when it pairs none. No search: this is
+     * for deciding which id a like belongs to, where a guess would be worse
+     * than nothing.
+     */
+    suspend fun pairedVersion(song: Song): String? = officialVersion(song, wantAudio = song.isVideo)?.videoId
 
     /**
      * How a position in [fromId] maps into [toId], when YouTube Music paired
@@ -105,7 +128,8 @@ object YtMusicRepository {
 
     /** Extra Play shelves are independently fetchable so each can appear as soon as it arrives. */
     suspend fun homeSupplement(browseId: String): Result<List<HomeShelf>> = call("home:$browseId") {
-        shelvesOf(browseId)
+        // Explore and New releases already show these; on Home they go last.
+        shelvesOf(browseId).map { it.copy(tail = true) }
     }
 
     val HOME_SUPPLEMENT_BROWSE_IDS = listOf(
@@ -137,7 +161,8 @@ object YtMusicRepository {
      * the moment it's registered, so it's what the top of the page is built
      * from. YouTube's own shelf stays below, where its ranking is a feature.
      *
-     * Signed-in only; there is no history to read as a guest.
+     * Signed out there is no account history, but the device keeps its own
+     * (the one Replay counts), so a guest still gets a Recents shelf from it.
      */
     private suspend fun recentlyPlayed(): HomeShelf? {
         val ytSongs = if (Innertube.cookie != null) {
@@ -145,8 +170,12 @@ object YtMusicRepository {
         } else {
             emptyList()
         }
+        val songs = ytSongs.ifEmpty {
+            runCatching { com.music.bitchord.data.stats.ListeningStats.recent(RECENT_LIMIT).map { it.first } }
+                .getOrDefault(emptyList())
+        }
 
-        val allSongs = ytSongs.distinctBy { it.videoId }.take(RECENT_LIMIT)
+        val allSongs = songs.distinctBy { it.videoId }.take(RECENT_LIMIT)
         if (allSongs.isEmpty()) return null
         return HomeShelf(
             title = RECENT_TITLE,
@@ -734,6 +763,7 @@ object YtMusicRepository {
             Log.d(TAG, "version pair: YouTube pairs nothing with '${song.title}'")
             return null
         }
+        pairVersions(listOf(song.videoId, pair.song.videoId))
         pair.timeMap?.let { map ->
             versionTimeMaps[song.videoId to pair.song.videoId] = map
             versionTimeMaps[pair.song.videoId to song.videoId] = map.inverted()
@@ -865,8 +895,10 @@ object YtMusicRepository {
      */
     suspend fun radio(videoId: String, preferVideo: Boolean = false): Result<List<Song>> =
         call("radio:$videoId:$preferVideo") {
+            val response = Innertube.next(videoId)
+            InnertubeParser.versionGroups(response).forEach(::pairVersions)
             InnertubeParser.parseWatchQueue(
-                Innertube.next(videoId),
+                response,
                 preferAudio = !preferVideo,
                 preferVideo = preferVideo,
             )
@@ -1559,10 +1591,9 @@ object YtMusicRepository {
      * built for the listener rather than picked by them.
      */
     suspend fun watchQueue(target: WatchTarget): Result<List<Song>> = call("watch:${target.playlistId}") {
-        InnertubeParser.parseWatchQueue(
-            Innertube.nextPlaylist(target.playlistId, target.videoId, target.params),
-            preferAudio = true,
-        ).filterNot { it.isVideo }
+        val response = Innertube.nextPlaylist(target.playlistId, target.videoId, target.params)
+        InnertubeParser.versionGroups(response).forEach(::pairVersions)
+        InnertubeParser.parseWatchQueue(response, preferAudio = true).filterNot { it.isVideo }
     }
 
     /**
@@ -1575,6 +1606,7 @@ object YtMusicRepository {
      */
     suspend fun playlistAsAudio(playlistId: String): Result<List<Song>> = call("watchAudio:$playlistId") {
         val response = Innertube.nextPlaylist(playlistId)
+        InnertubeParser.versionGroups(response).forEach(::pairVersions)
         val songs = InnertubeParser.parseWatchQueue(response, preferAudio = true)
         val (pairs, audioPairs) = InnertubeParser.watchQueuePairs(response)
         Log.d(TAG, "watchAudio $playlistId rows=${songs.size} pairs=$pairs audioPairs=$audioPairs videosLeft=${songs.count { it.isVideo }}")

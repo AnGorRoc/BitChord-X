@@ -47,6 +47,19 @@ sealed interface DetectedFormat {
     data class Unsupported(val reason: String) : DetectedFormat
 }
 
+/**
+ * When this build blocks cleartext (see [com.music.bitchord.data.sources.cleartextPermitted]),
+ * accepting an `http://` addon would only fail later as a generic "nothing answered".
+ * Say what is actually wrong instead.
+ */
+internal fun cleartextAddonRefusal(url: String, cleartextAllowed: Boolean): String? {
+    val parsed = url.toHttpUrlOrNull() ?: return null
+    if (!cleartextAllowed && parsed.scheme == "http") {
+        return "BitChord requires an HTTPS addon address; plain HTTP is blocked by Android in release builds"
+    }
+    return null
+}
+
 object SourceFormats {
 
     private const val TAG = "BitChord"
@@ -82,6 +95,12 @@ object SourceFormats {
             return@withContext Result.success(
                 DetectedFormat.Unsupported("That is not a web address BitChord can open"),
             )
+        }
+        cleartextAddonRefusal(
+            url,
+            cleartextAllowed = com.music.bitchord.data.sources.cleartextPermitted(url),
+        )?.let { refusal ->
+            return@withContext Result.success(DetectedFormat.Unsupported(refusal))
         }
 
         val base = AddonClient.normalizeBase(url)
