@@ -725,7 +725,8 @@ private fun BoxScope.QueueSwipeBackground(
     ) {
         QueueSwipeIcon(
             action = action,
-            tint = tint,
+            // White over the action's colour, like the icons on the ⋮ menu.
+            tint = Color.White,
             holdCommitted = holdCommitted,
             holdRingFraction = holdRingFraction,
             scale = iconPopScale,
