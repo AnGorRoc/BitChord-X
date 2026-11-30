@@ -31,7 +31,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import com.music.bitchord.ui.utils.detectSidewaysDragGestures
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -1207,24 +1207,24 @@ fun NowPlayingScreen(
         var thresholdHapticPlayed = false
         // False while a swipe just accepted is still sliding to its track: that one owns the info.
         var acceptsDrag = false
-        detectHorizontalDragGestures(
+        detectSidewaysDragGestures(
             onDragStart = {
                 total = 0f
                 thresholdHapticPlayed = false
                 acceptsDrag = startInfoDrag()
             },
             onDragCancel = {
-                if (!acceptsDrag) return@detectHorizontalDragGestures
+                if (!acceptsDrag) return@detectSidewaysDragGestures
                 setSwipeOffset(0f)
                 infoTransition.cancelDrag()
             },
             onDragEnd = {
-                if (!acceptsDrag) return@detectHorizontalDragGestures
+                if (!acceptsDrag) return@detectSidewaysDragGestures
                 releaseInfoDrag(total)
                 setSwipeOffset(0f)
             },
             onHorizontalDrag = { _, delta ->
-                if (!acceptsDrag) return@detectHorizontalDragGestures
+                if (!acceptsDrag) return@detectSidewaysDragGestures
                 total += delta
                 val crossed = abs(total) >= swipeThreshold
                 if (crossed && !thresholdHapticPlayed) {

@@ -21,7 +21,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import com.music.bitchord.ui.utils.detectSidewaysDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -246,7 +246,7 @@ fun ReplayYearStories(
                     }
                     .pointerInput(Unit) {
                         var dragged = 0f
-                        detectHorizontalDragGestures(
+                        detectSidewaysDragGestures(
                             onDragStart = { dragged = 0f },
                             onHorizontalDrag = { change, amount ->
                                 dragged += amount

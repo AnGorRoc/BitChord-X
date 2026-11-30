@@ -17,7 +17,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import com.music.bitchord.ui.utils.detectSidewaysDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -556,7 +556,7 @@ fun SwipeToQueueBox(
             .clipToBounds()
             .onSizeChanged { boxWidth = it.width.toFloat() }
             .pointerInput(rightAction, leftAction, legacyPlayNext, onSwipeAction != null, onSwipeToQueue != null, onSwipeHoldPlaylist != null) {
-                detectHorizontalDragGestures(
+                detectSidewaysDragGestures(
                     onDragStart = {
                         rawDragPx = animOffsetPx.value
                         isDragging = true

@@ -66,7 +66,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import com.music.bitchord.ui.utils.detectSidewaysDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import com.music.bitchord.ui.haptics.Haptic
@@ -3409,7 +3409,7 @@ private fun BitChordApp(
             TAB_HOME -> TAB_LIBRARY
             else -> TAB_HOME
         }
-        detectHorizontalDragGestures(
+        detectSidewaysDragGestures(
             onDragStart = {
                 totalDragX = 0f
                 triggeredInDrag = false
