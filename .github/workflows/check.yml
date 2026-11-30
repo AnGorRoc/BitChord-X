@@ -42,6 +42,11 @@ jobs:
 
       - run: chmod +x gradlew
 
+      # :app and :tv compile at once in one Kotlin daemon, and the 3 GB
+      # that suits a desktop ran it out of memory on the runner's 16 GB.
+      - name: Give the Kotlin compiler room
+        run: sed -i 's/^kotlin.daemon.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx6g -XX:+UseParallelGC/' gradle.properties
+
       - name: Tests
         run: ./gradlew testDevDebugUnitTest
 
