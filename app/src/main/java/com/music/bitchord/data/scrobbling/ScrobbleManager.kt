@@ -118,6 +118,10 @@ class ScrobbleManager(
     private fun scrobbleSong(song: Song, durationSeconds: Int) {
         val scrobbleArtist = song.artist.forScrobble()
         scope.launch {
+            // The listen is written to a durable queue before anything is sent:
+            // a failed request used to mean a lost scrobble, so a commute with
+            // no signal lost the whole commute. Delivery, retry and backoff are
+            // ScrobbleRetry's problem now, and playback never waits on them.
             runCatching {
                 ScrobbleRetry.submitLastFm(
                     artist = scrobbleArtist,

@@ -254,6 +254,8 @@ fun DiscordLoginScreen(
                     ): Boolean {
                         result.confirm()
                         if (captured) return true
+                        // Any page can call alert(). Only a Discord page, and
+                        // only a token-shaped payload, may be captured.
                         if (!isAllowedDiscordWebUrl(view.url) || !isDiscordTokenShape(message)) {
                             view.postDelayed({ harvestToken() }, TOKEN_RETRY_MS)
                             return true

@@ -93,6 +93,7 @@ import com.music.bitchord.playback.audio.DirectAudioProbe
 import com.music.bitchord.playback.audio.OutputNegotiator
 import com.music.bitchord.playback.audio.PcmEncoding
 import com.music.bitchord.playback.audio.SourceDescriptor
+import com.music.bitchord.playback.audio.bitperfect.AndroidIdleReleaseScheduler
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectAudioSink
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectRoutingSink
@@ -146,6 +147,7 @@ import com.music.bitchord.data.model.isUnresolvedSpotify
 import com.music.bitchord.data.scrobbling.LastFM
 import com.music.bitchord.data.scrobbling.ListenBrainzManager
 import com.music.bitchord.data.scrobbling.ScrobbleManager
+import com.music.bitchord.data.scrobbling.ScrobbleRetry
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.BitPerfectMode
@@ -355,6 +357,8 @@ private fun Song.canStartStation(): Boolean =
 class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
+    /** Stable identity exposed to every MediaController; delegates change on handoff. */
+    private var sessionFacade: StableSessionPlayer? = null
     private val searchResults: MutableMap<String, List<Song>> = Collections.synchronizedMap(
         object : LinkedHashMap<String, List<Song>>(32, 0.75f, true) {
             override fun removeEldestEntry(eldest: Map.Entry<String, List<Song>>) = size > 50
@@ -2231,9 +2235,12 @@ class PlaybackService : MediaLibraryService() {
         QueueShuffle.isCrossfadeTransitioning = { crossfade?.isTransitioning() == true }
         controller.start()
 
+        val initialSessionPlayer = newSessionPlayer(exoPlayer, controller)
+        val facade = StableSessionPlayer(initialSessionPlayer)
+        sessionFacade = facade
         mediaSession = MediaLibrarySession.Builder(
             this,
-            newSessionPlayer(exoPlayer, controller),
+            facade,
             MediaLibraryCallback(),
         )
             .setId(SESSION_ID)
@@ -2289,6 +2296,23 @@ class PlaybackService : MediaLibraryService() {
         onShuffleRequest = ::toggleShuffleFromSession,
         cast = speakers,
     ) { lastPublishedSubtitle }
+
+    /**
+     * Moves the controller-visible facade to the new deck. MediaSession keeps
+     * the same Player object, so commands at the handoff boundary resolve
+     * against the current delegate rather than a demoted SessionPlayer.
+     */
+    private fun switchSessionPlayer(player: Player, crossfade: CrossfadeController) {
+        val next = newSessionPlayer(player, crossfade)
+        val facade = sessionFacade
+        if (facade != null) {
+            facade.switchTo(next)
+        } else {
+            val replacement = StableSessionPlayer(next)
+            sessionFacade = replacement
+            mediaSession?.player = replacement
+        }
+    }
 
     /**
      * The stream a Cast receiver can open for [item], or null when there is none
@@ -3386,7 +3410,9 @@ class PlaybackService : MediaLibraryService() {
         incoming.addAnalyticsListener(formatListener)
         adoptFormatOf(incoming)
 
-        mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
+        switchSessionPlayer(incoming, requireNotNull(crossfade))
+        // The version swap installs a new live player; the controller must not
+        // keep listening to the retired one for seeks/errors/end-of-media.
         crossfade?.listenTo(incoming)
 
         incoming.volume = 1f
@@ -4520,7 +4546,7 @@ class PlaybackService : MediaLibraryService() {
         incoming.addAnalyticsListener(formatListener)
         adoptFormatOf(incoming)
 
-        mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
+        switchSessionPlayer(incoming, requireNotNull(crossfade))
 
         // The queue moving on used to arrive here as an item transition on the
         // one player that owned the queue. It cannot any more — the incoming
@@ -9529,7 +9555,10 @@ class PlaybackService : MediaLibraryService() {
             // In front of everything above: a track the bit-perfect output can
             // carry skips the DSP chain and Media3's sink altogether.
             return TappingAudioSink(
-                BitPerfectRoutingSink(precision, BitPerfectAudioSink(BitPerfectOutput.forContext(context))),
+                BitPerfectRoutingSink(
+                    precision,
+                    BitPerfectAudioSink(BitPerfectOutput.forContext(context), idleScheduler = AndroidIdleReleaseScheduler()),
+                ),
                 tap,
             )
         }
@@ -9821,7 +9850,7 @@ class PlaybackService : MediaLibraryService() {
         val newCrossfade = createCrossfadeController()
         crossfade = newCrossfade
         newCrossfade.start()
-        mediaSession?.player = newSessionPlayer(newActive, newCrossfade)
+        switchSessionPlayer(newActive, newCrossfade)
         applyOutputRoute()
         if (items.isNotEmpty()) newActive.prepare()
         // Retire both old focus owners before the new one starts playing.
@@ -10513,7 +10542,8 @@ class PlaybackService : MediaLibraryService() {
         if (!lbEnabled || lbToken.isBlank()) return
         val endMs = System.currentTimeMillis()
         scope.launch {
-            com.music.bitchord.data.scrobbling.ScrobbleRetry.submitListenBrainz(
+            // Queued first, sent second: the listen survives the process now.
+            ScrobbleRetry.submitListenBrainz(
                 song = song,
                 startMs = startMs,
                 endMs = endMs,
@@ -10635,7 +10665,7 @@ class PlaybackService : MediaLibraryService() {
                 val lastStart = listenBrainzStartMs
                 val lastDuration = player?.duration?.takeIf { it > 0 }
                 CoroutineScope(Dispatchers.IO).launch {
-                    com.music.bitchord.data.scrobbling.ScrobbleRetry.submitListenBrainz(
+                    ScrobbleRetry.submitListenBrainz(
                         song = lastSong,
                         startMs = lastStart,
                         endMs = System.currentTimeMillis(),

@@ -37,6 +37,7 @@ import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.innertube.AndroidStreamHooks
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.scrobbling.LastFM
+import com.music.bitchord.data.scrobbling.ScrobbleRetry
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.SearchHistory
 import com.music.bitchord.data.sources.SourceRegistry
@@ -208,9 +209,11 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // by [Song.toMediaItem], so it has to be open before the restart
         // snapshot below is turned back into queue items.
         OriginalVersion.init(this)
-        // What's already saved to Downloads, so the song menu can say so
-        // without a media-store query per row.
-        Downloads.init(this)
+        // What's already saved to Downloads. Parsed on its own thread so decoding
+        // large JSON download libraries doesn't block the first frame.
+        val recordInit = thread(name = "startup-records") {
+            Downloads.init(this)
+        }
         // Before anything could run a scheduled backup: its worker reads the
         // account and the schedule this loads.
         com.music.bitchord.data.backup.DriveBackup.init(this)
@@ -259,7 +262,15 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.data.presence.AndroidPresence.install(this)
         // Bug reports and ideas, and the developer's answers; see FeedbackCenter.
         com.music.bitchord.data.feedback.AndroidFeedback.install(this)
+        recordInit.join()
         backgroundInit.join()
+        // Reclaim orphaned offline packages and artwork sidecars away from startup.
+        CoroutineScope(Dispatchers.IO).launch {
+            Downloads.reclaimOrphanedPackages(this@BitChordApplication)
+            Downloads.reclaimOrphanedArtwork(this@BitChordApplication)
+        }
+        // Flush listens queued before the app was killed.
+        ScrobbleRetry.flushAsync()
     }
 
     /**

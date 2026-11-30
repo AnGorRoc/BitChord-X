@@ -209,6 +209,8 @@ internal object SpotifyToken {
         // /api/token request if a live one is already sitting there, leaving
         // the hook with nothing to see — wipe storage so every harvest forces
         // a real mint.
+        // Only Spotify's own player storage is cleared; wiping every origin
+        // would sign the user out of unrelated WebView integrations.
         runCatching {
             val storage = WebStorage.getInstance()
             SPOTIFY_ORIGINS.forEach { storage.deleteOrigin(it) }
@@ -268,6 +270,8 @@ internal object SpotifyToken {
         @JavascriptInterface
         fun onTokenPayload(payload: String?) {
             if (payload.isNullOrBlank() || deferred.isCompleted) return
+            // A page that navigated off Spotify must not be able to feed the
+            // bridge a token, even if it can reach the injected interface.
             if (!isAllowedSpotifyWebUrl(pageUrl())) return
             runCatching {
                 val root = json.parseToJsonElement(payload).jsonObject

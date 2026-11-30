@@ -30,7 +30,7 @@ object OfflineDash {
         artworkBytes: ByteArray? = null,
         artworkMime: String? = null,
     ): File = withContext(Dispatchers.IO) {
-        val root = File(File(filesDir, "offline-hls"), id.hashCode().toUInt().toString(16))
+        val root = File(File(filesDir, "offline-hls"), offlinePackageDirName(id))
         root.deleteRecursively()
         if (!root.mkdirs()) error("Could not create offline package")
         try {

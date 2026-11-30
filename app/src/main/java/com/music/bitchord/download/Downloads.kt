@@ -1,5 +1,6 @@
 package com.music.bitchord.download
 
+import android.os.SystemClock
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -8,6 +9,13 @@ import android.net.Uri
 import androidx.core.net.toUri
 import com.music.bitchord.data.DebugLog as Log
 import androidx.core.content.ContextCompat
+import androidx.work.BackoffPolicy
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
@@ -18,7 +26,9 @@ import com.music.bitchord.data.sources.SourceStream
 import com.music.bitchord.data.sources.StreamFormat
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.playback.AudioCache
+import kotlin.coroutines.ContinuationInterceptor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +50,7 @@ import kotlinx.serialization.json.Json
 import java.io.OutputStream
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /** Where a track is between "not on this device" and "on it". */
 sealed interface DownloadState {
@@ -77,6 +88,9 @@ object Downloads {
     private const val TAG = "BitChord"
     private const val KEY_SAVED_METADATA = "downloaded_tracks_metadata"
     private const val KEY_SAVED_COLLECTIONS = "downloaded_collections"
+    private const val KEY_PENDING_JOBS = "pending_download_jobs_v1"
+    private const val RECOVERY_WORK = "download-recovery"
+    private const val RECOVERY_PERIODIC_WORK = "download-recovery-periodic"
 
     private lateinit var prefs: SharedPreferences
     private val json = Json { ignoreUnknownKeys = true }
@@ -109,6 +123,8 @@ object Downloads {
         if (videoIds.isEmpty()) return
         _requested.update { it + (browseId to (it[browseId].orEmpty() + videoIds)) }
     }
+
+    private val pendingJobs = LinkedHashMap<String, PendingDownload>()
 
     private val _saved = MutableStateFlow<Map<String, String>>(emptyMap())
 
@@ -149,12 +165,16 @@ object Downloads {
     private val running = LinkedHashMap<String, Job?>()
 
     /**
-     * Where the decision to accept a download is made, off the caller's thread
-     * so checking whether a track already exists on disk never blocks the UI.
+     * Where the decision to accept a download is made, off the UI thread.
      */
     private val enqueueScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Exposed so a regression test can prove enqueue never moves work back to Main. */
+    internal val enqueueDispatcher: CoroutineDispatcher
+        get() = enqueueScope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+
     fun init(context: Context) {
+        appContext = context.applicationContext
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         _saved.value = runCatching {
             json.decodeFromString(serializer, prefs.getString(KEY_SAVED, null) ?: "{}")
@@ -165,7 +185,74 @@ object Downloads {
         _collections.value = runCatching {
             json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
         }.getOrDefault(emptyMap())
+
+        val restored = DownloadJobCodec.decode(prefs.getString(KEY_PENDING_JOBS, null))
+        if (restored.isNotEmpty()) {
+            synchronized(lock) {
+                pendingJobs.clear()
+                pending.clear()
+                restored.forEach { job ->
+                    pendingJobs[job.videoId] = job
+                    pending[job.videoId] = job.toSong()
+                }
+            }
+            _active.update { active -> active + restored.associate { it.videoId to DownloadState.Queued } }
+            restored.forEach { DownloadSession.queued(it.toSong(), it.from) }
+            scheduleRecovery(context.applicationContext)
+            Log.d(TAG, "restored ${restored.size} pending download job(s)")
+        }
         observeLikedDownloads(context.applicationContext)
+    }
+
+    internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
+
+    /** Set by [DownloadService] for its lifetime. */
+    @Volatile
+    internal var serviceAlive = false
+
+    /** When this process last asked for the service; 0 when that ask failed. */
+    @Volatile
+    private var serviceStartRequestedAtMs = 0L
+
+    internal fun serviceDrainingHere(now: Long = SystemClock.elapsedRealtime()): Boolean =
+        shouldSkipRecovery(serviceAlive, serviceStartRequestedAtMs, now)
+
+    internal fun onServiceGone() {
+        serviceAlive = false
+        serviceStartRequestedAtMs = 0L
+    }
+
+    private var appContext: Context? = null
+
+    private fun persistPendingLocked() {
+        if (!::prefs.isInitialized) return
+        prefs.edit()
+            .putString(KEY_PENDING_JOBS, DownloadJobCodec.encode(pendingJobs.values))
+            .commit()
+        if (pendingJobs.isEmpty()) {
+            appContext?.let { context ->
+                runCatching { WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_PERIODIC_WORK) }
+            }
+        }
+    }
+
+    private fun scheduleRecovery(context: Context) {
+        runCatching {
+            val work = WorkManager.getInstance(context)
+            work.enqueueUniqueWork(
+                RECOVERY_WORK,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<DownloadRecoveryWorker>()
+                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
+                    .build(),
+            )
+            work.enqueueUniquePeriodicWork(
+                RECOVERY_PERIODIC_WORK,
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<DownloadRecoveryWorker>(15, TimeUnit.MINUTES).build(),
+            )
+        }.onFailure { Log.w(TAG, "could not schedule download recovery: ${it.message}") }
     }
 
     private fun observeLikedDownloads(app: Context) {
@@ -260,10 +347,6 @@ object Downloads {
         // A copy straight out of the song cache spends no data, so the Wi-Fi
         // rule has nothing to say about it.
         if (!AppSettings.downloadsAllowedNow && !servableFromCache(id)) {
-            // Distinct from the duplicate-tap no-op below: nothing is in flight
-            // here to leave alone, and a refusal nobody is told about reads as a
-            // dead button. A download already queued or running started on a
-            // connection that allowed it and is none of this check's business.
             val inFlight = _active.value[id]
             if (inFlight !is DownloadState.Queued && inFlight !is DownloadState.Running) {
                 DownloadSession.queued(song, from)
@@ -274,18 +357,24 @@ object Downloads {
         synchronized(lock) {
             if (id in pending || id in running) return
             pending[id] = song
+            pendingJobs[id] = PendingDownload.from(song, from)
+            persistPendingLocked()
         }
         _active.update { it + (id to DownloadState.Queued) }
         DownloadSession.queued(song, from)
+        serviceStartRequestedAtMs = SystemClock.elapsedRealtime()
+        scheduleRecovery(app)
 
         runCatching {
             ContextCompat.startForegroundService(app, Intent(app, DownloadService::class.java))
         }.onFailure {
-            // Refused only when the app has no window and no exemption, which
-            // means the queue has nothing to drain it and would sit there
-            // looking accepted forever.
+            serviceStartRequestedAtMs = 0L
             Log.w(TAG, "could not start the download service: ${it.message}")
-            synchronized(lock) { pending.remove(id) }
+            synchronized(lock) {
+                pending.remove(id)
+                pendingJobs.remove(id)
+                persistPendingLocked()
+            }
             fail(id, "Downloads can't start right now")
         }
     }
@@ -900,6 +989,39 @@ object Downloads {
             }
         }
 
+    internal fun referencedPackageNames(saved: Map<String, String> = _saved.value): Set<String> {
+        val names = HashSet<String>()
+        for (uri in saved.values) {
+            if (!uri.endsWith("/playlist.m3u8")) continue
+            val name = uri.substringBeforeLast('/').substringAfterLast('/')
+            if (name.isNotEmpty()) names += name
+        }
+        return names
+    }
+
+    internal suspend fun reclaimOrphanedPackages(context: Context) = withContext(Dispatchers.IO) {
+        runCatching { DownloadStore.reclaimOrphanedPackages(context, referencedPackageNames()) }
+            .onFailure { Log.w(TAG, "could not reclaim orphaned download packages: ${it.message}") }
+        Unit
+    }
+
+    internal fun referencedArtworkNames(
+        metadata: Map<String, SavedSongMetadata> = _savedMetadata.value,
+        collections: Map<String, SavedCollection> = _collections.value,
+    ): Set<String> = (metadata.values.mapNotNull { it.thumbnailUrl } +
+        collections.values.mapNotNull { it.thumbnailUrl })
+        .asSequence()
+        .filter { it.startsWith("file:") }
+        .map { it.substringAfterLast('/') }
+        .filter { it.isNotBlank() }
+        .toSet()
+
+    internal suspend fun reclaimOrphanedArtwork(context: Context) = withContext(Dispatchers.IO) {
+        runCatching { MediaTagger.reclaimOrphanedArtwork(context, referencedArtworkNames()) }
+            .onFailure { Log.w(TAG, "could not reclaim orphaned artwork: ${it.message}") }
+        Unit
+    }
+
     private fun String.toUri(): Uri = Uri.parse(this)
 
     // ---- Driven by DownloadService -----------------------------------------
@@ -944,17 +1066,25 @@ object Downloads {
      * void, and leaving one behind would have [enqueue] refuse that track
      * forever as already in flight.
      */
-    internal fun onStopped() {
-        val abandoned = synchronized(lock) {
+    internal fun onStopped(context: Context) {
+        val (recoverable, abandoned) = synchronized(lock) {
             val ids = LinkedHashSet(pending.keys)
             ids += running.keys
             pending.clear()
             running.clear()
-            ids
+            val durable = recoverableDownloads(ids, pendingJobs)
+            durable.forEach { job -> pending[job.videoId] = job.toSong() }
+            durable to (ids - durable.map { it.videoId }.toSet())
         }
-        if (abandoned.isEmpty()) return
-        Log.d(TAG, "the download service stopped with ${abandoned.size} unfinished")
-        abandoned.forEach { id -> fail(id, "Download stopped — tap to retry") }
+        if (recoverable.isNotEmpty()) {
+            recoverable.forEach { job ->
+                _active.update { it + (job.videoId to DownloadState.Queued) }
+                DownloadSession.queued(job.toSong(), job.from)
+            }
+            scheduleRecovery(context.applicationContext)
+            Log.d(TAG, "kept ${recoverable.size} interrupted download(s) for recovery")
+        }
+        abandoned.forEach { fail(it, "Download stopped - tap to retry") }
     }
 
     /**
@@ -1055,7 +1185,7 @@ object Downloads {
         // and a FLAC already on disk is the song whatever the setting.
         LOSSLESS_EXTENSIONS.firstNotNullOfOrNull { extension ->
             DownloadStore.existing(context, DownloadStore.fileNameFor(track, extension))
-        }?.let { uri ->
+        }?.takeIf { uri -> isOwnedDownload(song.videoId, uri.toString(), _saved.value) }?.let { uri ->
             return@withContext Prepared(song.videoId, track, route = null, alreadyAt = uri)
         }
 
@@ -1107,6 +1237,8 @@ object Downloads {
      * commits or aborts, so a caller is free to call it a second time with a
      * freshly resolved plan without the first attempt leaving anything behind.
      */
+    private const val SPACE_RECHECK_BYTES = 8L * 1024 * 1024
+
     private suspend fun transfer(context: Context, song: Song, plan: Prepared) {
         val id = song.videoId
         val track = plan.track
@@ -1148,7 +1280,9 @@ object Downloads {
 
                 val name = DownloadStore.fileNameFor(track, route.extension)
                 val alreadyThere = DownloadStore.existing(context, name)
-                if (alreadyThere != null) {
+                if (alreadyThere != null && isOwnedDownload(id, alreadyThere.toString(), _saved.value)) {
+                    // Only this song's own earlier file may be adopted. Two
+                    // different recordings can sanitise to the same name.
                     Log.d(TAG, "$name is already in Music; adopting it")
                     remember(song, track, alreadyThere)
                     DownloadSession.done(id)
@@ -1191,7 +1325,7 @@ object Downloads {
                     return@coroutineScope
                 }
 
-                val destination = DownloadStore.begin(context, name, route.mimeType)
+                val destination = DownloadStore.reserveAndBegin(context, name, route.mimeType)
                 pending = destination
                 destination.openStream().use { sink ->
                     var checkedAt = 0L
@@ -1376,7 +1510,7 @@ object Downloads {
                         extension = "m3u8",
                         mimeType = "application/vnd.apple.mpegurl",
                         describe = stream.format.summary,
-                        downloadFormat = stream.format.downloadBadge(),
+                        downloadFormat = offlinePackageBadge(dash),
                         offlineHls = Manifest(stream.url, stream.headers, dash = dash),
                         write = { sink, onProgress ->
                             Downloader.fetchDirect(stream.url, stream.headers, sink, onProgress)
@@ -1555,10 +1689,18 @@ object Downloads {
 
     /** Back to "not downloaded" â€” used for success, where [saved] takes over, and for cancellation. */
     private fun clear(videoId: String) {
+        synchronized(lock) {
+            pendingJobs.remove(videoId)
+            persistPendingLocked()
+        }
         _active.update { it - videoId }
     }
 
     private fun fail(videoId: String, reason: String) {
+        synchronized(lock) {
+            pendingJobs.remove(videoId)
+            persistPendingLocked()
+        }
         _active.update { it + (videoId to DownloadState.Failed(reason)) }
         DownloadSession.failed(videoId, reason)
     }
@@ -1578,10 +1720,8 @@ object Downloads {
     private fun Exception.friendly(): String = storageFailureMessage(this) ?: when {
         (this is IllegalStateException || this is IllegalArgumentException) &&
             !message.isNullOrBlank() -> message!!
-        else -> "Download failed â€” check your connection"
+        else -> "Download failed - check your connection"
     }
-
-    private const val SPACE_RECHECK_BYTES = 8L * 1024 * 1024
 
     /**
      * How long the source lookup may hold a download up before it goes to
@@ -1731,14 +1871,18 @@ private fun legacyYoutubeDownloadBadge(context: Context, uri: Uri): String? {
     return youtubeDownloadBadge("webm", kbps)
 }
 
-/** True when the id has a saved record whose file still exists. */
+internal fun offlinePackageBadge(dash: Boolean): String {
+    @Suppress("UNUSED_PARAMETER")
+    val sourceWasDash = dash
+    return "HLS"
+}
+
 internal fun alreadyDownloaded(saved: Map<String, String>, id: String, exists: (String) -> Boolean): Boolean =
     saved[id]?.let(exists) == true
 
-/**
- * Whether [this], or anything it was caused by, is the filesystem saying the
- * destination is full.
- */
+internal fun isOwnedDownload(videoId: String, uri: String, saved: Map<String, String>): Boolean =
+    saved[videoId] == uri
+
 internal fun Throwable.isOutOfSpace(): Boolean {
     var cause: Throwable? = this
     val seen = HashSet<Throwable>()
@@ -1755,7 +1899,11 @@ internal fun Throwable.isOutOfSpace(): Boolean {
     return false
 }
 
-/** What to tell the listener about [failure], or null when it is not a storage fault. */
 internal fun storageFailureMessage(failure: Throwable): String? =
     if (failure.isOutOfSpace()) "Not enough free storage to finish this download" else null
+
+internal const val SERVICE_START_GRACE_MS = 15_000L
+
+internal fun shouldSkipRecovery(serviceAlive: Boolean, requestedAtMs: Long, nowMs: Long): Boolean =
+    serviceAlive || (requestedAtMs > 0L && nowMs - requestedAtMs in 0 until SERVICE_START_GRACE_MS)
 
