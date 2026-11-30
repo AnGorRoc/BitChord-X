@@ -409,6 +409,9 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
 
     override fun set(level: Float) {
         manager?.setStreamVolume(AudioManager.STREAM_MUSIC, (level * max()).roundToInt(), 0)
+        // Publish what the device took now. Left to the content observer, the
+        // reading lands after a quick release and the bar snaps to it.
+        _level.value = read()
     }
 
     override fun refresh() {
