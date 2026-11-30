@@ -2206,7 +2206,7 @@ private fun BadgeInfoCard(stats: NerdStats.Snapshot, onClose: () -> Unit) {
         modifier = Modifier
             .widthIn(min = 200.dp, max = 300.dp)
             .shadow(16.dp, RoundedCornerShape(18.dp))
-            .background(Color(0xF2202024), RoundedCornerShape(18.dp))
+            .playerPopupSurface(RoundedCornerShape(18.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

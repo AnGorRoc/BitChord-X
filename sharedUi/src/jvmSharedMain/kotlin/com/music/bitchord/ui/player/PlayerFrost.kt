@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -65,6 +66,13 @@ interface PlayerFrost {
 val LocalPlayerFrost = staticCompositionLocalOf<PlayerFrost?> { null }
 
 /**
+ * [LocalPlayerFrost] for the player's own content, kept apart so its bars still
+ * blur live: only a popup the player raises from inside itself reads this —
+ * see [playerPopupSurface].
+ */
+internal val LocalPlayerPopupFrost = staticCompositionLocalOf<PlayerFrost?> { null }
+
+/**
  * The player's outermost frame: the player itself, the source of [frost]'s
  * still, and [overlays] — its drawers and popups — drawn beside it rather than
  * inside it, so the still is of the player alone. Taken when [overlayOpen]
@@ -104,7 +112,11 @@ internal fun FrostedPlayerFrame(
     Box(modifier.fillMaxSize()) {
         val source = if (frost != null) with(frost) { Modifier.frostSource() } else Modifier
         Box(Modifier.fillMaxSize().then(source)) {
-            CompositionLocalProvider(LocalPlayerChrome provides chrome, content = content)
+            CompositionLocalProvider(
+                LocalPlayerChrome provides chrome,
+                LocalPlayerPopupFrost provides frost?.takeIf { !live },
+                content = content,
+            )
         }
         CompositionLocalProvider(LocalPlayerFrost provides frost?.takeIf { !live }) {
             overlays()
@@ -140,6 +152,32 @@ fun Modifier.playerMenuSurface(
             reduceDynamicBlur || (frost == null && hazeState == null) -> Modifier.background(MenuFrostDark)
             frost != null -> with(frost) { Modifier.frostPanel(shape, MenuFrostDark.copy(alpha = slabAlpha)) }
             else -> Modifier.liveMenuFrost(hazeState!!, MenuFrostDark, everySource, slabAlpha)
+        },
+    )
+}
+
+/**
+ * The drawers' panel, in [shape], for a small popup the player raises from
+ * inside itself — the quality badge's card. Takes the player's still while it
+ * is up and lets it go after, since no drawer is open to have taken one. Flat
+ * with reduced blur on, and wherever there is no still to blur: a haze can't
+ * reach into the popup's own window.
+ */
+@Composable
+internal fun Modifier.playerPopupSurface(shape: Shape): Modifier {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val frost = LocalPlayerPopupFrost.current?.takeIf { !reduceDynamicBlur }
+    if (frost != null) {
+        DisposableEffect(frost) {
+            frost.capture()
+            onDispose { frost.release() }
+        }
+    }
+    return clip(shape).then(
+        if (frost != null) {
+            with(frost) { Modifier.frostPanel(shape, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA)) }
+        } else {
+            Modifier.background(MenuFrostDark)
         },
     )
 }

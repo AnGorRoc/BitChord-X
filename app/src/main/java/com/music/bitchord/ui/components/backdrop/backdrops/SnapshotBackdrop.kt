@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -93,7 +93,9 @@ class SnapshotBackdrop internal constructor() : Backdrop {
                     val step = source.localPositionOf(coordinates, Offset(SCALE_PROBE_PX, 0f))
                     origin to ((step.x - origin.x) / SCALE_PROBE_PX).takeIf { it > 0f }
                 } catch (_: Exception) {
-                    (coordinates.positionInWindow() - source.positionInWindow()) to null
+                    // Not in the source's tree: a panel in a popup's own window,
+                    // whose window origin isn't the source's, so measure on screen.
+                    (coordinates.positionOnScreen() - source.positionOnScreen()) to null
                 }
             // Undone, so the still stays where it is on screen while the panel
             // grows over it, rather than zooming in and out with the panel.
