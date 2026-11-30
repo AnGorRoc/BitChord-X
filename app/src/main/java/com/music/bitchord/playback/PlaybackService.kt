@@ -2724,6 +2724,12 @@ class PlaybackService : MediaLibraryService() {
             TrackLog.d("BitChord", "version swap deferred: Automix is mid-transition", about = currentItem.mediaId)
             return null
         }
+        // A receiver or watch owns the audio path; swapping the local player
+        // underneath it would restart or desync the remote stream.
+        if (shouldDeferVersionSwap(remoteSpeakerActive = speakers.active)) {
+            TrackLog.d("BitChord", "version swap deferred: remote speaker is active", about = currentItem.mediaId)
+            return null
+        }
 
         val sourceSong = currentItem.toSong()
         val targetSong = targetMediaItem.toSong()
@@ -12969,6 +12975,9 @@ internal fun lyricsSettingChanges(
 
 /** The session wrapper when present, because it routes pause to the active speaker. */
 internal fun sleepPauseTarget(sessionPlayer: Player?, localPlayer: Player?): Player? = sessionPlayer ?: localPlayer
+
+/** Version swaps are local-only; a remote speaker would be left playing the old cut. */
+internal fun shouldDeferVersionSwap(remoteSpeakerActive: Boolean): Boolean = remoteSpeakerActive
 
 /** Releases old focus owners before starting the replacement player. */
 internal fun retireThenStart(oldActive: ExoPlayer, oldSpare: ExoPlayer, newActive: ExoPlayer, playWhenReady: Boolean) {
