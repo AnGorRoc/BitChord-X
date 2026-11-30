@@ -64,6 +64,17 @@ object LastFM {
 
     private val client by lazy {
         HttpClient(OkHttp) {
+            // Built off the app's one OkHttp client, so it shares that client's
+            // connection pool and dispatcher threads, but keeps the 10s bounds a
+            // standalone client had: a stalled Last.fm should fail a scrobble
+            // into the retry queue as quickly as it did before.
+            engine {
+                preconfigured = com.music.bitchord.data.Http.client.newBuilder()
+                    .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                    .writeTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                    .build()
+            }
             install(ContentNegotiation) {
                 json(json)
             }

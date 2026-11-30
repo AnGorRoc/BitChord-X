@@ -163,14 +163,17 @@ open class KizzyRPC(
             userAgent: String = "Discord-Android/314013;RNA",
             superPropertiesBase64: String? = null,
         ): Result<UserInfo> = runCatching {
-            val client = HttpClient()
-            val response = client.get("https://discord.com/api/v9/users/@me") {
-                header("Authorization", token)
-                header("User-Agent", userAgent)
-                if (superPropertiesBase64 != null) {
-                    header("X-Super-Properties", superPropertiesBase64)
-                }
-            }.bodyAsText()
+            // Closed however the request ends: a rejected token or a dropped
+            // network used to throw past the close() and leave the client open.
+            val response = HttpClient().use { client ->
+                client.get("https://discord.com/api/v9/users/@me") {
+                    header("Authorization", token)
+                    header("User-Agent", userAgent)
+                    if (superPropertiesBase64 != null) {
+                        header("X-Super-Properties", superPropertiesBase64)
+                    }
+                }.bodyAsText()
+            }
             // kotlinx rather than org.json: this module is shared with the
             // desktop, which has no Android JSON on its classpath.
             val json = lenientJson.parseToJsonElement(response).jsonObject
@@ -185,7 +188,6 @@ open class KizzyRPC(
             } else {
                 null
             }
-            client.close()
 
             UserInfo(id, username, name, avatar)
         }

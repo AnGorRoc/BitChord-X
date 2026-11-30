@@ -132,6 +132,11 @@ object JioSaavnService {
     // Note: BitChord uses OkHttp engine for ktor
     private val client by lazy {
         HttpClient(OkHttp) {
+            // The app's one OkHttp client, so this shares its connection pool and
+            // dispatcher threads instead of standing up a second set. Its
+            // interceptors only act on WebDAV and Monochrome hosts, and the
+            // HttpTimeout below still bounds every request here on its own.
+            engine { preconfigured = com.music.bitchord.data.Http.client }
             install(ContentNegotiation) { json(json) }
             install(HttpTimeout) {
                 requestTimeoutMillis = 6_000
