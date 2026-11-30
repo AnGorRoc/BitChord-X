@@ -1868,8 +1868,6 @@
     <string name="automix_mini_art_transition_subtitle">Shows artwork transitions in the mini-player during AutoMix.</string>
     <string name="show_total_duration">Show total duration</string>
     <string name="show_total_duration_subtitle">Shows the song\'s full length instead of the time remaining</string>
-    <string name="hide_player_on_scroll">Hide player when scrolling</string>
-    <string name="hide_player_on_scroll_subtitle">Scrolling the queue or the lyrics tucks the player controls away</string>
     <string name="sleep_timer_fade_out">Fade out before pausing</string>
     <string name="sleep_timer_fade_out_hint">Lowers the volume little by little just before pausing</string>
     <string name="show_explore_tab">Show Explore tab</string>

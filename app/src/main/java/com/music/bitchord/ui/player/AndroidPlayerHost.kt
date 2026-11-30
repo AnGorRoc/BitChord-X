@@ -83,7 +83,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val hideSongStatus get() = AppSettings.hideSongStatus
         override val showQueueHistory get() = AppSettings.showQueueHistory
         override val showTotalDuration get() = AppSettings.showTotalDuration
-        override val hidePlayerOnScroll get() = AppSettings.hidePlayerOnScroll
         override val classicPlayerControls get() = AppSettings.classicPlayerControls
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
         override val hideStatusBar get() = AppSettings.hideStatusBarInPlayer

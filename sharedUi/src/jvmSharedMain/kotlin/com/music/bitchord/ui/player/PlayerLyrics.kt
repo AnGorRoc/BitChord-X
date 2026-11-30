@@ -1780,11 +1780,6 @@ internal fun rememberPlayerControlsOnScroll(
     val revealControls by rememberUpdatedState(onReveal)
     val hideControls by rememberUpdatedState(onHide)
     val notifyUserScroll by rememberUpdatedState(onUserScroll)
-    // The user's "Hide player when scrolling" switch. Off, reading on leaves the
-    // deck where it is; scrolling back still brings it out if something else
-    // (the lyrics' idle timeout, a pick) put it away.
-    val hideOnScroll by PlayerSettings.hidePlayerOnScroll.collectAsStateWithLifecycle()
-    val hideAllowed by rememberUpdatedState(hideOnScroll)
     return remember(enabled, controlsSlopPx, revealPx) {
         object : NestedScrollConnection {
             private var travel = 0f
@@ -1797,7 +1792,7 @@ internal fun rememberPlayerControlsOnScroll(
                     // Finger travelling up is the list going forward.
                     if (travel <= -controlsSlopPx) {
                         travel = 0f
-                        if (hideAllowed) hideControls()
+                        hideControls()
                     } else if (travel >= revealPx) {
                         travel = 0f
                         revealControls()
