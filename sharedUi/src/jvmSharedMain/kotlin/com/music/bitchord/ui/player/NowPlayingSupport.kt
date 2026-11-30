@@ -194,7 +194,7 @@ internal const val PORTRAIT_SCRIM_MAX_ASPECT = 0.7f
 internal val PortraitClipScrim = Brush.verticalGradient(
     0f to Color.Transparent,
     0.45f to Color.Transparent,
-    1f to Color.Black.copy(alpha = 0.50f),
+    1f to Color.Black.copy(alpha = 0.38f),
 )
 
 /**

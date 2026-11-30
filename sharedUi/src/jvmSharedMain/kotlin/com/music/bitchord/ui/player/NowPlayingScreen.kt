@@ -2263,8 +2263,8 @@ fun NowPlayingScreen(
                             .background(
                                 Brush.verticalGradient(
                                     0.00f to Color.Transparent,
-                                    SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.30f),
-                                    1.00f to Color.Black.copy(alpha = 0.45f),
+                                    SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.22f),
+                                    1.00f to Color.Black.copy(alpha = 0.34f),
                                 ),
                             ),
                     )
@@ -2274,7 +2274,7 @@ fun NowPlayingScreen(
                         Modifier.matchParentSize()
                             .graphicsLayer {
                                 val reveal = playerDeckReveal.value.coerceIn(0f, 1f)
-                                alpha = (0.12f * canvasCover.floatValue * reveal * dockFade()).coerceIn(0f, 0.12f)
+                                alpha = (0.10f * canvasCover.floatValue * reveal * dockFade()).coerceIn(0f, 0.10f)
                             }
                             .background(Color.Black),
                     )
