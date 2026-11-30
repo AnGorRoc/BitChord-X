@@ -9,7 +9,7 @@ class CredentialBackupPolicyTest {
 
     private fun rules(path: String): String = File("src/main/res/xml/$path").readText()
 
-    /** Every credential or Keystore-bound store, party session state, and listening history. */
+    /** Every credential or Keystore-bound store, and party session state. */
     private val excluded = listOf(
         "bitchord_auth.xml",
         "bitchord_auth_plain.xml",
@@ -18,11 +18,10 @@ class CredentialBackupPolicyTest {
         "bitchord_listen_together.xml",
         "bitchord_party_secret.xml",
         "bitchord_party_secret_plain.xml",
-        "listening",
     )
 
     @Test
-    fun `credentials, party session state, and listening history are excluded from backups`() {
+    fun `credentials and party session state are excluded from backups`() {
         val backup = rules("backup_rules.xml")
         excluded.forEach { name -> assertTrue("$name missing from backup_rules", backup.contains(name)) }
     }
@@ -31,6 +30,16 @@ class CredentialBackupPolicyTest {
     fun `legacy and current extraction rules exclude credentials and party state`() {
         val extraction = rules("data_extraction_rules.xml")
         excluded.forEach { name -> assertTrue("$name missing from data_extraction_rules", extraction.contains(name)) }
+    }
+
+    @Test
+    fun `this phone's own listening history stays in backup`() {
+        // Replay's Drive sync is opt-in, so for most listeners Android's backup
+        // is what carries their history to a new phone. Only the peers' copies
+        // and what was last uploaded are excluded: Drive gives those back.
+        listOf("backup_rules.xml", "data_extraction_rules.xml").forEach { file ->
+            assertFalse("own listening history must stay in $file", rules(file).contains("path=\"listening\""))
+        }
     }
 
     @Test

@@ -29,8 +29,6 @@
     <exclude domain="sharedpref" path="bitchord_listen_together.xml" />
     <exclude domain="sharedpref" path="bitchord_party_secret.xml" />
     <exclude domain="sharedpref" path="bitchord_party_secret_plain.xml" />
-    <!-- Listening history is sensitive behavioural data and device-local. -->
-    <exclude domain="file" path="listening" />
     <!-- Drive backup: the account grant belongs to this phone (see DriveBackup). -->
     <exclude domain="sharedpref" path="bitchord_drive_backup.xml" />
     <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
