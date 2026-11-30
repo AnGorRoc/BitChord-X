@@ -4837,7 +4837,7 @@ class PlaybackService : MediaLibraryService() {
         // too, or the timer would never fire with repeat-one on.
         if (ended && SleepTimer.afterTrack.value) {
             heldBySleepTimer = true
-            exoPlayer.pause()
+            pauseActiveForSleep()
             SleepTimer.cancel()
         }
         if (exoPlayer.isPlaying) registerCurrentPlay()
@@ -9196,6 +9196,14 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * Pauses through the session wrapper, so a sleep timer stops whichever
+     * destination is actually sounding: the phone, Cast, or the watch.
+     */
+    private fun pauseActiveForSleep() {
+        sleepPauseTarget(mediaSession?.player, player)?.pause()
+    }
+
+    /**
      * Pause when the sleep timer runs out.
      *
      * `collectLatest` is what makes re-setting the timer work: the pending wait
@@ -9221,7 +9229,7 @@ class PlaybackService : MediaLibraryService() {
                         delay(100L)
                     }
                     heldBySleepTimer = true
-                    player?.pause()
+                    pauseActiveForSleep()
                     SleepTimer.cancel()
                 } finally {
                     player?.volume = originalVolume
@@ -12952,6 +12960,9 @@ internal fun lyricsSettingChanges(
 ): Flow<List<Any>> = combine(synced, sources, order, prioritizeSyllableSync) { s, src, o, p ->
     listOf(s, src, o, p)
 }.distinctUntilChanged()
+
+/** The session wrapper when present, because it routes pause to the active speaker. */
+internal fun sleepPauseTarget(sessionPlayer: Player?, localPlayer: Player?): Player? = sessionPlayer ?: localPlayer
 
 /** A valid index even when the player is empty, where `coerceIn(0, -1)` would throw. */
 internal fun safeCurrentIndex(current: Int, count: Int): Int =
