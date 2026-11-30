@@ -355,19 +355,12 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         var attempt = 0
         var redirects = 0
         var currentUrl = url
-        var authAllowed = true
         while (true) {
             (quietUntilMs - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
 
             val request = Request.Builder().url(currentUrl)
                 .header("Accept", "application/json")
                 .header("User-Agent", USER_AGENT)
-                .apply {
-                    if (!authAllowed) {
-                        removeHeader("Authorization")
-                        removeHeader("Cookie")
-                    }
-                }
                 .build()
 
             var redirect: String? = null
@@ -394,7 +387,6 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                 redirects++
                 if (redirects > MAX_REDIRECTS) throw AddonException("Addon redirected too many times")
                 AddonSecurity.requireSafeExternalUrl(next, allowedBaseUrl = baseUrl, resolveDns = true)
-                authAllowed = authAllowed && addonAuthStillAllowed(currentUrl, next)
                 currentUrl = next
                 continue
             }
@@ -581,15 +573,6 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
 /** Resolve a redirect against the URL that produced it; null when unusable. */
 internal fun addonRedirectTarget(currentUrl: String, location: String): String? =
     currentUrl.toHttpUrlOrNull()?.resolve(location)?.toString()
-
-/** Credentials may only follow a redirect that stays on the same scheme, host, and port. */
-internal fun addonAuthStillAllowed(currentUrl: String, nextUrl: String): Boolean {
-    val current = currentUrl.toHttpUrlOrNull() ?: return false
-    val next = nextUrl.toHttpUrlOrNull() ?: return false
-    return current.scheme.equals(next.scheme, ignoreCase = true) &&
-        current.host.equals(next.host, ignoreCase = true) &&
-        current.port == next.port
-}
 
 /**
  * Something about this addon or its URL that trying again will not fix — a

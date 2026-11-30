@@ -1,15 +1,17 @@
 package com.music.bitchord
 
-import com.music.bitchord.data.sources.addon.addonAuthStillAllowed
 import com.music.bitchord.data.sources.addon.addonRedirectTarget
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The addon client follows redirects itself, one hop at a time, so each target
+ * is checked before it is fetched. No credential travels with it: the addon
+ * client sends none, and the WebDAV interceptor only signs its own server.
+ */
 class AddonRedirectPolicyTest {
 
     private val first = MockWebServer()
@@ -22,34 +24,19 @@ class AddonRedirectPolicyTest {
     }
 
     @Test
-    fun `cross-host redirect never keeps addon credentials`() {
+    fun `cross-host redirect resolves to the other host`() {
         first.start()
         second.start()
         val start = first.url("/addon/search").toString()
         val next = second.url("/collect").toString()
-
         assertEquals(next, addonRedirectTarget(start, next))
-        assertFalse(addonAuthStillAllowed(start, next))
     }
 
     @Test
-    fun `same-host redirect keeps credentials`() {
+    fun `same-host redirect resolves an absolute path`() {
         first.start()
         val start = first.url("/addon/search").toString()
-        val next = first.url("/addon/search-v2").toString()
-
-        assertEquals(next, addonRedirectTarget(start, "/addon/search-v2"))
-        assertTrue(addonAuthStillAllowed(start, next))
-    }
-
-    @Test
-    fun `scheme and port changes drop credentials`() {
-        first.start()
-        val https = "https://example.com/addon"
-        val http = "http://example.com/addon"
-        assertFalse(addonAuthStillAllowed(https, http))
-        assertTrue(addonAuthStillAllowed("https://example.com:443/a", "https://example.com/b"))
-        assertFalse(addonAuthStillAllowed("https://example.com:443/a", "https://example.com:8443/b"))
+        assertEquals(first.url("/addon/search-v2").toString(), addonRedirectTarget(start, "/addon/search-v2"))
     }
 
     @Test
