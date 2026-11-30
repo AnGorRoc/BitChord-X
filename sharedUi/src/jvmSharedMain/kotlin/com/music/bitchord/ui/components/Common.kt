@@ -21,7 +21,6 @@ import com.music.bitchord.ui.utils.detectSidewaysDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,6 +59,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -424,8 +424,6 @@ fun SongRow(
     }
 }
 
-private val SwipePlayNextColor = Color(0xFF5856D6)
-private val SwipeAddToQueueColor = Color(0xFFFF9500)
 private val SwipeHoldPlaylistColor = Color(0xFFFF2D55)
 
 @Stable
@@ -553,7 +551,7 @@ fun SwipeToQueueBox(
 
     Box(
         modifier = modifier
-            .clipToBounds()
+            .clip(RoundedCornerShape(8.dp))
             .onSizeChanged { boxWidth = it.width.toFloat() }
             .pointerInput(rightAction, leftAction, legacyPlayNext, onSwipeAction != null, onSwipeToQueue != null, onSwipeHoldPlaylist != null) {
                 detectSidewaysDragGestures(
@@ -656,6 +654,12 @@ fun SwipeToQueueBox(
     }
 }
 
+/**
+ * The strip a swiped song row uncovers, in the queue's own look (see
+ * `QueueSwipeRow`): a faint wash of the action's colour across exactly the
+ * uncovered width, with the action's icon alone at the row's edge. The hold
+ * ring and the icon's pop on arming ride on that icon.
+ */
 @Composable
 private fun BoxScope.QueueSwipeBackground(
     offset: Float,
@@ -666,136 +670,95 @@ private fun BoxScope.QueueSwipeBackground(
     holdRingFraction: Float,
     iconPopScale: Float,
 ) {
-    val targetColor = when {
+    val tint = when {
         holdCommitted -> SwipeHoldPlaylistColor
-        action == SongSwipeAction.PLAY_NEXT -> SwipePlayNextColor
-        action == SongSwipeAction.ADD_TO_QUEUE -> SwipeAddToQueueColor
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        action == SongSwipeAction.DISABLED -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.primary
     }
-    val capsuleColor by animateColorAsState(
-        targetValue = if (armed || holdCommitted) targetColor else targetColor.copy(alpha = 0.76f),
-        label = "swipeCapsuleColor",
-    )
     val armPx = (boxWidth * SWIPE_ARM_FRACTION).coerceAtLeast(1f)
     val progress = (abs(offset) / armPx).coerceIn(0f, 1f)
-    val contentScale = (0.65f + 0.35f * progress) * iconPopScale
     val isStartToEnd = offset > 0f
 
     Box(
         modifier = Modifier
             .matchParentSize()
             .drawWithContent {
-                val hInset = 8.dp.toPx()
-                val vInset = 4.dp.toPx()
-                val corner = 12.dp.toPx()
                 if (offset > 0f) {
-                    val rightEdge = offset.coerceAtMost(size.width)
-                    clipRect(left = 0f, top = 0f, right = rightEdge, bottom = size.height) {
-                        val capsuleLeft = hInset.coerceAtMost(rightEdge)
-                        val capsuleRight = (rightEdge - hInset / 2f).coerceAtLeast(capsuleLeft)
-                        if (capsuleRight > capsuleLeft) {
-                            drawRoundRect(
-                                color = capsuleColor,
-                                topLeft = Offset(capsuleLeft, vInset),
-                                size = Size(capsuleRight - capsuleLeft, (size.height - vInset * 2f).coerceAtLeast(0f)),
-                                cornerRadius = CornerRadius(corner, corner),
-                            )
-                        }
-                        this@drawWithContent.drawContent()
-                    }
+                    clipRect(right = offset) { this@drawWithContent.drawContent() }
                 } else if (offset < 0f) {
-                    val leftEdge = (size.width + offset).coerceAtLeast(0f)
-                    clipRect(left = leftEdge, top = 0f, right = size.width, bottom = size.height) {
-                        val capsuleRight = (size.width - hInset).coerceAtLeast(leftEdge)
-                        val capsuleLeft = (leftEdge + hInset / 2f).coerceAtMost(capsuleRight)
-                        if (capsuleRight > capsuleLeft) {
-                            drawRoundRect(
-                                color = capsuleColor,
-                                topLeft = Offset(capsuleLeft, vInset),
-                                size = Size(capsuleRight - capsuleLeft, (size.height - vInset * 2f).coerceAtLeast(0f)),
-                                cornerRadius = CornerRadius(corner, corner),
-                            )
-                        }
-                        this@drawWithContent.drawContent()
-                    }
+                    clipRect(left = size.width + offset) { this@drawWithContent.drawContent() }
                 }
             }
-            .padding(horizontal = PAGE_GUTTER + 6.dp),
+            .background(tint.copy(alpha = if (armed || holdCommitted) 0.28f else 0.22f))
+            .padding(horizontal = 20.dp),
         contentAlignment = if (isStartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
-        QueueSwipeLabel(
+        QueueSwipeIcon(
             action = action,
+            tint = tint,
             holdCommitted = holdCommitted,
             holdRingFraction = holdRingFraction,
-            scale = contentScale,
-            alpha = progress.coerceIn(0f, 1f),
+            scale = iconPopScale,
+            alpha = progress,
         )
     }
 }
 
 @Composable
-private fun QueueSwipeLabel(
+private fun QueueSwipeIcon(
     action: SongSwipeAction,
+    tint: Color,
     holdCommitted: Boolean,
     holdRingFraction: Float,
     scale: Float,
     alpha: Float,
 ) {
-    val isPlayNext = !holdCommitted && action == SongSwipeAction.PLAY_NEXT
-    val labelRes = when {
-        holdCommitted -> Res.string.playlist_action
-        action == SongSwipeAction.PLAY_NEXT -> Res.string.play_next
-        action == SongSwipeAction.ADD_TO_QUEUE -> Res.string.queue
-        else -> Res.string.playlist_action
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            this.alpha = alpha
+    val description = stringResource(
+        when {
+            holdCommitted -> Res.string.playlist_action
+            action == SongSwipeAction.PLAY_NEXT -> Res.string.play_next
+            action == SongSwipeAction.ADD_TO_QUEUE -> Res.string.queue
+            else -> Res.string.playlist_action
         },
+    )
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                this.alpha = alpha
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier.size(28.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (holdRingFraction > 0f && !holdCommitted) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokeWidth = 2.dp.toPx()
-                    drawArc(
-                        color = Color.White.copy(alpha = 0.32f),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = strokeWidth),
-                    )
-                    drawArc(
-                        color = Color.White,
-                        startAngle = -90f,
-                        sweepAngle = 360f * holdRingFraction,
-                        useCenter = false,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                    )
-                }
+        if (holdRingFraction > 0f && !holdCommitted) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokeWidth = 2.dp.toPx()
+                drawArc(
+                    color = tint.copy(alpha = 0.28f),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth),
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = -90f,
+                    sweepAngle = 360f * holdRingFraction,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
             }
-            Icon(
-                imageVector = if (isPlayNext) {
-                    Icons.AutoMirrored.Rounded.PlaylistPlay
-                } else {
-                    Icons.AutoMirrored.Rounded.PlaylistAdd
-                },
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp),
-            )
         }
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringResource(labelRes),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
+        Icon(
+            imageVector = when {
+                holdCommitted -> Icons.Rounded.LibraryAdd
+                action == SongSwipeAction.PLAY_NEXT -> Icons.AutoMirrored.Rounded.PlaylistPlay
+                else -> Icons.AutoMirrored.Rounded.PlaylistAdd
+            },
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
         )
     }
 }

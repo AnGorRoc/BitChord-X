@@ -610,6 +610,9 @@ object AppSettings {
     /** Shows the track's total duration at the end of the player scrubber. */
     val showTotalDuration = MutableStateFlow(false)
 
+    /** Scrolling the queue or the lyrics forward tucks the half player away. */
+    val hidePlayerOnScroll = MutableStateFlow(true)
+
     /** The full player's transport keeps its original press-and-swap animations instead of the new ones. */
     val classicPlayerControls = MutableStateFlow(false)
 
@@ -1355,6 +1358,7 @@ object AppSettings {
         telemetryNoticeSeen.value = prefs.getBoolean(KEY_TELEMETRY_NOTICE_SEEN, false)
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
+        hidePlayerOnScroll.value = prefs.getBoolean(KEY_HIDE_PLAYER_ON_SCROLL, true)
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
         classicPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_PLAYER_CONTROLS, false)
         classicMiniPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_MINI_PLAYER_CONTROLS, false)
@@ -2028,6 +2032,11 @@ object AppSettings {
     fun setShowTotalDuration(value: Boolean) {
         showTotalDuration.value = value
         prefs.edit().putBoolean(KEY_SHOW_TOTAL_DURATION, value).apply()
+    }
+
+    fun setHidePlayerOnScroll(value: Boolean) {
+        hidePlayerOnScroll.value = value
+        prefs.edit().putBoolean(KEY_HIDE_PLAYER_ON_SCROLL, value).apply()
     }
 
     fun setClassicPlayerControls(value: Boolean) {
@@ -3073,6 +3082,7 @@ object AppSettings {
     private const val KEY_TELEMETRY_NOTICE_SEEN = "telemetry_notice_seen"
     private const val KEY_SHOW_QUEUE_HISTORY = "show_queue_history"
     private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
+    private const val KEY_HIDE_PLAYER_ON_SCROLL = "hide_player_on_scroll"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_CLASSIC_PLAYER_CONTROLS = "classic_player_controls"
     private const val KEY_CLASSIC_MINI_PLAYER_CONTROLS = "classic_mini_player_controls"

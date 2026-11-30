@@ -299,6 +299,8 @@ interface PlayerSettingsSource {
     val showQueueHistory: StateFlow<Boolean>
     /** The scrubber's right-hand time shows the track's length instead of what is left. */
     val showTotalDuration: StateFlow<Boolean>
+    /** Scrolling the queue or the lyrics forward hides the half player. */
+    val hidePlayerOnScroll: StateFlow<Boolean>
     /** The transport's original press-and-swap animations rather than the new ones. */
     val classicPlayerControls: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
