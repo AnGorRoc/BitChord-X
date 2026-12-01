@@ -5,8 +5,6 @@
 
 <img src="Logo.png" alt="BitChord app icon" width="200" />
 
-# BitChord-X
-
 ### BitChord, extended
 
 <br/>
@@ -35,7 +33,7 @@
 
 <div align="center">
 
-<img src="Banner.png" alt="BitChord banner" width="100%" />
+<img src="banner_1.10.2.jpg" alt="BitChord banner" width="100%" />
 
 <h1><a id="features"></a>Features</h1>
 
