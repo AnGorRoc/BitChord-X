@@ -323,10 +323,8 @@ func clientIP(r *http.Request) string {
 				}
 			}
 		}
-		if raw := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For"), ",")[0]); raw != "" {
-			if ip := net.ParseIP(raw); ip != nil {
-				return ip.String()
-			}
+		if forwarded := forwardedClientIP(r.Header.Get("X-Forwarded-For")); forwarded != "" {
+			return forwarded
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -334,6 +332,32 @@ func clientIP(r *http.Request) string {
 		return host
 	}
 	return r.RemoteAddr
+}
+
+// forwardedClientIP returns the address our own proxy says the request came from, or "" when
+// the header cannot be trusted.
+//
+// X-Forwarded-For only grows as a request passes through proxies, so the last entry is the one
+// written by the proxy directly in front of us; every entry before it came from the caller and
+// may be anything. Reading the first one let a client pick its own address and slip the per-IP
+// limits by setting a header. When the nearest entry does not parse, the header is malformed
+// and the caller falls back to the socket address rather than guessing among unverified values.
+func forwardedClientIP(header string) string {
+	parts := strings.Split(header, ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		candidate := strings.TrimSpace(parts[i])
+		if candidate == "" {
+			continue
+		}
+		if host, _, err := net.SplitHostPort(candidate); err == nil {
+			candidate = host
+		}
+		if ip := net.ParseIP(candidate); ip != nil {
+			return ip.String()
+		}
+		return ""
+	}
+	return ""
 }
 
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst interface{}) bool {
