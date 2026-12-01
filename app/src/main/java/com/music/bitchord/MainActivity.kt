@@ -1044,6 +1044,12 @@ private fun BitChordApp(
             ?: account?.name?.trim()?.takeIf { it.isNotBlank() }
             ?: defaultUserLabel
     }
+    // The name Home greets by: only a name the user gave or the account's own,
+    // never the generic "User" label, so an empty name gets a generic greeting.
+    val greetingName = remember(userName, account?.name) {
+        userName.trim().takeIf { it.isNotBlank() }
+            ?: account?.name?.trim()?.takeIf { it.isNotBlank() }
+    }
     val selectedChannelName by viewModel.selectedChannelName.collectAsStateWithLifecycle()
     val googleAccounts by viewModel.googleAccounts.collectAsStateWithLifecycle()
     val activeAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
@@ -4246,7 +4252,7 @@ private fun BitChordApp(
                                 refreshing = MainViewModel.Feed.HOME in refreshing,
                                 pullState = homePull,
                                 contentPadding = listPadding,
-                                accountName = resolvedUserName,
+                                accountName = greetingName,
                                 artworkMotion = artworkMotion,
                                 shelfSong = shelfSong,
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },

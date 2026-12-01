@@ -55,7 +55,7 @@ internal fun HomeGreetingLine(name: String?, modifier: Modifier = Modifier) {
         HomeGreeting.Kind.SUNDAY -> stringResource(Res.string.greeting_sunday)
         HomeGreeting.Kind.WELCOME_BACK -> if (shown.named) stringResource(Res.string.greeting_welcome_back_named, name.orEmpty()) else stringResource(Res.string.greeting_welcome_back)
         HomeGreeting.Kind.CONTINUE_ARTIST -> stringResource(Res.string.greeting_continue_artist, read.first.orEmpty())
-        HomeGreeting.Kind.HELLO -> stringResource(Res.string.greeting_hello_named, name.orEmpty())
+        HomeGreeting.Kind.HELLO -> if (shown.named) stringResource(Res.string.greeting_hello_named, name.orEmpty()) else stringResource(Res.string.greeting_hello)
     }
     Text(
         text = text,

@@ -409,6 +409,7 @@
     <string name="greeting_something_different">¿Algo distinto hoy?</string>
     <string name="top_pick_song_radio">Radio de la canción</string>
     <string name="greeting_hello_named">Hola, %1$s</string>
+    <string name="greeting_hello">Hola</string>
     <string name="shelf_continue_listening">Seguir escuchando</string>
     <string name="shelf_because_you_listened">Porque escuchaste a %1$s</string>
     <string name="shelf_new_from_your_artists">Lo nuevo de tus artistas</string>

@@ -252,6 +252,7 @@ private fun headlineText(pick: TopPick?, listenerName: String?): String? {
         TopPickHeadline.FRIDAY -> stringResource(Res.string.greeting_friday)
         TopPickHeadline.SUNDAY -> stringResource(Res.string.greeting_sunday)
         TopPickHeadline.HELLO -> name?.let { stringResource(Res.string.greeting_hello_named, it) }
+            ?: stringResource(Res.string.greeting_hello)
         TopPickHeadline.CONTINUE_ARTIST -> stringResource(Res.string.greeting_continue_artist, subject)
         TopPickHeadline.NEW_RELEASE -> stringResource(Res.string.greeting_new_release, subject)
         TopPickHeadline.MISSED_ARTIST -> stringResource(Res.string.greeting_missed_artist, subject)

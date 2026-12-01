@@ -55,7 +55,7 @@ object HomeGreeting {
             if (!lastArtist.isNullOrBlank() && lastPlayedAtMs != null && nowMs - lastPlayedAtMs <= CONTINUE_WINDOW_MS) {
                 add(Kind.CONTINUE_ARTIST)
             }
-            if (named) add(Kind.HELLO)
+            add(Kind.HELLO)
         }
         val fresh = candidates.filter { it != previous }.ifEmpty { candidates }
         return Pick(fresh[random.nextInt(fresh.size)], named)
