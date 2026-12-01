@@ -82,16 +82,28 @@ func (p *Party) syncPerson(m *Member) {
 }
 
 // Join adds a device the way every client did before people existed: as a person of its own.
-func (p *Party) Join(userId, deviceId, displayName string, avatarUrl *string) (*Member, error) {
-	return p.JoinAs(userId, deviceId, displayName, avatarUrl, "", "")
+// A device already in the party has to present its membership token to come back.
+func (p *Party) Join(userId, deviceId, displayName string, avatarUrl *string, rejoinToken string) (*Member, error) {
+	return p.JoinAs(userId, deviceId, displayName, avatarUrl, "", "", rejoinToken)
 }
 
 // JoinAs adds a device. With an account proof that another member already holds, it joins that
 // person: same name, same role, and no extra seat. The caller holds the party lock.
+//
+// A device already in the party has to prove it is that device coming back, because the
+// device id alone is not a secret worth a seat: whoever learned it would otherwise be handed
+// that member's token, host role included. Either credential proves it — [rejoinToken], the
+// token this membership was issued (sent as the join's bearer token), or the same account
+// proof the member joined with, which only that person's signed-in devices can compute. A
+// rejoin with neither is refused and changes nothing.
+//
+// The token is not rotated on a rejoin. Rotating it made a retry after a lost response fail
+// with the token the client still held; kept, a rejoin is idempotent, and the token is
+// replaced only when the membership itself goes away.
 func (p *Party) JoinAs(
 	userId, deviceId, displayName string,
 	avatarUrl *string,
-	accountProof, deviceName string,
+	accountProof, deviceName, rejoinToken string,
 ) (*Member, error) {
 	now := clock.NowMs()
 
@@ -103,6 +115,10 @@ func (p *Party) JoinAs(
 	for _, m := range p.Members {
 		if m.DeviceId != deviceId {
 			continue
+		}
+		if !rejoinProven(m, accountProof, rejoinToken) {
+			return nil, NewPartyError(401, "rejoin_denied",
+				"This device is already in that party. Rejoin from the app it was joined from.")
 		}
 		if accountProof != "" && m.AccountKey != accountProof {
 			// The device is now signed in as somebody else (or has only now got a proof): it is
@@ -117,7 +133,6 @@ func (p *Party) JoinAs(
 		m.UserId = userId
 		m.DeviceName = deviceName
 		m.LastSeenMs = now
-		m.Token = randomToken(24)
 		p.syncPerson(m)
 		p.Touch()
 		return m, nil
@@ -163,6 +178,18 @@ func (p *Party) JoinAs(
 	p.Members[m.MemberId] = m
 	p.Touch()
 	return m, nil
+}
+
+// rejoinProven reports whether a join for a device already in the party carries that
+// membership's credential: its token, or the account proof it joined with. Both compare in
+// constant time, and an empty value never matches.
+func rejoinProven(m *Member, accountProof, rejoinToken string) bool {
+	if rejoinToken != "" && m.Token != "" &&
+		subtle.ConstantTimeCompare([]byte(m.Token), []byte(rejoinToken)) == 1 {
+		return true
+	}
+	return accountProof != "" && m.AccountKey != "" &&
+		subtle.ConstantTimeCompare([]byte(m.AccountKey), []byte(accountProof)) == 1
 }
 
 // RemovePerson removes a member and every other device of the same person, returning them.

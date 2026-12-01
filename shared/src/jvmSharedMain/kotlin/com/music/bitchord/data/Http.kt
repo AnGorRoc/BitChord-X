@@ -130,15 +130,25 @@ object Http {
         chain.proceed(request)
     }
 
-    val client: OkHttpClient = OkHttpClient.Builder()
+    /**
+     * The shared transport without the WebDAV credential: same dispatcher, connection pool and
+     * DNS as [client]. Addon, module and other third-party source endpoints use this one. The
+     * credential goes to whatever matches the configured WebDAV server's origin, and an addon or
+     * module that happens to sit at that origin must not receive it just because it asked.
+     */
+    val transportClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
-        .addInterceptor(webDavInterceptor)
         // Every caller of Monochrome's files, gated as one — see MonochromeGate.
         .addInterceptor(com.music.bitchord.data.sources.MonochromeGate.shared)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
+        .build()
+
+    /** [transportClient] plus the WebDAV credential for requests aimed at the configured server. */
+    val client: OkHttpClient = transportClient.newBuilder()
+        .addInterceptor(webDavInterceptor)
         .build()
 }

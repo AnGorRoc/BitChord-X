@@ -323,10 +323,8 @@ func clientIP(r *http.Request) string {
 				}
 			}
 		}
-		if raw := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For"), ",")[0]); raw != "" {
-			if ip := net.ParseIP(raw); ip != nil {
-				return ip.String()
-			}
+		if forwarded := forwardedClientIP(r.Header.Get("X-Forwarded-For")); forwarded != "" {
+			return forwarded
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -334,6 +332,32 @@ func clientIP(r *http.Request) string {
 		return host
 	}
 	return r.RemoteAddr
+}
+
+// forwardedClientIP returns the address our own proxy says the request came from, or "" when
+// the header cannot be trusted.
+//
+// X-Forwarded-For only grows as a request passes through proxies, so the last entry is the one
+// written by the proxy directly in front of us; every entry before it came from the caller and
+// may be anything. Reading the first one let a client pick its own address and slip the per-IP
+// limits by setting a header. When the nearest entry does not parse, the header is malformed
+// and the caller falls back to the socket address rather than guessing among unverified values.
+func forwardedClientIP(header string) string {
+	parts := strings.Split(header, ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		candidate := strings.TrimSpace(parts[i])
+		if candidate == "" {
+			continue
+		}
+		if host, _, err := net.SplitHostPort(candidate); err == nil {
+			candidate = host
+		}
+		if ip := net.ParseIP(candidate); ip != nil {
+			return ip.String()
+		}
+		return ""
+	}
+	return ""
 }
 
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst interface{}) bool {
@@ -887,7 +911,8 @@ func handleCreateParty(w http.ResponseWriter, r *http.Request) {
 	if req.AutoplayEnabled != nil {
 		p.Playback.AutoplayEnabled = *req.AutoplayEnabled
 	}
-	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName)
+	// A new party has nobody in it yet, so there is no membership to prove; this call issues it.
+	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName, "")
 	if err != nil {
 		p.Unlock()
 		store.Drop(p.Code)
@@ -951,7 +976,9 @@ func handleJoinParty(w http.ResponseWriter, r *http.Request) {
 			before = append(before, id)
 		}
 	}
-	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName)
+	// A device already in the party proves it with the token it was issued, in the Authorization
+	// header rather than the body, or with its account proof (see JoinAs).
+	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName, parseBearerToken(r))
 	var replaced []string
 	for _, id := range before {
 		if _, still := p.Members[id]; !still {
@@ -1965,22 +1992,38 @@ func startHeartbeatTicker() {
 
 // heartbeat re-states every live party to its members and sweeps what has run out.
 func heartbeat(now int64) {
+	// A broadcast waits for every write, each capped by the socket write deadline, so one client
+	// that stops reading would hold the heartbeat of every party after it in a plain loop. Each
+	// party is written on its own goroutine instead, and the pass waits only for its own writes,
+	// so ticks never overlap and a stalled socket costs only its own party the deadline.
+	var beats sync.WaitGroup
 	for _, p := range store.All() {
 		if len(hubInst.MembersOnline(p.Code)) > 0 {
 			p.Lock()
 			sf := stateFrame(p)
 			p.Unlock()
-			hubInst.Broadcast(p.Code, sf, "")
+			beats.Add(1)
+			go func(code string, frame interface{}) {
+				defer beats.Done()
+				hubInst.Broadcast(code, frame, "")
+			}(p.Code, sf)
 		}
 	}
+	beats.Wait()
 
 	changed, ended := store.SweepAll(now)
+	var sweeps sync.WaitGroup
 	for _, p := range changed {
 		p.Lock()
 		mf := membersFrame(p)
 		p.Unlock()
-		hubInst.Broadcast(p.Code, mf, "")
+		sweeps.Add(1)
+		go func(code string, frame interface{}) {
+			defer sweeps.Done()
+			hubInst.Broadcast(code, frame, "")
+		}(p.Code, mf)
 	}
+	sweeps.Wait()
 	// A party that ran out its life says so before its sockets close; closed without a word,
 	// every member reconnected and only then learned it was gone.
 	for _, code := range ended {

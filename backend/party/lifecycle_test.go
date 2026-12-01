@@ -30,7 +30,7 @@ func TestMembersWireIsOrderedByJoin(t *testing.T) {
 	p.Lock()
 	defer p.Unlock()
 	for _, id := range []string{"z", "y", "x", "w"} {
-		if _, err := p.Join("u-"+id, "d-"+id, id, nil); err != nil {
+		if _, err := p.Join("u-"+id, "d-"+id, id, nil, ""); err != nil {
 			t.Fatal(err)
 		}
 	}

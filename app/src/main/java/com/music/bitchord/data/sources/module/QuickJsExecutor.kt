@@ -114,6 +114,7 @@ internal object QuickJsExecutor {
             .readTimeout(20, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
             .addNetworkInterceptor(AddonSecurity.publicRedirectInterceptor())
+            .addNetworkInterceptor(AddonSecurity.privateConnectionGuard())
             .build()
     }
 
@@ -419,7 +420,7 @@ internal object QuickJsExecutor {
                     AddonSecurity.requireSafeExternalUrl(url, allowedBaseUrl = fetchBase, resolveDns = true)
 
                     TrackLog.d(TAG, "  → fetch $method ${redactModuleUrl(url)}")
-                    val (statusCode, responseBody) = fetchUrlSync(url, method, headersJson, body)
+                    val (statusCode, responseBody) = fetchUrlSync(url, method, headersJson, body, fetchBase)
                     TrackLog.d(TAG, "    HTTP $statusCode (${responseBody.length} bytes)")
 
                     val respObj = JSONObject().apply {
@@ -508,8 +509,12 @@ internal object QuickJsExecutor {
         method: String,
         headersJson: String,
         body: String?,
+        fetchBase: String,
     ): Pair<Int, String> {
+        // Only the module's own origin may sit on a private address (a self-hosted module); the
+        // tag lets the connection guard tell it from a public name that resolved into the LAN.
         val builder = Request.Builder().url(url)
+            .tag(AddonSecurity.AllowedOrigin::class.java, AddonSecurity.AllowedOrigin(fetchBase))
 
         var hasUserAgent = false
         try {

@@ -122,3 +122,33 @@ func TestJoinRequestSanitization(t *testing.T) {
 		t.Fatalf("expected sanitized userId 'user123', got %q", req.UserId)
 	}
 }
+
+func TestForwardedForTrustsTheNearestHopNotTheFirst(t *testing.T) {
+	origTrust := config.TrustProxy
+	origHeader := config.ClientIPHeader
+	config.TrustProxy = true
+	config.ClientIPHeader = ""
+	defer func() {
+		config.TrustProxy = origTrust
+		config.ClientIPHeader = origHeader
+	}()
+
+	cases := []struct {
+		name, header, want string
+	}{
+		{"a spoofed first entry is ignored", "6.6.6.6, 203.0.113.9", "203.0.113.9"},
+		{"a single entry is the client", "203.0.113.10", "203.0.113.10"},
+		{"a trailing empty entry is skipped", "6.6.6.6, 203.0.113.11, ", "203.0.113.11"},
+		{"a port on the entry is dropped", "6.6.6.6, 203.0.113.12:4711", "203.0.113.12"},
+		{"an IPv6 entry is read", "6.6.6.6, 2001:db8::1", "2001:db8::1"},
+		{"a malformed nearest entry falls back to the peer", "203.0.113.13, not-an-ip", "127.0.0.1"},
+	}
+	for _, c := range cases {
+		r := httptest.NewRequest(http.MethodGet, "/api/time", nil)
+		r.RemoteAddr = "127.0.0.1:50000"
+		r.Header.Set("X-Forwarded-For", c.header)
+		if got := clientIP(r); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
