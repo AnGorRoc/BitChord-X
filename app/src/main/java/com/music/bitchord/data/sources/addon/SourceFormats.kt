@@ -227,7 +227,7 @@ object SourceFormats {
     )
 
     private val safeClient by lazy {
-        Http.client.newBuilder()
+        Http.transportClient.newBuilder()
             .addNetworkInterceptor(AddonSecurity.publicRedirectInterceptor())
             .build()
     }
