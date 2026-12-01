@@ -28,6 +28,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import java.io.File
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
@@ -68,8 +69,18 @@ object SpotifyCache {
     const val MAX_CACHED_PLAYLISTS = 50
     const val MAX_TRACK_MATCHES = 3000
 
+    /**
+     * What stays in preferences is small: the schema, the recency index, the
+     * account's playlist list and the last auto-sync. Playlists and the match
+     * table live in [files]; see [SpotifyCacheFiles] for why.
+     */
     private var prefs: SharedPreferences? = null
     private var writer: PrefsWriter? = null
+    private var files: SpotifyCacheFiles? = null
+
+    /** Set by [init] and opened by [ready] on first use, off the launch path. */
+    @Volatile
+    private var pendingContext: Context? = null
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     private val playlistMemoryCache = ConcurrentHashMap<String, CachedSpotifyPlaylist>()
@@ -97,29 +108,59 @@ object SpotifyCache {
     /**
      * What is on disk, read the first time anything asks and not at start-up:
      * a few thousand matches parsed on the launch path is time spent before the
-     * first frame for a screen most launches never open.
+     * first frame for a screen most launches never open. Opening the
+     * preferences file is deferred along with it — even reading the schema
+     * version out of it parses the whole file, on whichever thread asked.
      */
     @Volatile
     private var loaded = false
 
     private fun ready() {
         if (loaded) return
-        val sp = prefs ?: return
         synchronized(this) {
             if (loaded) return
+            open()
+            val sp = prefs ?: return
             loadInitialData(sp)
             loaded = true
         }
     }
 
+    /** Remembers where the cache lives; nothing is opened or read until [ready]. */
     fun init(context: Context) {
-        if (prefs != null) return
-        initWith(context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+        if (prefs != null || pendingContext != null) return
+        pendingContext = context.applicationContext
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    internal fun initWith(sp: SharedPreferences, lane: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)) {
-        CacheSchema.ensure(sp, SCHEMA_VERSION)
+    private fun open() {
+        if (prefs != null) return
+        val context = pendingContext ?: return
+        attach(
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
+            File(context.filesDir, SpotifyCacheFiles.DIR_NAME),
+            Dispatchers.IO.limitedParallelism(1),
+        )
+    }
+
+    /** Opens on [sp] and [dir] at once: a test's stand-in for [init] plus a first [ready]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun initWith(
+        sp: SharedPreferences,
+        dir: File,
+        lane: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    ) {
+        synchronized(this) {
+            pendingContext = null
+            attach(sp, dir, lane)
+        }
+    }
+
+    private fun attach(sp: SharedPreferences, dir: File, lane: CoroutineDispatcher) {
+        val store = SpotifyCacheFiles(dir, lane)
+        // A schema change drops what the files hold along with the preferences.
+        if (CacheSchema.ensure(sp, SCHEMA_VERSION)) store.clearNow()
+        moveOutOfPreferences(sp, store)
         playlistMemoryCache.clear()
         trackMatchMemoryCache.clear()
         playlistsMemoryCache = null
@@ -127,7 +168,39 @@ object SpotifyCache {
         matchesDirty = false
         prefs = sp
         writer = PrefsWriter(sp, lane)
+        files = store
         loaded = false
+    }
+
+    /**
+     * The one-time move for an install whose playlists and matches are still
+     * keys in the preferences file. The text moves as it is — the format is the
+     * same, only where it is kept changed — and each key leaves the
+     * preferences only once its file is written, so a failed write keeps the
+     * key for the next launch to try again.
+     */
+    private fun moveOutOfPreferences(sp: SharedPreferences, store: SpotifyCacheFiles) {
+        val held = sp.all.filterKeys { key ->
+            key == KEY_TRACK_MATCHES || (key.startsWith(KEY_PLAYLIST_PREFIX) && key != KEY_INDEX)
+        }
+        if (held.isEmpty()) return
+        val moved = held.mapNotNull { (key, value) ->
+            val text = value as? String ?: return@mapNotNull key
+            val name = if (key == KEY_TRACK_MATCHES) {
+                SpotifyCacheFiles.MATCHES
+            } else {
+                SpotifyCacheFiles.playlistFile(key.removePrefix(KEY_PLAYLIST_PREFIX))
+            }
+            runCatching { store.writeNow(name, text) }
+                .onFailure { TrackLog.w(TAG, "spotify cache: could not move $key out of preferences: ${it.message}") }
+                .map { key }
+                .getOrNull()
+        }
+        if (moved.isEmpty()) return
+        val editor = sp.edit()
+        moved.forEach { editor.remove(it) }
+        editor.commit()
+        TrackLog.d(TAG, "spotify cache: moved ${moved.size} entries out of preferences")
     }
 
     private fun loadInitialData(sp: SharedPreferences) {
@@ -149,7 +222,18 @@ object SpotifyCache {
                 }
             }
 
-            sp.getString(KEY_TRACK_MATCHES, null)?.let { rawMatches ->
+            // A playlist file the index no longer names is one whose eviction
+            // never landed — a process killed between the two writes.
+            val indexed = synchronized(cachedPlaylistIndex) {
+                cachedPlaylistIndex.mapTo(HashSet()) { SpotifyCacheFiles.playlistFile(it) }
+            }
+            files?.let { store ->
+                store.names()
+                    .filter { SpotifyCacheFiles.isPlaylistFile(it) && it !in indexed }
+                    .forEach(store::delete)
+            }
+
+            files?.read(SpotifyCacheFiles.MATCHES)?.let { rawMatches ->
                 val obj = json.parseToJsonElement(rawMatches).jsonObject
                 obj.forEach { (trackId, songElem) ->
                     songElem.takeIf { it !is JsonNull }?.let {
@@ -166,14 +250,14 @@ object SpotifyCache {
         ready()
         playlistMemoryCache[playlistId]?.let { return it }
 
-        prefs?.getString(KEY_PLAYLIST_PREFIX + playlistId, null)?.let { raw ->
+        files?.read(SpotifyCacheFiles.playlistFile(playlistId))?.let { raw ->
             runCatching {
                 val parsed = cachedPlaylistFromJson(json.parseToJsonElement(raw).jsonObject)
                 // A copy whose songs no longer line up with its track ids would
                 // attach each id to the wrong song; it is dropped and refetched.
                 if (parsed.trackIds.size != parsed.songs.size) {
                     TrackLog.w(TAG, "spotify cache: $playlistId has ${parsed.songs.size} songs for ${parsed.trackIds.size} tracks; dropped")
-                    writer?.remove(KEY_PLAYLIST_PREFIX + playlistId)
+                    files?.delete(SpotifyCacheFiles.playlistFile(playlistId))
                 } else {
                     playlistMemoryCache[playlistId] = parsed
                     rememberMatches(parsed.trackIds, parsed.songs)
@@ -233,6 +317,7 @@ object SpotifyCache {
         rememberMatches(trackIds, songs)
 
         val w = writer ?: return
+        val store = files ?: return
         val jsonString = cached.toJsonObject().toString()
         val toRemove = synchronized(cachedPlaylistIndex) {
             cachedPlaylistIndex.remove(playlistId)
@@ -242,12 +327,13 @@ object SpotifyCache {
         toRemove.forEach { playlistMemoryCache.remove(it) }
         val index = buildJsonArray { synchronized(cachedPlaylistIndex) { cachedPlaylistIndex.forEach { add(it) } } }.toString()
         val matches = if (matchesDirty) matchesJson() else null
-        w.write {
-            putString(KEY_PLAYLIST_PREFIX + playlistId, jsonString)
-            toRemove.forEach { remove(KEY_PLAYLIST_PREFIX + it) }
-            putString(KEY_INDEX, index)
-            matches?.let { putString(KEY_TRACK_MATCHES, it) }
-        }
+        // Queued in this order on one lane. Should a process die between them,
+        // a file the index does not name is swept on the next load, and an
+        // index entry with no file reads as not cached and is fetched again.
+        store.write(SpotifyCacheFiles.playlistFile(playlistId), jsonString)
+        w.put(KEY_INDEX, index)
+        toRemove.forEach { store.delete(SpotifyCacheFiles.playlistFile(it)) }
+        matches?.let { store.write(SpotifyCacheFiles.MATCHES, it) }
     }
 
     /** Files each resolved [songs] entry under the Spotify track id at its position in [trackIds]. */
@@ -262,7 +348,7 @@ object SpotifyCache {
         val existing = playlistMemoryCache[playlistId] ?: return
         val updated = existing.copy(lastCheckedMs = System.currentTimeMillis())
         playlistMemoryCache[playlistId] = updated
-        writer?.put(KEY_PLAYLIST_PREFIX + playlistId, updated.toJsonObject().toString())
+        files?.write(SpotifyCacheFiles.playlistFile(playlistId), updated.toJsonObject().toString())
     }
 
     fun updateCover(playlistId: String, coverUrl: String) {
@@ -270,7 +356,7 @@ object SpotifyCache {
         if (existing.coverUrl == coverUrl) return
         val updated = existing.copy(coverUrl = coverUrl)
         playlistMemoryCache[playlistId] = updated
-        writer?.put(KEY_PLAYLIST_PREFIX + playlistId, updated.toJsonObject().toString())
+        files?.write(SpotifyCacheFiles.playlistFile(playlistId), updated.toJsonObject().toString())
     }
 
     fun getPlaylists(): List<SpotifyPlaylist>? {
@@ -289,6 +375,7 @@ object SpotifyCache {
     }
 
     fun savePlaylists(playlists: List<SpotifyPlaylist>) {
+        ready()
         playlistsMemoryCache = playlists
         val w = writer ?: return
         val array = buildJsonArray {
@@ -330,16 +417,19 @@ object SpotifyCache {
      * must not start it ten times.
      */
     fun autoSyncDue(minIntervalMs: Long, now: Long = System.currentTimeMillis()): Boolean {
+        ready()
         val last = prefs?.getLong(KEY_LAST_AUTO_SYNC, 0L) ?: 0L
         return now - last >= minIntervalMs
     }
 
     /** Records that an automatic sync was started at [now]. */
     fun markAutoSynced(now: Long = System.currentTimeMillis()) {
+        ready()
         writer?.write { putLong(KEY_LAST_AUTO_SYNC, now) }
     }
 
     fun clear() {
+        ready()
         playlistMemoryCache.clear()
         trackMatchMemoryCache.clear()
         matchesDirty = false
@@ -351,6 +441,7 @@ object SpotifyCache {
             clear()
             putInt(CacheSchema.KEY, SCHEMA_VERSION)
         }
+        files?.clear()
     }
 
     // JSON serialization helpers

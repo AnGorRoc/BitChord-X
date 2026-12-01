@@ -12,30 +12,39 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 /**
  * What [SpotifyCache] writes and what a restart reads back, against
- * preferences held in memory. Writes run on the caller's thread so a test sees
- * them as soon as they are asked for.
+ * preferences held in memory and files in a temporary folder. Writes run on the
+ * caller's thread so a test sees them as soon as they are asked for.
  */
 class SpotifyCachePersistenceTest {
 
+    @get:Rule val tmp = TemporaryFolder()
+
     private lateinit var prefs: MemoryPreferences
+    private lateinit var dir: File
 
     @Before
     fun setUp() {
         prefs = MemoryPreferences()
-        SpotifyCache.initWith(prefs, Dispatchers.Unconfined)
+        dir = tmp.newFolder("spotify_cache")
+        SpotifyCache.initWith(prefs, dir, Dispatchers.Unconfined)
     }
 
     @After
     fun tearDown() {
-        SpotifyCache.initWith(MemoryPreferences(), Dispatchers.Unconfined)
+        SpotifyCache.initWith(MemoryPreferences(), tmp.newFolder(), Dispatchers.Unconfined)
     }
 
-    /** A new process: the same preferences, nothing in memory. */
-    private fun restart() = SpotifyCache.initWith(prefs, Dispatchers.Unconfined)
+    /** A new process: the same preferences and files, nothing in memory. */
+    private fun restart() = SpotifyCache.initWith(prefs, dir, Dispatchers.Unconfined)
+
+    private fun playlistFile(id: String) = File(dir, SpotifyCacheFiles.playlistFile(id))
 
     private fun track(n: Int) = SpotifyTrack("tr$n", "Song $n", "Artist", null, 180_000, "https://cover/$n")
     private fun song(n: Int, artists: List<ArtistRef> = emptyList()) =
@@ -76,8 +85,8 @@ class SpotifyCachePersistenceTest {
     fun `an unreadable song keeps every other song on its own track`() {
         SpotifyCache.savePlaylist("pl", "Mix", null, listOf(track(1), track(2), track(3)), listOf(song(1), song(2), song(3)))
         // The middle song's entry is damaged on disk.
-        val key = "playlist_pl"
-        prefs.data[key] = (prefs.data[key] as String).replace("\"videoId\":\"yt000000002\"", "\"videoId\":{\"broken\":1}")
+        val file = playlistFile("pl")
+        file.writeText(file.readText().replace("\"videoId\":\"yt000000002\"", "\"videoId\":{\"broken\":1}"))
 
         restart()
         val cached = SpotifyCache.getPlaylist("pl")!!
@@ -91,9 +100,8 @@ class SpotifyCachePersistenceTest {
     @Test
     fun `a copy whose songs no longer line up with its tracks is dropped`() {
         SpotifyCache.savePlaylist("pl", "Mix", null, listOf(track(1), track(2)), listOf(song(1), song(2)))
-        prefs.data["playlist_pl"] = (prefs.data["playlist_pl"] as String).replace(
-            Regex("\"songs\":\\[.*?\\}\\],"), "\"songs\":[],",
-        )
+        val file = playlistFile("pl")
+        file.writeText(file.readText().replace(Regex("\"songs\":\\[.*?\\}\\],"), "\"songs\":[],"))
 
         restart()
 
@@ -106,10 +114,64 @@ class SpotifyCachePersistenceTest {
             SpotifyCache.savePlaylist("pl$n", "Mix $n", null, listOf(track(n)), listOf(song(n)))
         }
 
-        assertFalse(prefs.contains("playlist_pl0"))
-        assertFalse(prefs.contains("playlist_pl2"))
-        assertTrue(prefs.contains("playlist_pl3"))
-        assertTrue(prefs.contains("playlist_pl${SpotifyCache.MAX_CACHED_PLAYLISTS + 2}"))
+        assertFalse(playlistFile("pl0").exists())
+        assertFalse(playlistFile("pl2").exists())
+        assertTrue(playlistFile("pl3").exists())
+        assertTrue(playlistFile("pl${SpotifyCache.MAX_CACHED_PLAYLISTS + 2}").exists())
+    }
+
+    @Test
+    fun `playlists and matches are kept in files, not in preferences`() {
+        SpotifyCache.savePlaylist("pl", "Mix", null, listOf(track(1)), listOf(song(1)))
+
+        assertTrue(playlistFile("pl").exists())
+        assertTrue(File(dir, SpotifyCacheFiles.MATCHES).exists())
+        assertFalse(prefs.data.keys.any { it == "track_matches" || (it.startsWith("playlist_") && it != "playlist_index") })
+    }
+
+    @Test
+    fun `an install that kept them in preferences has them moved to files`() {
+        // Laid out the way the previous version stored everything: the same
+        // text, under preference keys.
+        val legacy = MemoryPreferences()
+        val legacyDir = tmp.newFolder("legacy")
+        SpotifyCache.initWith(legacy, legacyDir, Dispatchers.Unconfined)
+        SpotifyCache.savePlaylist("pl", "Mix", "cover", listOf(track(1), track(2)), listOf(song(1), song(2)))
+        legacy.data["playlist_pl"] = File(legacyDir, SpotifyCacheFiles.playlistFile("pl")).readText()
+        legacy.data["track_matches"] = File(legacyDir, SpotifyCacheFiles.MATCHES).readText()
+        val fresh = tmp.newFolder("fresh")
+
+        SpotifyCache.initWith(legacy, fresh, Dispatchers.Unconfined)
+
+        assertFalse(legacy.contains("playlist_pl"))
+        assertFalse(legacy.contains("track_matches"))
+        assertTrue(legacy.contains("playlist_index"))
+        assertEquals(listOf("yt000000001", "yt000000002"), SpotifyCache.getPlaylist("pl")!!.songs.map { it.videoId })
+        assertEquals("yt000000002", SpotifyCache.getMatch("tr2")?.videoId)
+    }
+
+    @Test
+    fun `a playlist file the index does not name is swept on load`() {
+        SpotifyCache.savePlaylist("pl", "Mix", null, listOf(track(1)), listOf(song(1)))
+        val stray = playlistFile("gone")
+        playlistFile("pl").copyTo(stray)
+
+        restart()
+        SpotifyCache.getMatch("tr1")
+
+        assertFalse(stray.exists())
+        assertTrue(playlistFile("pl").exists())
+    }
+
+    @Test
+    fun `clearing removes the files too`() {
+        SpotifyCache.savePlaylist("pl", "Mix", null, listOf(track(1)), listOf(song(1)))
+
+        SpotifyCache.clear()
+
+        assertFalse(playlistFile("pl").exists())
+        restart()
+        assertNull(SpotifyCache.getPlaylist("pl"))
     }
 
     @Test
