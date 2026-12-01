@@ -1345,6 +1345,8 @@
     <string name="save_cover_art">Simpan sampul</string>
     <string name="show_nav_labels">Tampilkan label tab</string>
     <string name="show_nav_labels_subtitle">Nama di bawah ikon pada bilah bawah. Jika mati, bilah tampak lebih ramping</string>
+    <string name="collapse_bars_on_scroll">Lipat pemutar mini saat menggulir</string>
+    <string name="collapse_bars_on_scroll_subtitle">Menggulir halaman utama ke bawah memindahkan pemutar mini ke bilah tab. Jika mati, kedua bilah tetap di tempatnya</string>
     <string name="sing">Bernyanyi</string>
     <string name="sing_duet_note">Di tengah, vokal latar tetap ada sementara vokal utama mundur — titik tengah itu adalah mix duet.</string>
     <string name="sing_full_vocals">Vokal penuh</string>

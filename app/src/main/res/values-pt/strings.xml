@@ -1370,6 +1370,8 @@
     <string name="save_cover_art">Salvar capa</string>
     <string name="show_nav_labels">Mostrar nomes das abas</string>
     <string name="show_nav_labels_subtitle">Nomes sob os ícones na barra inferior. Desativado deixa a barra mais fina</string>
+    <string name="collapse_bars_on_scroll">Recolher o mini player ao rolar</string>
+    <string name="collapse_bars_on_scroll_subtitle">Ao rolar uma página principal para baixo, o mini player passa para a barra de abas. Desativado mantém as duas barras no lugar</string>
     <string name="sing">Cantar</string>
     <string name="sing_duet_note">No meio, os vocais de apoio ficam enquanto a voz principal recua – esse meio é a mix de dueto.</string>
     <string name="sing_full_vocals">Vocais completos</string>

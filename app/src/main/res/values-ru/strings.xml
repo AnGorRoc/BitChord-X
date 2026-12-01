@@ -1392,6 +1392,8 @@
     <string name="save_cover_art">Сохранить обложку</string>
     <string name="show_nav_labels">Показывать подписи вкладок</string>
     <string name="show_nav_labels_subtitle">Названия под значками на нижней панели. Если выключить, панель станет тоньше</string>
+    <string name="collapse_bars_on_scroll">Сворачивать мини-плеер при прокрутке</string>
+    <string name="collapse_bars_on_scroll_subtitle">При прокрутке основной страницы вниз мини-плеер переходит в панель вкладок. Если выключить, обе панели остаются на месте</string>
     <string name="sing">Петь</string>
     <string name="sing_duet_note">На середине остаётся бэк-вокал, а основной вокал отступает — эта середина и есть дуэтный микс.</string>
     <string name="sing_full_vocals">Весь вокал</string>

@@ -676,6 +676,12 @@ private fun BitChordApp(
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
+    // With the fold turned off the page's scroll never reaches the bar, and a
+    // bar caught folded at the moment it was turned off opens back up.
+    val collapseBarsOnScroll by AppSettings.collapseBarsOnScroll.collectAsStateWithLifecycle()
+    LaunchedEffect(collapseBarsOnScroll) {
+        if (!collapseBarsOnScroll) navBarScroll.expand()
+    }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var lastNonSearchTab by rememberSaveable { mutableIntStateOf(0) }
     val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
@@ -3664,7 +3670,7 @@ private fun BitChordApp(
                         // Every page's scroll passes through here, so
                         // the dock collapses on all of them
                         // without each one having to know about it.
-                        .nestedScroll(navBarScroll)
+                        .then(if (collapseBarsOnScroll) Modifier.nestedScroll(navBarScroll) else Modifier)
                         .then(tabSwipeModifier),
                     label = "content",
                 ) { destination ->

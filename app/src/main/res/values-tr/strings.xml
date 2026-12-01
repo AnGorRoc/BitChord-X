@@ -1322,6 +1322,8 @@
     <string name="save_cover_art">Kapağı kaydet</string>
     <string name="show_nav_labels">Sekme etiketlerini göster</string>
     <string name="show_nav_labels_subtitle">Alt çubuktaki simgelerin altındaki adlar. Kapalıyken çubuk daha ince kalır</string>
+    <string name="collapse_bars_on_scroll">Kaydırırken mini oynatıcıyı daralt</string>
+    <string name="collapse_bars_on_scroll_subtitle">Ana sayfada aşağı kaydırınca mini oynatıcı sekme çubuğuna geçer. Kapalıyken iki çubuk da yerinde kalır</string>
     <string name="sing">Söyle</string>
     <string name="sing_duet_note">Yarıya gelince ana vokal geri çekilirken geri vokaller kalır — bu orta nokta düet karışımıdır.</string>
     <string name="sing_full_vocals">Tam vokal</string>

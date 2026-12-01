@@ -1366,6 +1366,8 @@
     <string name="save_cover_art">Enregistrer la pochette</string>
     <string name="show_nav_labels">Afficher les noms des onglets</string>
     <string name="show_nav_labels_subtitle">Les noms sous les icônes de la barre du bas. Désactivé, la barre reste plus fine</string>
+    <string name="collapse_bars_on_scroll">Replier le mini-lecteur au défilement</string>
+    <string name="collapse_bars_on_scroll_subtitle">En faisant défiler une page principale vers le bas, le mini-lecteur rejoint la barre d\'onglets. Désactivé, les deux barres restent en place</string>
     <string name="sing">Chanter</string>
     <string name="sing_duet_note">À mi-course, les chœurs restent tandis que la voix principale recule – ce milieu est le mix duo.</string>
     <string name="sing_full_vocals">Voix complètes</string>

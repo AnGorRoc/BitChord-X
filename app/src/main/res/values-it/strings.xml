@@ -1304,6 +1304,8 @@
     <string name="save_cover_art">Salva copertina</string>
     <string name="show_nav_labels">Mostra le etichette delle schede</string>
     <string name="show_nav_labels_subtitle">I nomi sotto le icone nella barra in basso. Disattivato mantiene la barra più sottile</string>
+    <string name="collapse_bars_on_scroll">Comprimi il mini player allo scorrimento</string>
+    <string name="collapse_bars_on_scroll_subtitle">Scorrendo verso il basso una pagina principale, il mini player si sposta nella barra delle schede. Disattivato lascia entrambe le barre al loro posto</string>
     <string name="sing">Canta</string>
     <string name="sing_duet_note">A metà restano i cori mentre la voce principale si abbassa: quel punto centrale è il mix duetto.</string>
     <string name="sing_full_vocals">Voci complete</string>

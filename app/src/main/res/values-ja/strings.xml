@@ -1346,6 +1346,8 @@
     <string name="save_cover_art">カバーアートを保存</string>
     <string name="show_nav_labels">タブのラベルを表示</string>
     <string name="show_nav_labels_subtitle">下部バーのアイコンの下に名前を表示します。オフにするとバーが細くなります</string>
+    <string name="collapse_bars_on_scroll">スクロール時にミニプレーヤーをたたむ</string>
+    <string name="collapse_bars_on_scroll_subtitle">メイン画面を下にスクロールすると、ミニプレーヤーがタブバーの列に移動します。オフにすると両方のバーはそのままです</string>
     <string name="sing">歌う</string>
     <string name="sing_duet_note">中間ではリードボーカルが下がり、コーラスは残ります。この中間がデュエットミックスです。</string>
     <string name="sing_full_vocals">ボーカルすべて</string>

@@ -1370,6 +1370,8 @@
     <string name="save_cover_art">שמירת עטיפה</string>
     <string name="show_nav_labels">הצגת תוויות לשוניות</string>
     <string name="show_nav_labels_subtitle">שמות מתחת לסמלים בסרגל התחתון. כשהאפשרות כבויה הסרגל דק יותר</string>
+    <string name="collapse_bars_on_scroll">כיווץ הנגן המוקטן בגלילה</string>
+    <string name="collapse_bars_on_scroll_subtitle">גלילה למטה בעמוד ראשי מעבירה את הנגן המוקטן לסרגל הלשוניות. כשהאפשרות כבויה שני הסרגלים נשארים במקומם</string>
     <string name="sing">שירה</string>
     <string name="sing_duet_note">באמצע נשארים קולות הליווי בזמן שהקול הראשי נסוג — האמצע הזה הוא מיקס הדואט.</string>
     <string name="sing_full_vocals">קול מלא</string>

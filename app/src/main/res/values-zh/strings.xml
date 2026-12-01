@@ -1345,6 +1345,8 @@
     <string name="save_cover_art">保存封面</string>
     <string name="show_nav_labels">显示标签名称</string>
     <string name="show_nav_labels_subtitle">在底部栏图标下方显示名称。关闭后底部栏更纤薄</string>
+    <string name="collapse_bars_on_scroll">滚动时收起迷你播放器</string>
+    <string name="collapse_bars_on_scroll_subtitle">在主页面向下滚动时，迷你播放器会移到标签栏中。关闭后两个栏保持原位</string>
     <string name="sing">唱歌</string>
     <string name="sing_duet_note">滑到中间时，伴唱保留而主唱退后——这个中间位置就是对唱混音。</string>
     <string name="sing_full_vocals">完整人声</string>

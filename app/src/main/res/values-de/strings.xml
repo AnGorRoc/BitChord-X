@@ -1365,6 +1365,8 @@
     <string name="save_cover_art">Cover speichern</string>
     <string name="show_nav_labels">Tab-Beschriftungen anzeigen</string>
     <string name="show_nav_labels_subtitle">Namen unter den Symbolen in der unteren Leiste. Aus hält die Leiste schlanker</string>
+    <string name="collapse_bars_on_scroll">Mini-Player beim Scrollen einklappen</string>
+    <string name="collapse_bars_on_scroll_subtitle">Beim Herunterscrollen einer Hauptseite rückt der Mini-Player in die Tab-Leiste. Aus lässt beide Leisten an ihrem Platz</string>
     <string name="sing">Singen</string>
     <string name="sing_duet_note">In der Mitte bleiben die Backing-Vocals erhalten, während die Hauptstimme zurücktritt – diese Mitte ist der Duett-Mix.</string>
     <string name="sing_full_vocals">Volle Vocals</string>

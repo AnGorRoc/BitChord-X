@@ -1215,6 +1215,8 @@
     <string name="save_radio_as_playlist">라디오를 재생목록으로 저장</string>
     <string name="show_nav_labels">탭 이름 표시</string>
     <string name="show_nav_labels_subtitle">하단 바 아이콘 아래에 이름을 표시합니다. 끄면 바가 더 얇아집니다</string>
+    <string name="collapse_bars_on_scroll">스크롤 시 미니 플레이어 접기</string>
+    <string name="collapse_bars_on_scroll_subtitle">메인 화면을 아래로 스크롤하면 미니 플레이어가 탭 바로 이동합니다. 끄면 두 바가 그대로 유지됩니다</string>
     <string name="sing">노래하기</string>
     <string name="sing_duet_note">중간에서는 메인 보컬이 물러나고 백킹 보컬은 남습니다. 그 중간이 듀엣 믹스입니다.</string>
     <string name="sing_full_vocals">보컬 전체</string>

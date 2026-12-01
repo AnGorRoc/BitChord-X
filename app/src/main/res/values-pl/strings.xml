@@ -1403,6 +1403,8 @@
     <string name="save_cover_art">Zapisz okładkę</string>
     <string name="show_nav_labels">Pokaż podpisy kart</string>
     <string name="show_nav_labels_subtitle">Nazwy pod ikonami na dolnym pasku. Wyłączone sprawia, że pasek jest smuklejszy</string>
+    <string name="collapse_bars_on_scroll">Zwijaj miniodtwarzacz przy przewijaniu</string>
+    <string name="collapse_bars_on_scroll_subtitle">Przewijanie strony głównej w dół przenosi miniodtwarzacz do paska kart. Wyłączone zostawia oba paski na miejscu</string>
     <string name="sing">Śpiewaj</string>
     <string name="sing_duet_note">W połowie zostają chórki, a główny wokal się wycofuje — ten środek to miks duetu.</string>
     <string name="sing_full_vocals">Pełny wokal</string>

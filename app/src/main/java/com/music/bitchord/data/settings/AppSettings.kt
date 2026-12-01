@@ -566,6 +566,12 @@ object AppSettings {
     val showNavLabels = MutableStateFlow(true)
 
     /**
+     * Folds the mini player into the tab bar's row while a main page scrolls
+     * down. Off keeps both bars where they are whatever the page does.
+     */
+    val collapseBarsOnScroll = MutableStateFlow(true)
+
+    /**
      * Whether the welcome pages (party name, then YouTube sign-in) have been
      * through. Absent rather than true for anyone updating from a build that
      * had no onboarding, so they get it once too â€” they have no party name yet.
@@ -1339,6 +1345,7 @@ object AppSettings {
         deviceAcceptsControl.value = prefs.getBoolean(KEY_DEVICE_ACCEPTS_CONTROL, true)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         showNavLabels.value = prefs.getBoolean(KEY_NAV_LABELS, true)
+        collapseBarsOnScroll.value = prefs.getBoolean(KEY_COLLAPSE_BARS_ON_SCROLL, true)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         userName.value = prefs.getString(KEY_USER_NAME, "").orEmpty()
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
@@ -2356,6 +2363,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_NAV_LABELS, value).apply()
     }
 
+    fun setCollapseBarsOnScroll(value: Boolean) {
+        collapseBarsOnScroll.value = value
+        prefs.edit().putBoolean(KEY_COLLAPSE_BARS_ON_SCROLL, value).apply()
+    }
+
     fun setDisableSpotifyCanvas(value: Boolean) {
         disableSpotifyCanvas.value = value
         updateEffectiveSpotifyCanvasSettings()
@@ -3059,6 +3071,7 @@ object AppSettings {
     private const val KEY_LOSSLESS_FROM_START = "lossless_from_start"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_NAV_LABELS = "show_nav_labels"
+    private const val KEY_COLLAPSE_BARS_ON_SCROLL = "collapse_bars_on_scroll"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
     private const val KEY_USER_NAME = "user_name"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"

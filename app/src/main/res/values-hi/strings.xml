@@ -1365,6 +1365,8 @@
     <string name="save_cover_art">कवर आर्ट सेव करें</string>
     <string name="show_nav_labels">टैब के लेबल दिखाएँ</string>
     <string name="show_nav_labels_subtitle">नीचे की बार में आइकन के नीचे नाम। बंद रखने पर बार पतली रहती है</string>
+    <string name="collapse_bars_on_scroll">स्क्रॉल पर मिनी प्लेयर समेटें</string>
+    <string name="collapse_bars_on_scroll_subtitle">मुख्य पेज नीचे स्क्रॉल करने पर मिनी प्लेयर टैब बार में चला जाता है। बंद रखने पर दोनों बार अपनी जगह रहती हैं</string>
     <string name="sing">गाएँ</string>
     <string name="sing_duet_note">बीच में बैकिंग वोकल बने रहते हैं जबकि मुख्य आवाज़ पीछे हटती है — वही बीच का स्तर डुएट मिक्स है।</string>
     <string name="sing_full_vocals">पूरी आवाज़</string>

@@ -1345,6 +1345,8 @@
     <string name="save_cover_art">儲存封面</string>
     <string name="show_nav_labels">顯示分頁名稱</string>
     <string name="show_nav_labels_subtitle">在底部列圖示下方顯示名稱。關閉後底部列更纖薄</string>
+    <string name="collapse_bars_on_scroll">捲動時收起迷你播放器</string>
+    <string name="collapse_bars_on_scroll_subtitle">在主頁面向下捲動時，迷你播放器會移到分頁列中。關閉後兩個列保持原位</string>
     <string name="sing">唱歌</string>
     <string name="sing_duet_note">滑到中間時，伴唱保留而主唱退後——這個中間位置就是對唱混音。</string>
     <string name="sing_full_vocals">完整人聲</string>

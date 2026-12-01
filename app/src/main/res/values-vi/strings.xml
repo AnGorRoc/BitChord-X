@@ -1285,6 +1285,8 @@
     <string name="save_cover_art">Lưu ảnh bìa</string>
     <string name="show_nav_labels">Hiện nhãn tab</string>
     <string name="show_nav_labels_subtitle">Tên bên dưới các biểu tượng ở thanh dưới. Tắt sẽ giúp thanh gọn hơn</string>
+    <string name="collapse_bars_on_scroll">Thu gọn trình phát mini khi cuộn</string>
+    <string name="collapse_bars_on_scroll_subtitle">Cuộn xuống ở trang chính sẽ đưa trình phát mini vào thanh tab. Tắt sẽ giữ nguyên cả hai thanh</string>
     <string name="sing">Hát</string>
     <string name="sing_duet_note">Ở giữa, giọng bè được giữ lại trong khi giọng chính lùi xuống — điểm giữa đó là bản phối song ca.</string>
     <string name="sing_full_vocals">Đủ giọng hát</string>

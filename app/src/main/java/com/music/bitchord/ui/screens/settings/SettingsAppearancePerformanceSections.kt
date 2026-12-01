@@ -155,6 +155,7 @@ internal fun SettingsAppearanceSection(
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val navLabels by AppSettings.showNavLabels.collectAsStateWithLifecycle()
+    val collapseBarsOnScroll by AppSettings.collapseBarsOnScroll.collectAsStateWithLifecycle()
     val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
     val tintWithPlaying by AppSettings.tintWithNowPlaying.collectAsStateWithLifecycle()
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
@@ -233,6 +234,21 @@ internal fun SettingsAppearanceSection(
                     )
                 },
                 onClick = { AppSettings.setShowNavLabels(!navLabels) },
+            )
+        }
+        val collapseBarsTitle = stringResource(R.string.collapse_bars_on_scroll)
+        row(collapseBarsTitle, "mini player", "navigation", "tabs", "bar", "scroll", "collapse", "animation") {
+            SettingsRow(
+                icon = SfIcons.Animation,
+                title = collapseBarsTitle,
+                subtitle = stringResource(R.string.collapse_bars_on_scroll_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = collapseBarsOnScroll,
+                        onCheckedChange = AppSettings::setCollapseBarsOnScroll,
+                    )
+                },
+                onClick = { AppSettings.setCollapseBarsOnScroll(!collapseBarsOnScroll) },
             )
         }
         val showExploreTitle = stringResource(R.string.show_explore_tab)
