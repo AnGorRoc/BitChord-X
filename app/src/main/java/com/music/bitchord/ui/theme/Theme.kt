@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
@@ -313,6 +314,25 @@ fun PreviewColorTheme(
     ) {
         MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, content = content)
     }
+}
+
+/**
+ * The app's own light or dark scheme for a page whose colour picks it rather
+ * than the app's theme. Null, or a page that already matches, changes nothing,
+ * so a custom scheme in force stays in force.
+ */
+@Composable
+fun PageTheme(dark: Boolean?, content: @Composable () -> Unit) {
+    val themeDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    if (dark == null || dark == themeDark) {
+        content()
+        return
+    }
+    MaterialTheme(
+        colorScheme = if (dark) DarkColors else LightColors,
+        typography = MaterialTheme.typography,
+        content = content,
+    )
 }
 
 /**
