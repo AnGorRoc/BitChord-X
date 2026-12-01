@@ -13,7 +13,7 @@ var (
 
 func joinAs(t *testing.T, p *Party, user, device, name, proof, deviceName string) *Member {
 	t.Helper()
-	m, err := p.JoinAs(user, device, name, nil, proof, deviceName)
+	m, err := p.JoinAs(user, device, name, nil, proof, deviceName, "")
 	if err != nil {
 		t.Fatalf("join %s: %v", device, err)
 	}
@@ -49,7 +49,7 @@ func TestSecondDeviceTakesNoSeat(t *testing.T) {
 	// Two seats, one used by Ana's two devices: Beto still fits...
 	joinAs(t, p, "beto", "b1", "Beto", proofBeto, "")
 	// ...and a third person does not.
-	if _, err := p.JoinAs("cy", "c1", "Cy", nil, strings.Repeat("c", 64), ""); err == nil {
+	if _, err := p.JoinAs("cy", "c1", "Cy", nil, strings.Repeat("c", 64), "", ""); err == nil {
 		t.Fatalf("a third person must find the party full")
 	}
 }
@@ -71,8 +71,8 @@ func TestAClaimedUserIdDoesNotInheritTheHost(t *testing.T) {
 
 func TestClientsWithoutProofBehaveAsBefore(t *testing.T) {
 	p := NewPartyWithMaxMembers("OLD", 3)
-	a, _ := p.Join("u1", "d1", "A", nil)
-	b, _ := p.Join("u1", "d2", "A", nil)
+	a, _ := p.Join("u1", "d1", "A", nil, "")
+	b, _ := p.Join("u1", "d2", "A", nil, "")
 	if a.PersonId == b.PersonId || p.PersonCount() != 2 {
 		t.Fatalf("original clients: each device is a person")
 	}
@@ -83,7 +83,7 @@ func TestADevicePerPersonCap(t *testing.T) {
 	for i := 0; i < MaxDevicesPerPerson; i++ {
 		joinAs(t, p, "ana", fmt.Sprintf("d%d", i), "Ana", proofAna, "")
 	}
-	if _, err := p.JoinAs("ana", "one-too-many", "Ana", nil, proofAna, ""); err == nil {
+	if _, err := p.JoinAs("ana", "one-too-many", "Ana", nil, proofAna, "", ""); err == nil {
 		t.Fatalf("a person must not bring unlimited devices")
 	}
 }
@@ -206,20 +206,20 @@ func TestRemovedPersonCannotReturnOnAnotherDevice(t *testing.T) {
 	p.Ban(p.RemovePerson(beto.MemberId))
 
 	// The same person on a device the party never saw is still the same person.
-	if _, err := p.JoinAs("other-user", "b-pc", "Beto", nil, proofBeto, "IOP"); err == nil {
+	if _, err := p.JoinAs("other-user", "b-pc", "Beto", nil, proofBeto, "IOP", ""); err == nil {
 		t.Fatalf("a second device of a removed person must be refused")
 	} else if pe, ok := err.(*PartyError); !ok || pe.Code != "removed" || pe.Status != 403 {
 		t.Fatalf("expected a 403 removed error, got %v", err)
 	}
 	// So is the device that was removed, and the account it signed in with, with no proof at all.
-	if _, err := p.JoinAs("x", "b-phone", "Beto", nil, "", ""); err == nil {
+	if _, err := p.JoinAs("x", "b-phone", "Beto", nil, "", "", ""); err == nil {
 		t.Fatalf("the removed device itself must be refused")
 	}
-	if _, err := p.JoinAs("beto", "new-device", "Beto", nil, "", ""); err == nil {
+	if _, err := p.JoinAs("beto", "new-device", "Beto", nil, "", "", ""); err == nil {
 		t.Fatalf("the removed user id must be refused")
 	}
 	// Somebody else is not caught by it.
-	if _, err := p.JoinAs("ceci", "c1", "Ceci", nil, strings.Repeat("c", 64), ""); err != nil {
+	if _, err := p.JoinAs("ceci", "c1", "Ceci", nil, strings.Repeat("c", 64), "", ""); err != nil {
 		t.Fatalf("an unrelated person must still be able to join: %v", err)
 	}
 }
@@ -237,7 +237,7 @@ func TestADeviceReturningAsSomebodyElseIsAFreshJoin(t *testing.T) {
 	old := joinAs(t, p, "beto", "shared-device", "Beto", proofBeto, "Pixel")
 
 	// The same device signs in as Ana: it becomes Ana's second device, not Beto renamed.
-	back, err := p.JoinAs("ana", "shared-device", "Ana", nil, proofAna, "Pixel")
+	back, err := p.JoinAs("ana", "shared-device", "Ana", nil, proofAna, "Pixel", old.Token)
 	if err != nil {
 		t.Fatalf("rejoin as Ana: %v", err)
 	}
@@ -256,9 +256,9 @@ func TestADeviceReturningAsSomebodyElseIsAFreshJoin(t *testing.T) {
 func TestAFullPartyTurnsAwayADeviceThatSwitchesAccounts(t *testing.T) {
 	p := NewPartyWithMaxMembers("FULLSW", 2)
 	joinAs(t, p, "ana", "a1", "Ana", proofAna, "")
-	joinAs(t, p, "beto", "b1", "Beto", proofBeto, "")
+	beto := joinAs(t, p, "beto", "b1", "Beto", proofBeto, "")
 	// Ceci cannot use Beto's device to get a seat the party does not have.
-	if _, err := p.JoinAs("ceci", "b1", "Ceci", nil, strings.Repeat("c", 64), ""); err != nil {
+	if _, err := p.JoinAs("ceci", "b1", "Ceci", nil, strings.Repeat("c", 64), "", beto.Token); err != nil {
 		// Beto left that seat, so there is room for her: this must be allowed.
 		t.Fatalf("the seat Beto's device held is free for whoever it is now: %v", err)
 	}

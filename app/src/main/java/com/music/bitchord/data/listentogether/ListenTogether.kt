@@ -776,6 +776,7 @@ object ListenTogether {
         prefs.edit().remove(KEY_CODE).remove(KEY_ACTIVE_SERVER).apply()
         writeStoredToken(null)
         if (!code.isNullOrBlank() && !saved.isNullOrBlank()) {
+            staleSeat = code to saved
             releaseStaleSlot(code, saved, savedServer)
         }
 
@@ -821,10 +822,30 @@ object ListenTogether {
                 http.post("$serverBase/api/parties/$code/leave") {
                     header("Authorization", "Bearer $held")
                 }
+            }.onSuccess { response ->
+                if (response.status.isSuccess() && staleSeat == (code to held)) staleSeat = null
             }.onFailure { failure ->
                 Log.i(TAG, "stale party slot left to the server's grace: ${redact(failure.message)}")
             }
         }
+    }
+
+    /**
+     * The seat an earlier run left behind, kept in memory until it is released. If handing it
+     * back fails, the server still holds that membership for its grace period, and joining the
+     * same party again is a rejoin that has to present this token.
+     */
+    @Volatile
+    private var staleSeat: Pair<String, String>? = null
+
+    /**
+     * The token of a membership this device holds in [code]: the live one first, then one an
+     * earlier run left behind. The live token is read before storage because where the Keystore
+     * is unusable it is never persisted, and a rejoin without it would be refused.
+     */
+    private fun heldTokenFor(code: String): String? {
+        if (_state.value.code == code) token?.takeIf { it.isNotBlank() }?.let { return it }
+        return staleSeat?.takeIf { it.first == code }?.second
     }
 
     private fun releaseStaleSlot(code: String, held: String, savedServer: String? = null) {
@@ -990,6 +1011,7 @@ object ListenTogether {
                 who.userId, who.deviceId, who.name, who.avatar,
                 accountProof = proofForJoin(serverBase), deviceName = deviceName(),
             ),
+            heldTokenFor(cleaned),
         )
 
         withContext(NonCancellable) {
@@ -1100,6 +1122,7 @@ object ListenTogether {
                         who.userId, who.deviceId, who.name, who.avatar,
                         accountProof = proofForJoin(targetBase), deviceName = deviceName(),
                     ),
+                    heldTokenFor(cleanedTargetCode),
                 )
             }
 
@@ -1686,6 +1709,7 @@ object ListenTogether {
                 who.userId, who.deviceId, who.name, who.avatar,
                 accountProof = proofForJoin(server), deviceName = deviceName(),
             ),
+            heldTokenFor(code),
         )
         withContext(NonCancellable) {
             token = membership.token
@@ -2291,9 +2315,15 @@ object ListenTogether {
         }
     }
 
-    private suspend fun post(url: String, body: JoinRequest): PartyMembership {
+    /**
+     * [rejoinToken] is the token of a membership this device already holds in that party. The
+     * server no longer hands a seat back for the device id alone, which is not a secret: coming
+     * back takes this token (or the same account proof), and a fresh join sends none.
+     */
+    private suspend fun post(url: String, body: JoinRequest, rejoinToken: String? = null): PartyMembership {
         val response = http.post(url) {
             contentType(ContentType.Application.Json)
+            if (!rejoinToken.isNullOrBlank()) header("Authorization", "Bearer $rejoinToken")
             setBody(body)
         }
         if (!response.status.isSuccess()) throw response.toPartyException()

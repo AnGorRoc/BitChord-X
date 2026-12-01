@@ -730,8 +730,8 @@ func TestPreviewCountsPeopleNotDevices(t *testing.T) {
 	defer store.Drop(p.Code)
 	proof := strings.Repeat("a", 64)
 	p.Lock()
-	_, _ = p.JoinAs("ana", "phone", "Ana", nil, proof, "Pixel")
-	_, _ = p.JoinAs("ana", "pc", "Ana", nil, proof, "IOP")
+	_, _ = p.JoinAs("ana", "phone", "Ana", nil, proof, "Pixel", "")
+	_, _ = p.JoinAs("ana", "pc", "Ana", nil, proof, "IOP", "")
 	p.Unlock()
 
 	mux := http.NewServeMux()

@@ -911,7 +911,8 @@ func handleCreateParty(w http.ResponseWriter, r *http.Request) {
 	if req.AutoplayEnabled != nil {
 		p.Playback.AutoplayEnabled = *req.AutoplayEnabled
 	}
-	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName)
+	// A new party has nobody in it yet, so there is no membership to prove; this call issues it.
+	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName, "")
 	if err != nil {
 		p.Unlock()
 		store.Drop(p.Code)
@@ -975,7 +976,9 @@ func handleJoinParty(w http.ResponseWriter, r *http.Request) {
 			before = append(before, id)
 		}
 	}
-	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName)
+	// A device already in the party proves it with the token it was issued, in the Authorization
+	// header rather than the body, or with its account proof (see JoinAs).
+	m, err := p.JoinAs(req.UserId, req.DeviceId, req.DisplayName, req.AvatarUrl, req.AccountProof, req.DeviceName, parseBearerToken(r))
 	var replaced []string
 	for _, id := range before {
 		if _, still := p.Members[id]; !still {

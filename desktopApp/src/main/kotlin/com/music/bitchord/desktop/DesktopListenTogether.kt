@@ -196,6 +196,13 @@ internal object DesktopListenTogether {
     private var healthJob: Job? = null
     private var session: DefaultClientWebSocketSession? = null
     private var token: String? = null
+
+    /**
+     * The seat an earlier run left behind, kept in memory until it is released. If handing it
+     * back fails, the server still holds that membership for its grace period, and joining the
+     * same party again is a rejoin that has to present this token.
+     */
+    @Volatile private var staleSeat: Pair<String, String>? = null
     @Volatile private var effectiveIdleServerBase: String = DEFAULT_SERVER
     @Volatile private var activePartyServerBase: String? = null
 
@@ -210,11 +217,14 @@ internal object DesktopListenTogether {
         persistence.saveString(KEY_TOKEN, "")
         persistence.saveString(KEY_ACTIVE_SERVER, "")
         if (staleCode.isNotBlank() && staleToken.isNotBlank()) {
+            staleSeat = staleCode to staleToken
             scope.launch {
                 runCatching {
                     http.post("$staleServer/api/parties/$staleCode/leave") {
                         header("Authorization", "Bearer $staleToken")
                     }
+                }.onSuccess { response ->
+                    if (response.status.isSuccess() && staleSeat == (staleCode to staleToken)) staleSeat = null
                 }
             }
         }
@@ -353,6 +363,7 @@ internal object DesktopListenTogether {
                     post(
                         "$server/api/parties/$trimmed/join",
                         JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+                        heldTokenFor(trimmed),
                     )
                 }
             },
@@ -947,6 +958,7 @@ internal object DesktopListenTogether {
         val membership = post(
             "$server/api/parties/$code/join",
             JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+            heldTokenFor(code),
         )
         token = membership.token
         persistence.saveString(KEY_TOKEN, membership.token)
@@ -1191,9 +1203,21 @@ internal object DesktopListenTogether {
         return UUID.randomUUID().toString().also { persistence.saveString(KEY_DEVICE, it) }
     }
 
-    private suspend fun post(url: String, body: JoinRequest): PartyMembership {
+    /** The token of a membership this device holds in [code]: the live one, then one an earlier run left. */
+    private fun heldTokenFor(code: String): String? {
+        if (_state.value.code == code) token?.takeIf { it.isNotBlank() }?.let { return it }
+        return staleSeat?.takeIf { it.first == code }?.second
+    }
+
+    /**
+     * [rejoinToken] is the token of a membership this device already holds in that party. The
+     * server no longer hands a seat back for the device id alone, which is not a secret: coming
+     * back takes this token, and a fresh join sends none.
+     */
+    private suspend fun post(url: String, body: JoinRequest, rejoinToken: String? = null): PartyMembership {
         val response = http.post(url) {
             contentType(ContentType.Application.Json)
+            if (!rejoinToken.isNullOrBlank()) header("Authorization", "Bearer $rejoinToken")
             setBody(body)
         }
         if (!response.status.isSuccess()) throw response.toPartyException()
