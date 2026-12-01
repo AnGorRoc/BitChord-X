@@ -120,7 +120,6 @@
     <string name="testing">Testing…</string>
     <string name="connected">Connected</string>
     <string name="account_integrations">Account &amp; integrations</string>
-    <string name="player_and_lyrics">Player &amp; lyrics</string>
     <string name="spotify">Spotify</string>
     <string name="spotify_connect_subtitle">Sign in to load your playlists. Playback uses YouTube Music.</string>
     <string name="spotify_sign_in">Sign in with Spotify</string>
@@ -316,8 +315,6 @@
     <string name="prefer_music_only" translatable="false">Prefer music-only version</string>
     <string name="prefer_music_only_subtitle" translatable="false">Music videos play as their audio version, and the next track in the queue is converted ahead of time so Automix and crossfade work</string>
     <string name="glass_performance" translatable="false">Better Performance for Glass</string>
-    <string name="full_screen_detail_cover" translatable="false">Full-screen album/playlist cover</string>
-    <string name="full_screen_detail_cover_subtitle" translatable="false">Runs album and playlist covers to the edges of the page instead of a framed sleeve</string>
     <string name="app_icon">App icon</string>
     <string name="app_icon_default">Default</string>
     <string name="app_icon_monochrome" translatable="false">Monochrome</string>
@@ -907,7 +904,6 @@
     <string name="change_logo">Change logo</string>
     <string name="select_logo">Select PNG logo</string>
     <string name="restore_original_title">Restore text title</string>
-    <string name="no_logo_set">No logo (using text title)</string>
     <string name="downloading">Downloading</string>
     <string name="delete_playlist">Delete playlist</string>
     <string name="delete_download">Delete download</string>
@@ -993,7 +989,6 @@
     <string name="listen_together_using_default">Using default server</string>
     <string name="listen_together_remove_server">Remove server</string>
     <string name="listen_together_switched_to_default">Switched to default server</string>
-    <string name="listen_together_nickname_hint">Nickname for this party</string>
     <string name="listen_together_play_here">Play on this device</string>
     <string name="listen_together_play_here_on">You hear it here and everyone else hears it on theirs.</string>
     <string name="listen_together_play_here_off">Sound comes only from the host.</string>
@@ -1001,8 +996,6 @@
     <string name="listen_together_play_remote_named">Play on %1$s’s device</string>
     <string name="listen_together_silent_member">Listening through the host</string>
     <string name="listen_together_party_size">Party size</string>
-    <string name="listen_together_party_size_subtitle">Choose 2–10 listeners</string>
-    <string name="listen_together_host_controls">Only you can change capacity or remove listeners</string>
     <string name="listen_together_remove">Remove</string>
     <string name="listen_together_activity">Recent activity</string>
     <string name="listen_together_activity_footer">This session only · latest first · up to 100 actions</string>
@@ -1071,15 +1064,9 @@
     <string name="listen_together_gallery_qr">Scan from gallery</string>
     <string name="listen_together_paste_link">Paste link from clipboard</string>
     <string name="listen_together_invalid_qr">No valid party code or Spotify Jam link found</string>
-    <string name="listen_together_spotify_jam_title">Spotify Jam bridge</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Spotify Premium connected. Friends on Spotify can join your Jam directly.</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Spotify Free account. You can join existing Jams; host Jam creation requires Premium.</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">Connect Spotify in Settings to sync and host Spotify Jams.</string>
     <string name="listen_together_share_spotify_jam">Share Spotify Jam link</string>
     <string name="listen_together_share_spotify_jam_text">Join my Spotify Jam via BitChord</string>
-    <string name="listen_together_scan_spotify_jam_qr">Scan Spotify Jam QR</string>
     <string name="listen_together_scan_spotify_jam_subtitle">Spotify users can scan this code using the Spotify app camera</string>
-    <string name="listen_together_spotify_members">Spotify Jam members</string>
 
     <string name="vietnamese">Vietnamese</string>
 
@@ -1149,31 +1136,6 @@
 
 
 
-    <string name="shelf_trending_community_playlists">Trending community playlists</string>
-
-    <string name="shelf_featured_playlists_for_you">Featured playlists for you</string>
-
-    <string name="shelf_quick_picks">Quick picks</string>
-
-    <string name="shelf_listen_again">Listen again</string>
-
-    <string name="shelf_mixed_for_you">Mixed for you</string>
-
-    <string name="shelf_similar_to">Similar to %1$s</string>
-
-    <string name="shelf_forgotten_favorites">Forgotten favorites</string>
-
-    <string name="shelf_recommended_music_videos">Recommended music videos</string>
-
-    <string name="shelf_from_your_library">From your library</string>
-
-    <string name="shelf_charts">Charts</string>
-
-    <string name="shelf_new_releases">New releases</string>
-
-    <string name="shelf_top_music_videos">Top music videos</string>
-
-    <string name="shelf_for_you">For you</string>
 
 
 
@@ -1187,39 +1149,35 @@
 
 
 
-    <string name="shelf_hits_today">Hits today</string>
-
-    <string name="shelf_artists_on_the_rise">Artists on the rise</string>
 
 
-    <string name="shelf_top_tunes_right_now">Top tunes right now</string>
-
-    <string name="shelf_concerts">Concerts</string>
-
-    <string name="shelf_shorts">Shorts</string>
-
-    <string name="shelf_single">Single</string>
-
-    <string name="shelf_chart">Chart</string>
-
-    <string name="shelf_song_item">Song</string>
-
-    <string name="shelf_from_the_community">From the community</string>
-
-    <string name="shelf_youtube_charts">YouTube Charts</string>
-
-    <string name="shelf_trending">Trending</string>
-
-    <string name="shelf_recents">Recents</string>
-
-    <string name="subscriptions">Subscriptions</string>
 
 
-    <string name="card_views_format">%1$s views</string>
 
-    <string name="card_plays_format">%1$s plays</string>
 
-    <string name="card_songs_format">%1$s songs</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <string name="source_needs_lossless_output">Needs a lossless output · use a lossless supported device</string>
     <string name="source_needs_lossless_bt_codec">Needs a lossless output · Bluetooth is on %1$s; use a lossless supported device</string>
@@ -1247,14 +1205,9 @@
     <string name="song_cache_unlimited_subtitle">No limit. Cached audio can keep growing until your storage is full.</string>
     <string name="clear_song_cache_title">Clear song cache?</string>
     <string name="clear_song_cache_warning">All cached songs will be deleted and the Cached songs folder will be emptied. They will stream again the next time you play them.</string>
-    <string name="import_spotify">Import Spotify</string>
-    <string name="import_spotify_subtitle">From a playlist link</string>
     <string name="spotify_import_title">Import Spotify playlist</string>
     <string name="spotify_import_intro_title">Import from Spotify</string>
-    <string name="spotify_import_intro_subtitle">Transfer to BitChord</string>
     <string name="spotify_import_intro_desc">Transfer playlists and match songs automatically.</string>
-    <string name="spotify_import_destination_title">Save to</string>
-    <string name="spotify_import_destination_notice">Choose destination:</string>
     <string name="spotify_import_target_local_title">On this device</string>
     <string name="spotify_import_target_local_desc">Local · Offline ready</string>
     <string name="spotify_import_target_youtube_title">In YouTube Music</string>
@@ -1276,10 +1229,6 @@
     <string name="spotify_library_intro_title">Import from Spotify</string>
     <string name="spotify_library_intro_desc">Transfer playlists to your library.</string>
     <string name="spotify_library_intro_start_selecting">Select playlists</string>
-    <string name="spotify_library_intro_link_action">Or import via link</string>
-    <string name="spotify_library_import_by_link">Import by link</string>
-    <string name="spotify_library_import_by_link_subtitle">Paste a playlist link</string>
-    <string name="spotify_library_selected_title">Select playlists to import</string>
     <string name="spotify_import_description">Paste a public playlist link. Songs are matched on YouTube Music.</string>
     <string name="spotify_import_description_local">Paste a public playlist link. Songs are matched on YouTube Music and saved on this device.</string>
     <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
@@ -1306,7 +1255,6 @@
     <string name="spotify_import_language_hint" translatable="false">e.g. Punjabi, Marathi, Korean…</string>
     <string name="spotify_library_subtitle">Your Spotify playlists</string>
     <string name="spotify_sync_menu">Import playlists</string>
-    <string name="spotify_sync_description">Choose the playlists to copy to this device. Songs are matched on YouTube Music.</string>
     <string name="spotify_sync_step_reading">Playlist %1$d of %2$d · Reading songs…</string>
     <string name="spotify_sync_step_matching">Playlist %1$d of %2$d · Matching songs: %3$d of %4$d</string>
     <string name="spotify_sync_cancelled">Import stopped. Playlists saved before it stopped: %1$d</string>
@@ -1433,10 +1381,9 @@
     <string name="wear_os_code_hint">Pairing code</string>
     <string name="wear_os_done">Done</string>
     <string name="signed_by">Signed by %1$s</string>
-    <string name="find_your_mood">Find Your Mood</string>    <string name="no_audio_version">No audio version found for this video</string>
+    <string name="no_audio_version">No audio version found for this video</string>
     <string name="no_video_version">No video version found for this song</string>
     <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
-    <string name="save_as_playlist">Save as playlist</string>
     <string name="save_queue_as_playlist">Save queue as playlist</string>
     <string name="save_radio_as_playlist">Save radio as playlist</string>
     <string name="playlist_created">Playlist created: %1$s</string>
@@ -1466,11 +1413,9 @@
     <string name="sing_mode_original">Original Vocals</string>
     <string name="sing_mode_duet">Duet (50%)</string>
     <string name="sing_mode_karaoke">Karaoke (0%)</string>
-    <string name="sing_status_original">Original</string>
     <string name="sing_status_duet">Duet (50%)</string>
     <string name="sing_status_karaoke">Karaoke</string>
     <string name="sing_engine_title">Acoustic Engine</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="sing_method_gate_note">The same band, rebuilt as a true bandpass, with a voice detector that leaves instrumentals alone and side makeup that replaces the removed energy.</string>
 
     
@@ -1505,7 +1450,6 @@
     <string name="pipeline_status_playing_direct" translatable="false">Playing directly (%1$s)</string>
     <string name="pipeline_status_superseded" translatable="false">Replaced by higher quality</string>
     <string name="pipeline_status_querying" translatable="false">Looking up…</string>
-    <string name="pipeline_status_waiting" translatable="false">Waiting</string>
     <string name="pipeline_status_not_asked" translatable="false">Not asked</string>
     <string name="pipeline_status_queued" translatable="false">Queued</string>
     <string name="pipeline_status_not_needed_winner" translatable="false">Not needed (%1$s answered first)</string>
@@ -1541,8 +1485,6 @@
     <string name="tidal_providers_refresh" translatable="false">Refresh</string>
     <string name="created_by_bitchord">Created by BitChord</string>
     <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">Automatic (IP)</string>
     <string name="swipe_right_action">Swipe right on a song</string>
     <string name="swipe_left_action">Swipe left on a song</string>
     <string name="swipe_hold_playlist_hint">Hold the swipe to add to a playlist</string>
@@ -1631,7 +1573,6 @@
     <string name="settings_privacy_data">Privacy and data</string>
     <string name="listen_together_this_device">This device</string>
     <string name="quick_settings">Quick settings</string>
-    <string name="quick_settings_edit">Edit quick settings</string>
     <string name="quick_settings_add">Add quick settings</string>
     <string name="quick_settings_pick_hint">Choose up to %1$d to keep at the top of Settings.</string>
     <string name="on">On</string>
@@ -1860,8 +1801,6 @@
     <string name="about_app_our_repo">BitChord X on GitHub</string>
     <string name="about_app_credits">Credits</string>
     <string name="about_app_original_role">Original BitChord project</string>
-    <string name="about_app_original_thanks">BitChord X grew out of the original BitChord project. Thanks for opening it up to everyone.</string>
-    <string name="about_app_original_repo">The original BitChord on GitHub</string>
     <string name="about_app_made_by">Made with ♥ by %1$s</string>
     <string name="queue_removed_song">Removed %1$s</string>
     <plurals name="queue_removed_count">

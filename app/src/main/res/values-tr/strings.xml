@@ -698,10 +698,7 @@
     <string name="listen_together_using_default">Yerleşik sunucu kullanılıyor</string>
     <string name="listen_together_remove_server">Sunucuyu kaldır</string>
     <string name="listen_together_switched_to_default">Varsayılan sunucuya geçildi</string>
-    <string name="listen_together_nickname_hint">Bu parti için takma ad</string>
     <string name="listen_together_party_size">Parti boyutu</string>
-    <string name="listen_together_party_size_subtitle">2–10 dinleyici seç</string>
-    <string name="listen_together_host_controls">Kapasiteyi değiştirmek veya dinleyici çıkarmak yalnızca sende</string>
     <string name="listen_together_remove">Çıkar</string>
     <string name="listen_together_activity">Son etkinlikler</string>
     <string name="listen_together_activity_footer">Yalnızca bu oturum · en yeni önce · en fazla 100 işlem</string>
@@ -776,11 +773,8 @@
 
     <string name="blur_unfocused_lyrics_subtitle">Geçerli satırı vurgular</string>
 
-    <string name="card_plays_format">%1$s oynatma</string>
 
-    <string name="card_songs_format">%1$s şarkı</string>
 
-    <string name="card_views_format">%1$s görüntüleme</string>
 
     <string name="dolby_atmos">Dolby Atmos</string>
 
@@ -809,68 +803,42 @@
     <string name="loudness_lufs">%1$s LUFS</string>
 
 
-    <string name="shelf_artists_on_the_rise">Yükselen sanatçılar</string>
-
-    <string name="shelf_chart">Liste</string>
-
-    <string name="shelf_charts">Listeler</string>
-
-
-    <string name="shelf_concerts">Konserler</string>
-
-
-    <string name="shelf_featured_playlists_for_you">Sizin için öne çıkan çalma listeleri</string>
-
-
-
-    <string name="shelf_for_you">Sizin için</string>
-
-    <string name="shelf_forgotten_favorites">Unutulmuş favoriler</string>
-
-    <string name="shelf_from_the_community">Topluluktan</string>
-
-    <string name="shelf_from_your_library">Kitaplığınızdan</string>
-
-    <string name="shelf_hits_today">Günün hitleri</string>
-
-    <string name="shelf_listen_again">Tekrar dinle</string>
-
-    <string name="shelf_mixed_for_you">Sizin için karışık</string>
-
-
-    <string name="shelf_new_releases">Yeni çıkanlar</string>
-
-
-    <string name="shelf_quick_picks">Hızlı seçimler</string>
-
-    <string name="shelf_recents">Son dinlenenler</string>
-
-    <string name="shelf_recommended_music_videos">Önerilen müzik videoları</string>
 
 
 
 
-    <string name="shelf_shorts">Shorts</string>
-
-    <string name="shelf_similar_to">%1$s benzeri</string>
-
-    <string name="shelf_single">Tekli</string>
 
 
-    <string name="shelf_song_item">Şarkı</string>
-
-    <string name="shelf_top_music_videos">En popüler müzik videoları</string>
-
-    <string name="shelf_top_tunes_right_now">Şu anın popüler parçaları</string>
-
-    <string name="shelf_trending">Trendler</string>
-
-    <string name="shelf_trending_community_playlists">Popüler topluluk çalma listeleri</string>
 
 
-    <string name="shelf_youtube_charts">YouTube Listeleri</string>
 
-    <string name="subscriptions">Abonelikler</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <string name="sort_date_added_toggle">Eklenme tarihi</string>
 
@@ -1013,7 +981,7 @@
 
     <string name="eq_preset_treble_cut">Tiz azaltma</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">Ses yüksekliği</string>
 
     <string name="eq_preset_spoken_word">Konuşma</string>
 
@@ -1050,12 +1018,12 @@
 
 
     <string name="audio_pipeline">Ses Hattı</string>
-    <string name="cast_dialog_title">Cast</string>
+    <string name="cast_dialog_title">Yayınla</string>
     <string name="cast_dialog_subtitle">Bir Chromecast veya Google Cast hoparlöründe çalın</string>
     <string name="cast_searching">Cihazlar aranıyor…</string>
     <string name="cast_searching_hint">Telefonunuz ve alıcı aynı kablosuz ağda olmalıdır.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">Bağlanıyor…</string>
+    <string name="cast_device_connected">Yayınlanıyor</string>
     <string name="cast_stop">Yayını durdur</string>
     <string name="cast_track_unsupported">Bu parça yayınlanamaz</string>
     <string name="cast_connect_failed">Alıcıya bağlanılamadı</string>
@@ -1160,8 +1128,6 @@
     <string name="song_cache_unlimited_subtitle">Sınır yok. Önbellekteki ses, depolama alanı dolana kadar büyüyebilir.</string>
     <string name="clear_song_cache_title">Şarkı önbelleği temizlensin mi?</string>
     <string name="clear_song_cache_warning">Önbellekteki tüm şarkılar silinecek ve önbellekteki şarkılar klasörü boşaltılacak. Bir sonraki çalışta yeniden akışla oynatılacaklar.</string>
-    <string name="import_spotify">Spotify’den içe aktar</string>
-    <string name="import_spotify_subtitle">Bir çalma listesi bağlantısından</string>
     <string name="local_playlist_subtitle">%1$d şarkı · Bu cihazda</string>
     <string name="lossless_output_permission_denied">Yakındaki cihazlar izni kapalı</string>
     <string name="lossless_output_permission_denied_detail">Ayarlar’ı açmak ve Yakındaki cihazlara izin vermek için dokunun — olmadan Bluetooth kodunuzu okuyamayız</string>
@@ -1275,12 +1241,10 @@
     <string name="saved_on_this_device">Bu cihaza kaydedildi</string>
     <string name="direct_source_stream_in_party">Listen Together partisi sırasında kapalı</string>
     <string name="direct_source_stream">Doğrudan kaynak akışı</string>
-    <string name="find_your_mood">Ruh Halini Bul</string>
     <string name="progressive_blur">Kademeli bulanıklık</string>
     <string name="remove_from_history">Geçmişten kaldır</string>
     <string name="remove_from_history_failed">Geçmişten kaldırılamadı</string>
     <string name="spotify_sync_menu">Çalma listelerini içe aktar</string>
-    <string name="spotify_sync_description">Bu cihaza kopyalanacak çalma listelerini seç. Şarkılar YouTube Music\'te eşleştirilir.</string>
     <string name="spotify_sync_step_reading">Çalma listesi %1$d / %2$d · Şarkılar okunuyor…</string>
     <string name="spotify_sync_step_matching">Çalma listesi %1$d / %2$d · Şarkılar eşleştiriliyor: %3$d / %4$d</string>
     <string name="spotify_sync_cancelled">İçe aktarma durduruldu. Durmadan önce kaydedilen çalma listeleri: %1$d</string>
@@ -1293,7 +1257,6 @@
     <string name="spotify_sync_auto">Güncel tut</string>
     <string name="spotify_sync_auto_hint">Bu sayfayı açtığında içe aktarılan çalma listelerini günceller</string>
     <string name="deselect_all">Tüm seçimi kaldır</string>
-    <string name="player_and_lyrics">Oynatıcı ve şarkı sözleri</string>
     <string name="lyric_above_scrubber">Şarkı sözünü ilerleme çubuğunun üstünde göster</string>
     <string name="lyric_above_scrubber_subtitle">Oynatıcıda geçerli şarkı sözü satırını zaman çizelgesinin üstünde gösterir</string>
     <string name="spotify_sync_imported">İçe aktarıldı</string>
@@ -1314,7 +1277,6 @@
     <string name="yt_export_failed_other">“%1$s” aktarılamadı: %2$s</string>
     <string name="enable_monochrome">Monochrome etkinleştirilsin mi?</string>
     <string name="monochrome_opt_in_warning">Çaldığın her şarkının adını ve sanatçısını, ayrıca IP adresini, kayıpsız bir kopya bulmak için resmî olmayan bir üçüncü taraf hizmeti olan Monochrome\'a gönderir. Riski sana ait olmak üzere etkinleştir.</string>
-    <string name="save_as_playlist">Çalma listesi olarak kaydet</string>
     <string name="save_queue_as_playlist">Kuyruğu çalma listesi olarak kaydet</string>
     <string name="save_radio_as_playlist">Radyoyu çalma listesi olarak kaydet</string>
     <string name="playlist_created">Çalma listesi oluşturuldu: %1$s</string>
@@ -1450,7 +1412,6 @@
     <string name="pipeline_status_playing_direct">Doğrudan çalıyor (%1$s)</string>
     <string name="pipeline_status_superseded">Daha yüksek kaliteyle değiştirildi</string>
     <string name="pipeline_status_querying">Aranıyor…</string>
-    <string name="pipeline_status_waiting">Bekliyor</string>
     <string name="pipeline_status_not_asked">Sorulmadı</string>
     <string name="pipeline_status_queued">Kuyrukta</string>
     <string name="pipeline_storage_cache">Önbellek</string>
@@ -1483,10 +1444,7 @@
     <string name="spotify_sync_unmatched_hint">Bu şarkılar YouTube Music\'te bulunamadı:</string>
     <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">Spotify\'dan içe aktar</string>
-    <string name="spotify_import_intro_subtitle">BitChord\'a aktar</string>
     <string name="spotify_import_intro_desc">Çalma listelerini aktarın ve şarkıları otomatik olarak eşleştirin.</string>
-    <string name="spotify_import_destination_title">Şuraya kaydet</string>
-    <string name="spotify_import_destination_notice">Hedefi seçin:</string>
     <string name="spotify_import_target_local_title">Bu cihazda</string>
     <string name="spotify_import_target_local_desc">Yerel · Çevrimdışı hazır</string>
     <string name="spotify_import_target_youtube_title">YouTube Music içinde</string>
@@ -1508,21 +1466,15 @@
     <string name="spotify_library_intro_title">Spotify\'dan içe aktar</string>
     <string name="spotify_library_intro_desc">Çalma listelerini kitaplığınıza aktarın.</string>
     <string name="spotify_library_intro_start_selecting">Çalma listelerini seç</string>
-    <string name="spotify_library_intro_link_action">Veya bağlantıyla içe aktar</string>
-    <string name="spotify_library_import_by_link">Bağlantıyla içe aktar</string>
-    <string name="spotify_library_import_by_link_subtitle">Bir çalma listesi bağlantısı yapıştırın</string>
-    <string name="spotify_library_selected_title">İçe aktarılacak çalma listelerini seçin</string>
     <string name="sing_preset_karaoke">Karaoke</string>
     <string name="sing_preset_duet">Düet</string>
     <string name="sing_preset_original">Orijinal</string>
     <string name="sing_mode_original">Orijinal vokal</string>
     <string name="sing_mode_duet">Düet (%50)</string>
     <string name="sing_mode_karaoke">Karaoke (%0)</string>
-    <string name="sing_status_original">Orijinal</string>
     <string name="sing_status_duet">Düet (%50)</string>
     <string name="sing_status_karaoke">Karaoke</string>
     <string name="sing_engine_title">Akustik motor</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="swipe_right_action">Şarkıyı sağa kaydır</string>
     <string name="swipe_left_action">Şarkıyı sola kaydır</string>
     <string name="swipe_hold_playlist_hint">Çalma listesine eklemek için kaydırıp basılı tutun</string>
@@ -1536,7 +1488,7 @@
     <string name="onboarding_spotify_finish">Başlayın</string>
     <string name="onboarding_skip_spotify">Belki daha sonra</string>
 
-    <string name="automix_overview">Automix overview</string>
+    <string name="automix_overview">Otomatik miks özeti</string>
     <string name="content_preferences">İçerik tercihleri</string>
     <string name="hide_recents">Son çalınanları gizle</string>
     <string name="hide_home_videos">Videoları Ana Sayfadan Gizle</string>
@@ -1548,8 +1500,6 @@
     <string name="prefer_music_only">Yalnızca müzik sürümünü tercih et</string>
     <string name="prefer_music_only_subtitle">Müzik videoları ses sürümü olarak oynatılır ve Automix ile çapraz geçişin çalışması için sıradaki sonraki parça önceden dönüştürülür</string>
     <string name="glass_performance">Cam Efekti İçin Daha İyi Performans</string>
-    <string name="full_screen_detail_cover">Tam ekran albüm/çalma listesi kapağı</string>
-    <string name="full_screen_detail_cover_subtitle">Albüm ve çalma listesi kapaklarını çerçeveli kılıf yerine sayfanın kenarlarına kadar uzatır</string>
     <string name="listen_together_scan_qr_action">QR kodunu tara</string>
     <string name="listen_together_camera_permission_title">Kamera izni gerekiyor</string>
     <string name="listen_together_camera_permission_desc">Parti veya Spotify Jam QR kodlarını doğrudan taramak için kamera erişimine izin verin.</string>
@@ -1558,19 +1508,11 @@
     <string name="listen_together_gallery_qr">Galeriden tara</string>
     <string name="listen_together_paste_link">Panodan bağlantı yapıştır</string>
     <string name="listen_together_invalid_qr">Geçerli bir parti kodu veya Spotify Jam bağlantısı bulunamadı</string>
-    <string name="listen_together_spotify_jam_title">Spotify Jam köprüsü</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Spotify Premium bağlandı. Spotify\'daki arkadaşlarınız doğrudan Jam\'inize katılabilir.</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Spotify Free hesabı. Mevcut Jam\'lere katılabilirsiniz; Jam başlatmak için Premium gerekir.</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">Spotify Jam\'leri senkronize etmek ve barındırmak için Ayarlar\'dan Spotify\'ı bağlayın.</string>
     <string name="listen_together_share_spotify_jam">Spotify Jam bağlantısını paylaş</string>
     <string name="listen_together_share_spotify_jam_text">BitChord üzerinden Spotify Jam\'ime katılın</string>
-    <string name="listen_together_scan_spotify_jam_qr">Spotify Jam QR kodunu tara</string>
     <string name="listen_together_scan_spotify_jam_subtitle">Spotify kullanıcıları bu kodu Spotify uygulama kamerasını kullanarak tarayabilir</string>
-    <string name="listen_together_spotify_members">Spotify Jam üyeleri</string>
     <string name="created_by_bitchord">BitChord tarafından oluşturuldu</string>
-    <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">Otomatik (IP)</string>
+    <string name="trending_title">Trend</string>
     <string name="listen_together_you_header">Sen</string>
     <string name="listen_together_you_footer">Adın, bir partide başkalarının gördüğü addır. Cihaz adı, bu cihazın Bağlan bölümünde diğer cihazlarınla birlikte nasıl göründüğüdür.</string>
     <string name="listen_together_your_name">Partilerdeki adın</string>
@@ -1678,7 +1620,6 @@
     <string name="settings_privacy_data">Gizlilik ve veriler</string>
     <string name="listen_together_this_device">Bu cihaz</string>
     <string name="quick_settings">Hızlı ayarlar</string>
-    <string name="quick_settings_edit">Hızlı ayarları düzenle</string>
     <string name="quick_settings_add">Hızlı ayar ekle</string>
     <string name="quick_settings_pick_hint">Ayarlar’ın en üstünde durması için en fazla %1$d tane seç.</string>
     <string name="on">Açık</string>
@@ -1838,9 +1779,9 @@
     <string name="disable_spotify_canvas_subtitle">Spotify Canvas\'ı asla kullanma. Hareketli kapaklar yalnızca Apple Music\'ten gelir</string>
     <string name="lyrics_share_canvas">Canvas</string>
     <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Image</string>
-    <string name="lyrics_share_saving">Saving…</string>
-    <string name="lyrics_share_gradient">Gradient</string>
+    <string name="lyrics_share_image">Görsel</string>
+    <string name="lyrics_share_saving">Kaydediliyor…</string>
+    <string name="lyrics_share_gradient">Gradyan</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="lyrics_share_show_logo">BitChord logosunu göster</string>
@@ -1848,7 +1789,7 @@
     <string name="youtube_premium_audio_subtitle">Premium hesaplar için 256 kbps Opus akışı iste</string>
     <string name="replay_year_open">Replay %1$s\'inizi açın</string>
     <string name="replay_year_building">Yılınız hazırlanıyor…</string>
-    <string name="replay_year_opener_start">Your</string>
+    <string name="replay_year_opener_start">Senin</string>
     <string name="replay_year_opener_end">BitChord\'da</string>
     <string name="replay_year_opener_detail">Dinlediklerinize bir göz atalım.</string>
     <string name="replay_year_minutes_start">Bu yıl şu kadar süre müzik dinlediniz:</string>
@@ -1856,15 +1797,15 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">That’s</string>
-    <string name="replay_year_minutes_days_value">%1$s days</string>
-    <string name="replay_year_minutes_hours_value">%1$s hours</string>
-    <string name="replay_year_minutes_days_end">of music.</string>
+    <string name="replay_year_minutes_days_start">Bu</string>
+    <string name="replay_year_minutes_days_value">%1$s gün</string>
+    <string name="replay_year_minutes_hours_value">%1$s saat</string>
+    <string name="replay_year_minutes_days_end">müzik demek.</string>
     <string name="replay_year_busiest_start">En çok müzik dinlediğiniz gün:</string>
     <string name="replay_year_busiest_minutes">Bir günde %1$s dakika müzik</string>
     <string name="replay_year_busiest_song">Çoğunlukla %1$s</string>
     <string name="replay_year_clock_start">En çok şu saatlerde aktiftiniz:</string>
-    <string name="replay_year_night_owl">Night Owl</string>
+    <string name="replay_year_night_owl">Gece kuşu</string>
     <string name="replay_year_night_owl_detail">Dinlemelerinizin büyük bir kısmı saat 22:00\'den sonraydı.</string>
     <string name="replay_year_early_bird">Erkenci Kuş</string>
     <string name="replay_year_early_bird_detail">Günleriniz saat 10:00\'dan önce müzikle başlıyordu.</string>
@@ -1899,9 +1840,9 @@
         <item quantity="one">album</item>
         <item quantity="other">albums</item>
     </plurals>
-    <string name="replay_year_summary_title">Your %1$s</string>
+    <string name="replay_year_summary_title">Senin %1$s</string>
     <string name="replay_year_summary_artists">En iyi sanatçılar</string>
-    <string name="replay_year_summary_songs">Top songs</string>
+    <string name="replay_year_summary_songs">En iyi şarkılar</string>
     <string name="replay_year_summary_minutes">Dinlenen dakika</string>
     <string name="replay_year_mute">Hikayeyi sessize al</string>
     <string name="replay_year_unmute">Hikayenin sesini aç</string>
@@ -1909,14 +1850,13 @@
     <string name="automix_model_failed">Automix modeli indirilemedi. Tekrar denemek için Automix\'i kapatıp açın.</string>
     <string name="listen_together_own_device_dialog_title">Cihazınızda parti</string>
     <string name="listen_together_own_device_dialog_message">"%1$s" cihazınız zaten bu partide. Çalmayı kontrol etmek veya birlikte dinlemek için Connect üzerinden bağlanın.</string>
-    <string name="listen_together_connect_action">Connect</string>
+    <string name="listen_together_connect_action">Bağlan</string>
 
     <string name="change_cover">Kapağı değiştir</string>
     <string name="change_logo">Logoyu değiştir</string>
     <string name="edit_cover">Kapağı düzenle</string>
     <string name="edit_playlist">Çalma listesini düzenle</string>
     <string name="name_label">Ad</string>
-    <string name="no_logo_set">Logo yok (metin başlığı kullanılacak)</string>
     <string name="restore_original_cover">Orijinali geri yükle</string>
     <string name="restore_original_title">Metin başlığını geri yükle</string>
     <string name="select_logo">PNG logosu seç</string>
@@ -1933,8 +1873,6 @@
     <string name="about_app_our_repo">GitHub\'da BitChord X</string>
     <string name="about_app_credits">Emeği geçenler</string>
     <string name="about_app_original_role">Orijinal BitChord projesi</string>
-    <string name="about_app_original_thanks">BitChord X, orijinal BitChord projesinden doğdu. Herkese açtığınız için teşekkürler.</string>
-    <string name="about_app_original_repo">GitHub\'da orijinal BitChord</string>
     <string name="about_app_made_by">%1$s tarafından ♥ ile yapıldı</string>
     <string name="playlist_created_some_missing">"%1$s" oluşturuldu, ancak YouTube Music %2$d şarkıyı almadı. Daha sonra tekrar eklemeyi dene.</string>
     <string name="spotify_sync_on_youtube">YouTube Music\'te</string>

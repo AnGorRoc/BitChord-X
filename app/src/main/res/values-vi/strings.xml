@@ -687,35 +687,6 @@
     <string name="blur_unfocused_lyrics">Làm mờ lời không tập trung</string>
     <string name="blur_unfocused_lyrics_subtitle">Tập trung vào câu hát hiện tại</string>
     <string name="advanced_options">Tùy chọn nâng cao</string>
-    <string name="shelf_trending_community_playlists">Danh sách phát cộng đồng thịnh hành</string>
-    <string name="shelf_featured_playlists_for_you">Danh sách phát đề xuất cho bạn</string>
-    <string name="shelf_quick_picks">Lựa chọn nhanh</string>
-    <string name="shelf_listen_again">Nghe lại</string>
-    <string name="shelf_mixed_for_you">Dành riêng cho bạn</string>
-    <string name="shelf_similar_to">Tương tự như %1$s</string>
-    <string name="shelf_forgotten_favorites">Giai điệu quen thuộc</string>
-    <string name="shelf_recommended_music_videos">Video âm nhạc đề xuất</string>
-    <string name="shelf_from_your_library">Từ thư viện của bạn</string>
-    <string name="shelf_charts">Bảng xếp hạng</string>
-    <string name="shelf_new_releases">Bản phát hành mới</string>
-    <string name="shelf_top_music_videos">Video âm nhạc hàng đầu</string>
-    <string name="shelf_for_you">Dành cho bạn</string>
-    <string name="shelf_hits_today">Bản hit hôm nay</string>
-    <string name="shelf_artists_on_the_rise">Nghệ sĩ đang lên</string>
-    <string name="shelf_top_tunes_right_now">Giai điệu hàng đầu hiện nay</string>
-    <string name="shelf_concerts">Buổi hòa nhạc</string>
-    <string name="shelf_shorts">Shorts nổi bật</string>
-    <string name="shelf_single">Đĩa đơn</string>
-    <string name="shelf_chart">Bảng xếp hạng</string>
-    <string name="shelf_song_item">Bài hát</string>
-    <string name="shelf_from_the_community">Từ cộng đồng</string>
-    <string name="shelf_youtube_charts">Bảng xếp hạng YouTube</string>
-    <string name="shelf_trending">Thịnh hành</string>
-    <string name="shelf_recents">Gần đây</string>
-    <string name="subscriptions">Đã đăng ký</string>
-    <string name="card_views_format">%1$s lượt xem</string>
-    <string name="card_plays_format">%1$s lượt phát</string>
-    <string name="card_songs_format">%1$s bài hát</string>
 
     <string name="lyrics_offset">Độ lệch lời bài hát</string>
 
@@ -770,37 +741,37 @@
         <item quantity="other">Không có kết quả khớp chính xác · %1$d cài đặt tương tự</item>
     </plurals>
 
-    <string name="thai">Thai</string>
+    <string name="thai">Tiếng Thái</string>
 
 
 
-    <string name="smart_version_alignment">Smart audio alignment</string>
+    <string name="smart_version_alignment">Căn chỉnh âm thanh thông minh</string>
 
-    <string name="smart_version_alignment_subtitle">Analyze audio waveforms to match the exact corresponding playback moment</string>
+    <string name="smart_version_alignment_subtitle">Phân tích dạng sóng âm thanh để khớp đúng thời điểm phát tương ứng</string>
 
     <string name="equalizer_footer">Điều chỉnh âm thanh bên trong BitChord trước khi chuyển đến hệ thống.</string>
 
-    <string name="equalizer_dynamic">Dynamic</string>
+    <string name="equalizer_dynamic">Động</string>
 
     <string name="equalizer_manual">Manual</string>
 
-    <string name="equalizer_tone">Tone</string>
+    <string name="equalizer_tone">Âm sắc</string>
 
-    <string name="equalizer_tilt">Tilt</string>
+    <string name="equalizer_tilt">Độ nghiêng</string>
 
-    <string name="equalizer_contour">Contour</string>
+    <string name="equalizer_contour">Đường nét</string>
 
-    <string name="equalizer_broad">Broad</string>
+    <string name="equalizer_broad">Rộng</string>
 
-    <string name="equalizer_focused">Focused</string>
+    <string name="equalizer_focused">Tập trung</string>
 
     <string name="equalizer_broad_footer">Kéo sang trái để có âm thanh ấm hơn và sang phải để sáng hơn. Rộng điều chỉnh các dải tần rộng cùng một lúc.</string>
 
     <string name="equalizer_focused_footer">Tập trung hoạt động trên các dải hẹp hơn nên ít thay đổi các tần số xung quanh.</string>
 
-    <string name="equalizer_preset">Preset</string>
+    <string name="equalizer_preset">Cài đặt sẵn</string>
 
-    <string name="equalizer_bands">Bands</string>
+    <string name="equalizer_bands">Dải tần</string>
 
     <string name="equalizer_bands_footer">Di chuyển một dải sẽ rời khỏi cài đặt trước và đường cong trở thành của riêng bạn.</string>
 
@@ -823,7 +794,7 @@
 
     <string name="system_equalizer_footer">Chạy sau BitChord trên toàn bộ phiên âm thanh. Sử dụng cả hai sẽ áp dụng cả hai.</string>
 
-    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_flat">Phẳng</string>
 
     <string name="eq_preset_acoustic">Acoustic</string>
 
@@ -837,11 +808,11 @@
 
     <string name="eq_preset_treble_cut">Giảm âm bổng</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">Độ lớn</string>
 
     <string name="eq_preset_spoken_word">Lời nói</string>
 
-    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_electronic">Điện tử</string>
 
     <string name="eq_preset_rock">Rock</string>
 
@@ -849,13 +820,13 @@
 
     <string name="eq_preset_jazz">Jazz</string>
 
-    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_classical">Cổ điển</string>
 
     <string name="eq_preset_small_speakers">Loa nhỏ</string>
 
     <string name="eq_preset_late_night">Đêm muộn</string>
 
-    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_preset_custom">Tùy chỉnh</string>
 
 
 
@@ -890,42 +861,42 @@
 
     <string name="pipeline_track_info">Thông tin bài hát</string>
 
-    <string name="pipeline_decoder">Decoder</string>
+    <string name="pipeline_decoder">Bộ giải mã</string>
 
-    <string name="pipeline_resampler">Resampler</string>
+    <string name="pipeline_resampler">Bộ lấy mẫu lại</string>
 
     <string name="pipeline_dsp">DSP</string>
 
     <string name="pipeline_output_device">Thiết bị đầu ra</string>
 
-    <string name="pipeline_source">Source</string>
+    <string name="pipeline_source">Nguồn</string>
 
-    <string name="pipeline_format">Format</string>
+    <string name="pipeline_format">Định dạng</string>
 
     <string name="pipeline_bit_depth">Độ sâu bit</string>
 
     <string name="pipeline_sample_rate">Tốc độ lấy mẫu</string>
 
-    <string name="pipeline_bitrate">Bitrate</string>
+    <string name="pipeline_bitrate">Tốc độ bit</string>
 
-    <string name="pipeline_channels">Channels</string>
+    <string name="pipeline_channels">Kênh</string>
 
     <string name="pipeline_decoder_name">Tên bộ giải mã</string>
 
     <string name="pipeline_io_rate">Tốc độ I/O</string>
 
-    <string name="pipeline_type">Type</string>
+    <string name="pipeline_type">Loại</string>
 
-    <string name="pipeline_cutoff">Cutoff</string>
+    <string name="pipeline_cutoff">Tần số cắt</string>
 
-    <string name="pipeline_quality">Quality</string>
+    <string name="pipeline_quality">Chất lượng</string>
 
     <string name="pipeline_pcm_format">Định dạng PCM</string>
 
 
-    <string name="pipeline_loudness_gain">Gain</string>
+    <string name="pipeline_loudness_gain">Độ lợi</string>
 
-    <string name="pipeline_loudness_measured">Measured</string>
+    <string name="pipeline_loudness_measured">Đã đo</string>
 
     <string name="pipeline_bit_exact">Bit-exact</string>
 
@@ -933,7 +904,7 @@
 
     <string name="pipeline_stereo_expand">Mở rộng âm thanh nổi</string>
 
-    <string name="pipeline_buffers">Buffers</string>
+    <string name="pipeline_buffers">Bộ đệm</string>
 
     <string name="pipeline_output_api">API đầu ra</string>
 
@@ -963,25 +934,25 @@
 
 
 
-    <string name="listen_together">Listen together</string>
+    <string name="listen_together">Nghe cùng nhau</string>
 
-    <string name="listen_together_subtitle">Share a code and play the same music, in time</string>
+    <string name="listen_together_subtitle">Chia sẻ mã và phát cùng một bản nhạc, đồng bộ</string>
 
-    <string name="listen_together_in_party">In a party · %1$s</string>
+    <string name="listen_together_in_party">Trong nhóm · %1$s</string>
 
-    <string name="listen_together_sign_in_footer">Listening together needs an account, so everyone in the party can see who else is in it.</string>
+    <string name="listen_together_sign_in_footer">Nghe cùng nhau cần có tài khoản để mọi người trong nhóm biết ai đang tham gia.</string>
 
-    <string name="listen_together_server">Party server</string>
+    <string name="listen_together_server">Máy chủ nhóm</string>
 
-    <string name="listen_together_server_online">Online · %1$d ms</string>
+    <string name="listen_together_server_online">Trực tuyến · %1$d ms</string>
 
-    <string name="listen_together_server_offline">Can’t be reached right now</string>
+    <string name="listen_together_server_offline">Hiện không thể kết nối</string>
 
-    <string name="listen_together_server_checking">Checking…</string>
+    <string name="listen_together_server_checking">Đang kiểm tra…</string>
 
-    <string name="listen_together_server_unknown">Tap to check</string>
+    <string name="listen_together_server_unknown">Chạm để kiểm tra</string>
 
-    <string name="listen_together_custom_server">Use your own server</string>
+    <string name="listen_together_custom_server">Dùng máy chủ của riêng bạn</string>
 
     <string name="listen_together_custom_server_footer">Để trống mục này để sử dụng máy chủ mặc định. Nếu bạn chạy bản sao riêng, mọi người trong nhóm phải trỏ đến cùng một máy chủ.</string>
 
@@ -992,33 +963,33 @@
 
 
 
-    <string name="listen_together_join">Join a party</string>
+    <string name="listen_together_join">Tham gia nhóm</string>
 
-    <string name="listen_together_join_action">Join</string>
+    <string name="listen_together_join_action">Tham gia</string>
 
-    <string name="listen_together_code_hint">Six letters or digits</string>
+    <string name="listen_together_code_hint">Sáu chữ cái hoặc chữ số</string>
 
-    <string name="listen_together_code">Party code</string>
+    <string name="listen_together_code">Mã nhóm</string>
 
-    <string name="listen_together_code_footer">Read it out or send it. O and I aren’t used, so an “oh” is always a zero.</string>
+    <string name="listen_together_code_footer">Đọc to hoặc gửi đi. Không dùng chữ O và I, nên “o” luôn là số không.</string>
 
-    <string name="copy_code">Copy code</string>
+    <string name="copy_code">Sao chép mã</string>
 
-    <string name="listen_together_share_text">Listen with me on BitChord — party code %1$s</string>
+    <string name="listen_together_share_text">Nghe cùng mình trên BitChord — mã nhóm %1$s</string>
 
-    <string name="listen_together_now_playing">Now playing</string>
+    <string name="listen_together_now_playing">Đang phát</string>
 
-    <string name="listen_together_nothing_playing">Nothing playing yet</string>
+    <string name="listen_together_nothing_playing">Chưa phát gì</string>
 
-    <string name="listen_together_listening">Listening · %1$d of %2$d</string>
+    <string name="listen_together_listening">Đang nghe · %1$d/%2$d</string>
 
-    <string name="listen_together_members_footer">A party holds %1$d devices. Anyone in it can control the music.</string>
+    <string name="listen_together_members_footer">Một nhóm chứa tối đa %1$d thiết bị. Ai trong nhóm cũng có thể điều khiển nhạc.</string>
 
     <string name="listen_together_you">You</string>
 
-    <string name="listen_together_host">Host</string>
+    <string name="listen_together_host">Chủ nhóm</string>
 
-    <string name="listen_together_away">Away — their slot is held</string>
+    <string name="listen_together_away">Vắng mặt — vẫn giữ chỗ</string>
 
     <string name="listen_together_create_action">Tạo bữa tiệc</string>
     <string name="listen_together_creating">Đang tạo…</string>
@@ -1036,44 +1007,47 @@
     <string name="listen_together_host_only_subtitle">Những người khác cùng nghe và có thể tạm dừng trên thiết bị của họ</string>
     <string name="listen_together_host_only_notice">Chỉ chủ phòng mới có thể điều khiển nhạc</string>
 
-    <string name="listen_together_leave">Leave the party</string>
+    <string name="listen_together_leave">Rời nhóm</string>
 
-    <string name="listen_together_leave_subtitle">The others carry on listening</string>
+    <string name="listen_together_leave_subtitle">Những người khác vẫn tiếp tục nghe</string>
 
-    <string name="listen_together_reconnecting">Reconnecting…</string>
+    <string name="listen_together_reconnecting">Đang kết nối lại…</string>
 
-    <string name="listen_together_syncing_clock">Measuring the clock…</string>
+    <string name="listen_together_syncing_clock">Đang đo đồng hồ…</string>
 
-    <string name="listen_together_in_sync">In sync · %1$d ms round trip</string>
-
-
+    <string name="listen_together_in_sync">Đã đồng bộ · khứ hồi %1$d ms</string>
 
 
-    <string name="party_queue_full">Queue is full (maximum %d songs in party)</string>
-    <string name="listen_together_nickname_hint">Nickname for this party</string>
-    <string name="listen_together_party_size">Party size</string>
-    <string name="listen_together_party_size_subtitle">Choose 2–10 listeners</string>
-    <string name="listen_together_host_controls">Only you can change capacity or remove listeners</string>
-    <string name="listen_together_remove">Remove</string>
-    <string name="listen_together_activity">Recent activity</string>
-    <string name="listen_together_activity_footer">This session only · latest first · up to 100 actions</string>
-    <string name="listen_together_custom_server_dialog_title">Join party on custom server?</string>
-    <string name="listen_together_custom_server_dialog_message">This party is hosted on an external server:\n\n%1$s\n\nDo you want to switch your party server and join party %2$s?</string>
-    <string name="listen_together_custom_server_switch_and_join">Switch &amp; Join</string>
-    <string name="listen_together_official_server_dialog_title">Switch to official server?</string>
-    <string name="listen_together_official_server_dialog_message">This party is hosted on the official BitChord server.\n\nDo you want to switch back to the official server and join party %1$s?</string>
-    <string name="cast_dialog_title">Cast</string>
+
+
+    <string name="party_queue_full">Hàng đợi đã đầy (tối đa %d bài trong nhóm)</string>
+    <string name="listen_together_party_size">Quy mô nhóm</string>
+    <string name="listen_together_remove">Xóa</string>
+    <string name="listen_together_activity">Hoạt động gần đây</string>
+    <string name="listen_together_activity_footer">Chỉ phiên này · mới nhất trước · tối đa 100 thao tác</string>
+    <string name="listen_together_custom_server_dialog_title">Tham gia nhóm trên máy chủ tùy chỉnh?</string>
+    <string name="listen_together_custom_server_dialog_message">Nhóm này được lưu trữ trên một máy chủ bên ngoài:
+
+%1$s
+
+Bạn có muốn đổi máy chủ nhóm và tham gia nhóm %2$s không?</string>
+    <string name="listen_together_custom_server_switch_and_join">Đổi và tham gia</string>
+    <string name="listen_together_official_server_dialog_title">Chuyển sang máy chủ chính thức?</string>
+    <string name="listen_together_official_server_dialog_message">Nhóm này được lưu trữ trên máy chủ BitChord chính thức.
+
+Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s không?</string>
+    <string name="cast_dialog_title">Truyền</string>
     <string name="cast_dialog_subtitle">Phát trên loa Chromecast hoặc Google Cast</string>
     <string name="cast_searching">Đang tìm thiết bị…</string>
     <string name="cast_searching_hint">Điện thoại và thiết bị nhận của bạn cần ở trên cùng một mạng Wi-Fi.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">Đang kết nối…</string>
+    <string name="cast_device_connected">Đang truyền</string>
     <string name="cast_stop">Dừng truyền</string>
     <string name="cast_track_unsupported">Không thể truyền bản nhạc này</string>
     <string name="cast_connect_failed">Không thể kết nối với thiết bị nhận</string>
-    <string name="audio_pipeline_subtitle">Live signal path, decoder to output</string>
-    <string name="song_added_to_playlist">Added to playlist</string>
-    <string name="song_already_in_playlist">Already in playlist</string>
+    <string name="audio_pipeline_subtitle">Đường tín hiệu trực tiếp, từ bộ giải mã đến đầu ra</string>
+    <string name="song_added_to_playlist">Đã thêm vào danh sách phát</string>
+    <string name="song_already_in_playlist">Đã có trong danh sách phát</string>
     <plurals name="add_to_playlists_count">
         <item quantity="other">Thêm vào %1$d danh sách phát</item>
     </plurals>
@@ -1121,8 +1095,6 @@
     <string name="song_cache_unlimited_subtitle">Không giới hạn. Âm thanh trong bộ nhớ đệm có thể tăng cho đến khi đầy bộ nhớ.</string>
     <string name="clear_song_cache_title">Xóa bộ nhớ đệm bài hát?</string>
     <string name="clear_song_cache_warning">Tất cả bài hát trong bộ nhớ đệm sẽ bị xóa và thư mục bài hát trong bộ nhớ đệm sẽ trống. Chúng sẽ được phát trực tuyến lại vào lần phát tiếp theo.</string>
-    <string name="import_spotify">Nhập từ Spotify</string>
-    <string name="import_spotify_subtitle">Từ liên kết danh sách phát</string>
     <string name="local_playlist_subtitle">%1$d bài hát · Trên thiết bị này</string>
     <string name="lossless_output_permission_denied">Quyền thiết bị gần đang tắt</string>
     <string name="lossless_output_permission_denied_detail">Nhấn để mở Cài đặt và cho phép Thiết bị gần — thiếu quyền này chúng tôi không đọc được bộ giải mã Bluetooth của bạn</string>
@@ -1236,12 +1208,10 @@
     <string name="saved_on_this_device">Đã lưu trên thiết bị này</string>
     <string name="direct_source_stream_in_party">Tắt khi bạn đang trong bữa tiệc Listen Together</string>
     <string name="direct_source_stream">Phát trực tiếp từ nguồn</string>
-    <string name="find_your_mood">Tìm tâm trạng của bạn</string>
     <string name="progressive_blur">Làm mờ dần</string>
     <string name="remove_from_history">Xóa khỏi lịch sử</string>
     <string name="remove_from_history_failed">Không thể xóa khỏi lịch sử</string>
     <string name="spotify_sync_menu">Nhập danh sách phát</string>
-    <string name="spotify_sync_description">Chọn các danh sách phát để sao chép vào thiết bị này. Bài hát được ghép trên YouTube Music.</string>
     <string name="spotify_sync_step_reading">Danh sách phát %1$d/%2$d · Đang đọc bài hát…</string>
     <string name="spotify_sync_step_matching">Danh sách phát %1$d/%2$d · Đang ghép bài hát: %3$d/%4$d</string>
     <string name="spotify_sync_cancelled">Đã dừng nhập. Danh sách phát đã lưu trước khi dừng: %1$d</string>
@@ -1254,7 +1224,6 @@
     <string name="spotify_sync_auto">Luôn cập nhật</string>
     <string name="spotify_sync_auto_hint">Cập nhật các danh sách phát đã nhập khi bạn mở trang này</string>
     <string name="deselect_all">Bỏ chọn tất cả</string>
-    <string name="player_and_lyrics">Trình phát &amp; lời bài hát</string>
     <string name="lyric_above_scrubber">Hiện lời bài hát phía trên thanh tiến trình</string>
     <string name="lyric_above_scrubber_subtitle">Hiển thị dòng lời bài hát hiện tại phía trên dòng thời gian trong trình phát</string>
     <string name="spotify_sync_imported">Đã nhập</string>
@@ -1275,7 +1244,6 @@
     <string name="yt_export_failed_other">Không xuất được “%1$s”: %2$s</string>
     <string name="enable_monochrome">Bật Monochrome?</string>
     <string name="monochrome_opt_in_warning">Gửi tên bài hát và nghệ sĩ của mỗi bài bạn phát, cùng địa chỉ IP của bạn, tới Monochrome, một dịch vụ bên thứ ba không chính thức, để tìm bản không mất dữ liệu. Tự chịu rủi ro khi bật.</string>
-    <string name="save_as_playlist">Lưu dưới dạng danh sách phát</string>
     <string name="save_queue_as_playlist">Lưu hàng chờ thành danh sách phát</string>
     <string name="save_radio_as_playlist">Lưu radio thành danh sách phát</string>
     <string name="playlist_created">Đã tạo danh sách phát: %1$s</string>
@@ -1411,7 +1379,6 @@
     <string name="pipeline_status_playing_direct">Đang phát trực tiếp (%1$s)</string>
     <string name="pipeline_status_superseded">Đã thay thế bằng chất lượng cao hơn</string>
     <string name="pipeline_status_querying">Đang tìm kiếm…</string>
-    <string name="pipeline_status_waiting">Đang chờ</string>
     <string name="pipeline_status_not_asked">Chưa yêu cầu</string>
     <string name="pipeline_status_queued">Trong hàng đợi</string>
     <string name="pipeline_storage_cache">Bộ nhớ đệm</string>
@@ -1444,10 +1411,7 @@
     <string name="spotify_sync_unmatched_hint">Không tìm thấy các bài hát này trên YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">Nhập từ Spotify</string>
-    <string name="spotify_import_intro_subtitle">Chuyển sang BitChord</string>
     <string name="spotify_import_intro_desc">Chuyển danh sách phát và tự động khớp bài hát.</string>
-    <string name="spotify_import_destination_title">Lưu vào</string>
-    <string name="spotify_import_destination_notice">Chọn điểm đến:</string>
     <string name="spotify_import_target_local_title">Trên thiết bị này</string>
     <string name="spotify_import_target_local_desc">Cục bộ · Sẵn sàng ngoại tuyến</string>
     <string name="spotify_import_target_youtube_title">Trong YouTube Music</string>
@@ -1469,21 +1433,15 @@
     <string name="spotify_library_intro_title">Nhập từ Spotify</string>
     <string name="spotify_library_intro_desc">Chuyển danh sách phát vào thư viện của bạn.</string>
     <string name="spotify_library_intro_start_selecting">Chọn danh sách phát</string>
-    <string name="spotify_library_intro_link_action">Hoặc nhập qua liên kết</string>
-    <string name="spotify_library_import_by_link">Nhập bằng liên kết</string>
-    <string name="spotify_library_import_by_link_subtitle">Dán liên kết danh sách phát</string>
-    <string name="spotify_library_selected_title">Chọn danh sách phát để nhập</string>
     <string name="sing_preset_karaoke">Karaoke</string>
     <string name="sing_preset_duet">Song ca</string>
     <string name="sing_preset_original">Nguyên bản</string>
     <string name="sing_mode_original">Giọng hát gốc</string>
     <string name="sing_mode_duet">Song ca (50%)</string>
     <string name="sing_mode_karaoke">Karaoke (0%)</string>
-    <string name="sing_status_original">Nguyên bản</string>
     <string name="sing_status_duet">Song ca (50%)</string>
     <string name="sing_status_karaoke">Karaoke</string>
     <string name="sing_engine_title">Công cụ âm học</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="swipe_right_action">Vuốt sang phải trên bài hát</string>
     <string name="swipe_left_action">Vuốt sang trái trên bài hát</string>
     <string name="swipe_hold_playlist_hint">Giữ thao tác vuốt để thêm vào danh sách phát</string>
@@ -1497,7 +1455,7 @@
     <string name="onboarding_spotify_finish">Bắt đầu</string>
     <string name="onboarding_skip_spotify">Có thể để sau</string>
 
-    <string name="automix_overview">Automix overview</string>
+    <string name="automix_overview">Tổng quan automix</string>
     <string name="content_preferences">Tùy chọn nội dung</string>
     <string name="hide_recents">Ẩn gần đây</string>
     <string name="hide_home_videos">Ẩn video khỏi Trang chủ</string>
@@ -1509,8 +1467,6 @@
     <string name="prefer_music_only">Ưu tiên phiên bản chỉ có nhạc</string>
     <string name="prefer_music_only_subtitle">Video âm nhạc phát dưới dạng âm thanh và bài tiếp theo được chuyển đổi trước để Automix và crossfade hoạt động</string>
     <string name="glass_performance">Hiệu suất tốt hơn cho hiệu ứng kính</string>
-    <string name="full_screen_detail_cover">Ảnh bìa album/danh sách phát toàn màn hình</string>
-    <string name="full_screen_detail_cover_subtitle">Mở rộng ảnh bìa album và danh sách phát ra tận mép trang thay vì trong khung</string>
     <string name="listen_together_scan_qr_action">Quét mã QR</string>
     <string name="listen_together_camera_permission_title">Cần có quyền truy cập máy ảnh</string>
     <string name="listen_together_camera_permission_desc">Để quét trực tiếp mã QR của party hoặc Spotify Jam, hãy cho phép quyền truy cập máy ảnh.</string>
@@ -1519,19 +1475,11 @@
     <string name="listen_together_gallery_qr">Quét từ thư viện ảnh</string>
     <string name="listen_together_paste_link">Dán liên kết từ khay nhớ tạm</string>
     <string name="listen_together_invalid_qr">Không tìm thấy mã party hoặc liên kết Spotify Jam hợp lệ</string>
-    <string name="listen_together_spotify_jam_title">Cầu nối Spotify Jam</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Đã kết nối Spotify Premium. Bạn bè trên Spotify có thể tham gia trực tiếp vào Jam của bạn.</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Tài khoản Spotify Free. Bạn có thể tham gia các Jam hiện có; tạo Jam với vai trò chủ phòng cần có Premium.</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">Kết nối Spotify trong Cài đặt để đồng bộ hóa và tổ chức các Spotify Jam.</string>
     <string name="listen_together_share_spotify_jam">Chia sẻ liên kết Spotify Jam</string>
     <string name="listen_together_share_spotify_jam_text">Tham gia Spotify Jam của tôi qua BitChord</string>
-    <string name="listen_together_scan_spotify_jam_qr">Quét mã QR Spotify Jam</string>
     <string name="listen_together_scan_spotify_jam_subtitle">Người dùng Spotify có thể quét mã này bằng máy ảnh ứng dụng Spotify</string>
-    <string name="listen_together_spotify_members">Thành viên Spotify Jam</string>
     <string name="created_by_bitchord">Được tạo bởi BitChord</string>
-    <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">Tự động (IP)</string>
+    <string name="trending_title">Thịnh hành</string>
     <string name="listen_together_you_header">Bạn</string>
     <string name="listen_together_you_footer">Tên của bạn là tên người khác thấy trong party. Tên thiết bị là cách thiết bị này hiển thị trong Kết nối, cạnh các thiết bị khác của bạn.</string>
     <string name="listen_together_your_name">Tên của bạn trong party</string>
@@ -1638,7 +1586,6 @@
     <string name="settings_privacy_data">Quyền riêng tư và dữ liệu</string>
     <string name="listen_together_this_device">Thiết bị này</string>
     <string name="quick_settings">Cài đặt nhanh</string>
-    <string name="quick_settings_edit">Sửa cài đặt nhanh</string>
     <string name="quick_settings_add">Thêm cài đặt nhanh</string>
     <string name="quick_settings_pick_hint">Chọn tối đa %1$d mục để giữ ở đầu Cài đặt.</string>
     <string name="on">Bật</string>
@@ -1798,9 +1745,9 @@
     <string name="disable_spotify_canvas_subtitle">Không bao giờ dùng Spotify Canvas. Ảnh bìa động chỉ lấy từ Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
     <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Image</string>
-    <string name="lyrics_share_saving">Saving…</string>
-    <string name="lyrics_share_gradient">Gradient</string>
+    <string name="lyrics_share_image">Hình ảnh</string>
+    <string name="lyrics_share_saving">Đang lưu…</string>
+    <string name="lyrics_share_gradient">Chuyển màu</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="lyrics_share_show_logo">Hiển thị biểu trưng BitChord</string>
@@ -1808,7 +1755,7 @@
     <string name="youtube_premium_audio_subtitle">Yêu cầu luồng Opus 256 kbps cho tài khoản Premium</string>
     <string name="replay_year_open">Mở Replay %1$s của bạn</string>
     <string name="replay_year_building">Đang tổng kết năm của bạn…</string>
-    <string name="replay_year_opener_start">Your</string>
+    <string name="replay_year_opener_start">Năm</string>
     <string name="replay_year_opener_end">trong BitChord</string>
     <string name="replay_year_opener_detail">Cùng nhìn lại những gì bạn đã nghe.</string>
     <string name="replay_year_minutes_start">Năm nay bạn đã nghe trong</string>
@@ -1816,15 +1763,15 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">That’s</string>
-    <string name="replay_year_minutes_days_value">%1$s days</string>
-    <string name="replay_year_minutes_hours_value">%1$s hours</string>
-    <string name="replay_year_minutes_days_end">of music.</string>
+    <string name="replay_year_minutes_days_start">Tức là</string>
+    <string name="replay_year_minutes_days_value">%1$s ngày</string>
+    <string name="replay_year_minutes_hours_value">%1$s giờ</string>
+    <string name="replay_year_minutes_days_end">âm nhạc.</string>
     <string name="replay_year_busiest_start">Ngày bạn nghe nhiều nhất là</string>
     <string name="replay_year_busiest_minutes">%1$s phút âm nhạc trong một ngày</string>
     <string name="replay_year_busiest_song">Chủ yếu là %1$s</string>
     <string name="replay_year_clock_start">Bạn thường nghe nhiều vào khoảng</string>
-    <string name="replay_year_night_owl">Night Owl</string>
+    <string name="replay_year_night_owl">Cú đêm</string>
     <string name="replay_year_night_owl_detail">Phần lớn thời gian nghe của bạn diễn ra sau 22 giờ.</string>
     <string name="replay_year_early_bird">Dậy sớm</string>
     <string name="replay_year_early_bird_detail">Ngày mới của bạn bắt đầu bằng âm nhạc trước 10 giờ sáng.</string>
@@ -1859,9 +1806,9 @@
         <item quantity="one">album</item>
         <item quantity="other">albums</item>
     </plurals>
-    <string name="replay_year_summary_title">Your %1$s</string>
+    <string name="replay_year_summary_title">%1$s của bạn</string>
     <string name="replay_year_summary_artists">Nghệ sĩ hàng đầu</string>
-    <string name="replay_year_summary_songs">Top songs</string>
+    <string name="replay_year_summary_songs">Bài hát hàng đầu</string>
     <string name="replay_year_summary_minutes">Số phút đã nghe</string>
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
@@ -1869,14 +1816,13 @@
     <string name="automix_model_failed">Không thể tải xuống mô hình Automix. Hãy tắt và bật lại Automix để thử lại.</string>
     <string name="listen_together_own_device_dialog_title">Bữa tiệc trên thiết bị của bạn</string>
     <string name="listen_together_own_device_dialog_message">Thiết bị "%1$s" của bạn đã có trong bữa tiệc này. Kết nối qua Connect để điều khiển phát lại hoặc nghe cùng nhau.</string>
-    <string name="listen_together_connect_action">Connect</string>
+    <string name="listen_together_connect_action">Kết nối</string>
 
     <string name="change_cover">Đổi ảnh bìa</string>
     <string name="change_logo">Đổi biểu trưng</string>
     <string name="edit_cover">Chỉnh sửa ảnh bìa</string>
     <string name="edit_playlist">Chỉnh sửa danh sách phát</string>
     <string name="name_label">Tên</string>
-    <string name="no_logo_set">Không có biểu trưng (dùng tiêu đề văn bản)</string>
     <string name="restore_original_cover">Khôi phục gốc</string>
     <string name="restore_original_title">Khôi phục tiêu đề văn bản</string>
     <string name="select_logo">Chọn biểu trưng PNG</string>
@@ -1893,8 +1839,6 @@
     <string name="about_app_our_repo">BitChord X trên GitHub</string>
     <string name="about_app_credits">Ghi công</string>
     <string name="about_app_original_role">Dự án BitChord gốc</string>
-    <string name="about_app_original_thanks">BitChord X ra đời từ dự án BitChord gốc. Cảm ơn vì đã mở nó cho mọi người.</string>
-    <string name="about_app_original_repo">BitChord gốc trên GitHub</string>
     <string name="about_app_made_by">Làm bằng ♥ bởi %1$s</string>
     <string name="playlist_created_some_missing">Đã tạo "%1$s", nhưng YouTube Music không nhận %2$d bài hát. Hãy thử thêm lại sau.</string>
     <string name="spotify_sync_on_youtube">Trên YouTube Music</string>

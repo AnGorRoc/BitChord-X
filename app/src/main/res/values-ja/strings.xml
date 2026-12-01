@@ -580,7 +580,7 @@
     <string name="smb_not_configured">「ソース」で共有フォルダーを接続してください</string>
     <string name="smb_empty">SMB共有に音声ファイルが見つかりません。「ソース」でサーバーを確認してください。</string>
     <string name="smb_description">BitChordを共有の音楽フォルダーに接続します — SMB対応のNASやWindows共有を使えます。</string>
-    <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
+    <string name="smb_server_hint">nas.local または 192.168.1.10:4445</string>
     <string name="smb_share_hint">共有名（例: Music）</string>
     <string name="smb_folder_hint">フォルダー（任意）</string>
     <string name="smb_disconnect">接続を解除</string>
@@ -641,10 +641,7 @@
     <string name="listen_together_using_default">内蔵サーバーを使用中</string>
     <string name="listen_together_remove_server">サーバーを削除</string>
     <string name="listen_together_switched_to_default">既定のサーバーに切り替えました</string>
-    <string name="listen_together_nickname_hint">このパーティーでのニックネーム</string>
     <string name="listen_together_party_size">パーティーの人数</string>
-    <string name="listen_together_party_size_subtitle">2〜10人から選択</string>
-    <string name="listen_together_host_controls">人数の変更やリスナーの削除はあなただけが行えます</string>
     <string name="listen_together_remove">削除</string>
     <string name="listen_together_activity">最近のアクティビティ</string>
     <string name="listen_together_activity_footer">このセッションのみ · 新しい順 · 最大100件</string>
@@ -763,31 +760,6 @@
 
 
 
-    <string name="shelf_trending_community_playlists">急上昇のコミュニティ再生リスト</string>
-
-    <string name="shelf_featured_playlists_for_you">おすすめの再生リスト</string>
-
-    <string name="shelf_quick_picks">クイック ミックス</string>
-
-    <string name="shelf_listen_again">もう一度聴く</string>
-
-    <string name="shelf_mixed_for_you">ミックス</string>
-
-    <string name="shelf_similar_to">%1$s に似ている曲</string>
-
-    <string name="shelf_forgotten_favorites">よく聴いたお気に入りの曲</string>
-
-    <string name="shelf_recommended_music_videos">おすすめのミュージック ビデオ</string>
-
-    <string name="shelf_from_your_library">ライブラリから</string>
-
-    <string name="shelf_charts">チャート</string>
-
-    <string name="shelf_new_releases">最新リリース</string>
-
-    <string name="shelf_top_music_videos">人気のミュージック ビデオ</string>
-
-    <string name="shelf_for_you">あなたへのおすすめ</string>
 
 
 
@@ -801,37 +773,33 @@
 
 
 
-    <string name="shelf_hits_today">今日のヒット曲</string>
 
-    <string name="shelf_artists_on_the_rise">注目のアーティスト</string>
 
-    <string name="shelf_top_tunes_right_now">注目の曲</string>
 
-    <string name="shelf_concerts">コンサート</string>
 
-    <string name="shelf_shorts">ショート</string>
 
-    <string name="shelf_single">シングル</string>
 
-    <string name="shelf_chart">チャート</string>
 
-    <string name="shelf_song_item">曲</string>
 
-    <string name="shelf_from_the_community">コミュニティより</string>
 
-    <string name="shelf_youtube_charts">YouTube チャート</string>
 
-    <string name="shelf_trending">急上昇</string>
 
-    <string name="shelf_recents">最近</string>
 
-    <string name="subscriptions">登録チャンネル</string>
 
-    <string name="card_views_format">%1$s 回視聴</string>
 
-    <string name="card_plays_format">%1$s 回再生</string>
 
-    <string name="card_songs_format">%1$s 曲</string>
+
+
+
+
+
+
+
+
+
+
+
+
 
 
     <plurals name="track_count_plural">
@@ -982,27 +950,27 @@
 
     <string name="equalizer_footer">システムに送られる前にBitChord内で音響を整えます。</string>
 
-    <string name="equalizer_dynamic">Dynamic</string>
+    <string name="equalizer_dynamic">ダイナミック</string>
 
     <string name="equalizer_manual">Manual</string>
 
-    <string name="equalizer_tone">Tone</string>
+    <string name="equalizer_tone">トーン</string>
 
-    <string name="equalizer_tilt">Tilt</string>
+    <string name="equalizer_tilt">チルト</string>
 
-    <string name="equalizer_contour">Contour</string>
+    <string name="equalizer_contour">輪郭</string>
 
-    <string name="equalizer_broad">Broad</string>
+    <string name="equalizer_broad">広い</string>
 
-    <string name="equalizer_focused">Focused</string>
+    <string name="equalizer_focused">集中</string>
 
     <string name="equalizer_broad_footer">左にドラッグすると暖かみのある音に、右にドラッグするとクリアな音になります。「ワイド」は広範囲の周波数を一度に調節します。</string>
 
     <string name="equalizer_focused_footer">「フォーカス」は狭い周波数帯域に作用し、周囲への影響を最小限に抑えます。</string>
 
-    <string name="equalizer_preset">Preset</string>
+    <string name="equalizer_preset">プリセット</string>
 
-    <string name="equalizer_bands">Bands</string>
+    <string name="equalizer_bands">バンド</string>
 
     <string name="equalizer_bands_footer">バンドを動かすとプリセットから解除され、独自のイコライザー曲線になります。</string>
 
@@ -1025,9 +993,9 @@
 
     <string name="system_equalizer_footer">BitChordの処理後にオーディオセッション全体に適用されます。両方有効にすると両方の効果がかかります。</string>
 
-    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_flat">フラット</string>
 
-    <string name="eq_preset_acoustic">Acoustic</string>
+    <string name="eq_preset_acoustic">アコースティック</string>
 
     <string name="eq_preset_bass_boost">バスブースト</string>
 
@@ -1039,11 +1007,11 @@
 
     <string name="eq_preset_treble_cut">トレブルカット</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">ラウドネス</string>
 
     <string name="eq_preset_spoken_word">音声・ナレーション</string>
 
-    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_electronic">エレクトロニック</string>
 
     <string name="eq_preset_rock">Rock</string>
 
@@ -1051,13 +1019,13 @@
 
     <string name="eq_preset_jazz">Jazz</string>
 
-    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_classical">クラシック</string>
 
     <string name="eq_preset_small_speakers">小型スピーカー</string>
 
     <string name="eq_preset_late_night">深夜モード</string>
 
-    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_preset_custom">カスタム</string>
 
     <string name="translation_language">翻訳言語</string>
 
@@ -1074,12 +1042,12 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
+    <string name="cast_dialog_title">キャスト</string>
     <string name="cast_dialog_subtitle">ChromecastまたはGoogle Castスピーカーで再生</string>
     <string name="cast_searching">デバイスを検索中…</string>
     <string name="cast_searching_hint">スマートフォンと受信機が同じWi-Fiネットワークに接続されている必要があります。</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">接続中…</string>
+    <string name="cast_device_connected">キャスト中</string>
     <string name="cast_stop">キャストを停止</string>
     <string name="cast_track_unsupported">この曲はキャストできません</string>
     <string name="cast_connect_failed">受信機に接続できませんでした</string>
@@ -1087,35 +1055,35 @@
 
     <string name="pipeline_track_info">トラック情報</string>
 
-    <string name="pipeline_decoder">Decoder</string>
+    <string name="pipeline_decoder">デコーダー</string>
 
-    <string name="pipeline_resampler">Resampler</string>
+    <string name="pipeline_resampler">リサンプラー</string>
 
     <string name="pipeline_dsp">DSP</string>
 
     <string name="pipeline_output_device">出力デバイス</string>
 
-    <string name="pipeline_source">Source</string>
+    <string name="pipeline_source">ソース</string>
 
-    <string name="pipeline_format">Format</string>
+    <string name="pipeline_format">フォーマット</string>
 
     <string name="pipeline_bit_depth">ビット深度</string>
 
     <string name="pipeline_sample_rate">サンプリングレート</string>
 
-    <string name="pipeline_bitrate">Bitrate</string>
+    <string name="pipeline_bitrate">ビットレート</string>
 
-    <string name="pipeline_channels">Channels</string>
+    <string name="pipeline_channels">チャンネル</string>
 
     <string name="pipeline_decoder_name">デコーダー名</string>
 
     <string name="pipeline_io_rate">I/Oレート</string>
 
-    <string name="pipeline_type">Type</string>
+    <string name="pipeline_type">タイプ</string>
 
-    <string name="pipeline_cutoff">Cutoff</string>
+    <string name="pipeline_cutoff">カットオフ</string>
 
-    <string name="pipeline_quality">Quality</string>
+    <string name="pipeline_quality">品質</string>
 
     <string name="pipeline_pcm_format">PCMフォーマット</string>
 
@@ -1123,7 +1091,7 @@
 
     <string name="pipeline_stereo_expand">ステレオ拡張</string>
 
-    <string name="pipeline_buffers">Buffers</string>
+    <string name="pipeline_buffers">バッファ</string>
 
     <string name="pipeline_output_api">出力API</string>
 
@@ -1182,8 +1150,6 @@
     <string name="song_cache_unlimited_subtitle">上限なし。キャッシュされた音声はストレージがいっぱいになるまで増え続けます。</string>
     <string name="clear_song_cache_title">曲キャッシュを消去しますか？</string>
     <string name="clear_song_cache_warning">キャッシュ済みの曲はすべて削除され、キャッシュ済みの曲フォルダは空になります。次回再生時に再びストリーミングされます。</string>
-    <string name="import_spotify">Spotify からインポート</string>
-    <string name="import_spotify_subtitle">プレイリストのリンクから</string>
     <string name="local_playlist_subtitle">%1$d 曲 · この端末内</string>
     <string name="lossless_output_permission_denied">近くのデバイスの権限がオフです</string>
     <string name="lossless_output_permission_denied_detail">タップして設定を開き、「近くのデバイス」を許可してください — 許可しないと Bluetooth コーデックを読み取れません</string>
@@ -1297,12 +1263,10 @@
     <string name="saved_on_this_device">このデバイスに保存</string>
     <string name="direct_source_stream_in_party">Listen Together パーティー中はオフ</string>
     <string name="direct_source_stream">ソースから直接ストリーミング</string>
-    <string name="find_your_mood">気分で探す</string>
     <string name="progressive_blur">段階的なぼかし</string>
     <string name="remove_from_history">履歴から削除</string>
     <string name="remove_from_history_failed">履歴から削除できませんでした</string>
     <string name="spotify_sync_menu">プレイリストをインポート</string>
-    <string name="spotify_sync_description">このデバイスにコピーするプレイリストを選んでください。曲は YouTube Music で照合されます。</string>
     <string name="spotify_sync_step_reading">プレイリスト %1$d / %2$d · 曲を読み込み中…</string>
     <string name="spotify_sync_step_matching">プレイリスト %1$d / %2$d · 曲を照合中: %3$d / %4$d</string>
     <string name="spotify_sync_cancelled">インポートを停止しました。停止前に保存されたプレイリスト: %1$d</string>
@@ -1315,7 +1279,6 @@
     <string name="spotify_sync_auto">常に最新に保つ</string>
     <string name="spotify_sync_auto_hint">このページを開くと、インポート済みのプレイリストを更新します</string>
     <string name="deselect_all">すべての選択を解除</string>
-    <string name="player_and_lyrics">プレーヤーと歌詞</string>
     <string name="lyric_above_scrubber">シークバーの上に歌詞を表示</string>
     <string name="lyric_above_scrubber_subtitle">プレーヤーのタイムラインの上に現在の歌詞の行を表示します</string>
     <string name="spotify_sync_imported">インポート済み</string>
@@ -1336,7 +1299,6 @@
     <string name="yt_export_failed_other">「%1$s」をエクスポートできませんでした: %2$s</string>
     <string name="enable_monochrome">Monochrome を有効にしますか？</string>
     <string name="monochrome_opt_in_warning">再生する曲ごとのタイトルとアーティスト、およびお使いの IP アドレスを、非公式のサードパーティサービスである Monochrome に送り、ロスレスのコピーを探します。自己責任で有効にしてください。</string>
-    <string name="save_as_playlist">プレイリストとして保存</string>
     <string name="save_queue_as_playlist">キューをプレイリストとして保存</string>
     <string name="save_radio_as_playlist">ラジオをプレイリストとして保存</string>
     <string name="playlist_created">プレイリストを作成しました: %1$s</string>
@@ -1472,7 +1434,6 @@
     <string name="pipeline_status_playing_direct">直接再生中（%1$s）</string>
     <string name="pipeline_status_superseded">より高音質な音源に置換済</string>
     <string name="pipeline_status_querying">照会中…</string>
-    <string name="pipeline_status_waiting">待機中</string>
     <string name="pipeline_status_not_asked">未要求</string>
     <string name="pipeline_status_queued">キュー追加済</string>
     <string name="pipeline_storage_cache">キャッシュ</string>
@@ -1505,10 +1466,7 @@
     <string name="spotify_sync_unmatched_hint">これらの曲はYouTube Musicで見つかりませんでした:</string>
     <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">Spotifyからインポート</string>
-    <string name="spotify_import_intro_subtitle">BitChordへ転送</string>
     <string name="spotify_import_intro_desc">プレイリストを転送し、楽曲を自動でマッチングします。</string>
-    <string name="spotify_import_destination_title">保存先</string>
-    <string name="spotify_import_destination_notice">保存先を選択:</string>
     <string name="spotify_import_target_local_title">このデバイス</string>
     <string name="spotify_import_target_local_desc">ローカル · オフライン利用可能</string>
     <string name="spotify_import_target_youtube_title">YouTube Music内</string>
@@ -1530,21 +1488,15 @@
     <string name="spotify_library_intro_title">Spotifyからインポート</string>
     <string name="spotify_library_intro_desc">プレイリストをライブラリに転送します。</string>
     <string name="spotify_library_intro_start_selecting">プレイリストを選択</string>
-    <string name="spotify_library_intro_link_action">またはリンクでインポート</string>
-    <string name="spotify_library_import_by_link">リンクでインポート</string>
-    <string name="spotify_library_import_by_link_subtitle">プレイリストのリンクを貼り付け</string>
-    <string name="spotify_library_selected_title">インポートするプレイリストを選択</string>
     <string name="sing_preset_karaoke">カラオケ</string>
     <string name="sing_preset_duet">デュエット</string>
     <string name="sing_preset_original">オリジナル</string>
     <string name="sing_mode_original">ボーカル通常</string>
     <string name="sing_mode_duet">デュエット (50%)</string>
     <string name="sing_mode_karaoke">カラオケ (0%)</string>
-    <string name="sing_status_original">オリジナル</string>
     <string name="sing_status_duet">デュエット (50%)</string>
     <string name="sing_status_karaoke">カラオケ</string>
     <string name="sing_engine_title">アコースティックエンジン</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="swipe_right_action">曲を右にスワイプ</string>
     <string name="swipe_left_action">曲を左にスワイプ</string>
     <string name="swipe_hold_playlist_hint">スワイプしたまま長押しでプレイリストに追加</string>
@@ -1558,7 +1510,7 @@
     <string name="onboarding_spotify_finish">始める</string>
     <string name="onboarding_skip_spotify">後で</string>
 
-    <string name="automix_overview">Automix overview</string>
+    <string name="automix_overview">オートミックスの概要</string>
     <string name="content_preferences">コンテンツ設定</string>
     <string name="hide_recents">最近の再生を非表示</string>
     <string name="hide_home_videos">ホームから動画を非表示</string>
@@ -1570,8 +1522,6 @@
     <string name="prefer_music_only">楽曲のみのバージョンを優先</string>
     <string name="prefer_music_only_subtitle">ミュージックビデオは音声版で再生され、キューの次の曲も事前に変換されるため、Automixとクロスフェードが機能します</string>
     <string name="glass_performance">Glassのパフォーマンス向上</string>
-    <string name="full_screen_detail_cover">アルバム/プレイリストの全画面カバー</string>
-    <string name="full_screen_detail_cover_subtitle">アルバムやプレイリストのカバーを枠内に収めるのではなく、ページの端まで広げます</string>
     <string name="listen_together_scan_qr_action">QRコードをスキャン</string>
     <string name="listen_together_camera_permission_title">カメラの権限が必要です</string>
     <string name="listen_together_camera_permission_desc">パーティやSpotify JamのQRコードを直接スキャンするには、カメラへのアクセスを許可してください。</string>
@@ -1580,19 +1530,11 @@
     <string name="listen_together_gallery_qr">ギャラリーからスキャン</string>
     <string name="listen_together_paste_link">クリップボードからリンクを貼り付け</string>
     <string name="listen_together_invalid_qr">有効なパーティコードまたはSpotify Jamリンクが見つかりません</string>
-    <string name="listen_together_spotify_jam_title">Spotify Jam ブリッジ</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Spotify Premium接続済み。Spotify上の友達がJamに直接参加できます。</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Spotify Freeアカウント。既存のJamに参加できます。JamのホストにはPremiumが必要です。</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">Spotify Jamの同期やホストを行うには、設定でSpotifyを接続してください。</string>
     <string name="listen_together_share_spotify_jam">Spotify Jamリンクを共有</string>
     <string name="listen_together_share_spotify_jam_text">BitChord経由で私のSpotify Jamに参加</string>
-    <string name="listen_together_scan_spotify_jam_qr">Spotify Jam QRをスキャン</string>
     <string name="listen_together_scan_spotify_jam_subtitle">SpotifyユーザーはSpotifyアプリのカメラでこのコードをスキャンできます</string>
-    <string name="listen_together_spotify_members">Spotify Jamメンバー</string>
     <string name="created_by_bitchord">BitChordで作成</string>
-    <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">自動 (IP)</string>
+    <string name="trending_title">トレンド</string>
     <string name="listen_together_you_header">あなた</string>
     <string name="listen_together_you_footer">あなたの名前は、パーティーで他の人に表示される名前です。デバイス名は、「接続」で他のデバイスと並んで表示されるこのデバイスの名前です。</string>
     <string name="listen_together_your_name">パーティーでの名前</string>
@@ -1699,7 +1641,6 @@
     <string name="settings_privacy_data">プライバシーとデータ</string>
     <string name="listen_together_this_device">このデバイス</string>
     <string name="quick_settings">クイック設定</string>
-    <string name="quick_settings_edit">クイック設定を編集</string>
     <string name="quick_settings_add">クイック設定を追加</string>
     <string name="quick_settings_pick_hint">設定の一番上に置く項目を最大 %1$d 個選べます。</string>
     <string name="on">オン</string>
@@ -1858,10 +1799,10 @@
     <string name="disable_spotify_canvas">Spotify Canvasを無効化</string>
     <string name="disable_spotify_canvas_subtitle">Spotify Canvasを使用しません。アニメーションアートワークはApple Musicからのみ取得されます</string>
     <string name="lyrics_share_canvas">Canvas</string>
-    <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Image</string>
-    <string name="lyrics_share_saving">Saving…</string>
-    <string name="lyrics_share_gradient">Gradient</string>
+    <string name="lyrics_share_video">動画</string>
+    <string name="lyrics_share_image">画像</string>
+    <string name="lyrics_share_saving">保存中…</string>
+    <string name="lyrics_share_gradient">グラデーション</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="lyrics_share_show_logo">BitChordロゴを表示</string>
@@ -1869,7 +1810,7 @@
     <string name="youtube_premium_audio_subtitle">Premiumアカウント向けに256 kbpsのOpusストリームをリクエスト</string>
     <string name="replay_year_open">Replay %1$s を開く</string>
     <string name="replay_year_building">あなたの1年を振り返っています…</string>
-    <string name="replay_year_opener_start">Your</string>
+    <string name="replay_year_opener_start">あなたの</string>
     <string name="replay_year_opener_end">BitChordで</string>
     <string name="replay_year_opener_detail">あなたが聴いた音楽を振り返りましょう。</string>
     <string name="replay_year_minutes_start">今年あなたが音楽を聴いた時間:</string>
@@ -1877,15 +1818,15 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">That’s</string>
-    <string name="replay_year_minutes_days_value">%1$s days</string>
-    <string name="replay_year_minutes_hours_value">%1$s hours</string>
-    <string name="replay_year_minutes_days_end">of music.</string>
+    <string name="replay_year_minutes_days_start">つまり</string>
+    <string name="replay_year_minutes_days_value">%1$s 日分</string>
+    <string name="replay_year_minutes_hours_value">%1$s 時間分</string>
+    <string name="replay_year_minutes_days_end">の音楽です。</string>
     <string name="replay_year_busiest_start">最も多く聴いた日:</string>
     <string name="replay_year_busiest_minutes">1日で%1$s分の音楽</string>
     <string name="replay_year_busiest_song">主に %1$s</string>
     <string name="replay_year_clock_start">あなたが最も音楽を聴いた時間帯:</string>
-    <string name="replay_year_night_owl">Night Owl</string>
+    <string name="replay_year_night_owl">夜型</string>
     <string name="replay_year_night_owl_detail">音楽を聴いた時間の多くは午後10時以降でした。</string>
     <string name="replay_year_early_bird">早起き鳥</string>
     <string name="replay_year_early_bird_detail">午前10時前には音楽とともに1日が始まっていました。</string>
@@ -1920,9 +1861,9 @@
         <item quantity="one">album</item>
         <item quantity="other">albums</item>
     </plurals>
-    <string name="replay_year_summary_title">Your %1$s</string>
+    <string name="replay_year_summary_title">あなたの %1$s</string>
     <string name="replay_year_summary_artists">トップアーティスト</string>
-    <string name="replay_year_summary_songs">Top songs</string>
+    <string name="replay_year_summary_songs">トップソング</string>
     <string name="replay_year_summary_minutes">再生時間(分)</string>
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
@@ -1930,14 +1871,13 @@
     <string name="automix_model_failed">Automixモデルをダウンロードできませんでした。Automixをオフにしてから再度オンにしてください。</string>
     <string name="listen_together_own_device_dialog_title">お使いのデバイスでのパーティー</string>
     <string name="listen_together_own_device_dialog_message">お使いのデバイス「%1$s」はすでにこのパーティーに参加しています。Connect経由で接続して再生を操作するか一緒に聴きましょう。</string>
-    <string name="listen_together_connect_action">Connect</string>
+    <string name="listen_together_connect_action">接続</string>
 
     <string name="change_cover">カバーを変更</string>
     <string name="change_logo">ロゴを変更</string>
     <string name="edit_cover">カバーを編集</string>
     <string name="edit_playlist">プレイリストを編集</string>
     <string name="name_label">名前</string>
-    <string name="no_logo_set">ロゴなし (テキストタイトルを使用)</string>
     <string name="restore_original_cover">オリジナルに戻す</string>
     <string name="restore_original_title">テキストタイトルに戻す</string>
     <string name="select_logo">PNGロゴを選択</string>
@@ -1954,8 +1894,6 @@
     <string name="about_app_our_repo">GitHub の BitChord X</string>
     <string name="about_app_credits">クレジット</string>
     <string name="about_app_original_role">オリジナルの BitChord プロジェクト</string>
-    <string name="about_app_original_thanks">BitChord X はオリジナルの BitChord プロジェクトから生まれました。みんなに公開してくれてありがとう。</string>
-    <string name="about_app_original_repo">GitHub のオリジナル BitChord</string>
     <string name="about_app_made_by">%1$s が ♥ を込めて制作</string>
     <string name="playlist_created_some_missing">「%1$s」を作成しましたが、YouTube Music が %2$d 曲を受け付けませんでした。後でもう一度追加してください。</string>
     <string name="spotify_sync_on_youtube">YouTube Music 上</string>

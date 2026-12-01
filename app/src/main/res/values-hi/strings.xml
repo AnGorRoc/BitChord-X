@@ -596,7 +596,7 @@
     <string name="smb_not_configured">स्रोत में जाकर शेयर कनेक्ट करें</string>
     <string name="smb_empty">SMB शेयर पर कोई ऑडियो फ़ाइल नहीं मिली। स्रोत में सर्वर जाँचें।</string>
     <string name="smb_description">BitChord को किसी शेयर किए गए संगीत फ़ोल्डर से जोड़ें — SMB वाला कोई NAS या Windows शेयर।</string>
-    <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
+    <string name="smb_server_hint">nas.local या 192.168.1.10:4445</string>
     <string name="smb_share_hint">शेयर का नाम, जैसे Music</string>
     <string name="smb_folder_hint">फ़ोल्डर (वैकल्पिक)</string>
     <string name="smb_disconnect">डिस्कनेक्ट करें</string>
@@ -658,10 +658,7 @@
     <string name="listen_together_using_default">बिल्ट-इन सर्वर इस्तेमाल हो रहा है</string>
     <string name="listen_together_remove_server">सर्वर हटाएँ</string>
     <string name="listen_together_switched_to_default">डिफ़ॉल्ट सर्वर पर स्विच किया गया</string>
-    <string name="listen_together_nickname_hint">इस पार्टी के लिए उपनाम</string>
     <string name="listen_together_party_size">पार्टी का आकार</string>
-    <string name="listen_together_party_size_subtitle">2–10 श्रोता चुनें</string>
-    <string name="listen_together_host_controls">सिर्फ़ आप क्षमता बदल सकते हैं या श्रोताओं को हटा सकते हैं</string>
     <string name="listen_together_remove">हटाएँ</string>
     <string name="listen_together_activity">हाल की गतिविधि</string>
     <string name="listen_together_activity_footer">सिर्फ़ यह सेशन · नया पहले · अधिकतम 100 गतिविधियाँ</string>
@@ -768,11 +765,8 @@
 
     <string name="brand_account">ब्रांड खाता</string>
 
-    <string name="card_plays_format">%1$s बार सुना गया</string>
 
-    <string name="card_songs_format">%1$s गाने</string>
 
-    <string name="card_views_format">%1$s बार देखा गया</string>
 
 
 
@@ -845,66 +839,41 @@
     <string name="selected_account">चयनित खाता</string>
 
 
-    <string name="shelf_artists_on_the_rise">उभरते कलाकार</string>
-
-    <string name="shelf_chart">चार्ट</string>
-
-    <string name="shelf_charts">चार्ट्स</string>
-
-
-    <string name="shelf_concerts">कॉन्सर्ट्स</string>
-
-
-    <string name="shelf_featured_playlists_for_you">आपके लिए चुनिंदा प्लेलिस्ट</string>
-
-
-
-    <string name="shelf_for_you">आपके लिए</string>
-
-    <string name="shelf_forgotten_favorites">पुराने पसंदीदा</string>
-
-    <string name="shelf_from_the_community">कम्युनिटी से</string>
-
-    <string name="shelf_from_your_library">आपकी लाइब्रेरी से</string>
-
-    <string name="shelf_hits_today">आज के हिट्स</string>
-
-    <string name="shelf_listen_again">फिर से सुनें</string>
-
-    <string name="shelf_mixed_for_you">आपके लिए मिक्स</string>
-
-
-    <string name="shelf_new_releases">नई रिलीज़</string>
-
-
-    <string name="shelf_quick_picks">त्वरित चयन</string>
-
-    <string name="shelf_recents">हाल ही के</string>
-
-    <string name="shelf_recommended_music_videos">अनुशंसित संगीत वीडियो</string>
 
 
 
 
-    <string name="shelf_shorts">Shorts</string>
-
-    <string name="shelf_similar_to">%1$s के समान</string>
-
-    <string name="shelf_single">सिंगल</string>
 
 
-    <string name="shelf_song_item">गाना</string>
-
-    <string name="shelf_top_music_videos">शीर्ष संगीत वीडियो</string>
-
-    <string name="shelf_top_tunes_right_now">इस समय के ट्रेंडिंग गाने</string>
-
-    <string name="shelf_trending">ट्रेंडिंग</string>
-
-    <string name="shelf_trending_community_playlists">ट्रेंडिंग कम्युनिटी प्लेलिस्ट</string>
 
 
-    <string name="shelf_youtube_charts">YouTube चार्ट्स</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <string name="sort_date_added_oldest">जोड़े जाने की तारीख (पुराने पहले)</string>
 
@@ -926,7 +895,6 @@
 
     <string name="subscribe">सदस्यता लें</string>
 
-    <string name="subscriptions">सदस्यताएं</string>
 
     <string name="switch_account">खाता बदलें</string>
 
@@ -1001,27 +969,27 @@
 
     <string name="equalizer_footer">सिस्टम तक पहुँचने से पहले BitChord के अंदर ध्वनि को आकार देता है।</string>
 
-    <string name="equalizer_dynamic">Dynamic</string>
+    <string name="equalizer_dynamic">डायनैमिक</string>
 
     <string name="equalizer_manual">Manual</string>
 
-    <string name="equalizer_tone">Tone</string>
+    <string name="equalizer_tone">टोन</string>
 
-    <string name="equalizer_tilt">Tilt</string>
+    <string name="equalizer_tilt">टिल्ट</string>
 
-    <string name="equalizer_contour">Contour</string>
+    <string name="equalizer_contour">कंटूर</string>
 
-    <string name="equalizer_broad">Broad</string>
+    <string name="equalizer_broad">चौड़ा</string>
 
-    <string name="equalizer_focused">Focused</string>
+    <string name="equalizer_focused">केंद्रित</string>
 
     <string name="equalizer_broad_footer">गर्म ध्वनि के लिए बाएं और चमकीली ध्वनि के लिए दाएं खींचें। ब्रॉड एक साथ स्पेक्ट्रम के बड़े हिस्सों को बदलता है।</string>
 
     <string name="equalizer_focused_footer">फ़ोकस्ड संकीर्ण हिस्सों पर काम करता है, इसलिए यह आसपास के फ़्रीक्वेंसी को कम बदलता है।</string>
 
-    <string name="equalizer_preset">Preset</string>
+    <string name="equalizer_preset">प्रीसेट</string>
 
-    <string name="equalizer_bands">Bands</string>
+    <string name="equalizer_bands">बैंड</string>
 
     <string name="equalizer_bands_footer">एक बैंड को हिलाने से प्रीसेट छूट जाता है और वक्र आपका अपना बन जाता है।</string>
 
@@ -1044,9 +1012,9 @@
 
     <string name="system_equalizer_footer">पूरे ऑडियो सत्र पर BitChord के बाद चलता है। दोनों का उपयोग करने से दोनों लागू होते हैं।</string>
 
-    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_flat">सपाट</string>
 
-    <string name="eq_preset_acoustic">Acoustic</string>
+    <string name="eq_preset_acoustic">अकूस्टिक</string>
 
     <string name="eq_preset_bass_boost">बास बूस्ट</string>
 
@@ -1058,11 +1026,11 @@
 
     <string name="eq_preset_treble_cut">ट्रेबल कट</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">लाउडनेस</string>
 
     <string name="eq_preset_spoken_word">बोले गए शब्द</string>
 
-    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_electronic">इलेक्ट्रॉनिक</string>
 
     <string name="eq_preset_rock">Rock</string>
 
@@ -1070,13 +1038,13 @@
 
     <string name="eq_preset_jazz">Jazz</string>
 
-    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_classical">शास्त्रीय</string>
 
     <string name="eq_preset_small_speakers">छोटे स्पीकर</string>
 
     <string name="eq_preset_late_night">देर रात</string>
 
-    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_preset_custom">कस्टम</string>
 
     <string name="translation_language">अनुवाद भाषा</string>
 
@@ -1093,12 +1061,12 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
+    <string name="cast_dialog_title">कास्ट</string>
     <string name="cast_dialog_subtitle">Chromecast या Google Cast स्पीकर पर चलाएं</string>
     <string name="cast_searching">डिवाइस खोजे जा रहे हैं…</string>
     <string name="cast_searching_hint">आपका फ़ोन और रिसीवर एक ही वाई-फ़ाई नेटवर्क पर होने चाहिए।</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">कनेक्ट हो रहा है…</string>
+    <string name="cast_device_connected">कास्ट हो रहा है</string>
     <string name="cast_stop">कास्टिंग रोकें</string>
     <string name="cast_track_unsupported">यह ट्रैक कास्ट नहीं किया जा सकता</string>
     <string name="cast_connect_failed">रिसीवर से कनेक्ट नहीं हो सका</string>
@@ -1106,35 +1074,35 @@
 
     <string name="pipeline_track_info">ट्रैक जानकारी</string>
 
-    <string name="pipeline_decoder">Decoder</string>
+    <string name="pipeline_decoder">डिकोडर</string>
 
-    <string name="pipeline_resampler">Resampler</string>
+    <string name="pipeline_resampler">रीसैंपलर</string>
 
     <string name="pipeline_dsp">DSP</string>
 
     <string name="pipeline_output_device">आउटपुट डिवाइस</string>
 
-    <string name="pipeline_source">Source</string>
+    <string name="pipeline_source">स्रोत</string>
 
-    <string name="pipeline_format">Format</string>
+    <string name="pipeline_format">फ़ॉर्मेट</string>
 
     <string name="pipeline_bit_depth">बिट गहराई</string>
 
     <string name="pipeline_sample_rate">नमूना दर</string>
 
-    <string name="pipeline_bitrate">Bitrate</string>
+    <string name="pipeline_bitrate">बिटरेट</string>
 
-    <string name="pipeline_channels">Channels</string>
+    <string name="pipeline_channels">चैनल</string>
 
     <string name="pipeline_decoder_name">डिकोडर का नाम</string>
 
     <string name="pipeline_io_rate">I/O दर</string>
 
-    <string name="pipeline_type">Type</string>
+    <string name="pipeline_type">प्रकार</string>
 
-    <string name="pipeline_cutoff">Cutoff</string>
+    <string name="pipeline_cutoff">कटऑफ़</string>
 
-    <string name="pipeline_quality">Quality</string>
+    <string name="pipeline_quality">गुणवत्ता</string>
 
     <string name="pipeline_pcm_format">PCM प्रारूप</string>
 
@@ -1142,7 +1110,7 @@
 
     <string name="pipeline_stereo_expand">स्टीरियो विस्तार</string>
 
-    <string name="pipeline_buffers">Buffers</string>
+    <string name="pipeline_buffers">बफ़र</string>
 
     <string name="pipeline_output_api">आउटपुट API</string>
 
@@ -1203,8 +1171,6 @@
     <string name="song_cache_unlimited_subtitle">कोई सीमा नहीं। कैश ऑडियो स्टोरेज भरने तक बढ़ सकता है।</string>
     <string name="clear_song_cache_title">सॉन्ग कैश साफ़ करें?</string>
     <string name="clear_song_cache_warning">सभी कैश किए गए गाने हटा दिए जाएँगे और कैश किए गए गानों का फ़ोल्डर खाली हो जाएगा। अगली बार चलाने पर वे फिर से स्ट्रीम होंगे।</string>
-    <string name="import_spotify">Spotify से आयात करें</string>
-    <string name="import_spotify_subtitle">प्लेलिस्ट लिंक से</string>
     <string name="local_playlist_subtitle">%1$d गाने · इस डिवाइस पर</string>
     <string name="lossless_output_permission_denied">नज़दीकी डिवाइस अनुमति बंद है</string>
     <string name="lossless_output_permission_denied_detail">सेटिंग्स खोलने और नज़दीकी डिवाइस अनुमति देने के लिए टैप करें — इसके बिना आपका ब्लूटूथ कोडेक नहीं पढ़ा जा सकता</string>
@@ -1318,12 +1284,10 @@
     <string name="saved_on_this_device">इस डिवाइस पर सेव किया गया</string>
     <string name="direct_source_stream_in_party">Listen Together पार्टी के दौरान बंद</string>
     <string name="direct_source_stream">स्रोत से सीधी स्ट्रीम</string>
-    <string name="find_your_mood">अपना मूड खोजें</string>
     <string name="progressive_blur">क्रमिक ब्लर</string>
     <string name="remove_from_history">इतिहास से हटाएँ</string>
     <string name="remove_from_history_failed">इतिहास से नहीं हटाया जा सका</string>
     <string name="spotify_sync_menu">प्लेलिस्ट इंपोर्ट करें</string>
-    <string name="spotify_sync_description">इस डिवाइस पर कॉपी करने के लिए प्लेलिस्ट चुनें। गाने YouTube Music पर मिलाए जाते हैं।</string>
     <string name="spotify_sync_step_reading">प्लेलिस्ट %1$d / %2$d · गाने पढ़े जा रहे हैं…</string>
     <string name="spotify_sync_step_matching">प्लेलिस्ट %1$d / %2$d · गाने मिलाए जा रहे हैं: %3$d / %4$d</string>
     <string name="spotify_sync_cancelled">इंपोर्ट रुक गया। रुकने से पहले सहेजी गई प्लेलिस्ट: %1$d</string>
@@ -1336,7 +1300,6 @@
     <string name="spotify_sync_auto">अप-टू-डेट रखें</string>
     <string name="spotify_sync_auto_hint">इस पेज को खोलने पर आयात की गई प्लेलिस्ट अपडेट होती हैं</string>
     <string name="deselect_all">सभी चयन हटाएं</string>
-    <string name="player_and_lyrics">प्लेयर और बोल</string>
     <string name="lyric_above_scrubber">स्क्रबर के ऊपर बोल दिखाएं</string>
     <string name="lyric_above_scrubber_subtitle">प्लेयर में टाइमलाइन के ऊपर वर्तमान बोल की पंक्ति दिखाता है</string>
     <string name="spotify_sync_imported">इंपोर्ट किया गया</string>
@@ -1357,7 +1320,6 @@
     <string name="yt_export_failed_other">“%1$s” एक्सपोर्ट नहीं हो सकी: %2$s</string>
     <string name="enable_monochrome">Monochrome चालू करें?</string>
     <string name="monochrome_opt_in_warning">आप जो भी गाना चलाते हैं उसका शीर्षक और कलाकार, और आपका IP पता, लॉसलेस कॉपी खोजने के लिए Monochrome को भेजता है, जो एक अनधिकृत थर्ड-पार्टी सेवा है। अपने जोखिम पर चालू करें।</string>
-    <string name="save_as_playlist">प्लेलिस्ट के रूप में सहेजें</string>
     <string name="save_queue_as_playlist">कतार को प्लेलिस्ट के रूप में सहेजें</string>
     <string name="save_radio_as_playlist">रेडियो को प्लेलिस्ट के रूप में सहेजें</string>
     <string name="playlist_created">प्लेलिस्ट बनाई गई: %1$s</string>
@@ -1493,7 +1455,6 @@
     <string name="pipeline_status_playing_direct">सीधे चल रहा है (%1$s)</string>
     <string name="pipeline_status_superseded">उच्च गुणवत्ता द्वारा प्रतिस्थापित</string>
     <string name="pipeline_status_querying">खोज जारी है…</string>
-    <string name="pipeline_status_waiting">प्रतीक्षारत</string>
     <string name="pipeline_status_not_asked">पूछा नहीं गया</string>
     <string name="pipeline_status_queued">कतार में</string>
     <string name="pipeline_storage_cache">कैश</string>
@@ -1526,10 +1487,7 @@
     <string name="spotify_sync_unmatched_hint">ये गाने YouTube Music पर नहीं मिले:</string>
     <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">Spotify से आयात करें</string>
-    <string name="spotify_import_intro_subtitle">BitChord में स्थानांतरित करें</string>
     <string name="spotify_import_intro_desc">प्लेलिस्ट स्थानांतरित करें और गाने स्वचालित रूप से मिलान करें।</string>
-    <string name="spotify_import_destination_title">यहाँ सहेजें</string>
-    <string name="spotify_import_destination_notice">गंतव्य चुनें:</string>
     <string name="spotify_import_target_local_title">इस डिवाइस पर</string>
     <string name="spotify_import_target_local_desc">स्थानीय · ऑफ़लाइन तैयार</string>
     <string name="spotify_import_target_youtube_title">YouTube Music में</string>
@@ -1551,21 +1509,15 @@
     <string name="spotify_library_intro_title">Spotify से आयात करें</string>
     <string name="spotify_library_intro_desc">अपनी लाइब्रेरी में प्लेलिस्ट स्थानांतरित करें।</string>
     <string name="spotify_library_intro_start_selecting">प्लेलिस्ट चुनें</string>
-    <string name="spotify_library_intro_link_action">या लिंक के माध्यम से आयात करें</string>
-    <string name="spotify_library_import_by_link">लिंक द्वारा आयात करें</string>
-    <string name="spotify_library_import_by_link_subtitle">प्लेलिस्ट लिंक चिपकाएं</string>
-    <string name="spotify_library_selected_title">आयात करने के लिए प्लेलिस्ट चुनें</string>
     <string name="sing_preset_karaoke">कराओके</string>
     <string name="sing_preset_duet">युगलबंदी</string>
     <string name="sing_preset_original">मूल</string>
     <string name="sing_mode_original">मूल आवाज़</string>
     <string name="sing_mode_duet">युगलबंदी (50%)</string>
     <string name="sing_mode_karaoke">कराओके (0%)</string>
-    <string name="sing_status_original">मूल</string>
     <string name="sing_status_duet">युगलबंदी (50%)</string>
     <string name="sing_status_karaoke">कराओके</string>
     <string name="sing_engine_title">ध्वनिक इंजन</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="swipe_right_action">गाने पर दाएँ स्वाइप करें</string>
     <string name="swipe_left_action">गाने पर बाएँ स्वाइप करें</string>
     <string name="swipe_hold_playlist_hint">प्लेलिस्ट में जोड़ने के लिए स्वाइप करके होल्ड करें</string>
@@ -1579,7 +1531,7 @@
     <string name="onboarding_spotify_finish">शुरू करें</string>
     <string name="onboarding_skip_spotify">शायद बाद में</string>
 
-    <string name="automix_overview">Automix overview</string>
+    <string name="automix_overview">ऑटोमिक्स अवलोकन</string>
     <string name="content_preferences">सामग्री प्राथमिकताएं</string>
     <string name="hide_recents">हाल ही के गाने छिपाएं</string>
     <string name="hide_home_videos">होम से वीडियो छिपाएं</string>
@@ -1591,8 +1543,6 @@
     <string name="prefer_music_only">केवल संगीत संस्करण पसंद करें</string>
     <string name="prefer_music_only_subtitle">संगीत वीडियो अपने ऑडियो संस्करण के रूप में चलते हैं, और कतार में अगला ट्रैक पहले से परिवर्तित हो जाता है ताकि Automix और क्रॉसफ़ेड काम करें</string>
     <string name="glass_performance">ग्लास के लिए बेहतर प्रदर्शन</string>
-    <string name="full_screen_detail_cover">पूर्ण-स्क्रीन एल्बम/प्लेलिस्ट कवर</string>
-    <string name="full_screen_detail_cover_subtitle">फ़्रेमयुक्त स्लीव के बजाय एल्बम और प्लेलिस्ट कवर को पृष्ठ के किनारों तक फैलाता है</string>
     <string name="listen_together_scan_qr_action">QR कोड स्कैन करें</string>
     <string name="listen_together_camera_permission_title">कैमरा अनुमति आवश्यक है</string>
     <string name="listen_together_camera_permission_desc">पार्टी या Spotify Jam QR कोड सीधे स्कैन करने के लिए, कैमरा एक्सेस की अनुमति दें।</string>
@@ -1601,19 +1551,11 @@
     <string name="listen_together_gallery_qr">गैलरी से स्कैन करें</string>
     <string name="listen_together_paste_link">क्लिपबोर्ड से लिंक चिपकाएं</string>
     <string name="listen_together_invalid_qr">कोई मान्य पार्टी कोड या Spotify Jam लिंक नहीं मिला</string>
-    <string name="listen_together_spotify_jam_title">Spotify Jam ब्रिज</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Spotify Premium कनेक्ट है। Spotify पर मौजूद दोस्त सीधे आपके Jam में शामिल हो सकते हैं।</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Spotify Free खाता। आप मौजूदा Jams में शामिल हो सकते हैं; Jam होस्ट करने के लिए Premium आवश्यक है।</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">Spotify Jams को सिंक और होस्ट करने के लिए सेटिंग्स में Spotify कनेक्ट करें।</string>
     <string name="listen_together_share_spotify_jam">Spotify Jam लिंक साझा करें</string>
     <string name="listen_together_share_spotify_jam_text">BitChord के माध्यम से मेरे Spotify Jam में शामिल हों</string>
-    <string name="listen_together_scan_spotify_jam_qr">Spotify Jam QR स्कैन करें</string>
     <string name="listen_together_scan_spotify_jam_subtitle">Spotify उपयोगकर्ता Spotify ऐप कैमरे का उपयोग करके इस कोड को स्कैन कर सकते हैं</string>
-    <string name="listen_together_spotify_members">Spotify Jam सदस्य</string>
     <string name="created_by_bitchord">BitChord द्वारा निर्मित</string>
-    <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">स्वचालित (IP)</string>
+    <string name="trending_title">ट्रेंडिंग</string>
     <string name="listen_together_you_header">आप</string>
     <string name="listen_together_you_footer">आपका नाम वही है जो दूसरे पार्टी में देखते हैं। डिवाइस का नाम बताता है कि यह डिवाइस कनेक्ट में आपके अन्य डिवाइसों के साथ कैसे दिखता है।</string>
     <string name="listen_together_your_name">पार्टी में आपका नाम</string>
@@ -1721,7 +1663,6 @@
     <string name="settings_privacy_data">निजता और डेटा</string>
     <string name="listen_together_this_device">यह डिवाइस</string>
     <string name="quick_settings">क्विक सेटिंग</string>
-    <string name="quick_settings_edit">क्विक सेटिंग बदलें</string>
     <string name="quick_settings_add">क्विक सेटिंग जोड़ें</string>
     <string name="quick_settings_pick_hint">सेटिंग में सबसे ऊपर रखने के लिए %1$d तक चुनें।</string>
     <string name="on">चालू</string>
@@ -1880,10 +1821,10 @@
     <string name="disable_spotify_canvas">Spotify Canvas अक्षम करें</string>
     <string name="disable_spotify_canvas_subtitle">कभी भी Spotify Canvas का उपयोग न करें। एनिमेटेड कलाकृति केवल Apple Music से आती है</string>
     <string name="lyrics_share_canvas">Canvas</string>
-    <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Image</string>
-    <string name="lyrics_share_saving">Saving…</string>
-    <string name="lyrics_share_gradient">Gradient</string>
+    <string name="lyrics_share_video">वीडियो</string>
+    <string name="lyrics_share_image">इमेज</string>
+    <string name="lyrics_share_saving">सहेजा जा रहा है…</string>
+    <string name="lyrics_share_gradient">ग्रेडिएंट</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="lyrics_share_show_logo">BitChord लोगो दिखाएं</string>
@@ -1891,7 +1832,7 @@
     <string name="youtube_premium_audio_subtitle">प्रीमियम खातों के लिए 256 kbps Opus स्ट्रीम का अनुरोध करें</string>
     <string name="replay_year_open">अपना Replay %1$s खोलें</string>
     <string name="replay_year_building">आपका वर्ष तैयार किया जा रहा है…</string>
-    <string name="replay_year_opener_start">Your</string>
+    <string name="replay_year_opener_start">आपका</string>
     <string name="replay_year_opener_end">BitChord में</string>
     <string name="replay_year_opener_detail">आइए देखें कि आपने क्या सुना।</string>
     <string name="replay_year_minutes_start">इस वर्ष आपने इतने समय तक सुना</string>
@@ -1899,15 +1840,15 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">That’s</string>
-    <string name="replay_year_minutes_days_value">%1$s days</string>
-    <string name="replay_year_minutes_hours_value">%1$s hours</string>
-    <string name="replay_year_minutes_days_end">of music.</string>
+    <string name="replay_year_minutes_days_start">यानी</string>
+    <string name="replay_year_minutes_days_value">%1$s दिन</string>
+    <string name="replay_year_minutes_hours_value">%1$s घंटे</string>
+    <string name="replay_year_minutes_days_end">का संगीत।</string>
     <string name="replay_year_busiest_start">आपका सबसे सक्रिय दिन था</string>
     <string name="replay_year_busiest_minutes">एक दिन में %1$s मिनट का संगीत</string>
     <string name="replay_year_busiest_song">मुख्य रूप से %1$s</string>
     <string name="replay_year_clock_start">आप इस समय सबसे अधिक सक्रिय थे:</string>
-    <string name="replay_year_night_owl">Night Owl</string>
+    <string name="replay_year_night_owl">रात का उल्लू</string>
     <string name="replay_year_night_owl_detail">आपकी अधिकांश संगीत सुनने की गतिविधि रात 10 बजे के बाद हुई।</string>
     <string name="replay_year_early_bird">सवेरे उठने वाले</string>
     <string name="replay_year_early_bird_detail">आपके दिन सुबह 10 बजे से पहले संगीत के साथ शुरू होते थे।</string>
@@ -1942,9 +1883,9 @@
         <item quantity="one">album</item>
         <item quantity="other">albums</item>
     </plurals>
-    <string name="replay_year_summary_title">Your %1$s</string>
+    <string name="replay_year_summary_title">आपका %1$s</string>
     <string name="replay_year_summary_artists">शीर्ष कलाकार</string>
-    <string name="replay_year_summary_songs">Top songs</string>
+    <string name="replay_year_summary_songs">टॉप गाने</string>
     <string name="replay_year_summary_minutes">सुने गए मिनट</string>
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
@@ -1952,14 +1893,13 @@
     <string name="automix_model_failed">Automix मॉडल डाउनलोड नहीं किया जा सका। पुनः प्रयास करने के लिए Automix को बंद और चालू करें।</string>
     <string name="listen_together_own_device_dialog_title">आपके डिवाइस पर पार्टी</string>
     <string name="listen_together_own_device_dialog_message">आपका डिवाइस "%1$s" पहले से ही इस पार्टी में है। प्लेबैक नियंत्रित करने या साथ में सुनने के लिए Connect के माध्यम से इससे जुड़ें।</string>
-    <string name="listen_together_connect_action">Connect</string>
+    <string name="listen_together_connect_action">कनेक्ट करें</string>
 
     <string name="change_cover">कवर बदलें</string>
     <string name="change_logo">लोगो बदलें</string>
     <string name="edit_cover">कवर संपादित करें</string>
     <string name="edit_playlist">प्लेलिस्ट संपादित करें</string>
     <string name="name_label">नाम</string>
-    <string name="no_logo_set">कोई लोगो नहीं (शीर्षक टेक्स्ट प्रयुक्त होगा)</string>
     <string name="restore_original_cover">मूल पुनर्स्थापित करें</string>
     <string name="restore_original_title">टेक्स्ट शीर्षक पुनर्स्थापित करें</string>
     <string name="select_logo">PNG लोगो चुनें</string>
@@ -1976,8 +1916,6 @@
     <string name="about_app_our_repo">GitHub पर BitChord X</string>
     <string name="about_app_credits">श्रेय</string>
     <string name="about_app_original_role">मूल BitChord प्रोजेक्ट</string>
-    <string name="about_app_original_thanks">BitChord X मूल BitChord प्रोजेक्ट से बना है। इसे सबके लिए खोलने के लिए धन्यवाद।</string>
-    <string name="about_app_original_repo">GitHub पर मूल BitChord</string>
     <string name="about_app_made_by">%1$s द्वारा ♥ से बनाया गया</string>
     <string name="playlist_created_some_missing">"%1$s" बन गई, लेकिन YouTube Music ने %2$d गाने नहीं लिए। बाद में फिर से जोड़कर देखें।</string>
     <string name="spotify_sync_on_youtube">YouTube Music पर</string>

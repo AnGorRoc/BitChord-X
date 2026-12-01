@@ -187,7 +187,6 @@
   <string name="your_replay">你的 Replay</string>
   <string name="your_listening_experience">你的收聽體驗</string>
   <string name="default_replay_holder">BitChord 聽眾</string>
-  <string name="default_user_name">使用者</string>
   <string name="member_since">加入時間</string>
   <string name="import_spotify">從 Spotify 匯入</string>
   <string name="import_spotify_subtitle">從播放列表連結</string>
@@ -195,8 +194,6 @@
   <string name="search_library_hint">歌曲、藝人和專輯</string>
   <string name="search_library_no_results">本地音樂中沒有與「%1$s」匹配的內容。</string>
   <string name="save_as_playlist">儲存為播放清單</string>
-  <string name="save_queue_as_playlist">將佇列儲存為播放清單</string>
-  <string name="save_radio_as_playlist">將電台儲存為播放清單</string>
   <string name="watch_output">手錶</string>
   <string name="watch_output_subtitle">在手錶的揚聲器或耳機上播放</string>
   <string name="previously_played">最近播放</string>
@@ -289,7 +286,6 @@
   <string name="connect_idle">閒置</string>
   <string name="connect_nothing_playing">沒有正在播放的內容</string>
   <string name="connect_away">上次離線時被看到</string>
-  <string name="connect_controlling">正在控制此裝置</string>
   <string name="connect_controlled_by">由 %1$s 控制</string>
   <string name="connect_controlling_device">正在控制 %1$s</string>
   <string name="connect_in_party">在派對中</string>
@@ -310,13 +306,11 @@
   <string name="connect_more">更多</string>
   <string name="connect_party">派對</string>
   <string name="connect_start_party">開始派對</string>
-  <string name="connect_join_party">加入</string>
   <string name="connect_view_party">查看派對</string>
   <string name="connect_in_party_of">在 %1$s 的派對中</string>
   <string name="automix_analyzing">正在分析混音</string>
   <string name="trending_now">正在熱門</string>
   <string name="trending_subtitle">%1$s 播放最多</string>
-  <string name="view_full_list">查看完整清單</string>
   <string name="trending_options">熱門選項</string>
   <string name="play_all_top">播放所有熱門歌曲</string>
   <string name="shuffle_play">隨機播放</string>
@@ -326,19 +320,8 @@
   <string name="search_country_hint">搜尋國家或地區…</string>
   <string name="new_releases_title">新發行</string>
   <string name="new_releases_subtitle">全新專輯與單曲</string>
-  <string name="badge_new">新</string>
-  <string name="time_capsules_title">時光膠囊</string>
-  <string name="time_capsules_subtitle">穿越每個時代的聲音</string>
-  <string name="explore_by_genre_title">依曲風與心情探索</string>
-  <string name="explore_by_genre_subtitle">Bento 網格版面的精選分類</string>
-  <string name="created_by_bitchord">由 BitChord 建立</string>
-  <string name="trending_title">熱門趨勢</string>
-  <string name="trending_videos_title">熱門音樂影片</string>
-  <string name="trending_artists_title">熱門藝人</string>
   <string name="region_global">Global</string>
   <string name="region_auto">自動 (IP)</string>
-  <string name="daily_mixes_title">今日精選</string>
-  <string name="daily_mixes_subtitle">每日更新的精選合輯</string>
   <string name="browse_all_title">瀏覽全部</string>
   <string name="browse_all_subtitle">曲風、心情等</string>
   <string name="nothing_to_explore">目前沒有可探索的內容</string>
@@ -352,9 +335,7 @@
   <string name="live_station_jazz">Jazz</string>
   <string name="live_station_chill">Chill 與 House</string>
   <string name="live_station_phonk">Phonk</string>
-  <string name="live_on_air">播出中</string>
   <string name="live_broadcast">直播</string>
-  <string name="live_tune_in">收聽</string>
   <string name="daily_theme_monday_title">動力與能量</string>
   <string name="daily_theme_monday_subtitle">滿電開啟新的一週</string>
   <string name="daily_theme_tuesday_title">時光膠囊</string>
@@ -406,6 +387,7 @@
     <string name="greeting_welcome_back_named">歡迎回來,%1$s!</string>
     <string name="greeting_continue_artist">繼續聽 %1$s?</string>
     <string name="greeting_hello_named">嗨,%1$s</string>
+    <string name="greeting_hello">你好</string>
     <string name="shelf_continue_listening">繼續收聽</string>
     <string name="shelf_because_you_listened">因為你聽過 %1$s</string>
     <string name="shelf_new_from_your_artists">你喜愛的藝人新作</string>

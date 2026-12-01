@@ -616,7 +616,7 @@
     <string name="smb_not_configured">Подключите общую папку в разделе «Источники»</string>
     <string name="smb_empty">В общей папке SMB не найдено аудиофайлов. Проверьте сервер в разделе «Источники».</string>
     <string name="smb_description">Укажите BitChord общую музыкальную папку — NAS или общую папку Windows по SMB.</string>
-    <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
+    <string name="smb_server_hint">nas.local или 192.168.1.10:4445</string>
     <string name="smb_share_hint">Имя ресурса, например Music</string>
     <string name="smb_folder_hint">Папка (необязательно)</string>
     <string name="smb_disconnect">Отключить</string>
@@ -679,10 +679,7 @@
     <string name="listen_together_using_default">Используется встроенный сервер</string>
     <string name="listen_together_remove_server">Удалить сервер</string>
     <string name="listen_together_switched_to_default">Переключено на сервер по умолчанию</string>
-    <string name="listen_together_nickname_hint">Никнейм для этой вечеринки</string>
     <string name="listen_together_party_size">Размер вечеринки</string>
-    <string name="listen_together_party_size_subtitle">Выберите от 2 до 10 слушателей</string>
-    <string name="listen_together_host_controls">Только вы можете менять вместимость или удалять слушателей</string>
     <string name="listen_together_remove">Удалить</string>
     <string name="listen_together_activity">Недавние действия</string>
     <string name="listen_together_activity_footer">Только этот сеанс · сначала новые · до 100 действий</string>
@@ -791,11 +788,8 @@
 
     <string name="brand_account">Брендовый аккаунт</string>
 
-    <string name="card_plays_format">%1$s прослушиваний</string>
 
-    <string name="card_songs_format">%1$s треков</string>
 
-    <string name="card_views_format">%1$s просмотров</string>
 
 
 
@@ -868,66 +862,41 @@
     <string name="selected_account">Выбранный аккаунт</string>
 
 
-    <string name="shelf_artists_on_the_rise">Набирающие популярность</string>
-
-    <string name="shelf_chart">Чарты</string>
-
-    <string name="shelf_charts">Чарты</string>
-
-
-    <string name="shelf_concerts">Концерты</string>
-
-
-    <string name="shelf_featured_playlists_for_you">Рекомендуемые плейлисты</string>
-
-
-
-    <string name="shelf_for_you">Для вас</string>
-
-    <string name="shelf_forgotten_favorites">Забытые любимые треки</string>
-
-    <string name="shelf_from_the_community">От сообщества</string>
-
-    <string name="shelf_from_your_library">Из вашей медиатеки</string>
-
-    <string name="shelf_hits_today">Хиты сегодняшнего дня</string>
-
-    <string name="shelf_listen_again">Послушайте снова</string>
-
-    <string name="shelf_mixed_for_you">Миксы для вас</string>
-
-
-    <string name="shelf_new_releases">Новинки</string>
-
-
-    <string name="shelf_quick_picks">Быстрый выбор</string>
-
-    <string name="shelf_recents">Недавние</string>
-
-    <string name="shelf_recommended_music_videos">Рекомендуемые клипы</string>
 
 
 
 
-    <string name="shelf_shorts">Shorts</string>
-
-    <string name="shelf_similar_to">Похоже на %1$s</string>
-
-    <string name="shelf_single">Сингл</string>
 
 
-    <string name="shelf_song_item">Трек</string>
-
-    <string name="shelf_top_music_videos">Лучшие клипы</string>
-
-    <string name="shelf_top_tunes_right_now">Главные треки прямо сейчас</string>
-
-    <string name="shelf_trending">В тренде</string>
-
-    <string name="shelf_trending_community_playlists">Популярные плейлисты сообщества</string>
 
 
-    <string name="shelf_youtube_charts">Чарты YouTube</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <string name="sort_date_added_oldest">Дата добавления (сначала старые)</string>
 
@@ -949,7 +918,6 @@
 
     <string name="subscribe">Подписаться</string>
 
-    <string name="subscriptions">Подписки</string>
 
     <string name="switch_account">Сменить аккаунт</string>
 
@@ -1028,27 +996,27 @@
 
     <string name="equalizer_footer">Формирует звук внутри BitChord до его передачи в систему.</string>
 
-    <string name="equalizer_dynamic">Dynamic</string>
+    <string name="equalizer_dynamic">Динамика</string>
 
     <string name="equalizer_manual">Manual</string>
 
-    <string name="equalizer_tone">Tone</string>
+    <string name="equalizer_tone">Тон</string>
 
-    <string name="equalizer_tilt">Tilt</string>
+    <string name="equalizer_tilt">Наклон</string>
 
-    <string name="equalizer_contour">Contour</string>
+    <string name="equalizer_contour">Контур</string>
 
-    <string name="equalizer_broad">Broad</string>
+    <string name="equalizer_broad">Широкий</string>
 
-    <string name="equalizer_focused">Focused</string>
+    <string name="equalizer_focused">Узкий</string>
 
     <string name="equalizer_broad_footer">Влево — для более теплого звука, вправо — для более яркого. Широкий режим изменяет большие участки спектра одновременно.</string>
 
     <string name="equalizer_focused_footer">Фокусированный режим работает в узких диапазонах и меньше затрагивает соседние частоты.</string>
 
-    <string name="equalizer_preset">Preset</string>
+    <string name="equalizer_preset">Пресет</string>
 
-    <string name="equalizer_bands">Bands</string>
+    <string name="equalizer_bands">Полосы</string>
 
     <string name="equalizer_bands_footer">Перемещение полосы отменяет пресет и делает кривую пользовательской.</string>
 
@@ -1071,9 +1039,9 @@
 
     <string name="system_equalizer_footer">Работает после эквалайзера BitChord для всей аудиосессии. Включение обоих применит оба.</string>
 
-    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_flat">Ровный</string>
 
-    <string name="eq_preset_acoustic">Acoustic</string>
+    <string name="eq_preset_acoustic">Акустика</string>
 
     <string name="eq_preset_bass_boost">Усиление басов</string>
 
@@ -1085,11 +1053,11 @@
 
     <string name="eq_preset_treble_cut">Срез высоких</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">Громкость</string>
 
     <string name="eq_preset_spoken_word">Разговорная речь</string>
 
-    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_electronic">Электроника</string>
 
     <string name="eq_preset_rock">Rock</string>
 
@@ -1097,13 +1065,13 @@
 
     <string name="eq_preset_jazz">Jazz</string>
 
-    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_classical">Классика</string>
 
     <string name="eq_preset_small_speakers">Маленькие динамики</string>
 
     <string name="eq_preset_late_night">Поздняя ночь</string>
 
-    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_preset_custom">Свой</string>
 
     <string name="translation_language">Язык перевода</string>
 
@@ -1120,12 +1088,12 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
+    <string name="cast_dialog_title">Трансляция</string>
     <string name="cast_dialog_subtitle">Воспроизводить на динамике Chromecast или Google Cast</string>
     <string name="cast_searching">Поиск устройств…</string>
     <string name="cast_searching_hint">Ваш телефон и приемник должны быть подключены к одной сети Wi-Fi.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">Подключение…</string>
+    <string name="cast_device_connected">Транслируется</string>
     <string name="cast_stop">Остановить трансляцию</string>
     <string name="cast_track_unsupported">Этот трек нельзя транслировать</string>
     <string name="cast_connect_failed">Не удалось подключиться к приемнику</string>
@@ -1133,35 +1101,35 @@
 
     <string name="pipeline_track_info">Информация о треке</string>
 
-    <string name="pipeline_decoder">Decoder</string>
+    <string name="pipeline_decoder">Декодер</string>
 
-    <string name="pipeline_resampler">Resampler</string>
+    <string name="pipeline_resampler">Ресемплер</string>
 
     <string name="pipeline_dsp">DSP</string>
 
     <string name="pipeline_output_device">Устройство вывода</string>
 
-    <string name="pipeline_source">Source</string>
+    <string name="pipeline_source">Источник</string>
 
-    <string name="pipeline_format">Format</string>
+    <string name="pipeline_format">Формат</string>
 
     <string name="pipeline_bit_depth">Разрядность</string>
 
     <string name="pipeline_sample_rate">Частота дискретизации</string>
 
-    <string name="pipeline_bitrate">Bitrate</string>
+    <string name="pipeline_bitrate">Битрейт</string>
 
-    <string name="pipeline_channels">Channels</string>
+    <string name="pipeline_channels">Каналы</string>
 
     <string name="pipeline_decoder_name">Имя декодера</string>
 
     <string name="pipeline_io_rate">Скорость ввода/вывода</string>
 
-    <string name="pipeline_type">Type</string>
+    <string name="pipeline_type">Тип</string>
 
-    <string name="pipeline_cutoff">Cutoff</string>
+    <string name="pipeline_cutoff">Срез</string>
 
-    <string name="pipeline_quality">Quality</string>
+    <string name="pipeline_quality">Качество</string>
 
     <string name="pipeline_pcm_format">Формат PCM</string>
 
@@ -1169,7 +1137,7 @@
 
     <string name="pipeline_stereo_expand">Расширение стерео</string>
 
-    <string name="pipeline_buffers">Buffers</string>
+    <string name="pipeline_buffers">Буферы</string>
 
     <string name="pipeline_output_api">API вывода</string>
 
@@ -1234,8 +1202,6 @@
     <string name="song_cache_unlimited_subtitle">Без ограничений. Кэшированное аудио может расти, пока не заполнится память.</string>
     <string name="clear_song_cache_title">Очистить кэш треков?</string>
     <string name="clear_song_cache_warning">Все кэшированные треки будут удалены, а папка кэшированных треков опустеет. При следующем воспроизведении они снова будут загружаться потоком.</string>
-    <string name="import_spotify">Импорт из Spotify</string>
-    <string name="import_spotify_subtitle">Из ссылки на плейлист</string>
     <string name="local_playlist_subtitle">%1$d треков · На этом устройстве</string>
     <string name="lossless_output_permission_denied">Разрешение «Устройства поблизости» выключено</string>
     <string name="lossless_output_permission_denied_detail">Нажмите, чтобы открыть настройки и разрешить «Устройства поблизости» — без него мы не сможем определить ваш кодек Bluetooth</string>
@@ -1349,12 +1315,10 @@
     <string name="saved_on_this_device">Сохранено на этом устройстве</string>
     <string name="direct_source_stream_in_party">Отключено во время вечеринки Listen Together</string>
     <string name="direct_source_stream">Прямой поток из источника</string>
-    <string name="find_your_mood">Найдите своё настроение</string>
     <string name="progressive_blur">Плавное размытие</string>
     <string name="remove_from_history">Удалить из истории</string>
     <string name="remove_from_history_failed">Не удалось удалить из истории</string>
     <string name="spotify_sync_menu">Импорт плейлистов</string>
-    <string name="spotify_sync_description">Выберите плейлисты, которые нужно скопировать на это устройство. Треки подбираются в YouTube Music.</string>
     <string name="spotify_sync_step_reading">Плейлист %1$d из %2$d · Чтение треков…</string>
     <string name="spotify_sync_step_matching">Плейлист %1$d из %2$d · Подбор треков: %3$d из %4$d</string>
     <string name="spotify_sync_cancelled">Импорт остановлен. Плейлистов сохранено до остановки: %1$d</string>
@@ -1367,7 +1331,6 @@
     <string name="spotify_sync_auto">Поддерживать актуальность</string>
     <string name="spotify_sync_auto_hint">Обновляет импортированные плейлисты при открытии этой страницы</string>
     <string name="deselect_all">Снять выделение</string>
-    <string name="player_and_lyrics">Плеер и тексты</string>
     <string name="lyric_above_scrubber">Показывать строку текста над полосой перемотки</string>
     <string name="lyric_above_scrubber_subtitle">Показывает текущую строку текста над временной шкалой в плеере</string>
     <string name="spotify_sync_imported">Импортировано</string>
@@ -1388,7 +1351,6 @@
     <string name="yt_export_failed_other">Не удалось экспортировать «%1$s»: %2$s</string>
     <string name="enable_monochrome">Включить Monochrome?</string>
     <string name="monochrome_opt_in_warning">Отправляет название и исполнителя каждого воспроизводимого трека, а также ваш IP-адрес в Monochrome, неофициальный сторонний сервис, чтобы найти копию без потерь. Включайте на свой страх и риск.</string>
-    <string name="save_as_playlist">Сохранить как плейлист</string>
     <string name="save_queue_as_playlist">Сохранить очередь как плейлист</string>
     <string name="save_radio_as_playlist">Сохранить радио как плейлист</string>
     <string name="playlist_created">Плейлист создан: %1$s</string>
@@ -1524,7 +1486,6 @@
     <string name="pipeline_status_playing_direct">Прямое воспроизведение (%1$s)</string>
     <string name="pipeline_status_superseded">Заменено более высоким качеством</string>
     <string name="pipeline_status_querying">Поиск…</string>
-    <string name="pipeline_status_waiting">Ожидание</string>
     <string name="pipeline_status_not_asked">Не запрашивался</string>
     <string name="pipeline_status_queued">В очереди</string>
     <string name="pipeline_storage_cache">Кэш</string>
@@ -1557,10 +1518,7 @@
     <string name="spotify_sync_unmatched_hint">Эти треки не удалось найти в YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">Импортировать из Spotify</string>
-    <string name="spotify_import_intro_subtitle">Перенести в BitChord</string>
     <string name="spotify_import_intro_desc">Переносите плейлисты с автоматическим сопоставлением треков.</string>
-    <string name="spotify_import_destination_title">Сохранить в</string>
-    <string name="spotify_import_destination_notice">Выберите назначение:</string>
     <string name="spotify_import_target_local_title">На этом устройстве</string>
     <string name="spotify_import_target_local_desc">Локально · Доступно офлайн</string>
     <string name="spotify_import_target_youtube_title">В YouTube Music</string>
@@ -1582,21 +1540,15 @@
     <string name="spotify_library_intro_title">Импортировать из Spotify</string>
     <string name="spotify_library_intro_desc">Перенесите плейлисты в свою медиатеку.</string>
     <string name="spotify_library_intro_start_selecting">Выбрать плейлисты</string>
-    <string name="spotify_library_intro_link_action">Или импортировать по ссылке</string>
-    <string name="spotify_library_import_by_link">Импорт по ссылке</string>
-    <string name="spotify_library_import_by_link_subtitle">Вставьте ссылку на плейлист</string>
-    <string name="spotify_library_selected_title">Выберите плейлисты для импорта</string>
     <string name="sing_preset_karaoke">Караоке</string>
     <string name="sing_preset_duet">Дуэт</string>
     <string name="sing_preset_original">Оригинал</string>
     <string name="sing_mode_original">Оригинальный вокал</string>
     <string name="sing_mode_duet">Дуэт (50%)</string>
     <string name="sing_mode_karaoke">Караоке (0%)</string>
-    <string name="sing_status_original">Оригинал</string>
     <string name="sing_status_duet">Дуэт (50%)</string>
     <string name="sing_status_karaoke">Караоке</string>
     <string name="sing_engine_title">Акустический движок</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="swipe_right_action">Свайп вправо по треку</string>
     <string name="swipe_left_action">Свайп влево по треку</string>
     <string name="swipe_hold_playlist_hint">Удерживайте свайп для добавления в плейлист</string>
@@ -1610,7 +1562,7 @@
     <string name="onboarding_spotify_finish">Начать</string>
     <string name="onboarding_skip_spotify">Возможно позже</string>
 
-    <string name="automix_overview">Automix overview</string>
+    <string name="automix_overview">Обзор автомикса</string>
     <string name="content_preferences">Настройки контента</string>
     <string name="hide_recents">Скрыть недавние</string>
     <string name="hide_home_videos">Скрыть видео с главной страницы</string>
@@ -1622,8 +1574,6 @@
     <string name="prefer_music_only">Предпочитать аудиоверсию</string>
     <string name="prefer_music_only_subtitle">Клипы воспроизводятся в аудиоверсии, а следующий трек конвертируется заранее для работы Automix и кроссфейда</string>
     <string name="glass_performance">Улучшенная производительность стекла</string>
-    <string name="full_screen_detail_cover">Полноэкранная обложка альбома/плейлиста</string>
-    <string name="full_screen_detail_cover_subtitle">Растягивает обложки альбомов и плейлистов до краев страницы вместо рамки</string>
     <string name="listen_together_scan_qr_action">Сканировать QR-код</string>
     <string name="listen_together_camera_permission_title">Требуется доступ к камере</string>
     <string name="listen_together_camera_permission_desc">Чтобы сканировать QR-коды пати или Spotify Jam, разрешите доступ к камере.</string>
@@ -1632,19 +1582,11 @@
     <string name="listen_together_gallery_qr">Сканировать из галереи</string>
     <string name="listen_together_paste_link">Вставить ссылку из буфера</string>
     <string name="listen_together_invalid_qr">Действительный код пати или ссылка на Spotify Jam не найдены</string>
-    <string name="listen_together_spotify_jam_title">Мост Spotify Jam</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Spotify Premium подключен. Друзья из Spotify могут подключаться к вашему Jam напрямую.</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Бесплатный аккаунт Spotify. Вы можете входить в чужие Jam; для создания нужен Premium.</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">Подключите Spotify в Настройках, чтобы синхронизировать и создавать Spotify Jam.</string>
     <string name="listen_together_share_spotify_jam">Поделиться ссылкой на Spotify Jam</string>
     <string name="listen_together_share_spotify_jam_text">Присоединяйтесь к моему Spotify Jam через BitChord</string>
-    <string name="listen_together_scan_spotify_jam_qr">Сканировать QR-код Spotify Jam</string>
     <string name="listen_together_scan_spotify_jam_subtitle">Пользователи Spotify могут отсканировать этот код камерой приложения Spotify</string>
-    <string name="listen_together_spotify_members">Участники Spotify Jam</string>
     <string name="created_by_bitchord">Создано в BitChord</string>
-    <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">Автоматически (IP)</string>
+    <string name="trending_title">В тренде</string>
     <string name="listen_together_you_header">Вы</string>
     <string name="listen_together_you_footer">Ваше имя — то, что другие видят в пати. Имя устройства — то, как это устройство отображается в «Подключении» рядом с вашими другими устройствами.</string>
     <string name="listen_together_your_name">Ваше имя в пати</string>
@@ -1754,7 +1696,6 @@
     <string name="settings_privacy_data">Конфиденциальность и данные</string>
     <string name="listen_together_this_device">Это устройство</string>
     <string name="quick_settings">Быстрые настройки</string>
-    <string name="quick_settings_edit">Изменить быстрые настройки</string>
     <string name="quick_settings_add">Добавить быстрые настройки</string>
     <string name="quick_settings_pick_hint">Выберите до %1$d, чтобы они были вверху настроек.</string>
     <string name="on">Вкл.</string>
@@ -1913,10 +1854,10 @@
     <string name="disable_spotify_canvas">Отключить Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">Никогда не использовать Spotify Canvas. Анимированные обложки только из Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
-    <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Image</string>
-    <string name="lyrics_share_saving">Saving…</string>
-    <string name="lyrics_share_gradient">Gradient</string>
+    <string name="lyrics_share_video">Видео</string>
+    <string name="lyrics_share_image">Изображение</string>
+    <string name="lyrics_share_saving">Сохранение…</string>
+    <string name="lyrics_share_gradient">Градиент</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="lyrics_share_show_logo">Показывать логотип BitChord</string>
@@ -1924,7 +1865,7 @@
     <string name="youtube_premium_audio_subtitle">Запрашивать поток Opus 256 кбит/с для аккаунтов Premium</string>
     <string name="replay_year_open">Открыть Replay %1$s</string>
     <string name="replay_year_building">Формируем итоги вашего года…</string>
-    <string name="replay_year_opener_start">Your</string>
+    <string name="replay_year_opener_start">Ваш</string>
     <string name="replay_year_opener_end">в BitChord</string>
     <string name="replay_year_opener_detail">Давайте вспомним, что вы слушали.</string>
     <string name="replay_year_minutes_start">В этом году вы слушали музыку</string>
@@ -1932,15 +1873,15 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">That’s</string>
-    <string name="replay_year_minutes_days_value">%1$s days</string>
-    <string name="replay_year_minutes_hours_value">%1$s hours</string>
-    <string name="replay_year_minutes_days_end">of music.</string>
+    <string name="replay_year_minutes_days_start">Это</string>
+    <string name="replay_year_minutes_days_value">%1$s дн.</string>
+    <string name="replay_year_minutes_hours_value">%1$s ч</string>
+    <string name="replay_year_minutes_days_end">музыки.</string>
     <string name="replay_year_busiest_start">Ваш самый активный день:</string>
     <string name="replay_year_busiest_minutes">%1$s минут музыки за один день</string>
     <string name="replay_year_busiest_song">В основном %1$s</string>
     <string name="replay_year_clock_start">Чаще всего вы слушали около</string>
-    <string name="replay_year_night_owl">Night Owl</string>
+    <string name="replay_year_night_owl">Сова</string>
     <string name="replay_year_night_owl_detail">Большая часть прослушиваний пришлась на время после 22:00.</string>
     <string name="replay_year_early_bird">Ранняя пташка</string>
     <string name="replay_year_early_bird_detail">Ваш день начинался с музыки ещё до 10:00 утра.</string>
@@ -1975,9 +1916,9 @@
         <item quantity="one">album</item>
         <item quantity="other">albums</item>
     </plurals>
-    <string name="replay_year_summary_title">Your %1$s</string>
+    <string name="replay_year_summary_title">Ваш %1$s</string>
     <string name="replay_year_summary_artists">Главные артисты</string>
-    <string name="replay_year_summary_songs">Top songs</string>
+    <string name="replay_year_summary_songs">Лучшие треки</string>
     <string name="replay_year_summary_minutes">Минут прослушивания</string>
     <string name="replay_year_mute">Заглушить историю</string>
     <string name="replay_year_unmute">Включить звук истории</string>
@@ -1985,14 +1926,13 @@
     <string name="automix_model_failed">Не удалось загрузить модель Automix. Выключите и снова включите Automix для повторной попытки.</string>
     <string name="listen_together_own_device_dialog_title">Вечеринка на вашем устройстве</string>
     <string name="listen_together_own_device_dialog_message">Ваше устройство «%1$s» уже участвует в этой вечеринке. Подключитесь через Connect, чтобы управлять воспроизведением или слушать вместе.</string>
-    <string name="listen_together_connect_action">Connect</string>
+    <string name="listen_together_connect_action">Подключиться</string>
 
     <string name="change_cover">Изменить обложку</string>
     <string name="change_logo">Изменить логотип</string>
     <string name="edit_cover">Редактировать обложку</string>
     <string name="edit_playlist">Редактировать плейлист</string>
     <string name="name_label">Название</string>
-    <string name="no_logo_set">Без логотипа (будет использован текст)</string>
     <string name="restore_original_cover">Восстановить оригинал</string>
     <string name="restore_original_title">Восстановить текстовый заголовок</string>
     <string name="select_logo">Выбрать логотип PNG</string>
@@ -2009,8 +1949,6 @@
     <string name="about_app_our_repo">BitChord X на GitHub</string>
     <string name="about_app_credits">Благодарности</string>
     <string name="about_app_original_role">Оригинальный проект BitChord</string>
-    <string name="about_app_original_thanks">BitChord X вырос из оригинального проекта BitChord. Спасибо, что он открыт для всех.</string>
-    <string name="about_app_original_repo">Оригинальный BitChord на GitHub</string>
     <string name="about_app_made_by">Сделано с ♥: %1$s</string>
     <string name="playlist_created_some_missing">«%1$s» создан, но YouTube Music не принял %2$d треков. Попробуйте добавить их позже.</string>
     <string name="spotify_sync_on_youtube">В YouTube Music</string>

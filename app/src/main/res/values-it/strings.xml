@@ -638,7 +638,7 @@
     <string name="smb_not_configured">Collega una condivisione in Sorgenti</string>
     <string name="smb_empty">Nessun file audio trovato sulla condivisione SMB. Controlla il server in Sorgenti.</string>
     <string name="smb_description">Collega BitChord a una cartella musicale condivisa: un NAS o una condivisione Windows via SMB.</string>
-    <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
+    <string name="smb_server_hint">nas.local o 192.168.1.10:4445</string>
     <string name="smb_share_hint">Nome condivisione, es. Music</string>
     <string name="smb_folder_hint">Cartella (facoltativa)</string>
     <string name="smb_disconnect">Disconnetti</string>
@@ -716,10 +716,7 @@
     <string name="listen_together_using_default">Si usa il server integrato</string>
     <string name="listen_together_remove_server">Rimuovi server</string>
     <string name="listen_together_switched_to_default">Passato al server predefinito</string>
-    <string name="listen_together_nickname_hint">Soprannome per questo party</string>
     <string name="listen_together_party_size">Dimensione del party</string>
-    <string name="listen_together_party_size_subtitle">Scegli da 2 a 10 ascoltatori</string>
-    <string name="listen_together_host_controls">Solo tu puoi cambiare la capienza o rimuovere ascoltatori</string>
     <string name="listen_together_remove">Rimuovi</string>
     <string name="listen_together_activity">Attività recenti</string>
     <string name="listen_together_activity_footer">Solo questa sessione · prima le più recenti · fino a 100 azioni</string>
@@ -794,11 +791,8 @@
 
     <string name="blur_unfocused_lyrics_subtitle">Mantiene l\'attenzione sulla riga corrente</string>
 
-    <string name="card_plays_format">%1$s riproduzioni</string>
 
-    <string name="card_songs_format">%1$s brani</string>
 
-    <string name="card_views_format">%1$s visualizzazioni</string>
 
     <string name="dolby_atmos">Dolby Atmos</string>
 
@@ -827,68 +821,42 @@
     <string name="loudness_lufs">%1$s LUFS</string>
 
 
-    <string name="shelf_artists_on_the_rise">Artisti emergenti</string>
-
-    <string name="shelf_chart">Classifica</string>
-
-    <string name="shelf_charts">Classifiche</string>
-
-
-    <string name="shelf_concerts">Concerti</string>
-
-
-    <string name="shelf_featured_playlists_for_you">Playlist in primo piano per te</string>
-
-
-
-    <string name="shelf_for_you">Per te</string>
-
-    <string name="shelf_forgotten_favorites">Preferiti dimenticati</string>
-
-    <string name="shelf_from_the_community">Dalla community</string>
-
-    <string name="shelf_from_your_library">Dalla tua raccolta</string>
-
-    <string name="shelf_hits_today">Hit di oggi</string>
-
-    <string name="shelf_listen_again">Ascolta di nuovo</string>
-
-    <string name="shelf_mixed_for_you">Mix per te</string>
-
-
-    <string name="shelf_new_releases">Nuove uscite</string>
-
-
-    <string name="shelf_quick_picks">Scelte rapide</string>
-
-    <string name="shelf_recents">Recenti</string>
-
-    <string name="shelf_recommended_music_videos">Video musicali consigliati</string>
 
 
 
 
-    <string name="shelf_shorts">Shorts</string>
-
-    <string name="shelf_similar_to">Simile a %1$s</string>
-
-    <string name="shelf_single">Singolo</string>
 
 
-    <string name="shelf_song_item">Brano</string>
-
-    <string name="shelf_top_music_videos">Migliori video musicali</string>
-
-    <string name="shelf_top_tunes_right_now">Brani del momento</string>
-
-    <string name="shelf_trending">Tendenze</string>
-
-    <string name="shelf_trending_community_playlists">Playlist popolari della community</string>
 
 
-    <string name="shelf_youtube_charts">Classifiche di YouTube</string>
 
-    <string name="subscriptions">Iscrizioni</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <string name="sort_date_added_toggle">Data di aggiunta</string>
 
@@ -940,19 +908,19 @@
 
     <string name="equalizer_footer">Modella il suono all\'interno di BitChord prima che raggiunga il sistema.</string>
 
-    <string name="equalizer_dynamic">Dynamic</string>
+    <string name="equalizer_dynamic">Dinamico</string>
 
     <string name="equalizer_manual">Manual</string>
 
-    <string name="equalizer_tone">Tone</string>
+    <string name="equalizer_tone">Tono</string>
 
-    <string name="equalizer_tilt">Tilt</string>
+    <string name="equalizer_tilt">Inclinazione</string>
 
-    <string name="equalizer_contour">Contour</string>
+    <string name="equalizer_contour">Contorno</string>
 
-    <string name="equalizer_broad">Broad</string>
+    <string name="equalizer_broad">Ampio</string>
 
-    <string name="equalizer_focused">Focused</string>
+    <string name="equalizer_focused">Mirato</string>
 
     <string name="equalizer_broad_footer">Trascina a sinistra per un suono più caldo e a destra per uno più brillante. Ampio sposta ampie sezioni di frequenza insieme.</string>
 
@@ -960,7 +928,7 @@
 
     <string name="equalizer_preset">Preset</string>
 
-    <string name="equalizer_bands">Bands</string>
+    <string name="equalizer_bands">Bande</string>
 
     <string name="equalizer_bands_footer">Spostare una banda abbandona il preset e personalizza la curva.</string>
 
@@ -983,9 +951,9 @@
 
     <string name="system_equalizer_footer">Viene eseguito dopo quello di BitChord sull\'intera sessione audio. Usarli entrambi applica entrambi.</string>
 
-    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_flat">Piatto</string>
 
-    <string name="eq_preset_acoustic">Acoustic</string>
+    <string name="eq_preset_acoustic">Acustico</string>
 
     <string name="eq_preset_bass_boost">Potenziamento bassi</string>
 
@@ -1001,7 +969,7 @@
 
     <string name="eq_preset_spoken_word">Voce parlata</string>
 
-    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_electronic">Elettronica</string>
 
     <string name="eq_preset_rock">Rock</string>
 
@@ -1009,13 +977,13 @@
 
     <string name="eq_preset_jazz">Jazz</string>
 
-    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_classical">Classica</string>
 
     <string name="eq_preset_small_speakers">Altoparlanti piccoli</string>
 
     <string name="eq_preset_late_night">Notte fonda</string>
 
-    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_preset_custom">Personalizzato</string>
 
     <string name="translation_language">Lingua di traduzione</string>
 
@@ -1032,12 +1000,12 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
+    <string name="cast_dialog_title">Trasmetti</string>
     <string name="cast_dialog_subtitle">Riproduci su un altoparlante Chromecast o Google Cast</string>
     <string name="cast_searching">Ricerca dispositivi…</string>
     <string name="cast_searching_hint">Il telefono e il ricevitore devono essere sulla stessa rete Wi-Fi.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">Connessione…</string>
+    <string name="cast_device_connected">In trasmissione</string>
     <string name="cast_stop">Interrompi trasmissione</string>
     <string name="cast_track_unsupported">Questo brano non può essere trasmesso</string>
     <string name="cast_connect_failed">Impossibile connettersi al ricevitore</string>
@@ -1047,15 +1015,15 @@
 
     <string name="pipeline_decoder">Decoder</string>
 
-    <string name="pipeline_resampler">Resampler</string>
+    <string name="pipeline_resampler">Ricampionatore</string>
 
     <string name="pipeline_dsp">DSP</string>
 
     <string name="pipeline_output_device">Dispositivo di uscita</string>
 
-    <string name="pipeline_source">Source</string>
+    <string name="pipeline_source">Sorgente</string>
 
-    <string name="pipeline_format">Format</string>
+    <string name="pipeline_format">Formato</string>
 
     <string name="pipeline_bit_depth">Profondità di bit</string>
 
@@ -1063,17 +1031,17 @@
 
     <string name="pipeline_bitrate">Bitrate</string>
 
-    <string name="pipeline_channels">Channels</string>
+    <string name="pipeline_channels">Canali</string>
 
     <string name="pipeline_decoder_name">Nome decodificatore</string>
 
     <string name="pipeline_io_rate">Velocità I/O</string>
 
-    <string name="pipeline_type">Type</string>
+    <string name="pipeline_type">Tipo</string>
 
-    <string name="pipeline_cutoff">Cutoff</string>
+    <string name="pipeline_cutoff">Taglio</string>
 
-    <string name="pipeline_quality">Quality</string>
+    <string name="pipeline_quality">Qualità</string>
 
     <string name="pipeline_pcm_format">Formato PCM</string>
 
@@ -1081,7 +1049,7 @@
 
     <string name="pipeline_stereo_expand">Espansione stereo</string>
 
-    <string name="pipeline_buffers">Buffers</string>
+    <string name="pipeline_buffers">Buffer</string>
 
     <string name="pipeline_output_api">API di uscita</string>
 
@@ -1142,8 +1110,6 @@
     <string name="song_cache_unlimited_subtitle">Nessun limite. L’audio in cache può crescere fino a riempire la memoria.</string>
     <string name="clear_song_cache_title">Svuotare la cache dei brani?</string>
     <string name="clear_song_cache_warning">Tutti i brani in cache verranno eliminati e la cartella dei brani in cache verrà svuotata. Verranno riprodotti di nuovo in streaming la prossima volta.</string>
-    <string name="import_spotify">Importa da Spotify</string>
-    <string name="import_spotify_subtitle">Da un collegamento playlist</string>
     <string name="local_playlist_subtitle">%1$d brani · Su questo dispositivo</string>
     <string name="lossless_output_permission_denied">L’autorizzazione Dispositivi nelle vicinanze è spenta</string>
     <string name="lossless_output_permission_denied_detail">Tocca per aprire Impostazioni e consentire Dispositivi nelle vicinanze — senza, non possiamo leggere il tuo codec Bluetooth</string>
@@ -1257,12 +1223,10 @@
     <string name="saved_on_this_device">Salvata su questo dispositivo</string>
     <string name="direct_source_stream_in_party">Disattivato durante una festa Listen Together</string>
     <string name="direct_source_stream">Streaming diretto dalla fonte</string>
-    <string name="find_your_mood">Trova il tuo mood</string>
     <string name="progressive_blur">Sfocatura progressiva</string>
     <string name="remove_from_history">Rimuovi dalla cronologia</string>
     <string name="remove_from_history_failed">Impossibile rimuovere dalla cronologia</string>
     <string name="spotify_sync_menu">Importa playlist</string>
-    <string name="spotify_sync_description">Scegli le playlist da copiare su questo dispositivo. I brani vengono abbinati su YouTube Music.</string>
     <string name="spotify_sync_step_reading">Playlist %1$d di %2$d · Lettura dei brani…</string>
     <string name="spotify_sync_step_matching">Playlist %1$d di %2$d · Abbinamento dei brani: %3$d di %4$d</string>
     <string name="spotify_sync_cancelled">Importazione interrotta. Playlist salvate prima dell\'interruzione: %1$d</string>
@@ -1275,7 +1239,6 @@
     <string name="spotify_sync_auto">Mantieni aggiornato</string>
     <string name="spotify_sync_auto_hint">Aggiorna le playlist importate quando apri questa pagina</string>
     <string name="deselect_all">Deseleziona tutto</string>
-    <string name="player_and_lyrics">Lettore e testi</string>
     <string name="lyric_above_scrubber">Mostra il testo sopra la barra di avanzamento</string>
     <string name="lyric_above_scrubber_subtitle">Mostra la riga corrente del testo sopra la timeline nel lettore</string>
     <string name="spotify_sync_imported">Importata</string>
@@ -1296,7 +1259,6 @@
     <string name="yt_export_failed_other">Impossibile esportare «%1$s»: %2$s</string>
     <string name="enable_monochrome">Attivare Monochrome?</string>
     <string name="monochrome_opt_in_warning">Invia il titolo e l\'artista di ogni brano riprodotto, insieme al tuo indirizzo IP, a Monochrome, un servizio di terze parti non ufficiale, per trovare una copia lossless. Attivalo a tuo rischio.</string>
-    <string name="save_as_playlist">Salva come playlist</string>
     <string name="save_queue_as_playlist">Salva coda come playlist</string>
     <string name="save_radio_as_playlist">Salva radio come playlist</string>
     <string name="playlist_created">Playlist creata: %1$s</string>
@@ -1432,7 +1394,6 @@
     <string name="pipeline_status_playing_direct">In riproduzione diretta (%1$s)</string>
     <string name="pipeline_status_superseded">Sostituito con qualità superiore</string>
     <string name="pipeline_status_querying">Ricerca in corso…</string>
-    <string name="pipeline_status_waiting">In attesa</string>
     <string name="pipeline_status_not_asked">Non richiesto</string>
     <string name="pipeline_status_queued">In coda</string>
     <string name="pipeline_storage_cache">Cache</string>
@@ -1465,10 +1426,7 @@
     <string name="spotify_sync_unmatched_hint">Questi brani non sono stati trovati su YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">Importa da Spotify</string>
-    <string name="spotify_import_intro_subtitle">Trasferisci su BitChord</string>
     <string name="spotify_import_intro_desc">Trasferisci playlist e trova i brani corrispondenti automaticamente.</string>
-    <string name="spotify_import_destination_title">Salva in</string>
-    <string name="spotify_import_destination_notice">Scegli destinazione:</string>
     <string name="spotify_import_target_local_title">Su questo dispositivo</string>
     <string name="spotify_import_target_local_desc">Locale · Pronto per l\'offline</string>
     <string name="spotify_import_target_youtube_title">In YouTube Music</string>
@@ -1490,21 +1448,15 @@
     <string name="spotify_library_intro_title">Importa da Spotify</string>
     <string name="spotify_library_intro_desc">Trasferisci playlist nella tua libreria.</string>
     <string name="spotify_library_intro_start_selecting">Seleziona playlist</string>
-    <string name="spotify_library_intro_link_action">O importa tramite link</string>
-    <string name="spotify_library_import_by_link">Importa tramite link</string>
-    <string name="spotify_library_import_by_link_subtitle">Incolla un link di playlist</string>
-    <string name="spotify_library_selected_title">Seleziona playlist da importare</string>
     <string name="sing_preset_karaoke">Karaoke</string>
     <string name="sing_preset_duet">Duetto</string>
     <string name="sing_preset_original">Originale</string>
     <string name="sing_mode_original">Voce originale</string>
     <string name="sing_mode_duet">Duetto (50%)</string>
     <string name="sing_mode_karaoke">Karaoke (0%)</string>
-    <string name="sing_status_original">Originale</string>
     <string name="sing_status_duet">Duetto (50%)</string>
     <string name="sing_status_karaoke">Karaoke</string>
     <string name="sing_engine_title">Motore acustico</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="swipe_right_action">Scorri a destra su un brano</string>
     <string name="swipe_left_action">Scorri a sinistra su un brano</string>
     <string name="swipe_hold_playlist_hint">Tieni premuto lo scorrimento per aggiungere a una playlist</string>
@@ -1518,7 +1470,7 @@
     <string name="onboarding_spotify_finish">Inizia</string>
     <string name="onboarding_skip_spotify">Forse più tardi</string>
 
-    <string name="automix_overview">Automix overview</string>
+    <string name="automix_overview">Panoramica automix</string>
     <string name="content_preferences">Preferenze contenuti</string>
     <string name="hide_recents">Nascondi recenti</string>
     <string name="hide_home_videos">Nascondi video dalla Home</string>
@@ -1530,8 +1482,6 @@
     <string name="prefer_music_only">Preferisci versione solo musica</string>
     <string name="prefer_music_only_subtitle">I video musicali vengono riprodotti nella versione audio e il brano successivo viene convertito in anticipo affinché Automix e dissolvenza funzionino</string>
     <string name="glass_performance">Migliori prestazioni per il vetro</string>
-    <string name="full_screen_detail_cover">Copertina album/playlist a schermo intero</string>
-    <string name="full_screen_detail_cover_subtitle">Estende le copertine di album e playlist fino ai bordi della pagina anziché in una cornice</string>
     <string name="listen_together_scan_qr_action">Scansiona codice QR</string>
     <string name="listen_together_camera_permission_title">Autorizzazione fotocamera necessaria</string>
     <string name="listen_together_camera_permission_desc">Per scansionare direttamente i codici QR del party o di Spotify Jam, consenti l\'accesso alla fotocamera.</string>
@@ -1540,19 +1490,11 @@
     <string name="listen_together_gallery_qr">Scansiona da galleria</string>
     <string name="listen_together_paste_link">Incolla link dagli appunti</string>
     <string name="listen_together_invalid_qr">Nessun codice party o link Spotify Jam valido trovato</string>
-    <string name="listen_together_spotify_jam_title">Ponte Spotify Jam</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Spotify Premium connesso. Gli amici su Spotify possono unirsi direttamente alla tua Jam.</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Account Spotify Free. Puoi unirti a Jam esistenti; ospitare una Jam richiede Premium.</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">Collega Spotify in Impostazioni per sincronizzare e ospitare Spotify Jam.</string>
     <string name="listen_together_share_spotify_jam">Condividi link Spotify Jam</string>
     <string name="listen_together_share_spotify_jam_text">Unisciti alla mia Spotify Jam tramite BitChord</string>
-    <string name="listen_together_scan_spotify_jam_qr">Scansiona QR Spotify Jam</string>
     <string name="listen_together_scan_spotify_jam_subtitle">Gli utenti Spotify possono scansionare questo codice usando la fotocamera dell\'app Spotify</string>
-    <string name="listen_together_spotify_members">Membri della Spotify Jam</string>
     <string name="created_by_bitchord">Creato da BitChord</string>
-    <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">Automatico (IP)</string>
+    <string name="trending_title">Di tendenza</string>
     <string name="listen_together_you_header">Tu</string>
     <string name="listen_together_you_footer">Il tuo nome è quello che gli altri vedono in una party. Il nome del dispositivo è come questo dispositivo appare in Connetti, accanto ai tuoi altri dispositivi.</string>
     <string name="listen_together_your_name">Il tuo nome nelle party</string>
@@ -1660,7 +1602,6 @@
     <string name="settings_privacy_data">Privacy e dati</string>
     <string name="listen_together_this_device">Questo dispositivo</string>
     <string name="quick_settings">Impostazioni rapide</string>
-    <string name="quick_settings_edit">Modifica impostazioni rapide</string>
     <string name="quick_settings_add">Aggiungi impostazioni rapide</string>
     <string name="quick_settings_pick_hint">Scegline fino a %1$d da tenere in cima alle Impostazioni.</string>
     <string name="on">Attivo</string>
@@ -1820,9 +1761,9 @@
     <string name="disable_spotify_canvas_subtitle">Non usare mai Spotify Canvas. Le copertine animate provengono solo da Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
     <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Image</string>
-    <string name="lyrics_share_saving">Saving…</string>
-    <string name="lyrics_share_gradient">Gradient</string>
+    <string name="lyrics_share_image">Immagine</string>
+    <string name="lyrics_share_saving">Salvataggio…</string>
+    <string name="lyrics_share_gradient">Gradiente</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="lyrics_share_show_logo">Mostra logo BitChord</string>
@@ -1830,7 +1771,7 @@
     <string name="youtube_premium_audio_subtitle">Richiedi flusso Opus a 256 kbps per account Premium</string>
     <string name="replay_year_open">Apri il tuo Replay %1$s</string>
     <string name="replay_year_building">Creazione del tuo anno…</string>
-    <string name="replay_year_opener_start">Your</string>
+    <string name="replay_year_opener_start">Il tuo</string>
     <string name="replay_year_opener_end">in BitChord</string>
     <string name="replay_year_opener_detail">Ripercorriamo ciò che hai ascoltato.</string>
     <string name="replay_year_minutes_start">Quest\'anno hai ascoltato per</string>
@@ -1838,15 +1779,15 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">That’s</string>
-    <string name="replay_year_minutes_days_value">%1$s days</string>
-    <string name="replay_year_minutes_hours_value">%1$s hours</string>
-    <string name="replay_year_minutes_days_end">of music.</string>
+    <string name="replay_year_minutes_days_start">Sono</string>
+    <string name="replay_year_minutes_days_value">%1$s giorni</string>
+    <string name="replay_year_minutes_hours_value">%1$s ore</string>
+    <string name="replay_year_minutes_days_end">di musica.</string>
     <string name="replay_year_busiest_start">Il tuo giorno più attivo è stato</string>
     <string name="replay_year_busiest_minutes">%1$s minuti di musica in un solo giorno</string>
     <string name="replay_year_busiest_song">Soprattutto %1$s</string>
     <string name="replay_year_clock_start">Ti animavi intorno alle</string>
-    <string name="replay_year_night_owl">Night Owl</string>
+    <string name="replay_year_night_owl">Nottambulo</string>
     <string name="replay_year_night_owl_detail">Gran parte dei tuoi ascolti è avvenuta dopo le 22:00.</string>
     <string name="replay_year_early_bird">Mattiniero</string>
     <string name="replay_year_early_bird_detail">Le tue giornate iniziavano con la musica prima delle 10:00.</string>
@@ -1881,9 +1822,9 @@
         <item quantity="one">album</item>
         <item quantity="other">albums</item>
     </plurals>
-    <string name="replay_year_summary_title">Your %1$s</string>
+    <string name="replay_year_summary_title">Il tuo %1$s</string>
     <string name="replay_year_summary_artists">Artisti preferiti</string>
-    <string name="replay_year_summary_songs">Top songs</string>
+    <string name="replay_year_summary_songs">Brani top</string>
     <string name="replay_year_summary_minutes">Minuti di ascolto</string>
     <string name="replay_year_mute">Disattiva audio della storia</string>
     <string name="replay_year_unmute">Attiva audio della storia</string>
@@ -1891,14 +1832,13 @@
     <string name="automix_model_failed">Impossibile scaricare il modello Automix. Disattiva e riattiva Automix per riprovare.</string>
     <string name="listen_together_own_device_dialog_title">Party sul tuo dispositivo</string>
     <string name="listen_together_own_device_dialog_message">Il tuo dispositivo "%1$s" è già in questo party. Collegati tramite Connect per controllare la riproduzione o ascoltare insieme.</string>
-    <string name="listen_together_connect_action">Connect</string>
+    <string name="listen_together_connect_action">Connetti</string>
 
     <string name="change_cover">Cambia copertina</string>
     <string name="change_logo">Cambia logo</string>
     <string name="edit_cover">Modifica copertina</string>
     <string name="edit_playlist">Modifica playlist</string>
     <string name="name_label">Nome</string>
-    <string name="no_logo_set">Nessun logo (verrà usato il titolo testuale)</string>
     <string name="restore_original_cover">Ripristina originale</string>
     <string name="restore_original_title">Ripristina titolo testuale</string>
     <string name="select_logo">Seleziona logo PNG</string>
@@ -1915,8 +1855,6 @@
     <string name="about_app_our_repo">BitChord X su GitHub</string>
     <string name="about_app_credits">Riconoscimenti</string>
     <string name="about_app_original_role">Progetto BitChord originale</string>
-    <string name="about_app_original_thanks">BitChord X nasce dal progetto BitChord originale. Grazie per averlo aperto a tutti.</string>
-    <string name="about_app_original_repo">Il BitChord originale su GitHub</string>
     <string name="about_app_made_by">Fatto con ♥ da %1$s</string>
     <string name="playlist_created_some_missing">"%1$s" è stata creata, ma YouTube Music non ha accettato %2$d brani. Riprova ad aggiungerli più tardi.</string>
     <string name="spotify_sync_on_youtube">Su YouTube Music</string>

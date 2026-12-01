@@ -187,7 +187,6 @@
   <string name="your_replay">Seu Replay</string>
   <string name="your_listening_experience">Sua experiência de escuta</string>
   <string name="default_replay_holder">Ouvinte BitChord</string>
-  <string name="default_user_name">Usuário</string>
   <string name="member_since">Membro desde</string>
   <string name="import_spotify">Importar do Spotify</string>
   <string name="import_spotify_subtitle">De um link de playlist</string>
@@ -195,8 +194,6 @@
   <string name="search_library_hint">Músicas, artistas e álbuns</string>
   <string name="search_library_no_results">Nada na Música local corresponde a “%1$s”.</string>
   <string name="save_as_playlist">Salvar como playlist</string>
-  <string name="save_queue_as_playlist">Salvar fila como playlist</string>
-  <string name="save_radio_as_playlist">Salvar rádio como playlist</string>
   <string name="watch_output">Relógio</string>
   <string name="watch_output_subtitle">Reproduzir no alto-falante ou fones do relógio</string>
   <string name="previously_played">Reproduzidas anteriormente</string>
@@ -289,7 +286,6 @@
   <string name="connect_idle">Inativo</string>
   <string name="connect_nothing_playing">Nada tocando</string>
   <string name="connect_away">Visto por último ausente</string>
-  <string name="connect_controlling">Controlando este dispositivo</string>
   <string name="connect_controlled_by">Controlado por %1$s</string>
   <string name="connect_controlling_device">Controlando %1$s</string>
   <string name="connect_in_party">Em uma party</string>
@@ -310,13 +306,11 @@
   <string name="connect_more">Mais</string>
   <string name="connect_party">Party</string>
   <string name="connect_start_party">Iniciar uma party</string>
-  <string name="connect_join_party">Entrar</string>
   <string name="connect_view_party">Ver party</string>
   <string name="connect_in_party_of">Na party de %1$s</string>
   <string name="automix_analyzing">Analisando mix</string>
   <string name="trending_now">Em alta agora</string>
   <string name="trending_subtitle">Mais tocadas em %1$s</string>
-  <string name="view_full_list">Ver lista completa</string>
   <string name="trending_options">Opções de tendências</string>
   <string name="play_all_top">Tocar todas as músicas do topo</string>
   <string name="shuffle_play">Reprodução aleatória</string>
@@ -326,19 +320,8 @@
   <string name="search_country_hint">Pesquisar país…</string>
   <string name="new_releases_title">Lançamentos</string>
   <string name="new_releases_subtitle">Álbuns e singles novinhos</string>
-  <string name="badge_new">NOVO</string>
-  <string name="time_capsules_title">Cápsulas do tempo</string>
-  <string name="time_capsules_subtitle">Viaje pelos sons de cada era</string>
-  <string name="explore_by_genre_title">Explorar por gênero e humor</string>
-  <string name="explore_by_genre_subtitle">Categorias em destaque em layout Bento</string>
-  <string name="created_by_bitchord">Criado pelo BitChord</string>
-  <string name="trending_title">Em alta</string>
-  <string name="trending_videos_title">Videoclipes em alta</string>
-  <string name="trending_artists_title">Artistas em alta</string>
   <string name="region_global">Global</string>
   <string name="region_auto">Automático (IP)</string>
-  <string name="daily_mixes_title">Destaques de hoje</string>
-  <string name="daily_mixes_subtitle">Coleções selecionadas atualizadas diariamente</string>
   <string name="browse_all_title">Explorar tudo</string>
   <string name="browse_all_subtitle">Gêneros, humores e mais</string>
   <string name="nothing_to_explore">Nada para explorar agora</string>
@@ -352,9 +335,7 @@
   <string name="live_station_jazz">Jazz</string>
   <string name="live_station_chill">Chill &amp; House</string>
   <string name="live_station_phonk">Phonk</string>
-  <string name="live_on_air">No ar</string>
   <string name="live_broadcast">Transmissão ao vivo</string>
-  <string name="live_tune_in">Sintonizar</string>
   <string name="daily_theme_monday_title">Motivação e Energia</string>
   <string name="daily_theme_monday_subtitle">Comece a semana com força total</string>
   <string name="daily_theme_tuesday_title">Cápsulas do Tempo</string>
@@ -406,6 +387,7 @@
     <string name="greeting_welcome_back_named">Que bom te ver de volta, %1$s!</string>
     <string name="greeting_continue_artist">Mais %1$s?</string>
     <string name="greeting_hello_named">Oi, %1$s</string>
+    <string name="greeting_hello">Olá</string>
     <string name="shelf_continue_listening">Continuar ouvindo</string>
     <string name="shelf_because_you_listened">Porque você ouviu %1$s</string>
     <string name="shelf_new_from_your_artists">Novidades dos seus artistas</string>

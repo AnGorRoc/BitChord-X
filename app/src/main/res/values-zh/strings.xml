@@ -580,7 +580,7 @@
     <string name="smb_not_configured">请在“来源”中连接共享</string>
     <string name="smb_empty">SMB 共享中没有找到音频文件。请在“来源”中检查服务器。</string>
     <string name="smb_description">将 BitChord 指向一个共享音乐文件夹 — 支持 SMB 的 NAS 或 Windows 共享。</string>
-    <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
+    <string name="smb_server_hint">nas.local 或 192.168.1.10:4445</string>
     <string name="smb_share_hint">共享名称，例如 Music</string>
     <string name="smb_folder_hint">文件夹（可选）</string>
     <string name="smb_disconnect">断开连接</string>
@@ -641,10 +641,7 @@
     <string name="listen_together_using_default">正在使用内置服务器</string>
     <string name="listen_together_remove_server">移除服务器</string>
     <string name="listen_together_switched_to_default">已切换到默认服务器</string>
-    <string name="listen_together_nickname_hint">此派对中的昵称</string>
     <string name="listen_together_party_size">派对人数</string>
-    <string name="listen_together_party_size_subtitle">选择 2–10 位听众</string>
-    <string name="listen_together_host_controls">只有你可以更改人数上限或移除听众</string>
     <string name="listen_together_remove">移除</string>
     <string name="listen_together_activity">最近活动</string>
     <string name="listen_together_activity_footer">仅本次会话 · 最新在前 · 最多 100 条</string>
@@ -750,11 +747,8 @@
 
     <string name="brand_account">品牌账号</string>
 
-    <string name="card_plays_format">%1$s 次播放</string>
 
-    <string name="card_songs_format">%1$s 首歌曲</string>
 
-    <string name="card_views_format">%1$s 次观看</string>
 
 
 
@@ -827,66 +821,41 @@
     <string name="selected_account">已选账号</string>
 
 
-    <string name="shelf_artists_on_the_rise">新星艺人</string>
-
-    <string name="shelf_chart">排行榜</string>
-
-    <string name="shelf_charts">排行榜</string>
-
-
-    <string name="shelf_concerts">演唱会</string>
-
-
-    <string name="shelf_featured_playlists_for_you">为你推荐的播放列表</string>
-
-
-
-    <string name="shelf_for_you">为你推荐</string>
-
-    <string name="shelf_forgotten_favorites">被遗忘的最爱</string>
-
-    <string name="shelf_from_the_community">来自社区</string>
-
-    <string name="shelf_from_your_library">来自你的媒体库</string>
-
-    <string name="shelf_hits_today">今日热门</string>
-
-    <string name="shelf_listen_again">再次收听</string>
-
-    <string name="shelf_mixed_for_you">为你精选</string>
-
-
-    <string name="shelf_new_releases">最新发行</string>
-
-
-    <string name="shelf_quick_picks">快速选择</string>
-
-    <string name="shelf_recents">最近播放</string>
-
-    <string name="shelf_recommended_music_videos">推荐音乐视频</string>
 
 
 
 
-    <string name="shelf_shorts">Shorts 精彩短视频</string>
-
-    <string name="shelf_similar_to">与 %1$s 类似</string>
-
-    <string name="shelf_single">单曲</string>
 
 
-    <string name="shelf_song_item">歌曲</string>
-
-    <string name="shelf_top_music_videos">热门音乐视频</string>
-
-    <string name="shelf_top_tunes_right_now">当前热门金曲</string>
-
-    <string name="shelf_trending">热门趋势</string>
-
-    <string name="shelf_trending_community_playlists">热门社区播放列表</string>
 
 
-    <string name="shelf_youtube_charts">YouTube 排行榜</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <string name="sort_date_added_oldest">添加日期（最旧优先）</string>
 
@@ -908,7 +877,6 @@
 
     <string name="subscribe">订阅</string>
 
-    <string name="subscriptions">订阅</string>
 
     <string name="switch_account">切换账号</string>
 
@@ -981,27 +949,27 @@
 
     <string name="equalizer_footer">在音频输出至系统之前，于 BitChord 内部对声音进行塑形。</string>
 
-    <string name="equalizer_dynamic">Dynamic</string>
+    <string name="equalizer_dynamic">动态</string>
 
     <string name="equalizer_manual">Manual</string>
 
-    <string name="equalizer_tone">Tone</string>
+    <string name="equalizer_tone">音色</string>
 
-    <string name="equalizer_tilt">Tilt</string>
+    <string name="equalizer_tilt">倾斜</string>
 
-    <string name="equalizer_contour">Contour</string>
+    <string name="equalizer_contour">轮廓</string>
 
-    <string name="equalizer_broad">Broad</string>
+    <string name="equalizer_broad">宽</string>
 
-    <string name="equalizer_focused">Focused</string>
+    <string name="equalizer_focused">集中</string>
 
     <string name="equalizer_broad_footer">向左拖动获得更温暖的声音，向右拖动获得更明亮的声音。“宽广”会一次性调整频谱的宽广范围。</string>
 
     <string name="equalizer_focused_footer">“聚焦”作用于更窄的频段，因此对邻近频率的影响更小。</string>
 
-    <string name="equalizer_preset">Preset</string>
+    <string name="equalizer_preset">预设</string>
 
-    <string name="equalizer_bands">Bands</string>
+    <string name="equalizer_bands">频段</string>
 
     <string name="equalizer_bands_footer">移动某个频段将脱离预设并生成属于你的自定义曲线。</string>
 
@@ -1024,9 +992,9 @@
 
     <string name="system_equalizer_footer">在整个音频会话中，于 BitChord 之后生效。同时开启将叠加两者的效果。</string>
 
-    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_flat">平直</string>
 
-    <string name="eq_preset_acoustic">Acoustic</string>
+    <string name="eq_preset_acoustic">原声</string>
 
     <string name="eq_preset_bass_boost">重低音增强</string>
 
@@ -1038,11 +1006,11 @@
 
     <string name="eq_preset_treble_cut">高音削弱</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">响度</string>
 
     <string name="eq_preset_spoken_word">有声读物/人声</string>
 
-    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_electronic">电子</string>
 
     <string name="eq_preset_rock">Rock</string>
 
@@ -1050,13 +1018,13 @@
 
     <string name="eq_preset_jazz">Jazz</string>
 
-    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_classical">古典</string>
 
     <string name="eq_preset_small_speakers">小型扬声器</string>
 
     <string name="eq_preset_late_night">深夜</string>
 
-    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_preset_custom">自定义</string>
 
     <string name="translation_language">翻译目标语言</string>
 
@@ -1073,12 +1041,12 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
+    <string name="cast_dialog_title">投放</string>
     <string name="cast_dialog_subtitle">在 Chromecast 或 Google Cast 扬声器上播放</string>
     <string name="cast_searching">正在搜索设备…</string>
     <string name="cast_searching_hint">你的手机和接收设备需要处于同一 Wi-Fi 网络下。</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">正在连接…</string>
+    <string name="cast_device_connected">正在投放</string>
     <string name="cast_stop">停止投播</string>
     <string name="cast_track_unsupported">此音轨不支持投播</string>
     <string name="cast_connect_failed">无法连接到接收设备</string>
@@ -1086,35 +1054,35 @@
 
     <string name="pipeline_track_info">曲目信息</string>
 
-    <string name="pipeline_decoder">Decoder</string>
+    <string name="pipeline_decoder">解码器</string>
 
-    <string name="pipeline_resampler">Resampler</string>
+    <string name="pipeline_resampler">重采样器</string>
 
     <string name="pipeline_dsp">DSP</string>
 
     <string name="pipeline_output_device">输出设备</string>
 
-    <string name="pipeline_source">Source</string>
+    <string name="pipeline_source">来源</string>
 
-    <string name="pipeline_format">Format</string>
+    <string name="pipeline_format">格式</string>
 
     <string name="pipeline_bit_depth">位深度</string>
 
     <string name="pipeline_sample_rate">采样率</string>
 
-    <string name="pipeline_bitrate">Bitrate</string>
+    <string name="pipeline_bitrate">比特率</string>
 
-    <string name="pipeline_channels">Channels</string>
+    <string name="pipeline_channels">声道</string>
 
     <string name="pipeline_decoder_name">解码器名称</string>
 
     <string name="pipeline_io_rate">I/O 速率</string>
 
-    <string name="pipeline_type">Type</string>
+    <string name="pipeline_type">类型</string>
 
-    <string name="pipeline_cutoff">Cutoff</string>
+    <string name="pipeline_cutoff">截止频率</string>
 
-    <string name="pipeline_quality">Quality</string>
+    <string name="pipeline_quality">质量</string>
 
     <string name="pipeline_pcm_format">PCM 格式</string>
 
@@ -1122,7 +1090,7 @@
 
     <string name="pipeline_stereo_expand">立体声扩展</string>
 
-    <string name="pipeline_buffers">Buffers</string>
+    <string name="pipeline_buffers">缓冲区</string>
 
     <string name="pipeline_output_api">输出 API</string>
 
@@ -1181,8 +1149,6 @@
     <string name="song_cache_unlimited_subtitle">无上限。缓存的音频会一直增长，直到存储空间用完。</string>
     <string name="clear_song_cache_title">清除歌曲缓存？</string>
     <string name="clear_song_cache_warning">所有已缓存的歌曲都将被删除，已缓存歌曲文件夹也会被清空。下次播放时会重新在线播放。</string>
-    <string name="import_spotify">从 Spotify 导入</string>
-    <string name="import_spotify_subtitle">从播放列表链接</string>
     <string name="local_playlist_subtitle">%1$d 首歌曲 · 本设备上</string>
     <string name="lossless_output_permission_denied">附近设备权限未开启</string>
     <string name="lossless_output_permission_denied_detail">点按以打开设置并允许「附近设备」——没有它就无法读取你的蓝牙编解码器</string>
@@ -1296,12 +1262,10 @@
     <string name="saved_on_this_device">已保存在此设备上</string>
     <string name="direct_source_stream_in_party">在 Listen Together 派对中时关闭</string>
     <string name="direct_source_stream">直接从来源串流</string>
-    <string name="find_your_mood">寻找你的心情</string>
     <string name="progressive_blur">渐进模糊</string>
     <string name="remove_from_history">从历史记录中移除</string>
     <string name="remove_from_history_failed">无法从历史记录中移除</string>
     <string name="spotify_sync_menu">导入播放列表</string>
-    <string name="spotify_sync_description">选择要复制到此设备的播放列表。歌曲将在 YouTube Music 上匹配。</string>
     <string name="spotify_sync_step_reading">播放列表 %1$d/%2$d · 正在读取歌曲…</string>
     <string name="spotify_sync_step_matching">播放列表 %1$d/%2$d · 正在匹配歌曲：%3$d/%4$d</string>
     <string name="spotify_sync_cancelled">导入已停止。停止前已保存的播放列表：%1$d</string>
@@ -1314,7 +1278,6 @@
     <string name="spotify_sync_auto">保持最新</string>
     <string name="spotify_sync_auto_hint">打开此页面时更新已导入的播放列表</string>
     <string name="deselect_all">取消全选</string>
-    <string name="player_and_lyrics">播放器和歌词</string>
     <string name="lyric_above_scrubber">在进度条上方显示歌词</string>
     <string name="lyric_above_scrubber_subtitle">在播放器的时间轴上方显示当前歌词行</string>
     <string name="spotify_sync_imported">已导入</string>
@@ -1335,7 +1298,6 @@
     <string name="yt_export_failed_other">无法导出“%1$s”：%2$s</string>
     <string name="enable_monochrome">启用 Monochrome？</string>
     <string name="monochrome_opt_in_warning">会将你播放的每首歌曲的标题和艺术家，以及你的 IP 地址，发送给非官方第三方服务 Monochrome，以查找无损副本。启用风险自负。</string>
-    <string name="save_as_playlist">另存为播放列表</string>
     <string name="save_queue_as_playlist">将队列保存为播放列表</string>
     <string name="save_radio_as_playlist">将电台保存为播放列表</string>
     <string name="playlist_created">播放列表已创建：%1$s</string>
@@ -1471,7 +1433,6 @@
     <string name="pipeline_status_playing_direct">直接播放（%1$s）</string>
     <string name="pipeline_status_superseded">已被更高音质替代</string>
     <string name="pipeline_status_querying">查询中…</string>
-    <string name="pipeline_status_waiting">等待中</string>
     <string name="pipeline_status_not_asked">未请求</string>
     <string name="pipeline_status_queued">已排队</string>
     <string name="pipeline_storage_cache">缓存</string>
@@ -1504,10 +1465,7 @@
     <string name="spotify_sync_unmatched_hint">在 YouTube Music 上未找到以下曲目：</string>
     <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">从 Spotify 导入</string>
-    <string name="spotify_import_intro_subtitle">转移至 BitChord</string>
     <string name="spotify_import_intro_desc">转移播放列表并自动匹配歌曲。</string>
-    <string name="spotify_import_destination_title">保存至</string>
-    <string name="spotify_import_destination_notice">选择目标位置：</string>
     <string name="spotify_import_target_local_title">此设备上</string>
     <string name="spotify_import_target_local_desc">本地 · 支持离线</string>
     <string name="spotify_import_target_youtube_title">在 YouTube Music 中</string>
@@ -1529,21 +1487,15 @@
     <string name="spotify_library_intro_title">从 Spotify 导入</string>
     <string name="spotify_library_intro_desc">将播放列表转移至你的音乐库。</string>
     <string name="spotify_library_intro_start_selecting">选择播放列表</string>
-    <string name="spotify_library_intro_link_action">或通过链接导入</string>
-    <string name="spotify_library_import_by_link">通过链接导入</string>
-    <string name="spotify_library_import_by_link_subtitle">粘贴播放列表链接</string>
-    <string name="spotify_library_selected_title">选择要导入的播放列表</string>
     <string name="sing_preset_karaoke">卡拉OK</string>
     <string name="sing_preset_duet">合唱</string>
     <string name="sing_preset_original">原唱</string>
     <string name="sing_mode_original">原唱人声</string>
     <string name="sing_mode_duet">合唱 (50%)</string>
     <string name="sing_mode_karaoke">卡拉OK (0%)</string>
-    <string name="sing_status_original">原唱</string>
     <string name="sing_status_duet">合唱 (50%)</string>
     <string name="sing_status_karaoke">卡拉OK</string>
     <string name="sing_engine_title">声学引擎</string>
-    <string name="sing_badge_dsp">BITCHORD SING</string>
     <string name="swipe_right_action">向右滑动歌曲</string>
     <string name="swipe_left_action">向左滑动歌曲</string>
     <string name="swipe_hold_playlist_hint">滑动并按住即可添加到播放列表</string>
@@ -1557,7 +1509,7 @@
     <string name="onboarding_spotify_finish">立即开始</string>
     <string name="onboarding_skip_spotify">以后再说</string>
 
-    <string name="automix_overview">Automix overview</string>
+    <string name="automix_overview">自动混音概览</string>
     <string name="content_preferences">内容偏好设置</string>
     <string name="hide_recents">隐藏最近播放</string>
     <string name="hide_home_videos">从首页隐藏视频</string>
@@ -1569,8 +1521,6 @@
     <string name="prefer_music_only">优先使用纯音乐版本</string>
     <string name="prefer_music_only_subtitle">音乐视频将以音频版本播放，并提前转换队列中的下一首曲目，以确保 Automix 和淡入淡出功能生效</string>
     <string name="glass_performance">提升毛玻璃性能</string>
-    <string name="full_screen_detail_cover">专辑/播放列表全屏封面</string>
-    <string name="full_screen_detail_cover_subtitle">将专辑和播放列表封面延伸至页面边缘，而非限制在方框内</string>
     <string name="listen_together_scan_qr_action">扫描二维码</string>
     <string name="listen_together_camera_permission_title">需要相机权限</string>
     <string name="listen_together_camera_permission_desc">如需直接扫描派对或 Spotify Jam 二维码，请允许相机访问权限。</string>
@@ -1579,19 +1529,11 @@
     <string name="listen_together_gallery_qr">从图库扫描</string>
     <string name="listen_together_paste_link">从剪贴板粘贴链接</string>
     <string name="listen_together_invalid_qr">未找到有效的派对代码或 Spotify Jam 链接</string>
-    <string name="listen_together_spotify_jam_title">Spotify Jam 桥接</string>
-    <string name="listen_together_spotify_jam_premium_subtitle">Spotify Premium 已连接。Spotify 上的好友可以直接加入你的 Jam。</string>
-    <string name="listen_together_spotify_jam_free_subtitle">Spotify 免费账户。你可以加入现有 Jam；创建 Jam 房间需要 Premium 会员。</string>
-    <string name="listen_together_spotify_jam_disconnected_subtitle">在设置中连接 Spotify 以同步和发起 Spotify Jam。</string>
     <string name="listen_together_share_spotify_jam">分享 Spotify Jam 链接</string>
     <string name="listen_together_share_spotify_jam_text">通过 BitChord 加入我的 Spotify Jam</string>
-    <string name="listen_together_scan_spotify_jam_qr">扫描 Spotify Jam 二维码</string>
     <string name="listen_together_scan_spotify_jam_subtitle">Spotify 用户可以使用 Spotify 应用相机扫描此代码</string>
-    <string name="listen_together_spotify_members">Spotify Jam 成员</string>
     <string name="created_by_bitchord">由 BitChord 创建</string>
-    <string name="trending_title">Trending</string>
-    <string name="region_global">Global</string>
-    <string name="region_auto">自动（基于 IP）</string>
+    <string name="trending_title">热门</string>
     <string name="listen_together_you_header">你</string>
     <string name="listen_together_you_footer">你的名字是其他人在派对中看到的名字。设备名称是这台设备在“连接”中与你其他设备并列显示的名称。</string>
     <string name="listen_together_your_name">你在派对中的名字</string>
@@ -1698,7 +1640,6 @@
     <string name="settings_privacy_data">隐私与数据</string>
     <string name="listen_together_this_device">此设备</string>
     <string name="quick_settings">快捷设置</string>
-    <string name="quick_settings_edit">编辑快捷设置</string>
     <string name="quick_settings_add">添加快捷设置</string>
     <string name="quick_settings_pick_hint">最多选择 %1$d 项，放在设置的最上方。</string>
     <string name="on">开</string>
@@ -1857,10 +1798,10 @@
     <string name="disable_spotify_canvas">禁用 Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">从不使用 Spotify Canvas。动态封面仅来自 Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
-    <string name="lyrics_share_video">Video</string>
-    <string name="lyrics_share_image">Image</string>
-    <string name="lyrics_share_saving">Saving…</string>
-    <string name="lyrics_share_gradient">Gradient</string>
+    <string name="lyrics_share_video">视频</string>
+    <string name="lyrics_share_image">图片</string>
+    <string name="lyrics_share_saving">正在保存…</string>
+    <string name="lyrics_share_gradient">渐变</string>
     <string name="lyrics_share_apple_canvas">Apple</string>
     <string name="lyrics_share_spotify_canvas">Spotify</string>
     <string name="lyrics_share_show_logo">显示 BitChord 图标</string>
@@ -1868,7 +1809,7 @@
     <string name="youtube_premium_audio_subtitle">为 Premium 账户请求 256 kbps Opus 音频流</string>
     <string name="replay_year_open">开启您的年度回顾 %1$s</string>
     <string name="replay_year_building">正在生成您的年度回顾…</string>
-    <string name="replay_year_opener_start">Your</string>
+    <string name="replay_year_opener_start">你的</string>
     <string name="replay_year_opener_end">在 BitChord</string>
     <string name="replay_year_opener_detail">一起回顾您听过的音乐吧。</string>
     <string name="replay_year_minutes_start">今年您共聆听了</string>
@@ -1876,15 +1817,15 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
-    <string name="replay_year_minutes_days_start">That’s</string>
-    <string name="replay_year_minutes_days_value">%1$s days</string>
-    <string name="replay_year_minutes_hours_value">%1$s hours</string>
-    <string name="replay_year_minutes_days_end">of music.</string>
+    <string name="replay_year_minutes_days_start">相当于</string>
+    <string name="replay_year_minutes_days_value">%1$s 天</string>
+    <string name="replay_year_minutes_hours_value">%1$s 小时</string>
+    <string name="replay_year_minutes_days_end">的音乐。</string>
     <string name="replay_year_busiest_start">您听歌最多的一天是</string>
     <string name="replay_year_busiest_minutes">单日听歌 %1$s 分钟</string>
     <string name="replay_year_busiest_song">主要聆听了 %1$s</string>
     <string name="replay_year_clock_start">您最活跃的时段大约在</string>
-    <string name="replay_year_night_owl">Night Owl</string>
+    <string name="replay_year_night_owl">夜猫子</string>
     <string name="replay_year_night_owl_detail">您的绝大部分听歌时间都在晚上 10 点之后。</string>
     <string name="replay_year_early_bird">早起鸟</string>
     <string name="replay_year_early_bird_detail">您的每一天都在上午 10 点前伴随音乐开始。</string>
@@ -1919,9 +1860,9 @@
         <item quantity="one">album</item>
         <item quantity="other">albums</item>
     </plurals>
-    <string name="replay_year_summary_title">Your %1$s</string>
+    <string name="replay_year_summary_title">你的 %1$s</string>
     <string name="replay_year_summary_artists">顶级艺人</string>
-    <string name="replay_year_summary_songs">Top songs</string>
+    <string name="replay_year_summary_songs">热门歌曲</string>
     <string name="replay_year_summary_minutes">聆听分钟数</string>
     <string name="replay_year_mute">静音故事</string>
     <string name="replay_year_unmute">取消静音故事</string>
@@ -1929,14 +1870,13 @@
     <string name="automix_model_failed">无法下载 Automix 模型。请关闭并重新开启 Automix 重试。</string>
     <string name="listen_together_own_device_dialog_title">您设备上的派对</string>
     <string name="listen_together_own_device_dialog_message">您的设备“%1$s”已在此派对中。通过 Connect 连接以控制播放或一起收听。</string>
-    <string name="listen_together_connect_action">Connect</string>
+    <string name="listen_together_connect_action">连接</string>
 
     <string name="change_cover">更改封面</string>
     <string name="change_logo">更改图标</string>
     <string name="edit_cover">编辑封面</string>
     <string name="edit_playlist">编辑播放列表</string>
     <string name="name_label">名称</string>
-    <string name="no_logo_set">无图标（使用文本标题）</string>
     <string name="restore_original_cover">恢复原始封面</string>
     <string name="restore_original_title">恢复文本标题</string>
     <string name="select_logo">选择 PNG 图标</string>
@@ -1953,8 +1893,6 @@
     <string name="about_app_our_repo">GitHub 上的 BitChord X</string>
     <string name="about_app_credits">致谢</string>
     <string name="about_app_original_role">BitChord 原始项目</string>
-    <string name="about_app_original_thanks">BitChord X 源自原始的 BitChord 项目。感谢你将它向所有人开放。</string>
-    <string name="about_app_original_repo">GitHub 上的原版 BitChord</string>
     <string name="about_app_made_by">由 %1$s 用 ♥ 打造</string>
     <string name="playlist_created_some_missing">已创建“%1$s”,但 YouTube Music 未接受 %2$d 首歌曲。请稍后再添加。</string>
     <string name="spotify_sync_on_youtube">在 YouTube Music 上</string>
