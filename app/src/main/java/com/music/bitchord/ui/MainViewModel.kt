@@ -5089,6 +5089,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun removeAccount(accountId: String) {
+        forgetListenerCache(accountId)
         val fallback = authStore.removeAccount(accountId)
         _googleAccounts.value = authStore.sessions
         if (fallback == null) { signOut(); return }
@@ -5146,6 +5147,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /**
+     * Drops what is held in memory for an account that is no longer signed in, every profile of
+     * it, or for everyone when [accountId] is null. The snapshots are kept so switching back is
+     * instant; a removed login's library, history and playlists have no business staying readable
+     * in the process after the account itself is gone, nor coming back if it is added again.
+     */
+    private fun forgetListenerCache(accountId: String?) {
+        if (accountId == null) listenerCache.clear()
+        else listenerCache.keys.removeAll { it.startsWith("$accountId:") }
+    }
+
     private fun listenerKey(): String? = _activeAccountId.value?.let { accountId ->
         _activeProfileId.value?.let { profileId -> "$accountId:$profileId" }
     }
@@ -5199,6 +5211,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         authStore.signOut()
+        forgetListenerCache(null)
         Innertube.cookie = null
         // The mirror image: verdicts reached with a session in hand say nothing
         // about what an anonymous walk will be told, and the clients stood down
