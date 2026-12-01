@@ -99,7 +99,13 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a")
+            // armeabi-v7a gets its own APK for the 32-bit phones still around:
+            // a third of the universal's size, which carries every library
+            // for four ABIs. Listing it here is also what has CMake build our
+            // native libraries (exclusive output, USB, DSD, Automix) for it;
+            // with arm64 alone, the universal installed on a 32-bit phone
+            // without them. AppUpdateChecker picks the split by SUPPORTED_ABIS.
+            include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = true
         }
     }

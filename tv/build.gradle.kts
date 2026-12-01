@@ -110,7 +110,12 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a")
+            // armeabi-v7a gets its own APK: most inexpensive TV boxes run a
+            // 32-bit userland, and the universal carries every library for
+            // four ABIs. Listing it is also what has CMake build our native
+            // libraries for it, which the universal otherwise went without.
+            // AppUpdateChecker picks the split by SUPPORTED_ABIS.
+            include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = true
         }
     }
