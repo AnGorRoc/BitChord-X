@@ -1989,22 +1989,38 @@ func startHeartbeatTicker() {
 
 // heartbeat re-states every live party to its members and sweeps what has run out.
 func heartbeat(now int64) {
+	// A broadcast waits for every write, each capped by the socket write deadline, so one client
+	// that stops reading would hold the heartbeat of every party after it in a plain loop. Each
+	// party is written on its own goroutine instead, and the pass waits only for its own writes,
+	// so ticks never overlap and a stalled socket costs only its own party the deadline.
+	var beats sync.WaitGroup
 	for _, p := range store.All() {
 		if len(hubInst.MembersOnline(p.Code)) > 0 {
 			p.Lock()
 			sf := stateFrame(p)
 			p.Unlock()
-			hubInst.Broadcast(p.Code, sf, "")
+			beats.Add(1)
+			go func(code string, frame interface{}) {
+				defer beats.Done()
+				hubInst.Broadcast(code, frame, "")
+			}(p.Code, sf)
 		}
 	}
+	beats.Wait()
 
 	changed, ended := store.SweepAll(now)
+	var sweeps sync.WaitGroup
 	for _, p := range changed {
 		p.Lock()
 		mf := membersFrame(p)
 		p.Unlock()
-		hubInst.Broadcast(p.Code, mf, "")
+		sweeps.Add(1)
+		go func(code string, frame interface{}) {
+			defer sweeps.Done()
+			hubInst.Broadcast(code, frame, "")
+		}(p.Code, mf)
 	}
+	sweeps.Wait()
 	// A party that ran out its life says so before its sockets close; closed without a word,
 	// every member reconnected and only then learned it was gone.
 	for _, code := range ended {
