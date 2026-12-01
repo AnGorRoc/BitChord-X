@@ -39,7 +39,8 @@ class HomeStepOneTest {
     @Test
     fun `the hour decides which greeting of the day`() {
         val kinds = (0..40).map { pick(at = now.withHour(3), artist = null, seed = it).kind }.toSet()
-        assertEquals(setOf(HomeGreeting.Kind.LATE_NIGHT), kinds)
+        // The plain hello is always on offer beside the one greeting the hour allows.
+        assertEquals(setOf(HomeGreeting.Kind.LATE_NIGHT, HomeGreeting.Kind.HELLO), kinds)
     }
 
     @Test
