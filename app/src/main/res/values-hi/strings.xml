@@ -2023,4 +2023,10 @@
     <string name="sleep_timer_fade_out_hint">रोकने से ठीक पहले आवाज़ धीरे-धीरे कम करता है</string>
     <string name="show_explore_tab">एक्सप्लोर टैब दिखाएं</string>
     <string name="show_explore_tab_subtitle">नेविगेशन बार और टैब स्वाइप में एक्सप्लोर दिखाएं</string>
+    <string name="pipeline_detail_below_youtube">YouTube की अपनी कॉपी से खराब</string>
+    <string name="pipeline_status_awaits_lossless_output">लॉसलेस आउटपुट की प्रतीक्षा</string>
+    <string name="pipeline_status_interrupted">बाधित</string>
+    <string name="pipeline_status_not_needed_storage">जाँच नहीं की गई (%1$s से चल रहा है)</string>
+    <string name="pipeline_status_not_needed_winner">ज़रूरत नहीं (%1$s ने पहले जवाब दिया)</string>
+    <string name="pipeline_status_replaced_by">%1$s द्वारा बदला गया</string>
 </resources>

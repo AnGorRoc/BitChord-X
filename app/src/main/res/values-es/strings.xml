@@ -198,7 +198,7 @@
     <string name="reduce_animation_subtitle">Detiene el degradado del reproductor principal</string>
     <string name="reduce_dynamic_blur">Reducir desenfoque dinámico</string>
     <string name="reduce_dynamic_blur_subtitle">Cambia el cristal esmerilado por fondos sólidos</string>
-    <string name="liquid_glass">Liquid Glass</string>
+    <string name="liquid_glass">Cristal líquido</string>
     <string name="liquid_glass_subtitle">Cristal refractante real en la barra de navegación flotante. Solo Android 12+; usa más GPU.</string>
     <string name="liquid_glass_unavailable">Requiere Android 12 o posterior</string>
     <string name="show_nav_labels">Mostrar etiquetas de pestañas</string>
@@ -258,7 +258,7 @@
     <string name="player_theme">Tema del reproductor</string>
     <string name="player_theme_default">Predeterminado</string>
     <string name="player_theme_legacy">Clásico</string>
-    <string name="player_theme_simple">Simple</string>
+    <string name="player_theme_simple">Sencillo</string>
     <string name="player_theme_default_subtitle">Los colores de la portada continúan debajo de ella</string>
     <string name="player_theme_simple_subtitle">La portada difuminada detrás de todo el reproductor</string>
     <string name="player_theme_legacy_subtitle">Recupera las manchas de color en movimiento detrás del reproductor de la v1.5</string>
@@ -636,7 +636,7 @@
     <string name="smb_folder_hint">Carpeta (opcional)</string>
     <string name="smb_disconnect">Desconectar</string>
     <string name="smb_test_failed">No se pudo conectar: %1$s</string>
-    <string name="playlist">playlist</string>
+    <string name="playlist">lista de reproducción</string>
     <string name="open">Abrir</string>
     <string name="open_playlist">Abrir playlist</string>
     <string name="pin">Fijar</string>
@@ -1054,27 +1054,27 @@
 
     <string name="equalizer_footer">Modela el sonido dentro de BitChord antes de llegar al sistema.</string>
 
-    <string name="equalizer_dynamic">Dynamic</string>
+    <string name="equalizer_dynamic">Dinámico</string>
 
     <string name="equalizer_manual">Manual</string>
 
-    <string name="equalizer_tone">Tone</string>
+    <string name="equalizer_tone">Tono</string>
 
-    <string name="equalizer_tilt">Tilt</string>
+    <string name="equalizer_tilt">Inclinación</string>
 
-    <string name="equalizer_contour">Contour</string>
+    <string name="equalizer_contour">Contorno</string>
 
-    <string name="equalizer_broad">Broad</string>
+    <string name="equalizer_broad">Amplio</string>
 
-    <string name="equalizer_focused">Focused</string>
+    <string name="equalizer_focused">Enfocado</string>
 
     <string name="equalizer_broad_footer">Desliza a la izquierda para un sonido más cálido y a la derecha para uno más brillante; hacia abajo ahueca los medios y hacia arriba los realza. Amplio ajusta tramos anchos del espectro sonoro a la vez.</string>
 
     <string name="equalizer_focused_footer">Desliza a la izquierda para un sonido más cálido y a la derecha para uno más brillante; hacia abajo ahueca los medios y hacia arriba los realza. Enfocado actúa en bandas más estrechas, afectando menos a frecuencias contiguas.</string>
 
-    <string name="equalizer_preset">Preset</string>
+    <string name="equalizer_preset">Preajuste</string>
 
-    <string name="equalizer_bands">Bands</string>
+    <string name="equalizer_bands">Bandas</string>
 
     <string name="equalizer_bands_footer">Mover una banda desvincula el ajuste predefinido y personaliza la curva.</string>
 
@@ -1082,9 +1082,9 @@
 
     <string name="equalizer_balance">Balance</string>
 
-    <string name="equalizer_balance_left">L</string>
+    <string name="equalizer_balance_left">I</string>
 
-    <string name="equalizer_balance_right">R</string>
+    <string name="equalizer_balance_right">D</string>
 
     <string name="equalizer_balance_footer">Desplaza el sonido hacia un oído atenuando el otro.</string>
     <string name="equalizer_bitstream_title">No está activo ahora</string>
@@ -1097,9 +1097,9 @@
 
     <string name="system_equalizer_footer">Se ejecuta tras el de BitChord sobre toda la sesión de audio. Usar ambos aplica ambos ecualizadores.</string>
 
-    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_flat">Plano</string>
 
-    <string name="eq_preset_acoustic">Acoustic</string>
+    <string name="eq_preset_acoustic">Acústico</string>
 
     <string name="eq_preset_bass_boost">Refuerzo de graves</string>
 
@@ -1111,11 +1111,11 @@
 
     <string name="eq_preset_treble_cut">Atenuación de agudos</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">Sonoridad</string>
 
     <string name="eq_preset_spoken_word">Voz hablada</string>
 
-    <string name="eq_preset_electronic">Electronic</string>
+    <string name="eq_preset_electronic">Electrónica</string>
 
     <string name="eq_preset_rock">Rock</string>
 
@@ -1123,13 +1123,13 @@
 
     <string name="eq_preset_jazz">Jazz</string>
 
-    <string name="eq_preset_classical">Classical</string>
+    <string name="eq_preset_classical">Clásica</string>
 
     <string name="eq_preset_small_speakers">Altavoces pequeños</string>
 
     <string name="eq_preset_late_night">Nocturno</string>
 
-    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_preset_custom">Personalizado</string>
 
     <string name="translation_language">Idioma de traducción</string>
 
@@ -1146,12 +1146,12 @@
 
 
     <string name="audio_pipeline">Audio Pipeline</string>
-    <string name="cast_dialog_title">Cast</string>
+    <string name="cast_dialog_title">Transmitir</string>
     <string name="cast_dialog_subtitle">Reproduce en un altavoz Chromecast o Google Cast</string>
     <string name="cast_searching">Buscando dispositivos…</string>
     <string name="cast_searching_hint">Tu teléfono y el receptor deben estar conectados a la misma red Wi-Fi.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
+    <string name="cast_device_connecting">Conectando…</string>
+    <string name="cast_device_connected">Transmitiendo</string>
     <string name="cast_stop">Detener transmisión</string>
     <string name="cast_track_unsupported">Esta pista no se puede transmitir</string>
     <string name="cast_connect_failed">No se pudo conectar con el receptor</string>
@@ -1159,36 +1159,36 @@
 
     <string name="pipeline_track_info">Información de la pista</string>
 
-    <string name="pipeline_decoder">Decoder</string>
+    <string name="pipeline_decoder">Decodificador</string>
 
-    <string name="pipeline_resampler">Resampler</string>
+    <string name="pipeline_resampler">Remuestreador</string>
 
     <string name="pipeline_dsp">DSP</string>
 
     <string name="pipeline_output_device">Dispositivo de salida</string>
     <string name="pipeline_sources_status">Estado de Fuentes</string>
 
-    <string name="pipeline_source">Source</string>
+    <string name="pipeline_source">Fuente</string>
 
-    <string name="pipeline_format">Format</string>
+    <string name="pipeline_format">Formato</string>
 
     <string name="pipeline_bit_depth">Profundidad de bits</string>
 
     <string name="pipeline_sample_rate">Frecuencia de muestreo</string>
 
-    <string name="pipeline_bitrate">Bitrate</string>
+    <string name="pipeline_bitrate">Tasa de bits</string>
 
-    <string name="pipeline_channels">Channels</string>
+    <string name="pipeline_channels">Canales</string>
 
     <string name="pipeline_decoder_name">Nombre del decodificador</string>
 
     <string name="pipeline_io_rate">Tasa de E/S</string>
 
-    <string name="pipeline_type">Type</string>
+    <string name="pipeline_type">Tipo</string>
 
-    <string name="pipeline_cutoff">Cutoff</string>
+    <string name="pipeline_cutoff">Frecuencia de corte</string>
 
-    <string name="pipeline_quality">Quality</string>
+    <string name="pipeline_quality">Calidad</string>
 
     <string name="pipeline_pcm_format">Formato PCM</string>
 
@@ -1196,7 +1196,7 @@
 
     <string name="pipeline_stereo_expand">Expansión estéreo</string>
 
-    <string name="pipeline_buffers">Buffers</string>
+    <string name="pipeline_buffers">Búferes</string>
 
     <string name="pipeline_output_api">API de salida</string>
 
@@ -2002,4 +2002,7 @@
     <string name="sleep_timer_fade_out_hint">Baja el volumen poco a poco justo antes de pausar</string>
     <string name="show_explore_tab">Mostrar pestaña Explorar</string>
     <string name="show_explore_tab_subtitle">Muestra Explorar en la barra de navegación y al deslizar entre pestañas</string>
+    <string name="image_load_failed">No se pudo cargar la imagen</string>
+    <string name="crop_cover_title">Ajustar portada</string>
+    <string name="apply">Aplicar</string>
 </resources>

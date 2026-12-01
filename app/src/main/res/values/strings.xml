@@ -1872,4 +1872,7 @@
     <string name="sleep_timer_fade_out_hint">Lowers the volume little by little just before pausing</string>
     <string name="show_explore_tab">Show Explore tab</string>
     <string name="show_explore_tab_subtitle">Show Explore in the navigation bar and tab swipe</string>
+    <string name="image_load_failed">Couldn\'t load the image</string>
+    <string name="crop_cover_title">Adjust cover</string>
+    <string name="apply">Apply</string>
 </resources>

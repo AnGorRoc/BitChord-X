@@ -2001,4 +2001,10 @@
     <string name="sleep_timer_fade_out_hint">在暫停前逐漸降低音量</string>
     <string name="show_explore_tab">顯示「探索」分頁</string>
     <string name="show_explore_tab_subtitle">在導覽列與分頁滑動中顯示「探索」</string>
+    <string name="pipeline_detail_below_youtube">比 YouTube 自己的版本更差</string>
+    <string name="pipeline_status_awaits_lossless_output">等待無損輸出</string>
+    <string name="pipeline_status_interrupted">已中斷</string>
+    <string name="pipeline_status_not_needed_storage">未查詢（正在從%1$s播放）</string>
+    <string name="pipeline_status_not_needed_winner">無需查詢（%1$s 先回應）</string>
+    <string name="pipeline_status_replaced_by">已被 %1$s 取代</string>
 </resources>

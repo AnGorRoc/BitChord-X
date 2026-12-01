@@ -1857,4 +1857,10 @@
     <string name="sleep_timer_fade_out_hint">일시정지 직전에 볼륨을 조금씩 줄입니다</string>
     <string name="show_explore_tab">탐색 탭 표시</string>
     <string name="show_explore_tab_subtitle">탐색 바 및 탭 스와이프에 탐색을 표시합니다</string>
+    <string name="pipeline_detail_below_youtube">YouTube 원본보다 품질이 낮음</string>
+    <string name="pipeline_status_awaits_lossless_output">무손실 출력 대기 중</string>
+    <string name="pipeline_status_interrupted">중단됨</string>
+    <string name="pipeline_status_not_needed_storage">조회하지 않음 (%1$s에서 재생 중)</string>
+    <string name="pipeline_status_not_needed_winner">필요 없음 (%1$s이(가) 먼저 응답)</string>
+    <string name="pipeline_status_replaced_by">%1$s(으)로 대체됨</string>
 </resources>

@@ -2024,4 +2024,10 @@
     <string name="sleep_timer_fade_out_hint">Baisse le volume progressivement juste avant la pause</string>
     <string name="show_explore_tab">Afficher l’onglet Explorer</string>
     <string name="show_explore_tab_subtitle">Afficher Explorer dans la barre de navigation et le balayage d’onglets</string>
+    <string name="pipeline_detail_below_youtube">Moins bon que la copie de YouTube</string>
+    <string name="pipeline_status_awaits_lossless_output">En attente d’une sortie sans perte</string>
+    <string name="pipeline_status_interrupted">Interrompu</string>
+    <string name="pipeline_status_not_needed_storage">Non consulté (lecture depuis %1$s)</string>
+    <string name="pipeline_status_not_needed_winner">Inutile (%1$s a répondu en premier)</string>
+    <string name="pipeline_status_replaced_by">Remplacé par %1$s</string>
 </resources>

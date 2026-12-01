@@ -1980,4 +1980,10 @@
     <string name="sleep_timer_fade_out_hint">Duraklatmadan hemen önce sesi yavaş yavaş kısar</string>
     <string name="show_explore_tab">Keşfet sekmesini göster</string>
     <string name="show_explore_tab_subtitle">Keşfet’i gezinme çubuğunda ve sekme kaydırmada göster</string>
+    <string name="pipeline_detail_below_youtube">YouTube’un kendi kopyasından kötü</string>
+    <string name="pipeline_status_awaits_lossless_output">Kayıpsız çıktı bekleniyor</string>
+    <string name="pipeline_status_interrupted">Kesintiye uğradı</string>
+    <string name="pipeline_status_not_needed_storage">Sorgulanmadı (%1$s üzerinden çalınıyor)</string>
+    <string name="pipeline_status_not_needed_winner">Gerekmedi (%1$s önce yanıtladı)</string>
+    <string name="pipeline_status_replaced_by">%1$s ile değiştirildi</string>
 </resources>

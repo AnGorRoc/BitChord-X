@@ -1941,4 +1941,10 @@
     <string name="sleep_timer_fade_out_hint">Giảm dần âm lượng ngay trước khi tạm dừng</string>
     <string name="show_explore_tab">Hiển thị tab Khám phá</string>
     <string name="show_explore_tab_subtitle">Hiển thị Khám phá trên thanh điều hướng và khi vuốt tab</string>
+    <string name="pipeline_detail_below_youtube">Kém hơn bản sao của chính YouTube</string>
+    <string name="pipeline_status_awaits_lossless_output">Đang chờ đầu ra lossless</string>
+    <string name="pipeline_status_interrupted">Đã bị gián đoạn</string>
+    <string name="pipeline_status_not_needed_storage">Chưa tra cứu (đang phát từ %1$s)</string>
+    <string name="pipeline_status_not_needed_winner">Không cần (%1$s đã phản hồi trước)</string>
+    <string name="pipeline_status_replaced_by">Được thay bằng %1$s</string>
 </resources>

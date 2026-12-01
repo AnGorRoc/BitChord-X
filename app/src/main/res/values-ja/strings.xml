@@ -2002,4 +2002,10 @@
     <string name="sleep_timer_fade_out_hint">一時停止の直前に音量を少しずつ下げます</string>
     <string name="show_explore_tab">探索タブを表示</string>
     <string name="show_explore_tab_subtitle">ナビゲーションバーとタブのスワイプに探索を表示します</string>
+    <string name="pipeline_detail_below_youtube">YouTube自身のコピーより低品質</string>
+    <string name="pipeline_status_awaits_lossless_output">ロスレス出力を待機中</string>
+    <string name="pipeline_status_interrupted">中断されました</string>
+    <string name="pipeline_status_not_needed_storage">照会なし（%1$sから再生中）</string>
+    <string name="pipeline_status_not_needed_winner">不要（%1$sが先に応答）</string>
+    <string name="pipeline_status_replaced_by">%1$sに置き換えられました</string>
 </resources>

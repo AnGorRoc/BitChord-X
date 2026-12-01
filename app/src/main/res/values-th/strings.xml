@@ -2007,4 +2007,10 @@
     <string name="sleep_timer_fade_out_hint">ค่อยๆ ลดเสียงลงก่อนหยุดชั่วคราว</string>
     <string name="show_explore_tab">แสดงแท็บสำรวจ</string>
     <string name="show_explore_tab_subtitle">แสดงแท็บสำรวจในแถบนำทางและการปัดเปลี่ยนแท็บ</string>
+    <string name="pipeline_detail_below_youtube">แย่กว่าสำเนาของ YouTube เอง</string>
+    <string name="pipeline_status_awaits_lossless_output">กำลังรอเอาต์พุตแบบไม่สูญเสีย</string>
+    <string name="pipeline_status_interrupted">ถูกขัดจังหวะ</string>
+    <string name="pipeline_status_not_needed_storage">ไม่ได้ค้นหา (กำลังเล่นจาก %1$s)</string>
+    <string name="pipeline_status_not_needed_winner">ไม่จำเป็น (%1$s ตอบก่อน)</string>
+    <string name="pipeline_status_replaced_by">ถูกแทนที่ด้วย %1$s</string>
 </resources>

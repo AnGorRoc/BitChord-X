@@ -39,6 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.music.bitchord.R
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -109,13 +111,13 @@ fun SquareImageCropperDialog(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "No se pudo cargar la imagen",
+                            text = stringResource(R.string.image_load_failed),
                             color = Color.White,
                             fontSize = 16.sp,
                         )
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = onDismiss) {
-                            Text("Cerrar")
+                            Text(stringResource(R.string.close))
                         }
                     }
                 }
@@ -143,12 +145,12 @@ fun SquareImageCropperDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Cancelar",
+                                contentDescription = stringResource(R.string.cancel),
                                 tint = Color.White,
                             )
                         }
                         Text(
-                            text = "Ajustar portada",
+                            text = stringResource(R.string.crop_cover_title),
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -283,7 +285,7 @@ fun SquareImageCropperDialog(
                                     .height(48.dp),
                                 enabled = !isCropping,
                             ) {
-                                Text("Cancelar", color = Color.White.copy(alpha = 0.8f))
+                                Text(stringResource(R.string.cancel), color = Color.White.copy(alpha = 0.8f))
                             }
 
                             Button(
@@ -328,7 +330,7 @@ fun SquareImageCropperDialog(
                                             modifier = Modifier.size(18.dp),
                                         )
                                         Text(
-                                            text = "Aplicar",
+                                            text = stringResource(R.string.apply),
                                             fontWeight = FontWeight.Bold,
                                         )
                                     }

@@ -2001,4 +2001,10 @@
     <string name="sleep_timer_fade_out_hint">Menurunkan volume sedikit demi sedikit sebelum dijeda</string>
     <string name="show_explore_tab">Tampilkan tab Jelajahi</string>
     <string name="show_explore_tab_subtitle">Tampilkan Jelajahi di bilah navigasi dan geser tab</string>
+    <string name="pipeline_detail_below_youtube">Lebih buruk dari salinan YouTube sendiri</string>
+    <string name="pipeline_status_awaits_lossless_output">Menunggu keluaran lossless</string>
+    <string name="pipeline_status_interrupted">Terinterupsi</string>
+    <string name="pipeline_status_not_needed_storage">Tidak diperiksa (diputar dari %1$s)</string>
+    <string name="pipeline_status_not_needed_winner">Tidak diperlukan (%1$s menjawab lebih dulu)</string>
+    <string name="pipeline_status_replaced_by">Diganti oleh %1$s</string>
 </resources>

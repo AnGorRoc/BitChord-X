@@ -2028,4 +2028,10 @@
     <string name="sleep_timer_fade_out_hint">Diminui o volume aos poucos logo antes de pausar</string>
     <string name="show_explore_tab">Mostrar aba Explorar</string>
     <string name="show_explore_tab_subtitle">Mostra Explorar na barra de navegação e ao deslizar entre abas</string>
+    <string name="pipeline_detail_below_youtube">Pior que a cópia do próprio YouTube</string>
+    <string name="pipeline_status_awaits_lossless_output">Aguardando uma saída sem perdas</string>
+    <string name="pipeline_status_interrupted">Interrompido</string>
+    <string name="pipeline_status_not_needed_storage">Não consultado (tocando de %1$s)</string>
+    <string name="pipeline_status_not_needed_winner">Não necessário (%1$s respondeu primeiro)</string>
+    <string name="pipeline_status_replaced_by">Substituído por %1$s</string>
 </resources>

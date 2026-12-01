@@ -2023,4 +2023,10 @@
     <string name="sleep_timer_fade_out_hint">Senkt die Lautstärke kurz vor dem Pausieren langsam ab</string>
     <string name="show_explore_tab">Entdecken-Tab anzeigen</string>
     <string name="show_explore_tab_subtitle">Entdecken in der Navigationsleiste und beim Wischen anzeigen</string>
+    <string name="pipeline_detail_below_youtube">Schlechter als YouTubes eigene Kopie</string>
+    <string name="pipeline_status_awaits_lossless_output">Wartet auf eine verlustfreie Ausgabe</string>
+    <string name="pipeline_status_interrupted">Unterbrochen</string>
+    <string name="pipeline_status_not_needed_storage">Nicht abgefragt (wird von %1$s abgespielt)</string>
+    <string name="pipeline_status_not_needed_winner">Nicht nötig (%1$s hat zuerst geantwortet)</string>
+    <string name="pipeline_status_replaced_by">Ersetzt durch %1$s</string>
 </resources>

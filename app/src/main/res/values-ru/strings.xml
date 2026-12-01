@@ -2054,4 +2054,10 @@
     <string name="sleep_timer_fade_out_hint">Плавно убавляет громкость перед паузой</string>
     <string name="show_explore_tab">Показывать вкладку «Обзор»</string>
     <string name="show_explore_tab_subtitle">Показывать «Обзор» на панели навигации и при свайпе вкладок</string>
+    <string name="pipeline_detail_below_youtube">Хуже, чем собственная копия YouTube</string>
+    <string name="pipeline_status_awaits_lossless_output">Ожидание беспотерьного вывода</string>
+    <string name="pipeline_status_interrupted">Прервано</string>
+    <string name="pipeline_status_not_needed_storage">Не запрашивалось (воспроизведение из %1$s)</string>
+    <string name="pipeline_status_not_needed_winner">Не требуется (%1$s ответил первым)</string>
+    <string name="pipeline_status_replaced_by">Заменено на %1$s</string>
 </resources>
