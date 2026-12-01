@@ -23,14 +23,20 @@ breaks one of the rules below, the update check silently stops working for Linux
 ## 2. The installer's own version is numeric
 
 Installer formats reject `-beta1`, so `nativePackageVersion` in `desktopApp/build.gradle.kts`
-builds a separate numeric one: `major.minor.desktopVersionCode`, for example `1.8.26`.
+builds a numeric one from the version of section 1:
 
-- `desktopVersionCode` is Android's `bitchordVersionCode` from the root `build.gradle.kts` (it can
-  still be overridden with `-Pbitchord.desktopVersionCode=...`). Bump that one code for **every**
-  build you publish, betas included. Windows only upgrades in place when the numeric version goes
-  up; the same number is treated as "already installed".
-- deb and rpm take the same `nativePackageVersion`, so `apt`/`dnf` upgrade ordering works the same
-  way. Do not hand-edit package versions anywhere else.
+- A release carries the version itself: `1.10.2` is `1.10.2` in Windows' installed apps, the deb
+  and the macOS bundle, the same as the phone and the app's own settings.
+- A beta takes `major.minor.(patch * 100 + N)`: `1.10.3-beta1` is `1.10.301`. It must not reuse
+  the release's number: the MSI product code is derived from the version, and an installer with
+  the installed number only offers to repair it.
+- jpackage allows downgrades for applications, so the release (`1.10.3`) replaces its beta
+  (`1.10.301`), and `1.10.2` replaced the `1.10.44`/`1.10.45` that builds up to 1.10.2 beta 4
+  were numbered by Android's version code. dpkg warns about the same downgrade when a deb goes
+  from a beta to its release, or from those old numbers; `apt install ./file.deb` asks to confirm
+  it once.
+- deb and rpm take the same `nativePackageVersion`. Do not hand-edit package versions anywhere
+  else.
 - Never change the Windows `upgradeUuid`. For Linux, never rename the package (`packageName =
   "BitChord"`) or the upgrade path breaks.
 

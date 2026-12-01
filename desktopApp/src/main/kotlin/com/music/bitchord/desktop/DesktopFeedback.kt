@@ -43,11 +43,7 @@ internal object DesktopFeedback {
     val center: FeedbackCenter get() = checkNotNull(instance) { "DesktopFeedback.install was not called" }
 
     private val appVersion: String
-        get() = DesktopPresence.normalizeVersion(
-            System.getProperty("bitchord.version")?.takeIf { it.isNotBlank() }
-                ?: System.getProperty("jpackage.app-version")?.takeIf { it.isNotBlank() }
-                ?: "desktop"
-        )
+        get() = DesktopUpdateChecker.currentVersion
 
     /** Call once at start, before the window. */
     fun install() {

@@ -34,7 +34,13 @@ internal object DesktopUpdateChecker {
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/AnGorRoc/BitChord-X/releases/latest"
 
-    val currentVersion: String = System.getProperty("bitchord.version") ?: "1.10.1"
+    /**
+     * The app's version, the same string the phone shows (1.10.2, or 1.10.3-beta1). The build
+     * passes it with -Dbitchord.version to every launch: Gradle's run, the installers and the
+     * portable launcher. Never the installer's own number, which differs for betas.
+     */
+    val currentVersion: String = System.getProperty("bitchord.version")?.trim()?.removePrefix("v")
+        ?.takeIf { it.isNotBlank() } ?: "desktop"
 
     private val json = Json { ignoreUnknownKeys = true }
 

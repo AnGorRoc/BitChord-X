@@ -39,13 +39,26 @@ val targetOs: String = (providers.gradleProperty("bitchord.target").orNull ?: wh
 val hostArch = System.getProperty("os.arch").lowercase()
 val isArm64 = hostArch == "aarch64" || hostArch == "arm64"
 
-// Windows installer metadata requires MAJOR.MINOR.BUILD even though the app's public version is
-// intentionally displayed without a patch number (1.7 rather than 1.7.0).
-// The build number is the desktop version code; it also keeps "-beta1" out of the numeric installer version.
-// Linked to the root project's bitchordVersionCode so both mobile and desktop build numbers stay synchronized.
-val desktopVersionCode = providers.gradleProperty("bitchord.desktopVersionCode").orNull?.toIntOrNull()
-    ?: (rootProject.extra["bitchordVersionCode"] as? Int ?: 46)
-val nativePackageVersion = appVersion.substringBefore('-').split('.').take(2).joinToString(".") + ".$desktopVersionCode"
+/*
+ * The version the installers carry (Windows' installed-apps list, the deb, the macOS bundle).
+ * A release carries the app's own version, so the PC says 1.10.2 everywhere, like the phone.
+ *
+ * The installers take only numbers (MSI: MAJOR.MINOR.BUILD, BUILD up to 65535), so a beta
+ * cannot say "-beta1". It takes BUILD = patch * 100 + N instead: 1.10.3-beta1 is 1.10.301.
+ * That number must differ from the release's, not just look different: the MSI product code
+ * is derived from it, and an installer with the same number as the installed one only offers
+ * to repair it. jpackage allows downgrades for applications, so the release (1.10.3) replaces
+ * the beta (1.10.301) even though its number is lower; the same is what lets 1.10.2 replace
+ * the 1.10.44/1.10.45 that earlier builds were numbered by their version code.
+ */
+val nativePackageVersion: String = run {
+    val parts = appVersion.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+    val (major, minor, patch) = (parts + listOf(0, 0, 0)).take(3)
+    val suffix = appVersion.substringAfter('-', "")
+    val beta = suffix.filter(Char::isDigit).toIntOrNull() ?: 1
+    val build = if (suffix.isEmpty()) patch else patch * 100 + beta.coerceIn(1, 99)
+    "$major.$minor.$build"
+}
 
 // FFmpeg decodes audio; see DesktopAudioDecoder.
 val javacppVersion = "1.5.12"
