@@ -478,7 +478,4 @@ class AccountDevices(
     }
 }
 
-/** Convenience for building a payload without importing the JSON builders everywhere. */
-fun devicePayload(vararg entries: Pair<String, JsonElement>): JsonObject = JsonObject(mapOf(*entries))
-
 fun jsonString(value: String): JsonElement = JsonPrimitive(value)

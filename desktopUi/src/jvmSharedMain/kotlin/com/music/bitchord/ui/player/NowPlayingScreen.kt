@@ -198,9 +198,6 @@ internal const val ART_RETRIES = 3
 /** How long to leave it before trying a failed cover again. */
 internal const val ART_RETRY_DELAY_MS = 1_500L
 
-/** How long the cover takes to dissolve from the outgoing track into the incoming one. */
-internal const val ART_CROSSFADE_MS = 320
-
 /**
  * How long a canvas lookup waits for the track's album name before giving up
  * on it. Long enough to cover the album lookup on a normal connection, short

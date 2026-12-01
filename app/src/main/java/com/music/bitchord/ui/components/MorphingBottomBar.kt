@@ -3,15 +3,10 @@ package com.music.bitchord.ui.components
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.ui.unit.Dp
-import coil3.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
-import com.music.bitchord.data.model.ROW_ART_PX
-import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.Song
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
-import com.music.bitchord.ui.components.rememberRemoteArtworkUrl
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight

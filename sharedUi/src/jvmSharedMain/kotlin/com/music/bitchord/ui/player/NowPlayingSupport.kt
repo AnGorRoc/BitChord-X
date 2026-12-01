@@ -277,9 +277,6 @@ internal fun LegacyMeshBackdrop(
     )
 }
 
-/** How long a full-screen Spotify Canvas holds still after the player has opened. */
-internal const val SPOTIFY_CANVAS_RESUME_DELAY_MS = 1_000L
-
 /** [image] filling this scope, centred and cropped as [ContentScale.Crop] would. */
 internal fun DrawScope.drawCropped(image: ImageBitmap, alpha: Float = 1f) {
     if (size.width <= 0f || size.height <= 0f) return

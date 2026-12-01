@@ -1,14 +1,10 @@
 package com.music.bitchord.ui.player
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.isFinished
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,11 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -32,12 +26,10 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
-import androidx.compose.ui.unit.Dp
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.ic_player_next
 import com.music.bitchord.sharedui.resources.ic_player_previous
 import com.music.bitchord.ui.rememberIsForeground
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -252,96 +244,5 @@ private class SkipArrows(nodes: List<PathNode>) {
         frontCenter = front.getBounds().center
         shiftX = frontCenter.x - backCenter.x
         shiftY = frontCenter.y - backCenter.y
-    }
-}
-
-/** Expanded player only. No pointer handler, touch target, or semantics changes. */
-@Composable
-internal fun Modifier.playerSkipPressCircle(
-    motion: PlayerSkipMotion,
-    interactionSource: MutableInteractionSource,
-    enabled: Boolean,
-    tint: Color,
-    glyphSize: Dp,
-    diameter: Dp,
-): Modifier {
-    val target = motion.targetCycles
-    return playerPressCircle(
-        interactionSource = interactionSource,
-        trigger = motion.requestedCycles,
-        enabled = enabled && motion.active.value,
-        reduceMotion = motion.reduceMotion.value,
-        tint = tint,
-        glyphSize = glyphSize,
-        diameter = diameter,
-        // Keep the short press response (~270ms), not a 600ms pressed disc.
-        minimumHoldMs = SkipMotion.CircleHoldMs,
-        hasMotion = { motion.cycles.value < target },
-        settled = { true },
-    )
-}
-
-/** Draw-only feedback shared by expanded transport controls, never mini buttons. */
-@Composable
-internal fun Modifier.playerPressCircle(
-    interactionSource: MutableInteractionSource,
-    trigger: Int,
-    enabled: Boolean,
-    reduceMotion: Boolean,
-    tint: Color,
-    glyphSize: Dp,
-    diameter: Dp,
-    hasMotion: () -> Boolean,
-    settled: () -> Boolean,
-    minimumHoldMs: Int = 0,
-): Modifier {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val foreground = rememberIsForeground()
-    val opacity = remember { Animatable(0f) }
-    val hold = remember { Animatable(0f) }
-    var consumedTrigger by remember { mutableIntStateOf(trigger) }
-    // Updated lambdas let playback change while the same press response awaits
-    // the morph's first rise, without restarting the circle or its minimum hold.
-    val currentSettled by rememberUpdatedState(settled)
-    LaunchedEffect(pressed, trigger, foreground, enabled, reduceMotion) {
-        val clicked = trigger != consumedTrigger
-        consumedTrigger = trigger
-        if (!foreground || !enabled || reduceMotion) {
-            opacity.snapTo(0f)
-        } else if (pressed || clicked || hasMotion()) {
-            opacity.animateTo(1f, tween(SkipMotion.CircleInMs, easing = LinearOutSlowInEasing))
-            if (!pressed) {
-                if (minimumHoldMs > 0) {
-                    // An animation-clock hold, not wall-clock delay: duration
-                    // scale zero must collapse the whole response immediately.
-                    hold.snapTo(0f)
-                    hold.animateTo(1f, tween(minimumHoldMs))
-                }
-                snapshotFlow { currentSettled() }.first { it }
-                opacity.animateTo(0f, tween(SkipMotion.CircleOutMs))
-            }
-        } else {
-            // Cancelled presses never request a conveyor cycle or playback.
-            opacity.animateTo(0f, tween(SkipMotion.CircleOutMs))
-        }
-    }
-    return drawWithCache {
-        // The transport row leaves room for a disc just outside the skip touch
-        // box. Enlarge drawing only, never the glyph, layout, or hit target.
-        val circleSize = minOf(diameter.toPx(), glyphSize.toPx() * SkipMotion.CircleDiameter)
-        val radius = circleSize / 2f
-        val fill = tint.copy(alpha = tint.alpha * SkipMotion.CircleAlpha)
-        val brush = Brush.radialGradient(
-            0f to fill,
-            SkipMotion.CircleFeatherStart to fill,
-            1f to tint.copy(alpha = 0f),
-            center = Offset(size.width / 2f, size.height / 2f),
-            radius = radius,
-        )
-        onDrawBehind {
-            if (enabled && foreground && !reduceMotion) {
-                drawCircle(brush, radius = radius, alpha = opacity.value)
-            }
-        }
     }
 }

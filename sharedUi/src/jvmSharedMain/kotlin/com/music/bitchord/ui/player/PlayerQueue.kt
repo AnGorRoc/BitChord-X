@@ -1168,12 +1168,6 @@ internal fun AddedByBadge(who: AddedByUi, modifier: Modifier = Modifier) {
     }
 }
 
-/** The held menu keeps the row's metadata, but not its queue editing controls. */
-@Composable
-fun QueueSongPreview(song: Song) {
-    InlineQueueRow(song = song, onClick = {}, preview = true)
-}
-
 @Composable
 private fun InlineQueueRow(
     song: Song,

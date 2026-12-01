@@ -103,11 +103,6 @@ data class RawSearchResponse(
     val results: List<RawSongItem> = emptyList()
 )
 
-@Serializable
-data class RawSongsResponse(
-    val songs: List<RawSongItem> = emptyList()
-)
-
 /**
  * Put uncensored catalogue rows ahead of their clean duplicates.
  *
@@ -232,7 +227,7 @@ object JioSaavnService {
             // `song.getDetails` does not answer with the `{"songs":[…]}`
             // envelope `search.getResults` uses. It answers with a map keyed by
             // the id that was asked for — `{"5xceLLNe":{…}}` — so decoding it
-            // as [RawSongsResponse] found no `songs` key, produced an empty
+            // as that envelope found no `songs` key, produced an empty
             // list under `ignoreUnknownKeys`, and returned null without an
             // error or an exception to explain itself. Both shapes are read
             // here so neither endpoint changing its mind breaks the other.

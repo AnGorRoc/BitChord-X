@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
@@ -43,27 +41,6 @@ import androidx.compose.ui.window.WindowScope
 import java.awt.MouseInfo
 
 // The window's own frame, drawn by the application rather than by the system.
-
-/** The strip where the system's title bar would have been. */
-@Composable
-internal fun DesktopTitleBar() {
-    val enabled by DesktopTitleBarSetting.enabled.collectAsState()
-    if (!DesktopPlatform.drawsOwnWindowFrame || !enabled) return
-    DesktopTitleBarDragArea(
-        Modifier
-            .fillMaxWidth()
-            .height(WINDOW_CAPTION_HEIGHT)
-            .desktopWindowGlass(),
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            if (DesktopPlatform.isMac) {
-                DesktopWindowButtons(Modifier.align(Alignment.CenterStart))
-            } else {
-                DesktopWindowsCaptionButtons(Modifier.align(Alignment.CenterEnd))
-            }
-        }
-    }
-}
 
 /** Whether there is a title bar at all. */
 internal object DesktopTitleBarSetting {

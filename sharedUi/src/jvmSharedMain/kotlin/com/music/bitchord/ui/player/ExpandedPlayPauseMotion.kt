@@ -25,9 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import com.music.bitchord.ui.rememberIsForeground
-import kotlin.math.abs
 
 /**
  * Fits to consecutive frames of 60fps.design's Apple Music Play Pause Interaction,
@@ -182,22 +180,3 @@ internal fun ExpandedPlayPauseGlyph(
     }
 }
 
-@Composable
-internal fun Modifier.expandedPlayPausePressCircle(
-    motion: ExpandedPlayPauseMotion,
-    interactionSource: MutableInteractionSource,
-    tint: Color,
-    glyphSize: Dp,
-    diameter: Dp,
-): Modifier = playerPressCircle(
-    interactionSource = interactionSource,
-    trigger = motion.taps,
-    enabled = motion.visible.value,
-    reduceMotion = motion.reduceMotion.value,
-    tint = tint,
-    glyphSize = glyphSize,
-    diameter = diameter,
-    minimumHoldMs = ExpandedPlayPauseSpec.CircleHoldMs,
-    hasMotion = { false }, // External playback changes do not manufacture touch feedback.
-    settled = { abs(motion.phase.value - motion.target()) <= ExpandedPlayPauseSpec.CircleRemaining },
-)

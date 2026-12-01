@@ -3,7 +3,6 @@ package com.music.bitchord.ui.player
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +26,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
-import androidx.compose.ui.unit.Dp
 import com.music.bitchord.ui.rememberIsForeground
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -215,30 +213,6 @@ fun PlayerPlayPauseGlyph(
         },
     )
 }
-
-@Composable
-internal fun Modifier.playerPlayPausePressCircle(
-    motion: PlayerPlayPauseMotion,
-    interactionSource: MutableInteractionSource,
-    tint: Color,
-    glyphSize: Dp,
-    diameter: Dp,
-): Modifier = playerPressCircle(
-    interactionSource = interactionSource,
-    trigger = motion.taps,
-    enabled = motion.visible.value,
-    reduceMotion = motion.reduceMotion.value,
-    tint = tint,
-    glyphSize = glyphSize,
-    diameter = diameter,
-    minimumHoldMs = PlayPauseMotionSpec.CircleHoldMs,
-    hasMotion = { false }, // External playback changes never synthesize a press.
-    settled = {
-        val target = if (motion.playing.value) 1f else 0f
-        abs(motion.morph.value - target) <=
-            abs(motion.morphStart - target) * PlayPauseMotionSpec.CircleRemaining
-    },
-)
 
 /**
  * The contours depend only on the two vectors, which every caller passes as the
