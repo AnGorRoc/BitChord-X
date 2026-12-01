@@ -3367,6 +3367,9 @@ private fun BitChordApp(
         gestureSwipeForward = null
     }
 
+    // A second tap while the list is still on its way up restarts the trip instead of racing it.
+    var scrollToTopJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
     val selectTab: (Int, Boolean?) -> Unit = { index, swipeForward ->
         gestureSwipeForward = swipeForward
         navBarScroll.expand()
@@ -3375,8 +3378,9 @@ private fun BitChordApp(
                 navigator.clear()
                 viewModel.closeMoodGenre()
             } else {
-                scope.launch {
-                    currentListState.animateScrollToItem(0)
+                scrollToTopJob?.cancel()
+                scrollToTopJob = scope.launch {
+                    currentListState.scrollToTopSmoothly()
                 }
             }
         } else {
@@ -7074,4 +7078,18 @@ private val swipeActionIcons by lazy {
         addToQueue = SfIcons.PlayLast,
         addToPlaylist = SfIcons.AddToPlaylist,
     )
+}
+
+/** How far down the list may be before the trip up starts with a jump instead of a glide. */
+private const val SCROLL_TO_TOP_GLIDE_ITEMS = 8
+
+/**
+ * Back to the top of the list. A glide from far down the list animates through every row in
+ * between, which takes long and stutters as each is composed on the way, so a list further down
+ * than [SCROLL_TO_TOP_GLIDE_ITEMS] jumps to that row first and glides only the last stretch.
+ */
+private suspend fun LazyListState.scrollToTopSmoothly() {
+    if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0) return
+    if (firstVisibleItemIndex > SCROLL_TO_TOP_GLIDE_ITEMS) scrollToItem(SCROLL_TO_TOP_GLIDE_ITEMS)
+    animateScrollToItem(0)
 }
