@@ -8,6 +8,7 @@ import java.io.InputStream
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
+import java.net.Proxy
 import java.net.URI
 import java.util.Locale
 
@@ -328,6 +329,36 @@ object AddonSecurity {
             }
         }
         response
+    }
+
+    /**
+     * The one origin a request may reach on a private address, carried as an OkHttp request tag
+     * (which follows the request through redirects). See [privateConnectionGuard].
+     */
+    class AllowedOrigin(val baseUrl: String)
+
+    /**
+     * OkHttp network interceptor that refuses a connection that landed on a private, loopback or
+     * reserved address unless the request is for its tagged [AllowedOrigin].
+     *
+     * [isSafeExternalUrl] resolves a name before the request, and OkHttp resolves it again to
+     * connect. A name whose DNS answers a public address the first time and a private one the
+     * second (DNS rebinding) passed the first check and reached the LAN anyway. This looks at the
+     * address the socket actually connected to, on every hop. Only direct connections are judged:
+     * through a proxy the socket address is the proxy's, which says nothing about the target.
+     */
+    fun privateConnectionGuard(): Interceptor = Interceptor { chain ->
+        val request = chain.request()
+        val route = chain.connection()?.route()
+        val address = route?.takeIf { it.proxy.type() == Proxy.Type.DIRECT }?.socketAddress?.address
+        if (address != null && isPrivateOrReservedInetAddress(address)) {
+            val allowed = request.tag(AllowedOrigin::class.java)?.baseUrl
+            val target = parseOrigin(request.url.toString())
+            if (allowed == null || target == null || target != parseOrigin(allowed)) {
+                throw IOException("Blocked a connection to a private network address")
+            }
+        }
+        chain.proceed(request)
     }
 
     /**
