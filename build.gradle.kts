@@ -41,7 +41,7 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bitchordVersionCode"] = 45
+extra["bitchordVersionCode"] = 46
 extra["bitchordVersionName"] = "1.10.2"
 
 /*
@@ -63,7 +63,7 @@ extra["bitchordVersionName"] = "1.10.2"
  * the phone compares the watch's installed APK with the one it carries, so a
  * beta watch app shows "Update available" as soon as the phone has the release.
  */
-extra["bitchordBetaSuffix"] = "beta4"
+extra["bitchordBetaSuffix"] = ""
 
 /*
  * The release assets, named the way AppUpdateChecker.apkAssetUrl looks for
