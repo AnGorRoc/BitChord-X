@@ -16,6 +16,7 @@ import com.music.bitchord.data.listentogether.PartyMembership
 import com.music.bitchord.data.listentogether.PartyPlayback
 import com.music.bitchord.data.listentogether.PartyPreview
 import com.music.bitchord.data.listentogether.PartyProtocol
+import com.music.bitchord.data.listentogether.PartyPseudonyms
 import com.music.bitchord.data.listentogether.PartyQueue
 import com.music.bitchord.data.listentogether.PartyServers
 import com.music.bitchord.data.listentogether.PartySnapshot
@@ -327,8 +328,8 @@ internal object DesktopListenTogether {
             post(
                 "$server/api/parties",
                 JoinRequest(
-                    who.userId,
-                    who.deviceId,
+                    who.on(server).userId,
+                    who.on(server).deviceId,
                     who.name,
                     who.avatar,
                     maxMembers.coerceIn(2, 10),
@@ -362,7 +363,7 @@ internal object DesktopListenTogether {
                 enter(nickname, target) { who, server ->
                     post(
                         "$server/api/parties/$trimmed/join",
-                        JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+                        JoinRequest(who.on(server).userId, who.on(server).deviceId, who.name, who.avatar),
                         heldTokenFor(trimmed),
                     )
                 }
@@ -957,7 +958,7 @@ internal object DesktopListenTogether {
         session = null
         val membership = post(
             "$server/api/parties/$code/join",
-            JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+            JoinRequest(who.on(server).userId, who.on(server).deviceId, who.name, who.avatar),
             heldTokenFor(code),
         )
         token = membership.token
@@ -1158,6 +1159,28 @@ internal object DesktopListenTogether {
     )
 
     /**
+     * What [serverBase] is told this identity is: the ids turned into that server's own
+     * pseudonyms ([PartyPseudonyms]), so two party servers cannot match up one listener. Every
+     * join, create and rejoin sends these, never the ids [identity] holds.
+     */
+    private fun Identity.on(serverBase: String): Identity {
+        val secret = pseudonymSecret()
+        val guest = userId.startsWith(GUEST_PREFIX)
+        return copy(
+            userId = (if (guest) GUEST_PREFIX else "") +
+                PartyPseudonyms.derive(secret, serverBase, "user:${userId.removePrefix(GUEST_PREFIX)}"),
+            deviceId = PartyPseudonyms.derive(secret, serverBase, "device:$deviceId"),
+        )
+    }
+
+    /** The key behind [PartyPseudonyms], made once per install and never sent anywhere. */
+    private fun pseudonymSecret(): String = synchronized(this) {
+        persistence.string(KEY_PSEUDONYM_SECRET).ifBlank {
+            UUID.randomUUID().toString().also { persistence.saveString(KEY_PSEUDONYM_SECRET, it) }
+        }
+    }
+
+    /**
      * Who this device jams as, or null when it cannot.
      *
      * A party is joined as an account: the id is derived from the signed-in account and profile so
@@ -1170,7 +1193,7 @@ internal object DesktopListenTogether {
     private fun guestIdentity(nickname: String): Identity {
         val device = deviceId()
         return Identity(
-            userId = "guest-" + sha256("guest:$device").take(32),
+            userId = GUEST_PREFIX + sha256("guest:$device").take(32),
             deviceId = device,
             name = nickname.trim().takeIf { it.isNotBlank() } ?: "Guest",
             avatar = null,
@@ -1430,6 +1453,8 @@ internal object DesktopListenTogether {
     private const val KEY_SERVER = "listen_together_server"
     private const val KEY_CODE = "listen_together_code"
     private const val KEY_TOKEN = "listen_together_token"
+    private const val KEY_PSEUDONYM_SECRET = "listen_together_pseudonym_secret"
+    private const val GUEST_PREFIX = "guest-"
     private const val KEY_DEVICE = "listen_together_device"
     private const val KEY_NICKNAME = "listen_together_nickname"
     private const val KEY_DEVICE_NAME = "listen_together_device_name"

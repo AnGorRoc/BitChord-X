@@ -942,7 +942,7 @@ object ListenTogether {
         val membership = post(
             "$serverBase/api/parties",
             JoinRequest(
-                who.userId, who.deviceId, who.name, who.avatar, maxMembers,
+                who.on(serverBase).userId, who.on(serverBase).deviceId, who.name, who.avatar, maxMembers,
                 autoplayEnabled = AppSettings.autoplay.value,
                 accountProof = proofForJoin(serverBase),
                 deviceName = deviceName(),
@@ -1008,7 +1008,7 @@ object ListenTogether {
         val membership = post(
             "$serverBase/api/parties/$cleaned/join",
             JoinRequest(
-                who.userId, who.deviceId, who.name, who.avatar,
+                who.on(serverBase).userId, who.on(serverBase).deviceId, who.name, who.avatar,
                 accountProof = proofForJoin(serverBase), deviceName = deviceName(),
             ),
             heldTokenFor(cleaned),
@@ -1119,7 +1119,7 @@ object ListenTogether {
                 post(
                     "$targetBase/api/parties/$cleanedTargetCode/join",
                     JoinRequest(
-                        who.userId, who.deviceId, who.name, who.avatar,
+                        who.on(targetBase).userId, who.on(targetBase).deviceId, who.name, who.avatar,
                         accountProof = proofForJoin(targetBase), deviceName = deviceName(),
                     ),
                     heldTokenFor(cleanedTargetCode),
@@ -1706,7 +1706,7 @@ object ListenTogether {
         val membership = post(
             "$server/api/parties/$code/join",
             JoinRequest(
-                who.userId, who.deviceId, who.name, who.avatar,
+                who.on(server).userId, who.on(server).deviceId, who.name, who.avatar,
                 accountProof = proofForJoin(server), deviceName = deviceName(),
             ),
             heldTokenFor(code),
@@ -1967,6 +1967,43 @@ object ListenTogether {
     )
 
     /**
+     * What [serverBase] is told this identity is: the ids turned into that server's own
+     * pseudonyms ([PartyPseudonyms]), so two party servers cannot match up one listener. Every
+     * join, create and rejoin sends these, never the ids [identity] holds.
+     */
+    private fun Identity.on(serverBase: String): Identity {
+        val secret = pseudonymSecret()
+        val guest = userId.startsWith(GUEST_PREFIX)
+        return copy(
+            userId = (if (guest) GUEST_PREFIX else "") +
+                PartyPseudonyms.derive(secret, serverBase, "user:${userId.removePrefix(GUEST_PREFIX)}"),
+            deviceId = PartyPseudonyms.derive(secret, serverBase, "device:$deviceId"),
+        )
+    }
+
+    /**
+     * The key behind [PartyPseudonyms], made once per install and kept beside the party token: in
+     * the Keystore-backed store, out of backups, never sent anywhere. Losing it only gives every
+     * server a new pseudonym. Where that store cannot be opened at all a key for this process alone
+     * is used, so the ids still never go out raw; a restart already hands the old seat back.
+     */
+    private fun pseudonymSecret(): String {
+        cachedPseudonymSecret?.let { return it }
+        return synchronized(pseudonymSecretLock) {
+            cachedPseudonymSecret ?: run {
+                val store = runCatching { secretPrefs() }.getOrNull()
+                val saved = store?.getString(KEY_PSEUDONYM_SECRET, null)?.takeIf { it.isNotBlank() }
+                saved ?: UUID.randomUUID().toString().also { fresh ->
+                    store?.edit()?.putString(KEY_PSEUDONYM_SECRET, fresh)?.commit()
+                }
+            }.also { cachedPseudonymSecret = it }
+        }
+    }
+
+    @Volatile private var cachedPseudonymSecret: String? = null
+    private val pseudonymSecretLock = Any()
+
+    /**
      * Who this device is jamming as, or null if it cannot.
      *
      * [AuthStore.isSignedIn][com.music.bitchord.auth.AuthStore.isSignedIn]
@@ -1994,7 +2031,7 @@ object ListenTogether {
             ?: com.music.bitchord.data.settings.AppSettings.userName.value.trim().takeIf { it.isNotBlank() }
             ?: com.music.bitchord.data.settings.AppSettings.defaultUserName()
         return Identity(
-            userId = "guest-" + sha256("guest:$device").take(32),
+            userId = GUEST_PREFIX + sha256("guest:$device").take(32),
             deviceId = device,
             name = name,
             avatar = null,
@@ -2412,6 +2449,8 @@ object ListenTogether {
     private val ABSOLUTE_URL = Regex("""(?:https?|wss?)://[^\s,;)\]}'\"]+""", RegexOption.IGNORE_CASE)
     private const val KEY_CODE = "party_code"
     private const val KEY_TOKEN = "party_token"
+    private const val KEY_PSEUDONYM_SECRET = "pseudonym_secret"
+    private const val GUEST_PREFIX = "guest-"
     private const val KEY_DEVICE = "device_id"
     private const val KEY_NICKNAME = "party_nickname"
     private const val KEY_DEVICE_NAME = "device_name"
