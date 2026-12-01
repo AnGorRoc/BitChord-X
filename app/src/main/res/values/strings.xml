@@ -91,6 +91,17 @@
     <string name="search_hint">Artists, Songs, Lyrics and More</string>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No settings match “%1$s”</string>
+    <string name="settings_cluster_listening">Listening</string>
+    <string name="settings_cluster_look">Look &amp; player</string>
+    <string name="settings_cluster_library">Library &amp; data</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d setting</item>
+        <item quantity="other">%1$d settings</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">No exact match · %1$d similar setting</item>
+        <item quantity="other">No exact match · %1$d similar settings</item>
+    </plurals>
     <string name="recent_search_edit">Edit “%1$s”</string>
     <string name="recent_search_remove">Remove “%1$s” from recent searches</string>
     <string name="storage_required_save">Storage access is needed to save songs</string>

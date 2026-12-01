@@ -983,6 +983,17 @@
     <string name="settings_search_hint">सेटिंग्स खोजें</string>
 
     <string name="settings_search_empty">“%1$s” से मेल खाने वाली कोई सेटिंग नहीं है</string>
+    <string name="settings_cluster_listening">सुनना</string>
+    <string name="settings_cluster_look">रूप और प्लेयर</string>
+    <string name="settings_cluster_library">लाइब्रेरी और डेटा</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d सेटिंग</item>
+        <item quantity="other">%1$d सेटिंग्स</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">कोई सटीक मिलान नहीं · %1$d मिलती-जुलती सेटिंग</item>
+        <item quantity="other">कोई सटीक मिलान नहीं · %1$d मिलती-जुलती सेटिंग्स</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">स्मार्ट ऑडियो अलाइनमेंट</string>

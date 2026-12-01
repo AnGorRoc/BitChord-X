@@ -984,6 +984,17 @@
     <string name="settings_search_hint">Rechercher dans les paramètres</string>
 
     <string name="settings_search_empty">Aucun paramètre ne correspond à « %1$s »</string>
+    <string name="settings_cluster_listening">Écoute</string>
+    <string name="settings_cluster_look">Apparence et lecteur</string>
+    <string name="settings_cluster_library">Bibliothèque et données</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d paramètre</item>
+        <item quantity="other">%1$d paramètres</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">Aucune correspondance exacte · %1$d paramètre proche</item>
+        <item quantity="other">Aucune correspondance exacte · %1$d paramètres proches</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">Alignement audio intelligent</string>

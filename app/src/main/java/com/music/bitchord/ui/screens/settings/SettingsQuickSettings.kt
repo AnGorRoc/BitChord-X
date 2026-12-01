@@ -448,37 +448,45 @@ private fun QuickSettingsEditor(
                         }
                     }
                     EditorHeader(stringResource(R.string.quick_settings_more))
-                    available.filterNot { it in draft }.forEach { setting ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(enabled = !full) {
-                                    haptics.play(Haptic.Tick)
-                                    draft = draft + setting
+                    // The rest, filed under the page each lives on and in that
+                    // page's order, so a setting is found where Settings keeps it.
+                    available.filterNot { it in draft }
+                        .groupBy { it.page }
+                        .toSortedMap(compareBy { it.ordinal })
+                        .forEach { (page, settings) ->
+                            EditorSubheader(stringResource(page.title))
+                            settings.forEach { setting ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable(enabled = !full) {
+                                            haptics.play(Haptic.Tick)
+                                            draft = draft + setting
+                                        }
+                                        .alpha(if (full) 0.4f else 1f)
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Rounded.Add,
+                                            contentDescription = null,
+                                            tint = Color(0xFF34C759),
+                                        )
+                                    }
+                                    Icon(setting.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = stringResource(setting.title),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
-                                .alpha(if (full) 0.4f else 1f)
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Rounded.Add,
-                                    contentDescription = null,
-                                    tint = Color(0xFF34C759),
-                                )
                             }
-                            Icon(setting.icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(setting.title),
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
                         }
-                    }
                 }
             }
         },
@@ -488,6 +496,17 @@ private fun QuickSettingsEditor(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
+    )
+}
+
+/** A page's name over its settings, under the "More" header: quieter than it. */
+@Composable
+private fun EditorSubheader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
     )
 }
 

@@ -983,6 +983,17 @@
     <string name="settings_search_hint">Einstellungen durchsuchen</string>
 
     <string name="settings_search_empty">Keine Einstellungen passen zu „%1$s“</string>
+    <string name="settings_cluster_listening">Hören</string>
+    <string name="settings_cluster_look">Aussehen &amp; Player</string>
+    <string name="settings_cluster_library">Mediathek &amp; Daten</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d Einstellung</item>
+        <item quantity="other">%1$d Einstellungen</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">Keine genaue Übereinstimmung · %1$d ähnliche Einstellung</item>
+        <item quantity="other">Keine genaue Übereinstimmung · %1$d ähnliche Einstellungen</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">Intelligente Audio-Ausrichtung</string>

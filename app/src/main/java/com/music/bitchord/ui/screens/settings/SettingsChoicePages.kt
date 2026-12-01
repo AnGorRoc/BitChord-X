@@ -40,20 +40,37 @@ import com.music.bitchord.data.settings.LosslessCacheLevel
 import com.music.bitchord.ui.icons.SfIcons
 import java.util.Locale
 
-/** The main page's list of categories: a glyph and a name each, and a chevron into it. */
+/**
+ * The main page's list of categories, filed under their [SettingsCluster]: a
+ * glyph and a name each, a line naming a few of the settings inside, and a
+ * chevron into it.
+ */
 @Composable
 internal fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
-    SettingsGroup {
-        SettingsCategory.entries.filter { it != SettingsCategory.ABOUT }.forEachIndexed { index, category ->
-            if (index > 0) RowDivider()
-            SettingsRow(
-                icon = category.icon,
-                title = stringResource(category.title),
-                onClick = { onOpen(category) },
-            )
+    SettingsCategory.entries
+        .filter { it.cluster != null }
+        .groupBy { it.cluster!! }
+        .forEach { (cluster, categories) ->
+            SettingsGroup(header = stringResource(cluster.title)) {
+                categories.forEachIndexed { index, category ->
+                    if (index > 0) RowDivider()
+                    val preview = category.preview.map { stringResource(it).withoutTag() }
+                    SettingsRow(
+                        icon = category.icon,
+                        title = stringResource(category.title),
+                        subtitle = preview.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+                        subtitleMaxLines = 1,
+                        onClick = { onOpen(category) },
+                    )
+                }
+            }
         }
-    }
 }
+
+/** "Automix [BETA]" as just "Automix": a tag belongs on the row, not in a list of names. */
+private fun String.withoutTag(): String = replace(BRACKET_TAG, "").trim()
+
+private val BRACKET_TAG = Regex("""\s*[\[(][^\])]*[\])]""")
 
 /**
  * One of [SettingsChoiceKind]'s settings as a page: its options in a card,

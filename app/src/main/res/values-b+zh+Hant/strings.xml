@@ -964,6 +964,15 @@
     <string name="settings_search_hint">搜尋設定</string>
 
     <string name="settings_search_empty">沒有與「%1$s」相符的設定</string>
+    <string name="settings_cluster_listening">聆聽</string>
+    <string name="settings_cluster_look">外觀與播放器</string>
+    <string name="settings_cluster_library">資料庫與資料</string>
+    <plurals name="settings_search_results">
+        <item quantity="other">%1$d 項設定</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="other">無完全相符 · %1$d 項相近設定</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">智慧音訊對齊</string>

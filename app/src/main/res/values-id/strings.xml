@@ -965,6 +965,15 @@
     <string name="settings_search_hint">Cari pengaturan</string>
 
     <string name="settings_search_empty">Tidak ada pengaturan yang cocok dengan “%1$s”</string>
+    <string name="settings_cluster_listening">Mendengarkan</string>
+    <string name="settings_cluster_look">Tampilan &amp; pemutar</string>
+    <string name="settings_cluster_library">Pustaka &amp; data</string>
+    <plurals name="settings_search_results">
+        <item quantity="other">%1$d pengaturan</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="other">Tidak ada yang persis cocok · %1$d pengaturan serupa</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">Penyelarasan audio cerdas</string>

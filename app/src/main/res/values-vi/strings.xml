@@ -760,6 +760,15 @@
     <string name="settings_search_hint">Tìm kiếm cài đặt</string>
 
     <string name="settings_search_empty">Không có cài đặt nào khớp với “%1$s”</string>
+    <string name="settings_cluster_listening">Nghe nhạc</string>
+    <string name="settings_cluster_look">Giao diện &amp; trình phát</string>
+    <string name="settings_cluster_library">Thư viện &amp; dữ liệu</string>
+    <plurals name="settings_search_results">
+        <item quantity="other">%1$d cài đặt</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="other">Không có kết quả khớp chính xác · %1$d cài đặt tương tự</item>
+    </plurals>
 
     <string name="thai">Thai</string>
 

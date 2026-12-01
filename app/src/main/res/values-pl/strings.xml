@@ -1019,6 +1019,21 @@
     <string name="settings_search_hint">Szukaj w ustawieniach</string>
 
     <string name="settings_search_empty">Brak ustawień pasujących do „%1$s”</string>
+    <string name="settings_cluster_listening">Słuchanie</string>
+    <string name="settings_cluster_look">Wygląd i odtwarzacz</string>
+    <string name="settings_cluster_library">Biblioteka i dane</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d ustawienie</item>
+        <item quantity="few">%1$d ustawienia</item>
+        <item quantity="many">%1$d ustawień</item>
+        <item quantity="other">%1$d ustawienia</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">Brak dokładnych wyników · %1$d podobne ustawienie</item>
+        <item quantity="few">Brak dokładnych wyników · %1$d podobne ustawienia</item>
+        <item quantity="many">Brak dokładnych wyników · %1$d podobnych ustawień</item>
+        <item quantity="other">Brak dokładnych wyników · %1$d podobnego ustawienia</item>
+    </plurals>
 
 
 

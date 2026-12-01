@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -90,8 +93,19 @@ fun SettingsScreen(
         }.getOrNull() ?: "1.0"
     }
 
-    val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
+    // Read strictly first — every word has to land. Only when that finds
+    // nothing is the query read again, one level looser at a time (typos
+    // forgiven, then any one word), so a near miss never crowds out an exact
+    // answer. Remembered as the query it was loosened for.
+    var loosened by remember { mutableStateOf<Pair<String, SettingsQuery.Level>?>(null) }
+    val level = loosened?.takeIf { searching && it.first == searchQuery }?.second ?: SettingsQuery.Level.STRICT
+    val relaxed = level != SettingsQuery.Level.STRICT
+    val query = remember(searchQuery, searching, level) {
+        SettingsQuery(if (searching) searchQuery else "", level)
+    }
+    val search = SettingsSearch(query, inPage = section != null)
+    var resultCount by remember { mutableIntStateOf(0) }
     fun shows(category: SettingsCategory) = section == category || searching
     val watchAvailable = remember { WatchInstaller.available(context) }
     val userName by AppSettings.userName.collectAsStateWithLifecycle()
@@ -134,6 +148,10 @@ fun SettingsScreen(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
 
+            if (searching && resultCount > 0) {
+                SettingsSearchSummary(count = resultCount, approximate = relaxed)
+            }
+
             if (!searching) {
                 SettingsQuickSettingsGroup(onOpenSection = onOpenSection)
             }
@@ -156,65 +174,61 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.AUDIO_QUALITY)) {
-            SettingsAudioQualityGroup(
-                search = search,
-                onSources = onSources,
-                onOpenChoice = onOpenChoice,
-            )
+        SettingsCategory.entries.forEach { category ->
+            if (category == SettingsCategory.ABOUT || !shows(category)) return@forEach
+            CompositionLocalProvider(
+                LocalSettingsCategory provides SettingsCategoryContext(category, onOpenSection),
+            ) {
+                when (category) {
+                    SettingsCategory.AUDIO_QUALITY -> SettingsAudioQualityGroup(
+                        search = search,
+                        onSources = onSources,
+                        onOpenChoice = onOpenChoice,
+                    )
+                    SettingsCategory.PLAYBACK -> SettingsPlaybackSection(search = search, onOpenChoice = onOpenChoice)
+                    SettingsCategory.SOUND -> SettingsSoundSection(search = search, onEqualizer = onEqualizer)
+                    SettingsCategory.OUTPUT -> SettingsOutputSection(
+                        search = search,
+                        onOpenChoice = onOpenChoice,
+                        onConfirmFixedVolume = onConfirmFixedVolume,
+                    )
+                    SettingsCategory.APPEARANCE -> SettingsAppearanceSection(search = search, onOpenChoice = onOpenChoice)
+                    SettingsCategory.PLAYER -> SettingsPlayerSection(
+                        search = search,
+                        windowWidth = windowWidth,
+                        onSpotifyCanvasAuth = onSpotifyCanvasAuth,
+                        onEditSignatureApi = onEditSignatureApi,
+                    )
+                    SettingsCategory.LYRICS -> SettingsLyricsSection(
+                        search = search,
+                        onLyricsSources = onLyricsSources,
+                        onTranslationLanguage = onTranslationLanguage,
+                    )
+                    SettingsCategory.EFFECTS_PERFORMANCE -> {
+                        SettingsEffectsSection(search = search)
+                        SettingsPerformanceSection(search = search)
+                    }
+                    SettingsCategory.CONTENT_PREFERENCES -> SettingsContentPreferencesSection(search = search)
+                    SettingsCategory.DOWNLOADS -> SettingsDownloadsSection(search = search, onOpenChoice = onOpenChoice)
+                    SettingsCategory.LOCAL_MUSIC -> SettingsLocalMusicSection(search = search)
+                    SettingsCategory.STORAGE -> SettingsStorageSection(search = search, onOpenChoice = onOpenChoice)
+                    SettingsCategory.PRIVACY_DATA -> SettingsYourDataSection(
+                        search = search,
+                        onOpenReplay = onOpenReplay,
+                        onDriveBackup = onDriveBackup,
+                    )
+                    SettingsCategory.LANGUAGE -> SettingsLanguageSection(search = search, onAppLanguage = onAppLanguage)
+                    SettingsCategory.ADVANCED -> SettingsAdvancedSection(search = search)
+                    SettingsCategory.ABOUT -> Unit
+                }
+            }
         }
-        if (shows(SettingsCategory.APPEARANCE)) {
-            SettingsAppearanceSection(search = search, onOpenChoice = onOpenChoice)
-        }
-        if (shows(SettingsCategory.EFFECTS_PERFORMANCE)) {
-            SettingsEffectsSection(search = search)
-            SettingsPerformanceSection(search = search)
-        }
-        if (shows(SettingsCategory.PLAYER)) {
-            SettingsPlayerSection(
-                search = search,
-                windowWidth = windowWidth,
-                onSpotifyCanvasAuth = onSpotifyCanvasAuth,
-                onEditSignatureApi = onEditSignatureApi,
-            )
-        }
-        if (shows(SettingsCategory.LYRICS)) {
-            SettingsLyricsSection(
-                search = search,
-                onLyricsSources = onLyricsSources,
-                onTranslationLanguage = onTranslationLanguage,
-            )
-        }
-        if (shows(SettingsCategory.PLAYBACK)) {
-            SettingsPlaybackSection(search = search, onOpenChoice = onOpenChoice)
-        }
-        if (shows(SettingsCategory.SOUND)) {
-            SettingsSoundSection(search = search, onEqualizer = onEqualizer)
-        }
-        if (shows(SettingsCategory.OUTPUT)) {
-            SettingsOutputSection(
-                search = search,
-                onOpenChoice = onOpenChoice,
-                onConfirmFixedVolume = onConfirmFixedVolume,
-            )
-        }
-        if (shows(SettingsCategory.CONTENT_PREFERENCES)) {
-            SettingsContentPreferencesSection(search = search)
-        }
-        if (shows(SettingsCategory.DOWNLOADS)) {
-            SettingsDownloadsSection(search = search, onOpenChoice = onOpenChoice)
-        }
-        if (shows(SettingsCategory.STORAGE)) {
-            SettingsStorageSection(search = search, onOpenChoice = onOpenChoice)
-        }
-        if (shows(SettingsCategory.LOCAL_MUSIC)) {
-            SettingsLocalMusicSection(search = search)
-        }
-        // Lives on the Listen Together page; here only so a search still finds it.
+
+        // These live on the Listen Together page and the watch row; here only
+        // so a search still finds them.
         if (searching) {
             SettingsListenTogetherDeviceSection(search = search)
         }
-
         if (searching && watchAvailable) {
             SearchableSettingsGroup(search) {
                 row(stringResource(R.string.wear_os_section), "watch", "wear os", "galaxy watch", "pixel watch", "install") {
@@ -223,22 +237,21 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.PRIVACY_DATA)) {
-            SettingsYourDataSection(
-                search = search,
-                onOpenReplay = onOpenReplay,
-                onDriveBackup = onDriveBackup,
-            )
-        }
-        if (shows(SettingsCategory.LANGUAGE)) {
-            SettingsLanguageSection(search = search, onAppLanguage = onAppLanguage)
-        }
-        if (shows(SettingsCategory.ADVANCED)) {
-            SettingsAdvancedSection(search = search)
+        // Nothing even on the loose reading: say so, and lay out the
+        // categories so the setting can still be found by looking.
+        if (searching && level == SettingsQuery.Level.ANY && !search.anyMatch) {
+            MessageState(stringResource(R.string.settings_search_empty, searchQuery))
+            SettingsCategoryList(onOpen = onOpenSection)
         }
 
-        if (searching && !search.anyMatch) {
-            MessageState(stringResource(R.string.settings_search_empty, searchQuery))
+        // Settled once every group has been drawn and counted: fall back to
+        // the loose reading when the strict one found nothing, and keep the
+        // count under the field current.
+        SideEffect {
+            if (searching && !search.anyMatch && level != SettingsQuery.Level.ANY) {
+                loosened = searchQuery to SettingsQuery.Level.entries[level.ordinal + 1]
+            }
+            if (resultCount != search.resultCount) resultCount = search.resultCount
         }
 
         if (section == null && searchQuery.isBlank()) {

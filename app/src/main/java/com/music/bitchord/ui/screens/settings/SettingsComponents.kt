@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -62,6 +65,9 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -437,24 +443,71 @@ internal val ICON_GAP = 14.dp
 internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
 
 /**
- * What is typed into the field under the Settings title, and whether anything
- * on the screen has answered to it.
+ * What is typed into the field under the Settings title, how it is read (see
+ * [SettingsQuery]), and how much of the screen has answered to it.
  */
 internal class SettingsSearch(
-    query: String,
+    val query: SettingsQuery,
     /** Drawing one category's page rather than the main one: its top bar names it. */
     val inPage: Boolean = false,
 ) {
-    private val needle = query.trim()
+    constructor(text: String, inPage: Boolean = false) : this(SettingsQuery(text), inPage)
 
-    var anyMatch = false
-        private set
+    /** Something has been typed: groups say where they live and light up what matched. */
+    val active: Boolean get() = !query.isEmpty
 
-    fun matches(vararg keywords: String?): Boolean {
-        val hit = needle.isEmpty() ||
-            keywords.any { it?.contains(needle, ignoreCase = true) == true }
-        if (hit) anyMatch = true
-        return hit
+    /**
+     * Rows shown per group, keyed by the group's place in the composition so
+     * a group drawn again on its own replaces its count rather than adding to it.
+     */
+    private val shown = HashMap<Int, Int>()
+
+    val anyMatch: Boolean get() = shown.values.any { it > 0 }
+
+    /** How many rows the search turned up, across every group drawn. */
+    val resultCount: Int get() = shown.values.sum()
+
+    fun matches(vararg keywords: String?): Boolean = query.matches(*keywords)
+
+    fun record(group: Int, rows: Int) {
+        shown[group] = rows
+    }
+}
+
+/**
+ * The category the groups being drawn belong to, so a search result can say
+ * where it lives and take you there. Null outside any category.
+ */
+internal class SettingsCategoryContext(val category: SettingsCategory, val onOpen: (SettingsCategory) -> Unit)
+
+internal val LocalSettingsCategory = staticCompositionLocalOf<SettingsCategoryContext?> { null }
+
+/** The search the rows being drawn answered, for their titles to light up; null when not searching. */
+internal val LocalSettingsHighlight = staticCompositionLocalOf<SettingsQuery?> { null }
+
+/**
+ * [text] with the parts the current search matched picked out in the accent
+ * colour, or plain when nothing is being searched.
+ */
+@Composable
+internal fun highlighted(text: String): AnnotatedString {
+    val query = LocalSettingsHighlight.current ?: return AnnotatedString(text)
+    val accent = MaterialTheme.colorScheme.primary
+    return remember(text, query, accent) {
+        val ranges = query.highlights(text)
+        if (ranges.isEmpty()) {
+            AnnotatedString(text)
+        } else {
+            buildAnnotatedString {
+                append(text)
+                val style = SpanStyle(
+                    color = accent,
+                    fontWeight = FontWeight.SemiBold,
+                    background = accent.copy(alpha = 0.14f),
+                )
+                ranges.forEach { addStyle(style, it.first, (it.last + 1).coerceAtMost(text.length)) }
+            }
+        }
     }
 }
 
@@ -462,6 +515,8 @@ internal class SettingsSearch(
 internal class SettingsGroupScope(
     private val search: SettingsSearch,
     private val header: String?,
+    /** The name of the category the group sits in, which a search may also name. */
+    private val category: String? = null,
 ) {
     class Entry(
         val divided: Boolean,
@@ -477,7 +532,7 @@ internal class SettingsGroupScope(
         visible: Boolean = true,
         content: @Composable () -> Unit,
     ) {
-        if (search.matches(header, *keywords)) entries += Entry(divided, visible, content)
+        if (search.matches(*keywords, header, category)) entries += Entry(divided, visible, content)
     }
 }
 
@@ -489,40 +544,60 @@ internal inline fun SearchableSettingsGroup(
     topSpacing: Dp? = null,
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
-    val scope = SettingsGroupScope(search, header)
+    val categoryContext = LocalSettingsCategory.current
+    val categoryTitle = categoryContext?.let { stringResource(it.category.title) }
+    val scope = SettingsGroupScope(search, header, categoryTitle)
     scope.content()
+    val groupKey = currentCompositeKeyHash
+    search.record(groupKey, scope.entries.count { it.visible })
     if (scope.entries.isEmpty()) return
     val inPageHeader = header != null && search.inPage
+    // A search result names where it lives — "Category › Group" — and a tap
+    // there opens that page, with everything around the match.
+    val breadcrumb = search.active && !search.inPage && categoryTitle != null
+    val shownHeader = when {
+        inPageHeader -> null
+        breadcrumb && header != null && !header.equals(categoryTitle, ignoreCase = true) -> "$categoryTitle › $header"
+        breadcrumb -> categoryTitle
+        else -> header
+    }
     val resolvedTopSpacing = topSpacing ?: if (inPageHeader) 0.dp else 26.dp
     SettingsGroup(
-        header = header.takeUnless { inPageHeader },
+        header = shownHeader,
         footer = footer,
         topSpacing = resolvedTopSpacing,
+        onHeaderClick = if (breadcrumb) {
+            { categoryContext.onOpen(categoryContext.category) }
+        } else {
+            null
+        },
     ) {
-        scope.entries.forEachIndexed { index, entry ->
-            val hasVisibleBefore = scope.entries.take(index).any { it.visible }
-            AnimatedVisibility(
-                visible = entry.visible,
-                enter = fadeIn(tween(220)) + expandVertically(
-                    spring(
-                        dampingRatio = 0.82f,
-                        stiffness = Spring.StiffnessMediumLow,
+        CompositionLocalProvider(LocalSettingsHighlight provides search.query.takeIf { search.active }) {
+            scope.entries.forEachIndexed { index, entry ->
+                val hasVisibleBefore = scope.entries.take(index).any { it.visible }
+                AnimatedVisibility(
+                    visible = entry.visible,
+                    enter = fadeIn(tween(220)) + expandVertically(
+                        spring(
+                            dampingRatio = 0.82f,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
                     ),
-                ),
-                exit = fadeOut(tween(180)) + shrinkVertically(
-                    spring(
-                        dampingRatio = 0.82f,
-                        stiffness = Spring.StiffnessMediumLow,
+                    exit = fadeOut(tween(180)) + shrinkVertically(
+                        spring(
+                            dampingRatio = 0.82f,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
                     ),
-                ),
-            ) {
-                Column {
-                    when {
-                        hasVisibleBefore && entry.divided -> RowDivider()
-                        !hasVisibleBefore && !entry.divided -> Spacer(Modifier.height(10.dp))
-                    }
-                    CompositionLocalProvider(LocalSubRowStandalone provides entry.divided) {
-                        entry.content()
+                ) {
+                    Column {
+                        when {
+                            hasVisibleBefore && entry.divided -> RowDivider()
+                            !hasVisibleBefore && !entry.divided -> Spacer(Modifier.height(10.dp))
+                        }
+                        CompositionLocalProvider(LocalSubRowStandalone provides entry.divided) {
+                            entry.content()
+                        }
                     }
                 }
             }
@@ -550,9 +625,35 @@ internal fun SettingsGroup(
     footer: String? = null,
     /** Room above the card, where there is no [header] to provide it. */
     topSpacing: Dp = 26.dp,
+    /** Makes the [header] a link: drawn in the accent colour with a chevron after it. */
+    onHeaderClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    if (header != null) {
+    if (header != null && onHeaderClick != null) {
+        Row(
+            modifier = Modifier
+                .padding(start = GROUP_INSET, end = GROUP_INSET, top = 20.dp, bottom = 2.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onHeaderClick)
+                .padding(start = 4.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = header.uppercase(Locale.ROOT),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                SfIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    } else if (header != null) {
         Text(
             text = header.uppercase(Locale.ROOT),
             style = MaterialTheme.typography.labelSmall,
@@ -618,6 +719,7 @@ internal fun SettingsRow(
     iconContent: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    subtitleMaxLines: Int = 5,
 ) {
     val animatedAlpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.45f,
@@ -654,7 +756,7 @@ internal fun SettingsRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = title,
+                    text = highlighted(title),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -672,7 +774,8 @@ internal fun SettingsRow(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 5,
+                    maxLines = subtitleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -699,7 +802,7 @@ internal fun SettingsRow(
  * divider or at the top of its card, rather than hanging off the row above.
  * Set per row by [SearchableSettingsGroup], which knows which rows are divided.
  */
-private val LocalSubRowStandalone = staticCompositionLocalOf { false }
+internal val LocalSubRowStandalone = staticCompositionLocalOf { false }
 
 @Composable
 internal fun SettingsSubRow(
@@ -731,7 +834,7 @@ internal fun SettingsSubRow(
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = title,
+                    text = highlighted(title),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -893,7 +996,7 @@ internal fun SliderRow(
             Spacer(Modifier.width(ICON_GAP))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = title,
+                    text = highlighted(title),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -977,29 +1080,41 @@ internal fun SegmentedControl(
 }
 
 /**
- * The groups of Settings that are pages of their own, in the order the main
- * page lists them. Account, Listen Together and Audio quality aren't here:
- * they stay on the main page, where they always were.
+ * The families the categories are filed under on the main page, so fifteen
+ * rows read as four short lists: what you hear, what you see, what is kept,
+ * and the app itself.
  */
-enum class SettingsCategory(@param:StringRes val title: Int) {
-    AUDIO_QUALITY(R.string.audio_quality),
-    APPEARANCE(R.string.appearance),
-    EFFECTS_PERFORMANCE(R.string.settings_effects_performance),
-    PLAYER(R.string.settings_player),
-    LYRICS(R.string.settings_lyrics),
-    PLAYBACK(R.string.playback),
-    SOUND(R.string.settings_sound),
-    OUTPUT(R.string.settings_output_dac),
-    CONTENT_PREFERENCES(R.string.content_preferences),
-    DOWNLOADS(R.string.downloads),
-    STORAGE(R.string.storage),
-    LOCAL_MUSIC(R.string.local_music),
-    PRIVACY_DATA(R.string.settings_privacy_data),
-    LANGUAGE(R.string.language),
-    ADVANCED(R.string.advanced_options),
+enum class SettingsCluster(@param:StringRes val title: Int) {
+    LISTENING(R.string.settings_cluster_listening),
+    LOOK(R.string.settings_cluster_look),
+    LIBRARY(R.string.settings_cluster_library),
+    SYSTEM(R.string.system),
+}
+
+/**
+ * The groups of Settings that are pages of their own, in the order the main
+ * page lists them — and the order a search shows its results in. Account,
+ * Listen Together and quick settings aren't here: they stay on the main page.
+ */
+enum class SettingsCategory(@param:StringRes val title: Int, val cluster: SettingsCluster?) {
+    AUDIO_QUALITY(R.string.audio_quality, SettingsCluster.LISTENING),
+    PLAYBACK(R.string.playback, SettingsCluster.LISTENING),
+    SOUND(R.string.settings_sound, SettingsCluster.LISTENING),
+    OUTPUT(R.string.settings_output_dac, SettingsCluster.LISTENING),
+    APPEARANCE(R.string.appearance, SettingsCluster.LOOK),
+    PLAYER(R.string.settings_player, SettingsCluster.LOOK),
+    LYRICS(R.string.settings_lyrics, SettingsCluster.LOOK),
+    EFFECTS_PERFORMANCE(R.string.settings_effects_performance, SettingsCluster.LOOK),
+    CONTENT_PREFERENCES(R.string.content_preferences, SettingsCluster.LIBRARY),
+    DOWNLOADS(R.string.downloads, SettingsCluster.LIBRARY),
+    LOCAL_MUSIC(R.string.local_music, SettingsCluster.LIBRARY),
+    STORAGE(R.string.storage, SettingsCluster.LIBRARY),
+    PRIVACY_DATA(R.string.settings_privacy_data, SettingsCluster.LIBRARY),
+    LANGUAGE(R.string.language, SettingsCluster.SYSTEM),
+    ADVANCED(R.string.advanced_options, SettingsCluster.SYSTEM),
 
     /** Not one of the listed categories: its own card at the foot of the main page. */
-    ABOUT(R.string.about_app),
+    ABOUT(R.string.about_app, null),
     ;
 
     val icon: ImageVector
@@ -1021,6 +1136,31 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             ADVANCED -> SfIcons.Advanced
             ABOUT -> SfIcons.Info
         }
+
+    /**
+     * A few of the settings inside, named under the category so the list
+     * says what each page holds before it is opened. Their own titles, so
+     * they read the same here as on the page.
+     */
+    val preview: List<Int>
+        get() = when (this) {
+            AUDIO_QUALITY -> listOf(R.string.on_wifi, R.string.data_saver, R.string.offline_mode)
+            PLAYBACK -> listOf(R.string.crossfade, R.string.automix, R.string.skip_silence)
+            SOUND -> listOf(R.string.equalizer, R.string.loudness_normalization, R.string.spatial_audio)
+            OUTPUT -> listOf(R.string.bit_perfect_output, R.string.prefer_usb_dac, R.string.output_precision)
+            APPEARANCE -> listOf(R.string.theme, R.string.font, R.string.app_icon)
+            PLAYER -> listOf(R.string.player_theme, R.string.animated_cover_art, R.string.artist_signatures)
+            LYRICS -> listOf(R.string.synced_lyrics, R.string.lyrics_sources, R.string.translation_language)
+            EFFECTS_PERFORMANCE -> listOf(R.string.liquid_glass, R.string.reduce_animation, R.string.high_performance_mode)
+            CONTENT_PREFERENCES -> listOf(R.string.prefer_music_only, R.string.hide_recents, R.string.hide_top_picks)
+            DOWNLOADS -> listOf(R.string.download_quality, R.string.download_wifi_only, R.string.download_liked_songs)
+            LOCAL_MUSIC -> listOf(R.string.local_music_folder, R.string.filter_non_music_audio)
+            STORAGE -> listOf(R.string.song_cache_limit, R.string.lossless_cache, R.string.clear_image_cache)
+            PRIVACY_DATA -> listOf(R.string.drive_backup_title, R.string.export_data, R.string.replay)
+            LANGUAGE -> listOf(R.string.app_language)
+            ADVANCED -> listOf(R.string.smart_version_alignment, R.string.show_best_part, R.string.show_nerd_stats)
+            ABOUT -> emptyList()
+        }
 }
 
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
@@ -1032,4 +1172,35 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     BIT_PERFECT(R.string.bit_perfect_output),
     LOSSLESS_CACHE(R.string.lossless_cache),
     FONT(R.string.font),
+}
+
+/**
+ * The line under the search field while something is typed: how many
+ * settings answered, and — when only the loose reading found any — that these
+ * are near misses rather than exact matches.
+ */
+@Composable
+internal fun SettingsSearchSummary(count: Int, approximate: Boolean) {
+    val tint = if (approximate) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = Modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET, top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (approximate) SfIcons.AutoAwesome else Icons.Rounded.Search,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = LocalContext.current.resources.getQuantityString(
+                if (approximate) R.plurals.settings_search_approximate else R.plurals.settings_search_results,
+                count,
+                count,
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = tint,
+        )
+    }
 }

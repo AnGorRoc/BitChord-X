@@ -966,6 +966,15 @@
     <string name="settings_search_hint">設定を検索</string>
 
     <string name="settings_search_empty">「%1$s」に一致する設定はありません</string>
+    <string name="settings_cluster_listening">リスニング</string>
+    <string name="settings_cluster_look">外観とプレーヤー</string>
+    <string name="settings_cluster_library">ライブラリとデータ</string>
+    <plurals name="settings_search_results">
+        <item quantity="other">%1$d件の設定</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="other">完全一致なし · 近い設定 %1$d件</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">スマート音声同期</string>

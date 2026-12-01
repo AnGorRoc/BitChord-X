@@ -1045,6 +1045,17 @@
     <string name="settings_search_hint">Buscar en ajustes</string>
 
     <string name="settings_search_empty">Ningún ajuste coincide con “%1$s”</string>
+    <string name="settings_cluster_listening">Escucha</string>
+    <string name="settings_cluster_look">Aspecto y reproductor</string>
+    <string name="settings_cluster_library">Biblioteca y datos</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d ajuste</item>
+        <item quantity="other">%1$d ajustes</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">Sin coincidencias exactas · %1$d ajuste parecido</item>
+        <item quantity="other">Sin coincidencias exactas · %1$d ajustes parecidos</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">Alineación de audio inteligente</string>

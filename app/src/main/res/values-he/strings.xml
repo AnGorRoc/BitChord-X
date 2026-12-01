@@ -988,6 +988,17 @@
     <string name="settings_search_hint">חיפוש בהגדרות</string>
 
     <string name="settings_search_empty">אין הגדרות התואמות ל-\'%1$s\'</string>
+    <string name="settings_cluster_listening">האזנה</string>
+    <string name="settings_cluster_look">מראה ונגן</string>
+    <string name="settings_cluster_library">ספרייה ונתונים</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d הגדרה</item>
+        <item quantity="other">%1$d הגדרות</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">אין התאמה מדויקת · %1$d הגדרה דומה</item>
+        <item quantity="other">אין התאמה מדויקת · %1$d הגדרות דומות</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">יישור אודיו חכם</string>

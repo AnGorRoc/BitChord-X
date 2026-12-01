@@ -84,6 +84,15 @@
     <string name="search_hint">아티스트, 음악, 가사 등</string>
     <string name="settings_search_hint">설정 검색</string>
     <string name="settings_search_empty">“%1$s”와(과) 일치하는 설정이 없습니다</string>
+    <string name="settings_cluster_listening">듣기</string>
+    <string name="settings_cluster_look">모양 및 플레이어</string>
+    <string name="settings_cluster_library">보관함 및 데이터</string>
+    <plurals name="settings_search_results">
+        <item quantity="other">설정 %1$d개</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="other">정확히 일치하는 항목 없음 · 비슷한 설정 %1$d개</item>
+    </plurals>
     <string name="recent_search_edit">“%1$s” 편집</string>
     <string name="recent_search_remove">최근 검색에서 “%1$s” 제거</string>
     <string name="storage_required_save">곡을 저장하려면 저장공간 권한이 필요합니다</string>

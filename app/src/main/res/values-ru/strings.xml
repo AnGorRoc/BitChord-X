@@ -1006,6 +1006,21 @@
     <string name="settings_search_hint">Поиск в настройках</string>
 
     <string name="settings_search_empty">Нет настроек, соответствующих «%1$s»</string>
+    <string name="settings_cluster_listening">Прослушивание</string>
+    <string name="settings_cluster_look">Внешний вид и плеер</string>
+    <string name="settings_cluster_library">Медиатека и данные</string>
+    <plurals name="settings_search_results">
+        <item quantity="one">%1$d настройка</item>
+        <item quantity="few">%1$d настройки</item>
+        <item quantity="many">%1$d настроек</item>
+        <item quantity="other">%1$d настройки</item>
+    </plurals>
+    <plurals name="settings_search_approximate">
+        <item quantity="one">Точных совпадений нет · %1$d похожая настройка</item>
+        <item quantity="few">Точных совпадений нет · %1$d похожие настройки</item>
+        <item quantity="many">Точных совпадений нет · %1$d похожих настроек</item>
+        <item quantity="other">Точных совпадений нет · %1$d похожей настройки</item>
+    </plurals>
 
 
     <string name="smart_version_alignment">Умное выравнивание аудио</string>
