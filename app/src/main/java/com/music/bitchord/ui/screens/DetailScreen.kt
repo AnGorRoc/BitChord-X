@@ -15,6 +15,9 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import coil3.request.CachePolicy
 import com.music.bitchord.ui.components.touchTarget
+import com.music.bitchord.ui.components.PullLogo
+import com.music.bitchord.ui.components.rememberPullLogoState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import java.io.File
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -732,11 +735,17 @@ fun DetailScreen(
                     },
                 )
 
+                // A full-bleed sleeve stays put under a pull from the top; the
+                // pull forms BitChord's mark under the camera instead.
+                val pullLogo = rememberPullLogoState()
+                val sleevePull = fullBleedSleeve && !isArtist
                 if (reorder != null) {
                     reorder(palette)
                 } else LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (sleevePull) Modifier.nestedScroll(pullLogo.connection) else Modifier),
                     // The artist photo runs edge-to-edge up under the glass bar;
                     // a release header clears the bar itself, see [ReleaseHeader].
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
@@ -1051,6 +1060,8 @@ fun DetailScreen(
             }
             aboutItem()
         }
+
+                if (sleevePull) PullLogo(pullLogo, Modifier.align(Alignment.TopCenter))
 
                 if (matches.size > 20) {
                     FastScroller(
