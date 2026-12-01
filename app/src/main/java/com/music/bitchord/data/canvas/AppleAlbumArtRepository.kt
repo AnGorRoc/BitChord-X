@@ -26,6 +26,8 @@ data class AppleAlbumLogo(
     val url: String,
     val aspect: Float = 1f,
     val isTransparent: Boolean = true,
+    /** Black or white ink drawn for no particular page: the header recolours it, see [InkRecolorTransformation]. */
+    val recolorInk: Boolean = false,
 )
 
 object AppleAlbumArtRepository {
@@ -64,7 +66,7 @@ object AppleAlbumArtRepository {
         synchronized(cache) { cache[key] }?.let { return it.logo }
 
         val entry = withContext(Dispatchers.IO) {
-            runCatching { lookup(album, artist) }
+            runCatching { lookup(album, artist).takeIf { it.logo != null } ?: wikidataLookup(album, artist) }
                 .onFailure { Log.d(TAG, "lookup failed for $album by $artist: $it") }
                 .getOrNull()
         } ?: return null
@@ -159,6 +161,13 @@ object AppleAlbumArtRepository {
         }
 
         return Entry(null)
+    }
+
+    /** Where Apple has no title treatment: the album's logo on Wikidata, mostly classics. */
+    private fun wikidataLookup(album: String, artist: String): Entry {
+        val logo = WikidataAlbumLogos.lookup(album, artist) ?: return Entry(null)
+        Log.d(TAG, "Found Wikidata title logo for '$album'")
+        return Entry(AppleAlbumLogo(logo.url, logo.aspect, isTransparent = true, recolorInk = true))
     }
 
     private fun lookupArtist(artist: String): Entry {

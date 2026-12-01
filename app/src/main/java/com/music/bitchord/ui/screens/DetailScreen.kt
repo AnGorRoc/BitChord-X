@@ -171,6 +171,7 @@ import com.music.bitchord.data.canvas.AppleArtistArtRepository
 import com.music.bitchord.data.canvas.appleCatalogue
 import com.music.bitchord.data.canvas.ArtistSignature
 import com.music.bitchord.data.canvas.ArtistSignatureRepository
+import com.music.bitchord.data.canvas.InkRecolorTransformation
 import com.music.bitchord.data.canvas.SignatureInkTransformation
 import com.music.bitchord.data.canvas.keyColors
 import com.music.bitchord.data.canvas.CanvasArtwork
@@ -1636,10 +1637,12 @@ private fun ReleaseHeader(
                 modifier = titleClickModifier,
             ) {
                 if (albumLogo != null) {
-                    val request = remember(albumLogo.url) {
+                    val inkColor = palette.onBackground.toArgb()
+                    val request = remember(albumLogo.url, albumLogo.recolorInk, inkColor) {
                         ImageRequest.Builder(context)
                             .data(albumLogo.url)
                             .size(coil3.size.Size.ORIGINAL)
+                            .apply { if (albumLogo.recolorInk) transformations(InkRecolorTransformation(inkColor)) }
                             .build()
                     }
                     AsyncImage(

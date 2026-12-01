@@ -65,6 +65,8 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation("com.squareup.okhttp3:mockwebserver:5.3.2")
+            // main only compiles against org.json; tests run on the plain JVM.
+            implementation("org.json:json:20240303")
         }
     }
 }
