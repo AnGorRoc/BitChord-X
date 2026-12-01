@@ -4422,8 +4422,15 @@ private fun BitChordApp(
                 // HOME_TITLE_LIFT, and at rest the fade washed it out. It is held
                 // off the same way, from the first pixel of scroll rather than
                 // partway through, since the wordmark is the top of its heading.
+                // A full-bleed release sleeve runs up under the bar the same way.
+                val fullBleedRelease by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
                 val artistListState = detail
-                    ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
+                    ?.takeIf {
+                        isDetailVisible && (
+                            it.type == BrowseType.ARTIST ||
+                                (fullBleedRelease && (it.type == BrowseType.ALBUM || it.type == BrowseType.PLAYLIST))
+                            )
+                    }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }

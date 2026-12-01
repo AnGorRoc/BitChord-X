@@ -230,6 +230,9 @@ import java.util.Locale
 
 private const val FULL_BLEED_MAX_HEIGHT = 0.62f
 private const val FULL_BLEED_FADE_FRACTION = 0.42f
+
+// Taller than the square sleeve, cropped at the sides.
+private const val FULL_BLEED_HEIGHT_RATIO = 1.12f
 private val FULL_BLEED_TITLE_OVERLAP = 44.dp
 
 private const val MAX_ARTIST_SONGS = 20
@@ -484,6 +487,8 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
+    // The player's full-screen cover switch drives the release page too, so the two look alike.
+    val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val palette = rememberArtworkPalette(
         imageUrl = appleArt?.heroUrl ?: page.thumbnailUrl,
         keyColors = appleArt?.keyColors(),
@@ -541,7 +546,6 @@ fun DetailScreen(
     // Albums only: a playlist's artwork is a collage and an artist page's is a
     // photograph, and neither is something a label publishes a canvas for.
     val canvasEnabled by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
-    val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val prioritizeSpotifyCanvas by AppSettings.effectivePrioritizeSpotifyCanvas.collectAsStateWithLifecycle()
     val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
     // The credit line the header shows is the artist as far as the catalogue
@@ -1270,7 +1274,7 @@ private fun ReleaseHeader(
                         val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
-                    .aspectRatio(1f)
+                    .aspectRatio(1f / FULL_BLEED_HEIGHT_RATIO)
                     .then(
                         if (canEditCover) {
                             Modifier.clickable {
