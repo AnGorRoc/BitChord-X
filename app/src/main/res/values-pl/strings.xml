@@ -2088,4 +2088,7 @@
     <string name="pipeline_status_not_needed_storage">Nie sprawdzano (odtwarzane z %1$s)</string>
     <string name="pipeline_status_not_needed_winner">Niepotrzebne (%1$s odpowiedział pierwszy)</string>
     <string name="pipeline_status_replaced_by">Zastąpione przez %1$s</string>
+    <string name="image_load_failed">Nie udało się wczytać obrazu</string>
+    <string name="crop_cover_title">Dopasuj okładkę</string>
+    <string name="apply">Zastosuj</string>
 </resources>

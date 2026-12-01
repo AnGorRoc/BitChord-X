@@ -2024,4 +2024,7 @@
     <string name="pipeline_status_not_needed_storage">ไม่ได้ค้นหา (กำลังเล่นจาก %1$s)</string>
     <string name="pipeline_status_not_needed_winner">ไม่จำเป็น (%1$s ตอบก่อน)</string>
     <string name="pipeline_status_replaced_by">ถูกแทนที่ด้วย %1$s</string>
+    <string name="image_load_failed">ไม่สามารถโหลดรูปภาพได้</string>
+    <string name="crop_cover_title">ปรับปกอัลบั้ม</string>
+    <string name="apply">นำไปใช้</string>
 </resources>

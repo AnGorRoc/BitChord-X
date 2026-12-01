@@ -2047,4 +2047,7 @@
     <string name="pipeline_status_not_needed_storage">Não consultado (tocando de %1$s)</string>
     <string name="pipeline_status_not_needed_winner">Não necessário (%1$s respondeu primeiro)</string>
     <string name="pipeline_status_replaced_by">Substituído por %1$s</string>
+    <string name="image_load_failed">Não foi possível carregar a imagem</string>
+    <string name="crop_cover_title">Ajustar capa</string>
+    <string name="apply">Aplicar</string>
 </resources>

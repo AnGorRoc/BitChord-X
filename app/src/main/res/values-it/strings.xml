@@ -1981,4 +1981,7 @@
     <string name="pipeline_status_not_needed_storage">Non consultato (in riproduzione da %1$s)</string>
     <string name="pipeline_status_not_needed_winner">Non necessario (%1$s ha risposto prima)</string>
     <string name="pipeline_status_replaced_by">Sostituito da %1$s</string>
+    <string name="image_load_failed">Impossibile caricare l’immagine</string>
+    <string name="crop_cover_title">Regola copertina</string>
+    <string name="apply">Applica</string>
 </resources>

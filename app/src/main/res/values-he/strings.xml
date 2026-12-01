@@ -2048,4 +2048,7 @@
     <string name="pipeline_status_not_needed_storage">לא נבדק (מתנגן מ-%1$s)</string>
     <string name="pipeline_status_not_needed_winner">לא נדרש (%1$s ענה ראשון)</string>
     <string name="pipeline_status_replaced_by">הוחלף ב-%1$s</string>
+    <string name="image_load_failed">לא ניתן לטעון את התמונה</string>
+    <string name="crop_cover_title">התאמת עטיפה</string>
+    <string name="apply">החל</string>
 </resources>

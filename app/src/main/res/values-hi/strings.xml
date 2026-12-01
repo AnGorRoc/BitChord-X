@@ -2042,4 +2042,7 @@
     <string name="pipeline_status_not_needed_storage">जाँच नहीं की गई (%1$s से चल रहा है)</string>
     <string name="pipeline_status_not_needed_winner">ज़रूरत नहीं (%1$s ने पहले जवाब दिया)</string>
     <string name="pipeline_status_replaced_by">%1$s द्वारा बदला गया</string>
+    <string name="image_load_failed">छवि लोड नहीं हो सकी</string>
+    <string name="crop_cover_title">कवर समायोजित करें</string>
+    <string name="apply">लागू करें</string>
 </resources>

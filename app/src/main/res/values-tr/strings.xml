@@ -1999,4 +1999,7 @@
     <string name="pipeline_status_not_needed_storage">Sorgulanmadı (%1$s üzerinden çalınıyor)</string>
     <string name="pipeline_status_not_needed_winner">Gerekmedi (%1$s önce yanıtladı)</string>
     <string name="pipeline_status_replaced_by">%1$s ile değiştirildi</string>
+    <string name="image_load_failed">Görsel yüklenemedi</string>
+    <string name="crop_cover_title">Kapağı ayarla</string>
+    <string name="apply">Uygula</string>
 </resources>

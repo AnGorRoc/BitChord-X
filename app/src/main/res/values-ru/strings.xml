@@ -2077,4 +2077,7 @@
     <string name="pipeline_status_not_needed_storage">Не запрашивалось (воспроизведение из %1$s)</string>
     <string name="pipeline_status_not_needed_winner">Не требуется (%1$s ответил первым)</string>
     <string name="pipeline_status_replaced_by">Заменено на %1$s</string>
+    <string name="image_load_failed">Не удалось загрузить изображение</string>
+    <string name="crop_cover_title">Настройка обложки</string>
+    <string name="apply">Применить</string>
 </resources>

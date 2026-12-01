@@ -2018,4 +2018,7 @@
     <string name="pipeline_status_not_needed_storage">未查詢（正在從%1$s播放）</string>
     <string name="pipeline_status_not_needed_winner">無需查詢（%1$s 先回應）</string>
     <string name="pipeline_status_replaced_by">已被 %1$s 取代</string>
+    <string name="image_load_failed">無法載入圖片</string>
+    <string name="crop_cover_title">調整封面</string>
+    <string name="apply">套用</string>
 </resources>

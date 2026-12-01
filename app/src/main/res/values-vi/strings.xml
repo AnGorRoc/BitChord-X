@@ -1958,4 +1958,7 @@
     <string name="pipeline_status_not_needed_storage">Chưa tra cứu (đang phát từ %1$s)</string>
     <string name="pipeline_status_not_needed_winner">Không cần (%1$s đã phản hồi trước)</string>
     <string name="pipeline_status_replaced_by">Được thay bằng %1$s</string>
+    <string name="image_load_failed">Không thể tải ảnh</string>
+    <string name="crop_cover_title">Chỉnh ảnh bìa</string>
+    <string name="apply">Áp dụng</string>
 </resources>

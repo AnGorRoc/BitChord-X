@@ -2019,4 +2019,7 @@
     <string name="pipeline_status_not_needed_storage">照会なし（%1$sから再生中）</string>
     <string name="pipeline_status_not_needed_winner">不要（%1$sが先に応答）</string>
     <string name="pipeline_status_replaced_by">%1$sに置き換えられました</string>
+    <string name="image_load_failed">画像を読み込めませんでした</string>
+    <string name="crop_cover_title">カバーを調整</string>
+    <string name="apply">適用</string>
 </resources>
