@@ -611,17 +611,21 @@ object TopPicks {
      * The category is shelves of playlists by scene ("Romantic Bollywood &
      * Indian", "Pop romance", …). A shelf naming the listener's own scene
      * wins; two of its playlists are drawn at random and mixed.
+     *
+     * The category is always asked for in English, whatever the app's
+     * language: [TopPickMood.shelfWords] and the hints are English words, and
+     * in Spanish YouTube titles the shelves "Rupturas y corazones partidos",
+     * so Heartbreak matched nothing and fell to any shelf of the category —
+     * Bollywood's first among them, as YouTube lists it first everywhere.
+     * The titles are only matched here, never shown.
      */
     private suspend fun moodQueue(pick: TopPick): Result<List<Song>> = coroutineScope {
         val mood = pick.mood ?: return@coroutineScope Result.failure(IllegalStateException("mood card without a mood"))
-        val shelves = YtMusicRepository.moodGenreShelves(TopPickMood.CATEGORY_BROWSE_ID, mood.params)
+        val shelves = YtMusicRepository.moodGenreShelves(TopPickMood.CATEGORY_BROWSE_ID, mood.params, language = "en")
             .getOrElse { return@coroutineScope Result.failure(it) }
         val playlists = { shelf: HomeShelf -> shelf.items.filter { it.browseId?.startsWith("VL") == true } }
         val candidates = shelves.filter { playlists(it).isNotEmpty() }
-        val score = { shelf: HomeShelf ->
-            val title = shelf.title.lowercase(Locale.ROOT)
-            2 * mood.shelfWords.count { it in title } + pick.hints.count { it.isNotBlank() && it in title }
-        }
+        val score = { shelf: HomeShelf -> moodShelfScore(shelf.title, mood, pick.hints) }
         val best = candidates.maxOfOrNull(score)
             ?: return@coroutineScope Result.failure(IllegalStateException("no playlists for $mood"))
         // With no scene in common, any shelf of the mood will do.
@@ -645,6 +649,28 @@ object TopPicks {
         else Result.success(songs)
     }
 
+    /**
+     * How well a mood category's shelf (its English title) fits [mood] and the
+     * listener's scene [hints]: the mood's own words count double, each hint
+     * once, and a shelf naming a scene that is not the listener's loses one —
+     * so between "Bollywood sad" and "Feeling sad" an Argentine listener gets
+     * the second, and an Indian one still the first.
+     */
+    internal fun moodShelfScore(title: String, mood: TopPickMood, hints: List<String>): Int {
+        val text = title.lowercase(Locale.ROOT).replace('-', ' ')
+        val own = hints.map { it.lowercase(Locale.ROOT).replace('-', ' ') }.filter { it.isNotBlank() }
+        val foreign = SCENE_WORDS.any { it in text && own.none { hint -> it in hint } }
+        return 2 * mood.shelfWords.count { it.replace('-', ' ') in text } +
+            own.count { it in text } -
+            (if (foreign) 1 else 0)
+    }
+
+    /** Words by which a mood shelf names the scene it is for. */
+    private val SCENE_WORDS = listOf(
+        "bollywood", "indian", "hindi", "punjabi", "desi", "pakistani", "urdu",
+        "k pop", "korean", "j pop", "japanese", "latin", "brazil", "arabic", "afro",
+    )
+
     private const val MOOD_PLAYLISTS = 3
     private const val MOOD_QUEUE = 60
 
@@ -655,7 +681,9 @@ object TopPicks {
     fun moodStation(mood: TopPickMood, hints: List<String> = regionHints()): TopPick =
         TopPick(kind = TopPickKind.MOOD, mood = mood, hints = hints)
 
-    fun regionHints(): List<String> = when (Locale.getDefault().country) {
+    fun regionHints(): List<String> = regionHintsFor(Locale.getDefault().country)
+
+    internal fun regionHintsFor(country: String): List<String> = when (country) {
         "IN" -> listOf("bollywood", "indian", "hindi", "punjabi", "desi")
         "PK" -> listOf("pakistani", "urdu", "punjabi")
         "KR" -> listOf("k-pop", "korean")

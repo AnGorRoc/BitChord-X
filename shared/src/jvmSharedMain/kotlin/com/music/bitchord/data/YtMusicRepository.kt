@@ -509,11 +509,22 @@ object YtMusicRepository {
      * supplies its tile artwork, so caching it avoids a second request when a
      * user taps a category whose cover has already appeared.
      */
-    suspend fun moodGenreShelves(browseId: String, params: String?): Result<List<HomeShelf>> {
-        val key = "$browseId:${params.orEmpty()}"
+    /**
+     * @param language the interface language to ask in, when the shelves are
+     *   matched by their titles rather than shown — see `TopPicks.moodQueue`.
+     *   Null is the app's own.
+     */
+    suspend fun moodGenreShelves(
+        browseId: String,
+        params: String?,
+        language: String? = null,
+    ): Result<List<HomeShelf>> {
+        val key = "$browseId:${params.orEmpty()}:${language.orEmpty()}"
         moodGenreShelfCache[key]?.let { return Result.success(it) }
-        return call("mood-genre:$browseId") {
-            InnertubeParser.parseHome(Innertube.browse(browseId, params))
+        return call("mood-genre:$browseId:${language.orEmpty()}") {
+            InnertubeParser.parseHome(
+                Innertube.browse(browseId, params, language = language ?: Innertube.currentLanguage),
+            )
         }.also { result -> result.getOrNull()?.let { moodGenreShelfCache.putIfAbsent(key, it) } }
     }
 
