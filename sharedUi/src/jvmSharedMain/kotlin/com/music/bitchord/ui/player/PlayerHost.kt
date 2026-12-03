@@ -95,6 +95,13 @@ interface PlayerHost {
     /** The heights the playing music video offers, and which one is held. */
     val musicVideoQuality: StateFlow<MusicVideoQualityUi> get() = NoVideoQuality
 
+    /**
+     * A small still of the music video on screen, renewed every second or two
+     * while it plays, with the id of the video it came from; null when none is.
+     * The player's mesh backdrop takes its colours from it, as from a Canvas clip.
+     */
+    val musicVideoFrame: StateFlow<Pair<String, ImageBitmap>?> get() = NoVideoFrame
+
     /** Holds the picture at [height] from now on, or lets it choose with null. Remembered. */
     fun setMusicVideoQuality(height: Int?) = Unit
 
@@ -219,6 +226,7 @@ private val NoCast = MutableStateFlow(CastUi())
 private val DefaultVideoAspect = MutableStateFlow(16f / 9f)
 
 private val NoVideoQuality = MutableStateFlow(MusicVideoQualityUi())
+private val NoVideoFrame = MutableStateFlow<Pair<String, ImageBitmap>?>(null)
 
 /** What the video quality box draws — the web player's VideoQuality, by the same rules. */
 data class MusicVideoQualityUi(

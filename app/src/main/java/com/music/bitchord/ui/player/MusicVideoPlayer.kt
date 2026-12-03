@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.viewinterop.AndroidView
@@ -56,6 +58,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/** How often the mesh backdrop takes a new still of a playing video. */
+private const val VIDEO_STILL_MS = 1_500L
+
+/** A still's width: the mesh averages it into a 6x6 grid, so more buys nothing. */
+private const val VIDEO_STILL_PX = 64
 
 /**
  * A music video's picture, the way the web player's videoDeck plays one: a
@@ -182,6 +190,15 @@ object MusicVideoEngine {
 
     /** The picture's width over its height. */
     val aspect: StateFlow<Float> = _aspect.asStateFlow()
+
+    private val _frame = MutableStateFlow<Pair<String, ImageBitmap>?>(null)
+
+    /** The latest small still of the video on screen, for the player's mesh backdrop. */
+    val frame: StateFlow<Pair<String, ImageBitmap>?> = _frame.asStateFlow()
+
+    internal fun publishFrame(videoId: String, still: ImageBitmap) {
+        _frame.value = videoId to still
+    }
 
     private val controllerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = refresh()
@@ -583,6 +600,19 @@ internal fun AndroidMusicVideo(
     // only while it plays, and only on the surface its frames are reaching.
     val awake = rendered && playing
     LaunchedEffect(view, awake) { view?.keepScreenOn = awake }
+
+    // A small still every so often for the mesh backdrop, from the full
+    // player's surface only and only while the picture moves.
+    LaunchedEffect(view, awake, videoId, priority) {
+        val target = view ?: return@LaunchedEffect
+        if (!awake || priority < 1) return@LaunchedEffect
+        while (true) {
+            val width = VIDEO_STILL_PX
+            val height = (width / aspect.coerceAtLeast(0.1f)).roundToInt().coerceAtLeast(1)
+            target.getBitmap(width, height)?.let { MusicVideoEngine.publishFrame(videoId, it.asImageBitmap()) }
+            delay(VIDEO_STILL_MS)
+        }
+    }
 
     val report by rememberUpdatedState(onRenderedChanged)
     LaunchedEffect(rendered) { report(rendered) }
