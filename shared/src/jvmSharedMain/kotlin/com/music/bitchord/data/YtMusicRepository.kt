@@ -606,8 +606,8 @@ object YtMusicRepository {
     /**
      * YouTube's recording of a song found by its lyrics that the search page
      * itself did not hold — the strong match [LyricMatcher.Outcome.unpaired]
-     * hands back. One Songs search for its title and artist, judged by
-     * [LyricMatcher.bestSong]; null when it is not on YouTube Music under that
+     * hands back. A Songs search for its title and artist, then a Videos one
+     * when Songs holds nothing, judged by [LyricMatcher.bestSong]; null when it is not on YouTube Music under that
      * artist.
      *
      * Remembered per song, found or not, so the same line searched again (or
@@ -617,14 +617,21 @@ object YtMusicRepository {
         lyricSongCache[hit.id]?.let { return it.song }
         val target = LyricMatcher.targetOf(hit)
         val query = TrackMatcher.queries(target).firstOrNull() ?: return null
-        val candidates = search(query, SearchFilter.SONGS).getOrNull()?.mapNotNull { row ->
-            when (row) {
-                is SearchResult.TopTrack -> row.song
-                is SearchResult.Track -> row.song
-                is SearchResult.Browse -> null
-            }
-        } ?: return null
-        val song = LyricMatcher.bestSong(candidates, hit)
+        // Songs first; some songs (region, label) are missing from it for some
+        // accounts while their official video is there, so Videos second.
+        var song: Song? = null
+        for (filter in listOf(SearchFilter.SONGS, SearchFilter.VIDEOS)) {
+            val candidates = search(query, filter).getOrNull()?.mapNotNull { row ->
+                when (row) {
+                    is SearchResult.TopTrack -> row.song
+                    is SearchResult.Track -> row.song
+                    is SearchResult.Browse -> null
+                }
+            } ?: return null
+            song = LyricMatcher.bestSong(candidates, hit)
+            if (song != null) break
+            Log.d("LyricMatch", "'$query' in $filter holds none of it: " + candidates.take(3).joinToString { "${it.title} - ${it.artist}" })
+        }
         lyricSongCache[hit.id] = LyricSong(song)
         return song
     }

@@ -23,6 +23,7 @@ import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.replay.ReplayCreditCard
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.music.bitchord.data.search.LyricLift
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.EntityType
 import com.music.bitchord.data.model.SearchHistoryEntity
@@ -606,6 +607,10 @@ fun BitChordDesktopApp() {
     // page shows recent searches rather than a result set.
     var searchCommitted by remember { mutableStateOf(false) }
     var searchScrollReset by remember { mutableStateOf(0) }
+    // Which search the page shows, and whether the listener has acted on it: a lyrics match
+    // that lands late may only move rows nobody has touched yet (see LyricLift).
+    var searchGeneration by remember { mutableStateOf(0) }
+    var searchTouched by remember { mutableStateOf(false) }
     var searchFocusRequested by remember { mutableStateOf(false) }
     var searchSuggestions by remember { mutableStateOf<List<String>>(emptyList()) }
     // Playable rows for the half-typed query, shown under the text completions.
@@ -2950,12 +2955,49 @@ fun BitChordDesktopApp() {
         searchScrollReset++
         searchLoading = true
         searchError = null
+        val generation = ++searchGeneration
+        searchTouched = false
+        val searchedQuery = query
+        val searchedFilter = searchFilter
         scope.launch {
             try {
-                DesktopMusicSources.search(query, searchFilter).fold(
-                    onSuccess = { rows ->
-                        searchRows = rows
-                        prefetchSearchArtists(rows)
+                val startedAt = System.currentTimeMillis()
+                // The lyrics site is asked alongside YouTube; its matches are lifted to the top.
+                val lyrics = LyricLift.shared.start(this, searchedQuery, searchedFilter)
+                DesktopMusicSources.search(searchedQuery, searchedFilter).fold(
+                    onSuccess = { found ->
+                        val rows = if (lyrics == null) {
+                            LyricLift.shared.remembered(searchedQuery, searchedFilter, found)
+                        } else {
+                            var shown = found
+                            LyricLift.shared.run(
+                                query = searchedQuery,
+                                rows = found,
+                                lyrics = lyrics,
+                                startedAt = startedAt,
+                                showFirst = { first ->
+                                    shown = first
+                                    searchRows = first
+                                    searchLoading = false
+                                    prefetchSearchArtists(first)
+                                },
+                                current = { searchRows.takeIf { generation == searchGeneration } },
+                                mayMove = {
+                                    generation == searchGeneration && searchCommitted && !searchTouched &&
+                                        searchListState.firstVisibleItemIndex == 0 &&
+                                        searchListState.firstVisibleItemScrollOffset == 0
+                                },
+                                showLifted = { lifted ->
+                                    searchRows = lifted
+                                    searchScrollReset++
+                                },
+                            )
+                            shown
+                        }
+                        if (lyrics == null) {
+                            searchRows = rows
+                            prefetchSearchArtists(rows)
+                        }
                         if (typedHit == null) {
                             rows.firstNotNullOfOrNull { row ->
                                 when (row) {
@@ -2974,7 +3016,7 @@ fun BitChordDesktopApp() {
                 searchError = failure.message ?: "Search failed"
             } finally {
                 // OBS and other desktop capture tools can briefly interrupt focus/coroutines.
-                searchLoading = false
+                if (generation == searchGeneration) searchLoading = false
             }
         }
     }
@@ -5445,20 +5487,27 @@ fun BitChordDesktopApp() {
                             focusRequested = searchFocusRequested,
                             onFocusHandled = { searchFocusRequested = false },
                             onSongClick = { songs, index ->
+                                searchTouched = true
                                 songs.getOrNull(index)?.let { song ->
                                     recordSongSearch(song)
                                     playSong(song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
                                 }
                             },
-                            onSongLongPress = ::openMenu,
+                            onSongLongPress = { song ->
+                                searchTouched = true
+                                openMenu(song)
+                            },
                             onSongSwipe = { song ->
+                                searchTouched = true
                                 if (DesktopAppUiHost.swipeToPlayNext.value) playNext(song) else addToQueue(song)
                             },
                             onTopResultPlay = { song ->
+                                searchTouched = true
                                 recordSongSearch(song)
                                 playSong(song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
                             },
                             onBrowseClick = { item ->
+                                searchTouched = true
                                 recordBrowseSearch(item)
                                 openBrowseItem(item)
                             },
