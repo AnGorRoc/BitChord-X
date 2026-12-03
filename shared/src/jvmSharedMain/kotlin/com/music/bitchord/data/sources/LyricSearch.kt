@@ -106,6 +106,110 @@ object LyricSearch {
         return out
     }
 
+    // ── Checking against the words ──────────────────────────────────────────
+
+    /** How many songs near the top have their lyrics read. */
+    const val CHECKED_SONGS = 5
+
+    /** How far down the list those songs are looked for. */
+    private const val CHECKED_ROWS = 8
+
+    /** Fewest query words that must follow each other in the lyrics for a match. */
+    private const val MIN_RUN = 3
+
+    /** Share of the query that run must cover. */
+    private const val MIN_RUN_SHARE = 0.5
+
+    /** The longest verse shown under a result. */
+    private const val VERSE_CHARS = 90
+
+    /** How well a song's lyrics hold the typed line, and the verse that does. */
+    data class Match(val score: Double, val verse: String)
+
+    /** The songs near the top whose lyrics are worth reading, best-placed first. */
+    fun songsToCheck(rows: List<SearchResult>): List<Song> = rows.asSequence()
+        .take(CHECKED_ROWS)
+        .mapNotNull { it.songOrNull() }
+        .filter { !it.isVideo }
+        .distinctBy { it.videoId }
+        .take(CHECKED_SONGS)
+        .toList()
+
+    /**
+     * Whether [lines] hold [query], forgiving accents, case, punctuation and a
+     * few words off either end. The score is the longest run of the query's
+     * words found one after another in the lyrics, as a share of the query; a
+     * query found whole once spaces are ignored ("porque" against "por que")
+     * scores 1. Null when the lyrics don't hold enough of it.
+     */
+    fun match(query: String, lines: List<String>): Match? {
+        val wanted = TrackFilter.fold(query).split(NON_WORD).filter { it.isNotBlank() }
+        if (wanted.isEmpty()) return null
+        val words = ArrayList<String>()
+        val lineOf = ArrayList<Int>()
+        lines.forEachIndexed { index, line ->
+            TrackFilter.fold(line).split(NON_WORD).filter { it.isNotBlank() }.forEach {
+                words += it
+                lineOf += index
+            }
+        }
+        if (words.isEmpty()) return null
+
+        // Longest run of query words appearing consecutively in the lyrics.
+        var bestRun = 0
+        var bestEnd = -1
+        var previous = IntArray(words.size + 1)
+        for (q in wanted.indices) {
+            val current = IntArray(words.size + 1)
+            for (w in words.indices) {
+                if (wanted[q] == words[w]) {
+                    current[w + 1] = previous[w] + 1
+                    if (current[w + 1] > bestRun) {
+                        bestRun = current[w + 1]
+                        bestEnd = w
+                    }
+                }
+            }
+            previous = current
+        }
+
+        val whole = wanted.joinToString("") in words.joinToString("")
+        val share = bestRun.toDouble() / wanted.size
+        if (!whole && (bestRun < minOf(MIN_RUN, wanted.size) || share < MIN_RUN_SHARE)) return null
+
+        val verse = if (bestEnd >= 0) {
+            val first = lineOf[bestEnd - bestRun + 1]
+            val last = lineOf[bestEnd]
+            lines.subList(first, last + 1).joinToString(" / ") { it.trim() }
+        } else {
+            lines.firstOrNull { line -> wanted.first() in TrackFilter.fold(line) }.orEmpty().trim()
+        }
+        return Match(if (whole) 1.0 else share, verse.ellipsize(VERSE_CHARS))
+    }
+
+    /**
+     * [rows] with the songs whose lyrics hold the line moved to the top, best
+     * match first; the first of them becomes the top result. Everything else
+     * keeps its order. Unchanged when nothing matched.
+     */
+    fun rerank(rows: List<SearchResult>, matches: Map<String, Match>): List<SearchResult> {
+        if (matches.isEmpty()) return rows
+        val matched = rows.mapNotNull { it.songOrNull() }
+            .filter { it.videoId in matches }
+            .distinctBy { it.videoId }
+            .sortedByDescending { matches.getValue(it.videoId).score }
+        if (matched.isEmpty()) return rows
+        val rest = rows
+            .filter { it.songOrNull()?.videoId !in matches }
+            .map { if (it is SearchResult.TopTrack) SearchResult.Track(it.song) else it }
+        return listOf(SearchResult.TopTrack(matched.first())) +
+            matched.drop(1).map { SearchResult.Track(it) } +
+            rest
+    }
+
+    private fun String.ellipsize(max: Int): String =
+        if (length <= max) this else take(max - 1).trimEnd() + "…"
+
     private fun SearchResult.songOrNull(): Song? = when (this) {
         is SearchResult.TopTrack -> song
         is SearchResult.Track -> song

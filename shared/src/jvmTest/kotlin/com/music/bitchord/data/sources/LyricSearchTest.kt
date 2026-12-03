@@ -102,6 +102,67 @@ class LyricSearchTest {
         assertEquals(listOf("ml", "med"), merged.map { (it as SearchResult.Track).song.videoId })
     }
 
+    private val jeanetteLyrics = listOf(
+        "Hoy en mi ventana brilla el sol",
+        "Y el corazón se pone triste contemplando la ciudad",
+        "¿Por qué te vas?",
+        "Como cada noche desperté pensando en ti",
+        "Todas las promesas de mi amor se irán contigo",
+    )
+
+    @Test
+    fun `a line found in the lyrics matches and gives its verse`() {
+        val match = LyricSearch.match("todas las promesas de mi amor", jeanetteLyrics)
+        assertEquals(1.0, match!!.score, 0.0)
+        assertEquals("Todas las promesas de mi amor se irán contigo", match.verse)
+    }
+
+    @Test
+    fun `accents, case, punctuation and split words don't stop a match`() {
+        // "porque" against "Por qué", across two lines.
+        val match = LyricSearch.match("porque te vas todas las promesas de mi amor", jeanetteLyrics)
+        assertTrue(match != null)
+        val partial = LyricSearch.match("ELLA DURMIÓ al calor de las masas, y yo", listOf("Ella durmió", "Al calor de las masas"))
+        assertTrue(partial!!.score >= 0.5)
+        assertEquals("Ella durmió / Al calor de las masas", partial.verse)
+    }
+
+    @Test
+    fun `a few common words in a row are not a match`() {
+        assertNull(LyricSearch.match("todas las promesas de mi amor", listOf("Dame todo tu amor", "de mi vida")))
+        assertNull(LyricSearch.match("hello darkness my old friend", emptyList()))
+    }
+
+    @Test
+    fun `matched songs move to the top, best first`() {
+        val rows = listOf(
+            SearchResult.TopTrack(song("att", "Porque te vas...", "Attaque 77")),
+            track("g", "Por Que te Vas", "Gaby Moreno"),
+            artistCard("Jeanette"),
+            track("jea", "Porque te vas", "Jeanette"),
+            track("cover", "Porque te vas", "Otra"),
+        )
+        val matches = mapOf(
+            "cover" to LyricSearch.Match(0.6, "a"),
+            "jea" to LyricSearch.Match(1.0, "b"),
+        )
+
+        val out = LyricSearch.rerank(rows, matches)
+
+        assertEquals(SearchResult.TopTrack(song("jea", "Porque te vas", "Jeanette")), out[0])
+        assertEquals("cover", (out[1] as SearchResult.Track).song.videoId)
+        // The old top result stays, as an ordinary row.
+        assertEquals("att", (out[2] as SearchResult.Track).song.videoId)
+        assertEquals(5, out.size)
+        assertEquals(rows, LyricSearch.rerank(rows, emptyMap()))
+    }
+
+    @Test
+    fun `only the first songs near the top are checked`() {
+        val rows = listOf(artistCard("A")) + (1..10).map { track("s$it", "T$it", "A") }
+        assertEquals(listOf("s1", "s2", "s3", "s4", "s5"), LyricSearch.songsToCheck(rows).map { it.videoId })
+    }
+
     @Test
     fun `jeanette, found only in the songs tab, now reaches the list`() {
         val all = listOf(track("g", "Por Que te Vas", "Gaby Moreno"), track("x", "Otra", "Alguien"))
