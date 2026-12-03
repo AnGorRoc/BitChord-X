@@ -1722,116 +1722,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * A first look read off disk and not yet shown. Declared before [init] so
-     * [loadHome] cannot race against constructor field initialization on cold start.
+     * A first look read off disk and not yet shown.
      */
     private val pendingFirstLook = java.util.concurrent.atomic.AtomicReference<HomeFirstLook?>(null)
-
-    init {
-        startSearchPipeline()
-        startSuggestPipeline()
-        startTypeaheadMediaPipeline()
-        loadHome()
-        prewarmExplore()
-        // Explore is pre-warmed from cache and revalidated predictively
-        // without delaying launch or saturating network.
-        if (_signedIn.value) {
-            loadLibrary()
-            loadAccount()
-            loadPlaylists()
-        }
-        viewModelScope.launch {
-            // drop(1): the current value is just the count so far, not a play.
-            PlaybackTracker.registeredPlays.drop(1).collect { homeStale = true }
-        }
-        viewModelScope.launch {
-            // The Spotify library is read ahead whenever there is an account to read it from.
-            AppSettings.spotifySpdcToken.collect { cookie ->
-                if (cookie.isBlank()) {
-                    com.music.bitchord.data.spotify.SpotifyPrefetch.stop()
-                } else {
-                    com.music.bitchord.data.spotify.SpotifyPrefetch.start { playlistId ->
-                        _detailStack.value.any { it.browseId == SPOTIFY_PAGE_PREFIX + playlistId }
-                    }
-                }
-            }
-        }
-        viewModelScope.launch {
-            BoundedContextRequests.snapshot.collect { snapshot ->
-                snapshot?.let(::applyBoundedContextSnapshot)
-            }
-        }
-        viewModelScope.launch {
-            AppSettings.filterNonMusicAudio.drop(1).collect {
-                if (_detailStack.value.any { page -> page.browseId == "local:all" }) {
-                    reloadLocalDetail("local:all")
-                }
-            }
-        }
-        viewModelScope.launch {
-            // The Offline music playlist exists only while offline: it follows what is saved, and closes
-            // itself when the connection returns.
-            com.music.bitchord.data.offline.OfflineLibrary.playable.collect { playable ->
-                val id = com.music.bitchord.ui.screens.OFFLINE_MUSIC_BROWSE_ID
-                if (playable == null) {
-                    closeDetail(id)
-                } else if (_detailStack.value.any { page -> page.browseId == id }) {
-                    reloadLocalDetail(id)
-                }
-            }
-        }
-        viewModelScope.launch {
-            var wasOffline = AppSettings.effectiveOffline.value
-            AppSettings.effectiveOffline.collect { offline ->
-                if (wasOffline && !offline) {
-                    // Connection restored: reload sections that were deferred while offline
-                    loadHome()
-                    if (exploreRequested) loadExplore()
-                    if (_signedIn.value && _library.value !is UiState.Success) loadLibrary()
-                } else if (!wasOffline && offline) {
-                    // Went offline: discard pending loading skeletons
-                    _homeRecentlyPlayedLoading.value = false
-                    _topPicksLoading.value = false
-                    _homeLoadingMore.value = false
-                    _homePendingShelves.value = 0
-                }
-                wasOffline = offline
-            }
-        }
-        viewModelScope.launch {
-            // Emptied from Settings while the folder sits open underneath.
-            AudioCache.contentsChanged.drop(1).collect {
-                if (_detailStack.value.any { page -> page.browseId == CACHE_FOLDER_BROWSE_ID }) {
-                    reloadLocalDetail(CACHE_FOLDER_BROWSE_ID)
-                }
-            }
-        }
-        viewModelScope.launch {
-            AppSettings.webdavUrl.drop(1).collect {
-                reloadRemoteDetail(com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
-            }
-        }
-        @OptIn(FlowPreview::class)
-        viewModelScope.launch {
-            combine(
-                AppSettings.smbHost,
-                AppSettings.smbShare,
-                AppSettings.smbBasePath,
-                AppSettings.smbUsername,
-                AppSettings.smbPassword,
-            ) { fields -> fields.toList() }
-                .drop(1)
-                .debounce(300)
-                .collect { reloadRemoteDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) }
-        }
-        viewModelScope.launch {
-            // A leftover APK only means "Install Now" for the session that
-            // downloaded it — see AppUpdateChecker.clearCache.
-            AppUpdateChecker.clearCache(getApplication())
-            AppUpdateChecker.check()
-            AppUpdateChecker.autoDownloadIfEligible(getApplication())
-        }
-    }
 
     /**
      * Whether a play has been registered since the home feed was last fetched.
@@ -5307,6 +5200,115 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** "1 song", "12 songs": the plural of the language in use, not English. */
     private fun songCountText(count: Int): String =
         getApplication<Application>().resources.getQuantityString(R.plurals.song_count_plural, count, count)
+
+    // Kept at the end of the class so every property initializer (StateFlows, jobs,
+    // flags) has completed before any coroutine or loader started here can read or
+    // write them on another dispatcher.
+    init {
+        startSearchPipeline()
+        startSuggestPipeline()
+        startTypeaheadMediaPipeline()
+        loadHome()
+        prewarmExplore()
+        // Explore is pre-warmed from cache and revalidated predictively
+        // without delaying launch or saturating network.
+        if (_signedIn.value) {
+            loadLibrary()
+            loadAccount()
+            loadPlaylists()
+        }
+        viewModelScope.launch {
+            // drop(1): the current value is just the count so far, not a play.
+            PlaybackTracker.registeredPlays.drop(1).collect { homeStale = true }
+        }
+        viewModelScope.launch {
+            // The Spotify library is read ahead whenever there is an account to read it from.
+            AppSettings.spotifySpdcToken.collect { cookie ->
+                if (cookie.isBlank()) {
+                    com.music.bitchord.data.spotify.SpotifyPrefetch.stop()
+                } else {
+                    com.music.bitchord.data.spotify.SpotifyPrefetch.start { playlistId ->
+                        _detailStack.value.any { it.browseId == SPOTIFY_PAGE_PREFIX + playlistId }
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            BoundedContextRequests.snapshot.collect { snapshot ->
+                snapshot?.let(::applyBoundedContextSnapshot)
+            }
+        }
+        viewModelScope.launch {
+            AppSettings.filterNonMusicAudio.drop(1).collect {
+                if (_detailStack.value.any { page -> page.browseId == "local:all" }) {
+                    reloadLocalDetail("local:all")
+                }
+            }
+        }
+        viewModelScope.launch {
+            // The Offline music playlist exists only while offline: it follows what is saved, and closes
+            // itself when the connection returns.
+            com.music.bitchord.data.offline.OfflineLibrary.playable.collect { playable ->
+                val id = com.music.bitchord.ui.screens.OFFLINE_MUSIC_BROWSE_ID
+                if (playable == null) {
+                    closeDetail(id)
+                } else if (_detailStack.value.any { page -> page.browseId == id }) {
+                    reloadLocalDetail(id)
+                }
+            }
+        }
+        viewModelScope.launch {
+            var wasOffline = AppSettings.effectiveOffline.value
+            AppSettings.effectiveOffline.collect { offline ->
+                if (wasOffline && !offline) {
+                    // Connection restored: reload sections that were deferred while offline
+                    loadHome()
+                    if (exploreRequested) loadExplore()
+                    if (_signedIn.value && _library.value !is UiState.Success) loadLibrary()
+                } else if (!wasOffline && offline) {
+                    // Went offline: discard pending loading skeletons
+                    _homeRecentlyPlayedLoading.value = false
+                    _topPicksLoading.value = false
+                    _homeLoadingMore.value = false
+                    _homePendingShelves.value = 0
+                }
+                wasOffline = offline
+            }
+        }
+        viewModelScope.launch {
+            // Emptied from Settings while the folder sits open underneath.
+            AudioCache.contentsChanged.drop(1).collect {
+                if (_detailStack.value.any { page -> page.browseId == CACHE_FOLDER_BROWSE_ID }) {
+                    reloadLocalDetail(CACHE_FOLDER_BROWSE_ID)
+                }
+            }
+        }
+        viewModelScope.launch {
+            AppSettings.webdavUrl.drop(1).collect {
+                reloadRemoteDetail(com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
+            }
+        }
+        @OptIn(FlowPreview::class)
+        viewModelScope.launch {
+            combine(
+                AppSettings.smbHost,
+                AppSettings.smbShare,
+                AppSettings.smbBasePath,
+                AppSettings.smbUsername,
+                AppSettings.smbPassword,
+            ) { fields -> fields.toList() }
+                .drop(1)
+                .debounce(300)
+                .collect { reloadRemoteDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) }
+        }
+        viewModelScope.launch {
+            // A leftover APK only means "Install Now" for the session that
+            // downloaded it — see AppUpdateChecker.clearCache.
+            AppUpdateChecker.clearCache(getApplication())
+            AppUpdateChecker.check()
+            AppUpdateChecker.autoDownloadIfEligible(getApplication())
+        }
+    }
 }
 
 /**
