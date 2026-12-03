@@ -1,5 +1,6 @@
 package com.music.bitchord.data.sources
 
+import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.TrackFilter
@@ -123,8 +124,56 @@ object LyricSearch {
     /** The longest verse shown under a result. */
     private const val VERSE_CHARS = 90
 
-    /** How well a song's lyrics hold the typed line, and the verse that does. */
-    data class Match(val score: Double, val verse: String)
+    /**
+     * How well a song's lyrics hold the typed line, and the verse that does.
+     * [original] marks the song found by [originalArtists]: the release the
+     * matching covers are covers of, which goes above them.
+     */
+    data class Match(val score: Double, val verse: String, val original: Boolean = false)
+
+    /** What a lyric check found: the matches by videoId, and any song it had to look up. */
+    data class Check(val matches: Map<String, Match>, val added: List<Song> = emptyList())
+
+    /** How many rows down an artist or album card still counts as part of the answer. */
+    private const val CARD_LOOKUP = 8
+
+    /** A title with its packaging in brackets dropped, folded for comparing. */
+    fun coreTitle(title: String): String =
+        TrackFilter.fold(title.replace(BRACKETED, "")).split(NON_WORD).filter { it.isNotBlank() }.joinToString(" ")
+
+    /**
+     * Who may have recorded the original of [title] when the songs that
+     * matched are by [matchedArtists]: a lyric search often lists covers as
+     * songs while the original only shows up as a card — "porque te vas…"
+     * brings back covers of the song plus Jeanette's album "Porque te vas"
+     * and her artist card, but not her track. An album card with that very
+     * title names its artist first; then the artist cards near the top,
+     * unless one of them is already among the matches. Artists already among
+     * the matches are left out.
+     */
+    fun originalArtists(rows: List<SearchResult>, title: String, matchedArtists: Collection<String>): List<String> {
+        val matched = matchedArtists.map(TrackFilter::fold)
+        fun isNew(name: String) = name.isNotBlank() && matched.none { TrackFilter.fold(name) in it }
+        val cards = rows.take(CARD_LOOKUP).filterIsInstance<SearchResult.Browse>().map { it.item }
+        val fromAlbums = cards
+            .filter { it.type == BrowseType.ALBUM && coreTitle(it.title) == title }
+            .mapNotNull { album -> album.subtitle.split(" • ").getOrNull(1)?.trim() }
+        val artistCards = cards.filter { it.type == BrowseType.ARTIST }.map { it.title.trim() }
+        // A card for an artist who already matched says the answer is in:
+        // "ella durmió…" shows Soda Stereo's card next to their own song, and
+        // following Cerati's card from there would only find a live take.
+        val fromArtists = if (artistCards.any { !isNew(it) }) emptyList() else artistCards
+        return (fromAlbums + fromArtists).filter(::isNew).distinctBy(TrackFilter::fold)
+    }
+
+    /** The song in [candidates] titled [title] and credited to [artist], if any. */
+    fun recordingBy(candidates: List<Song>, title: String, artist: String): Song? {
+        val wanted = TrackFilter.fold(artist)
+        return candidates.firstOrNull { song ->
+            !song.isVideo && coreTitle(song.title) == title &&
+                (wanted in TrackFilter.fold(song.artist) || song.artists.any { TrackFilter.fold(it.name) == wanted })
+        }
+    }
 
     /** The songs near the top whose lyrics are worth reading, best-placed first. */
     fun songsToCheck(rows: List<SearchResult>): List<Song> = rows.asSequence()
@@ -191,13 +240,29 @@ object LyricSearch {
      * [rows] with the songs whose lyrics hold the line moved to the top, best
      * match first; the first of them becomes the top result. Everything else
      * keeps its order. Unchanged when nothing matched.
+     *
+     * Covers hold the same words as the original, so a tie is the rule, not
+     * the exception. The original found by [originalArtists] goes first; then
+     * the better match; then a song whose artist has their own card on the
+     * page — "hello darkness…" lists Simon & Garfunkel's card, and the covers'
+     * artists have none — and only then YouTube's own order.
      */
     fun rerank(rows: List<SearchResult>, matches: Map<String, Match>): List<SearchResult> {
         if (matches.isEmpty()) return rows
+        val carded = rows.filterIsInstance<SearchResult.Browse>()
+            .filter { it.item.type == BrowseType.ARTIST }
+            .map { TrackFilter.fold(it.item.title.trim()) }
+        fun hasCard(song: Song) = carded.any { card ->
+            TrackFilter.fold(song.artist) == card || song.artists.any { TrackFilter.fold(it.name) == card }
+        }
         val matched = rows.mapNotNull { it.songOrNull() }
             .filter { it.videoId in matches }
             .distinctBy { it.videoId }
-            .sortedByDescending { matches.getValue(it.videoId).score }
+            .sortedWith(
+                compareByDescending<Song> { matches.getValue(it.videoId).original }
+                    .thenByDescending { matches.getValue(it.videoId).score }
+                    .thenByDescending { hasCard(it) },
+            )
         if (matched.isEmpty()) return rows
         val rest = rows
             .filter { it.songOrNull()?.videoId !in matches }

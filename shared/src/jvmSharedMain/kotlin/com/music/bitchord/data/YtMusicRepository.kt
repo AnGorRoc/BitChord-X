@@ -65,6 +65,9 @@ object YtMusicRepository {
 
     /** How long one song's lyrics may take while a lyric search is being checked. */
     private const val LYRIC_CHECK_TIMEOUT_MS = 5_000L
+
+    /** How many album or artist cards a lyric check follows to find the original. */
+    private const val ORIGINAL_LOOKUPS = 2
     private val moodGenreShelfCache = ConcurrentHashMap<String, List<HomeShelf>>()
     // Includes unchanged video fallbacks as well as successful matches. The
     // queue prefetcher asks before a track becomes current; remembering its
@@ -587,16 +590,47 @@ object YtMusicRepository {
      * talks to, and anything the lyrics cache already holds is used first.
      * Each song gets [LYRIC_CHECK_TIMEOUT_MS]; one that doesn't answer in
      * time is simply not a match.
+     *
+     * When what matched are covers, the original may be on the page only as
+     * an album or artist card — see [LyricSearch.originalArtists]. Then one
+     * Songs search for "title artist" fetches it, and it is added, marked as
+     * the original, once its own lyrics confirm the line.
      */
-    suspend fun checkLyricLine(query: String, rows: List<SearchResult>): Map<String, LyricSearch.Match> =
-        coroutineScope {
-            LyricSearch.songsToCheck(rows).map { song ->
-                async(Dispatchers.IO) {
-                    val lines = withTimeoutOrNull(LYRIC_CHECK_TIMEOUT_MS) { lyricLinesOf(song) }
-                    lines?.let { LyricSearch.match(query, it) }?.let { song.videoId to it }
-                }
+    suspend fun checkLyricLine(
+        query: String,
+        rows: List<SearchResult>,
+        anonymous: Boolean = true,
+    ): LyricSearch.Check {
+        val checked = LyricSearch.songsToCheck(rows)
+        val matches = coroutineScope {
+            checked.map { song ->
+                async(Dispatchers.IO) { matchOf(query, song)?.let { song.videoId to it } }
             }.awaitAll().filterNotNull().toMap()
         }
+        if (matches.isEmpty()) return LyricSearch.Check(matches)
+
+        val matchedSongs = checked.filter { it.videoId in matches }
+        val best = matchedSongs.maxBy { matches.getValue(it.videoId).score }
+        val title = LyricSearch.coreTitle(best.title)
+        val matchedArtists = matchedSongs.flatMap { song -> listOf(song.artist) + song.artists.map { it.name } }
+        for (artist in LyricSearch.originalArtists(rows, title, matchedArtists).take(ORIGINAL_LOOKUPS)) {
+            val found = searchPage("$title $artist", SearchFilter.SONGS, anonymous).getOrNull()
+                ?.rows.orEmpty()
+                .mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
+            val original = LyricSearch.recordingBy(found, title, artist) ?: continue
+            if (original.videoId in matches) continue
+            val match = matchOf(query, original) ?: continue
+            return LyricSearch.Check(
+                matches + (original.videoId to match.copy(original = true)),
+                added = listOf(original),
+            )
+        }
+        return LyricSearch.Check(matches)
+    }
+
+    private suspend fun matchOf(query: String, song: Song): LyricSearch.Match? =
+        withTimeoutOrNull(LYRIC_CHECK_TIMEOUT_MS) { lyricLinesOf(song) }
+            ?.let { LyricSearch.match(query, it) }
 
     private suspend fun lyricLinesOf(song: Song): List<String>? {
         (

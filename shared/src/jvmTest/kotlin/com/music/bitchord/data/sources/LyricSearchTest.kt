@@ -158,6 +158,63 @@ class LyricSearchTest {
     }
 
     @Test
+    fun `on a tie the song whose artist has a card on the page goes first`() {
+        val rows = listOf(
+            track("jedet", "Porque Te Vas (Jedet Version)", "Cecilio G."),
+            track("jea", "Porque te vas", "Jeanette"),
+            artistCard("Jeanette"),
+        )
+        val matches = mapOf("jedet" to LyricSearch.Match(1.0, "v"), "jea" to LyricSearch.Match(1.0, "v"))
+        val out = LyricSearch.rerank(rows, matches)
+        assertEquals("jea", (out[0] as SearchResult.TopTrack).song.videoId)
+    }
+
+    @Test
+    fun `the original found from a card beats a better-placed cover`() {
+        val rows = listOf(track("fa", "Porque Te Vas", "Esto es FA!"), track("jea", "Porque te vas", "Jeanette"))
+        val matches = mapOf(
+            "fa" to LyricSearch.Match(1.0, "v"),
+            "jea" to LyricSearch.Match(0.8, "v", original = true),
+        )
+        assertEquals("jea", (LyricSearch.rerank(rows, matches)[0] as SearchResult.TopTrack).song.videoId)
+    }
+
+    @Test
+    fun `covers send the lookup to the album and artist cards`() {
+        val album = SearchResult.Browse(
+            BrowseItem("MPRE1", "Porque te vas", "Álbum • Jeanette • 2011", null, BrowseType.ALBUM),
+        )
+        val rows = listOf(track("fa", "Porque Te Vas", "Esto es FA!"), artistCard("Jeanette"), album)
+        assertEquals(
+            listOf("Jeanette"),
+            LyricSearch.originalArtists(rows, LyricSearch.coreTitle("Porque Te Vas (Jedet Version)"), listOf("Esto es FA!")),
+        )
+    }
+
+    @Test
+    fun `no lookup when the matched artist already has their card`() {
+        val rows = listOf(
+            track("ml", "De Música Ligera (Remasterizado 2007)", "Soda Stereo"),
+            artistCard("Soda Stereo"),
+            artistCard("Gustavo Cerati"),
+        )
+        assertEquals(
+            emptyList<String>(),
+            LyricSearch.originalArtists(rows, LyricSearch.coreTitle("De Música Ligera"), listOf("Soda Stereo")),
+        )
+    }
+
+    @Test
+    fun `the looked-up recording must carry the title and the artist`() {
+        val found = listOf(
+            song("other", "Porque te vas", "Otra Banda"),
+            song("jea", "Porque te vas (Remastered)", "Jeanette"),
+        )
+        assertEquals("jea", LyricSearch.recordingBy(found, LyricSearch.coreTitle("Porque te vas"), "Jeanette")?.videoId)
+        assertNull(LyricSearch.recordingBy(found, LyricSearch.coreTitle("Corazón de poeta"), "Jeanette"))
+    }
+
+    @Test
     fun `only the first songs near the top are checked`() {
         val rows = listOf(artistCard("A")) + (1..10).map { track("s$it", "T$it", "A") }
         assertEquals(listOf("s1", "s2", "s3", "s4", "s5"), LyricSearch.songsToCheck(rows).map { it.videoId })

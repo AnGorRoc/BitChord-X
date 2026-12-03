@@ -3420,12 +3420,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun checkLyricLine(query: String, key: String, requestId: Long) {
         val rows = (_results.value as? UiState.Success)?.data ?: return
         viewModelScope.launch {
-            val matches = runCatching { YtMusicRepository.checkLyricLine(query, rows) }
-                .getOrElse { if (it is CancellationException) throw it else emptyMap() }
-            if (matches.isEmpty() || requestId != newestRequestId.get()) return@launch
+            val check = runCatching { YtMusicRepository.checkLyricLine(query, rows, anonymous = false) }
+                .getOrElse { if (it is CancellationException) throw it else LyricSearch.Check(emptyMap()) }
+            if (check.matches.isEmpty() || requestId != newestRequestId.get()) return@launch
             val current = (_results.value as? UiState.Success)?.data ?: return@launch
-            val reranked = LyricSearch.rerank(current, matches)
-            val verses = matches.mapValues { it.value.verse }.filterValues { it.isNotBlank() }
+            val withAdded = (current + check.added.map { SearchResult.Track(it) }).distinctBy(::searchResultKey)
+            val reranked = LyricSearch.rerank(withAdded, check.matches)
+            val verses = check.matches.mapValues { it.value.verse }.filterValues { it.isNotBlank() }
             searchCache.put(
                 key,
                 SearchCacheEntry(reranked, searchSession?.continuation, verses = verses),
