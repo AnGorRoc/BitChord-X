@@ -2029,4 +2029,6 @@
     <string name="image_load_failed">Nie udało się wczytać obrazu</string>
     <string name="crop_cover_title">Dopasuj okładkę</string>
     <string name="apply">Zastosuj</string>
+    <string name="lyrics_in_search">Rozpoznawaj teksty piosenek w wyszukiwaniu</string>
+    <string name="lyrics_in_search_subtitle">Gdy wyszukiwanie wygląda jak wers piosenki, aplikacja pyta Genius, jaka to piosenka, i pokazuje ją na początku. Wysyłane jest tylko wyszukiwanie.</string>
 </resources>

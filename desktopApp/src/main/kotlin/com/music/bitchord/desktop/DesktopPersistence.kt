@@ -47,10 +47,16 @@ class DesktopPersistence {
                 }
             }
             com.music.bitchord.data.stats.ArtistFacts.replayGenresEnabledProvider = { true }
+            com.music.bitchord.data.search.LyricSearch.shared.enabled = { lyricsInSearch() }
             com.music.bitchord.data.stats.ArtistFacts.init(baseDir.resolve("artist_facts").toFile())
             com.music.bitchord.data.BrowseCache.init(baseDir.resolve("browse_cache").toFile())
         } catch (_: Throwable) {}
     }
+
+    /** Whether a search that reads like a song's line asks Genius which song it is. */
+    fun lyricsInSearch(): Boolean = boolean("lyrics_in_search", true)
+
+    fun saveLyricsInSearch(value: Boolean) = saveBoolean("lyrics_in_search", value)
 
     fun artistSignaturesEnabled(): Boolean = boolean("artist_signatures_enabled", false)
     fun saveArtistSignaturesEnabled(enabled: Boolean) = saveBoolean("artist_signatures_enabled", enabled)

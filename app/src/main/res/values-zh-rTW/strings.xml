@@ -1959,4 +1959,6 @@
     <string name="image_load_failed">無法載入圖片</string>
     <string name="crop_cover_title">調整封面</string>
     <string name="apply">套用</string>
+    <string name="lyrics_in_search">搜尋時辨識歌詞</string>
+    <string name="lyrics_in_search_subtitle">當搜尋內容像是某首歌的一句歌詞時，會向 Genius 查詢是哪首歌並將其排在最前。只會傳送搜尋內容。</string>
 </resources>

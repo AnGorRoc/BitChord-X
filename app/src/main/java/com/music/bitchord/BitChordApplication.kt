@@ -225,6 +225,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // After AppSettings, whose switch decides whether half of it runs.
         ArtistFacts.apiKeyProvider = { BuildConfig.LASTFM_API_KEY }
         ArtistFacts.replayGenresEnabledProvider = { com.music.bitchord.data.settings.AppSettings.replayGenres.value }
+        com.music.bitchord.data.search.LyricSearch.shared.enabled = {
+            com.music.bitchord.data.settings.AppSettings.lyricsInSearch.value
+        }
         ArtistFacts.userAgentProvider = { "BitChord/${BuildConfig.VERSION_NAME}" }
         ArtistFacts.init(this)
         // Artist, album and playlist pages already read once, so they open at once next time.

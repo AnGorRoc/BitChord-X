@@ -1965,4 +1965,6 @@
     <string name="image_load_failed">ไม่สามารถโหลดรูปภาพได้</string>
     <string name="crop_cover_title">ปรับปกอัลบั้ม</string>
     <string name="apply">นำไปใช้</string>
+    <string name="lyrics_in_search">ตรวจจับเนื้อเพลงในการค้นหา</string>
+    <string name="lyrics_in_search_subtitle">เมื่อคำค้นหาดูเหมือนท่อนหนึ่งของเพลง แอปจะถาม Genius ว่าเป็นเพลงอะไรและแสดงไว้ก่อน ส่งเฉพาะคำค้นหาเท่านั้น</string>
 </resources>

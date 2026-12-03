@@ -276,6 +276,7 @@ internal fun SettingsYourDataSection(
 ) {
     val context = LocalContext.current
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
+    val lyricsInSearch by AppSettings.lyricsInSearch.collectAsStateWithLifecycle()
     var exportStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var importStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
@@ -343,6 +344,21 @@ internal fun SettingsYourDataSection(
                     )
                 },
                 onClick = { AppSettings.setReplayGenres(!replayGenres) },
+            )
+        }
+        val lyricsInSearchTitle = stringResource(R.string.lyrics_in_search)
+        row(lyricsInSearchTitle, "lyrics", "search", "genius", "letra", "line") {
+            SettingsRow(
+                icon = SfIcons.Notes,
+                title = lyricsInSearchTitle,
+                subtitle = stringResource(R.string.lyrics_in_search_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lyricsInSearch,
+                        onCheckedChange = AppSettings::setLyricsInSearch,
+                    )
+                },
+                onClick = { AppSettings.setLyricsInSearch(!lyricsInSearch) },
             )
         }
         val exportDataTitle = stringResource(R.string.export_data)

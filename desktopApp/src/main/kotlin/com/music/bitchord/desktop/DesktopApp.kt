@@ -9190,6 +9190,20 @@ private fun DesktopSettingsScreen(
                                 }
                             }
                         }
+                        val lyricsPersistence = remember { DesktopPersistence() }
+                        var lyricsInSearch by remember { mutableStateOf(lyricsPersistence.lyricsInSearch()) }
+                        SettingsToggle(
+                            DesktopStrings["d_lyrics_in_search", "Detect lyrics in searches"],
+                            DesktopStrings[
+                                "d_lyrics_in_search_subtitle",
+                                "When a search reads like a line of a song, asks Genius which song it is and puts it first. Only the search is sent.",
+                            ],
+                            lyricsInSearch,
+                            {
+                                lyricsInSearch = it
+                                lyricsPersistence.saveLyricsInSearch(it)
+                            },
+                        )
                         val telemetryLevel by DesktopPresence.telemetryLevel.collectAsState()
                         SettingsNavigationRow(
                             DesktopStrings["telemetry_diagnostics", "Anonymous telemetry and error reports"],

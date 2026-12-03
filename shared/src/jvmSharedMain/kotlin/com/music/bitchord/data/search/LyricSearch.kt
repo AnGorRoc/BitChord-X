@@ -33,9 +33,18 @@ class LyricSearch(
     @Volatile
     private var pausedUntilMs = 0L
 
+    /**
+     * The listener's switch for the whole feature: off, no search is sent to
+     * the lyrics site and nothing remembered is shown. Set by each app from
+     * its own settings.
+     */
+    @Volatile
+    var enabled: () -> Boolean = { true }
+
     /** Whether a search for [query] on [filter] should ask about lyrics at all. */
     fun wanted(query: String, filter: SearchFilter): Boolean =
-        (filter == SearchFilter.ALL || filter == SearchFilter.SONGS) &&
+        enabled() &&
+            (filter == SearchFilter.ALL || filter == SearchFilter.SONGS) &&
             LyricMatcher.looksLikeLyrics(query) &&
             !TrackFilter.queryRequestsDjSet(query)
 

@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Fechar</string>
     <string name="d_account_sign_in_google">Fazer login com o Google</string>
     <string name="d_settings_window">Janela</string>
+    <string name="d_lyrics_in_search">Detectar letras nas pesquisas</string>
+    <string name="d_lyrics_in_search_subtitle">Quando uma pesquisa parece um verso de uma música, pergunta ao Genius qual é a música e a coloca em primeiro. Só a pesquisa é enviada.</string>
 </resources>

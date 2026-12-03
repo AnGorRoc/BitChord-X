@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Tutup</string>
     <string name="d_account_sign_in_google">Masuk dengan Google</string>
     <string name="d_settings_window">Jendela</string>
+    <string name="d_lyrics_in_search">Kenali lirik saat mencari</string>
+    <string name="d_lyrics_in_search_subtitle">Jika pencarian terlihat seperti baris lagu, aplikasi menanyakan ke Genius lagu apa itu dan menaruhnya paling atas. Hanya pencarian yang dikirim.</string>
 </resources>

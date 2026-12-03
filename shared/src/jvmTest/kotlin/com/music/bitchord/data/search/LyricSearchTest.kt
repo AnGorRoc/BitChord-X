@@ -35,6 +35,14 @@ class LyricSearchTest {
     }
 
     @Test
+    fun `switched off, nothing asks`() {
+        search.enabled = { false }
+        assertFalse(search.wanted(line, SearchFilter.ALL))
+        search.enabled = { true }
+        assertTrue(search.wanted(line, SearchFilter.ALL))
+    }
+
+    @Test
     fun `an answer is remembered for the query however it is spelled, until it expires`() = runBlocking {
         assertEquals(found, search.answer(line))
         assertEquals(found, search.answer("Is this the real life, is this just fantasy?"))
