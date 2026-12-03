@@ -52,10 +52,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.music.bitchord.data.DailyArtworkCache
+import com.music.bitchord.data.ListenerTaste
 import com.music.bitchord.data.YtMusicRepository
-import com.music.bitchord.data.stats.ArtistFacts
-import com.music.bitchord.data.stats.ListeningStats
-import com.music.bitchord.data.stats.ReplayPeriod
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import com.music.bitchord.ui.components.PrefetchVerticalArtworkAhead
@@ -89,180 +87,6 @@ data class DailyTheme(
     val subtitle: String,
     val topics: List<DailyTopicCard>,
 )
-
-private fun fastArtistGenres(artistName: String): List<String> {
-    val lower = artistName.lowercase().trim()
-    val genres = mutableListOf<String>()
-    when {
-        // Latin Urban / Trap / Reggaeton
-        lower.contains("duki") || lower.contains("bad bunny") || lower.contains("bizarrap") ||
-            lower.contains("quevedo") || lower.contains("feid") || lower.contains("mora") ||
-            lower.contains("anuel") || lower.contains("rauw") || lower.contains("trueno") ||
-            lower.contains("milo j") || lower.contains("ysy a") || lower.contains("tiago pzk") ||
-            lower.contains("emilia") || lower.contains("maria becerra") || lower.contains("tini") ||
-            lower.contains("nicki nicole") || lower.contains("lit killah") || lower.contains("cro") ||
-            lower.contains("khea") || lower.contains("j balvin") || lower.contains("daddy yankee") ||
-            lower.contains("ozuna") || lower.contains("maluma") || lower.contains("karol g") ||
-            lower.contains("rosalía") || lower.contains("rosalia") || lower.contains("eladio") ||
-            lower.contains("myke towers") || lower.contains("sech") || lower.contains("cazzu") -> {
-            genres.addAll(listOf("urbano", "trap latino", "reggaeton", "trap", "hip-hop", "pop latino"))
-        }
-
-        // Rock Argentino / Rock en español
-        lower.contains("soda stereo") || lower.contains("cerati") || lower.contains("charly garcia") ||
-            lower.contains("charly garcía") || lower.contains("fito paez") || lower.contains("fito páez") ||
-            lower.contains("spinetta") || lower.contains("redondos") || lower.contains("patricio rey") ||
-            lower.contains("indio solari") || lower.contains("ciro") || lower.contains("pastillas del abuelo") ||
-            lower.contains("la renga") || lower.contains("enanitos verdes") || lower.contains("calamaro") ||
-            lower.contains("babasónicos") || lower.contains("babasonicos") || lower.contains("divididos") ||
-            lower.contains("bersuit") || lower.contains("las pelotas") || lower.contains("callejeros") ||
-            lower.contains("guasones") || lower.contains("intoxicados") || lower.contains("los piojos") ||
-            lower.contains("ataque 77") || lower.contains("airbag") || lower.contains("conociendo rusia") ||
-            lower.contains("bandalos chinos") || lower.contains("cuarteto de nos") || lower.contains("zoe") ||
-            lower.contains("café tacvba") || lower.contains("cafe tacvba") || lower.contains("molotov") ||
-            lower.contains("maná") || lower.contains("mana") || lower.contains("bunbury") ||
-            lower.contains("héroes del silencio") || lower.contains("heroes del silencio") -> {
-            genres.addAll(listOf("rock", "rock argentino", "rock en español", "indie y alternativa"))
-        }
-
-        // International Rock & Metal
-        lower.contains("queen") || lower.contains("ac/dc") || lower.contains("guns n' roses") ||
-            lower.contains("metallica") || lower.contains("iron maiden") || lower.contains("nirvana") ||
-            lower.contains("linkin park") || lower.contains("green day") || lower.contains("red hot chili peppers") ||
-            lower.contains("arctic monkeys") || lower.contains("the strokes") || lower.contains("radiohead") ||
-            lower.contains("coldplay") || lower.contains("the killers") || lower.contains("muse") ||
-            lower.contains("pink floyd") || lower.contains("led zeppelin") || lower.contains("beatles") ||
-            lower.contains("rolling stones") || lower.contains("foo fighters") || lower.contains("system of a down") ||
-            lower.contains("slipknot") || lower.contains("rammstein") || lower.contains("gorillaz") ||
-            lower.contains("oasis") || lower.contains("blur") -> {
-            genres.addAll(listOf("rock", "metal", "indie y alternativa"))
-        }
-
-        // Global Pop
-        lower.contains("taylor swift") || lower.contains("dua lipa") || lower.contains("ariana grande") ||
-            lower.contains("billie eilish") || lower.contains("harry styles") || lower.contains("bruno mars") ||
-            lower.contains("ed sheeran") || lower.contains("justin bieber") || lower.contains("olivia rodrigo") ||
-            lower.contains("sabrina carpenter") || lower.contains("lady gaga") || lower.contains("katy perry") ||
-            lower.contains("rihanna") || lower.contains("shakira") || lower.contains("shawn mendes") ||
-            lower.contains("the weeknd") || lower.contains("chappell roan") || lower.contains("charli xcx") -> {
-            genres.addAll(listOf("pop", "pop latino", "dance y electrónica"))
-        }
-
-        // Cumbia & Cuarteto
-        lower.contains("ke personajes") || lower.contains("damas gratis") || lower.contains("la konga") ||
-            lower.contains("ulises bueno") || lower.contains("q' lokura") || lower.contains("luck ra") ||
-            lower.contains("bm") || lower.contains("callejero fino") || lower.contains("l-gante") ||
-            lower.contains("los palmeras") || lower.contains("rigo tovar") || lower.contains("ángeles azules") ||
-            lower.contains("angeles azules") || lower.contains("rodrigo") || lower.contains("walter olmos") -> {
-            genres.addAll(listOf("cumbia", "tropical", "fiesta", "urbano"))
-        }
-
-        // Electronic & Dance
-        lower.contains("daft punk") || lower.contains("avicii") || lower.contains("david guetta") ||
-            lower.contains("calvin harris") || lower.contains("martin garrix") || lower.contains("tiësto") ||
-            lower.contains("tiesto") || lower.contains("skrillex") || lower.contains("marshmello") ||
-            lower.contains("fred again") || lower.contains("peggy gou") || lower.contains("fisher") ||
-            lower.contains("rufus du sol") || lower.contains("swedish house mafia") || lower.contains("kygo") ||
-            lower.contains("deadmau5") || lower.contains("alok") || lower.contains("boris brejcha") -> {
-            genres.addAll(listOf("dance y electrónica", "electrónica", "fiesta", "energía"))
-        }
-
-        // Hip-Hop / Rap
-        lower.contains("eminem") || lower.contains("drake") || lower.contains("kanye") ||
-            lower.contains("kendrick lamar") || lower.contains("travis scott") || lower.contains("snoop dogg") ||
-            lower.contains("2pac") || lower.contains("notorious") || lower.contains("50 cent") ||
-            lower.contains("post malone") || lower.contains("future") || lower.contains("metro boomin") ||
-            lower.contains("playboi carti") || lower.contains("lil uzi") || lower.contains("juice wrld") ||
-            lower.contains("xxxtentacion") || lower.contains("mac miller") || lower.contains("j. cole") -> {
-            genres.addAll(listOf("hip-hop", "hip hop", "urbano", "trap"))
-        }
-    }
-    return genres
-}
-
-private fun expandGenreKeywords(genres: Collection<String>): Set<String> {
-    val expanded = mutableSetOf<String>()
-    for (g in genres) {
-        val lower = g.lowercase().trim()
-        if (lower.isEmpty()) continue
-        expanded.add(lower)
-        when {
-            lower.contains("trap") || lower.contains("reggaeton") || lower.contains("reguetón") || lower.contains("perreo") || lower.contains("rkt") || lower.contains("urban") -> {
-                expanded.addAll(listOf("urbano", "trap latino", "reggaeton", "pop latino", "hip-hop", "hiphop en español"))
-            }
-            lower.contains("rock") -> {
-                expanded.addAll(listOf("rock", "rock argentino", "rock en español", "indie y alternativa"))
-            }
-            lower.contains("metal") || lower.contains("hardcore") || lower.contains("punk") -> {
-                expanded.addAll(listOf("metal", "rock", "indie y alternativa"))
-            }
-            lower.contains("pop") -> {
-                expanded.addAll(listOf("pop", "pop latino"))
-            }
-            lower.contains("cumbia") || lower.contains("cuarteto") || lower.contains("salsa") || lower.contains("bachata") -> {
-                expanded.addAll(listOf("cumbia", "tropical", "fiesta", "urbano"))
-            }
-            lower.contains("electronic") || lower.contains("techno") || lower.contains("house") || lower.contains("edm") || lower.contains("dance") -> {
-                expanded.addAll(listOf("dance y electrónica", "electrónica", "fiesta", "energía"))
-            }
-            lower.contains("indie") || lower.contains("alternative") || lower.contains("alternativ") -> {
-                expanded.addAll(listOf("indie y alternativa", "rock"))
-            }
-            lower.contains("hip hop") || lower.contains("hip-hop") || lower.contains("rap") -> {
-                expanded.addAll(listOf("hip-hop", "hiphop en español", "urbano"))
-            }
-            lower.contains("chill") || lower.contains("relax") || lower.contains("ambient") || lower.contains("lo fi") || lower.contains("lofi") -> {
-                expanded.addAll(listOf("calma", "dormir", "concentración"))
-            }
-            lower.contains("workout") || lower.contains("gym") || lower.contains("fitness") -> {
-                expanded.addAll(listOf("ejercicio", "energía"))
-            }
-        }
-    }
-    return expanded
-}
-
-private fun isObscureForeignGenre(title: String): Boolean {
-    val t = title.lowercase().trim()
-    val obscureKeywords = listOf(
-        "iraqi", "iraq",
-        "árabe", "arabe", "arabic",
-        "africana", "african",
-        "bollywood", "india", "punjabi", "desi", "hindi",
-        "ghazal", "sufi",
-        "funk brasileño", "funk brasileno", "brasileña", "brasilena", "brazilian",
-        "vallenato",
-        "pop japonés", "pop japones", "j-pop", "jpop",
-        "polka",
-        "familia", "family", "niños", "ninos",
-        "cristiana", "gospel", "góspel", "christian",
-        "folk y tradicional",
-        "musicales y bandas sonoras",
-    )
-    return obscureKeywords.any { kw -> t == kw || t.contains(kw) }
-}
-
-private fun isMainstreamCategory(title: String): Boolean {
-    val t = title.lowercase().trim()
-    val mainstream = listOf(
-        "fiesta", "party",
-        "calma", "chill", "relax",
-        "concentración", "concentracion", "focus",
-        "ejercicio", "entrenamiento", "workout",
-        "energía", "energia", "energize",
-        "sentirse bien", "feel good",
-        "romance", "dormir", "sleep", "gaming",
-        "urbano", "reggaeton", "trap", "latin urban",
-        "pop", "pop latino", "latin pop",
-        "rock", "rock argentino", "rock en español", "rock en espanol", "latin rock",
-        "cumbia", "tropical",
-        "dance y electrónica", "dance y electronica", "electrónica", "electronica", "electronic", "dance", "dance & electronic",
-        "hip-hop", "hip hop", "hiphop en español", "hiphop en espanol", "latin hip-hop", "latin hip hop",
-        "indie y alternativa", "indie", "alternativa", "indie & alternative",
-        "metal", "r&b y soul", "r&b", "soul", "r&b & soul",
-    )
-    return mainstream.any { kw -> t == kw || t.contains(kw) }
-}
 
 internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {
     val clean = title.trim()
@@ -338,24 +162,6 @@ internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {
             else -> clean
         }
     }
-}
-
-private val WORD_SPLIT = Regex("[\\s,/&+\\-]+")
-
-private fun matchesAffinity(title: String, userKeywords: Set<String>): Boolean {
-    if (userKeywords.isEmpty()) return false
-    val t = title.lowercase().trim()
-    if (userKeywords.contains(t)) return true
-
-    val titleWords = t.split(WORD_SPLIT).filter { it.length >= 3 }
-    for (kw in userKeywords) {
-        if (kw.length < 3) continue
-        if (t == kw || t.contains(kw) || kw.contains(t)) return true
-
-        val kwWords = kw.split(WORD_SPLIT).filter { it.length >= 3 }
-        if (titleWords.any { tw -> kwWords.contains(tw) }) return true
-    }
-    return false
 }
 
 @Composable
@@ -648,124 +454,19 @@ fun ExploreScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val columns = moodColumns(maxWidth)
             val successSections = (state as? UiState.Success)?.data
-            val userAffinityKeywords by produceState<Set<String>>(initialValue = emptySet()) {
-                withContext(Dispatchers.IO) {
-                    val rawKeywords = mutableSetOf<String>()
-                    // 1. Estadísticas de reproducción locales en BitChord
-                    runCatching {
-                        val statsSummary = ListeningStats.summary(ReplayPeriod.ALL_TIME)
-                        statsSummary.genres.take(20).forEach { genre ->
-                            val name = genre.title.lowercase().trim()
-                            if (name.isNotEmpty()) rawKeywords.add(name)
-                        }
-                        statsSummary.artists.take(40).forEach { artist ->
-                            val artistName = artist.title.lowercase().trim()
-                            if (artistName.isNotEmpty()) {
-                                rawKeywords.add(artistName)
-                                ArtistFacts.genresFor(artist.title).forEach { g ->
-                                    val clean = g.lowercase().trim()
-                                    if (clean.isNotEmpty()) rawKeywords.add(clean)
-                                }
-                                rawKeywords.addAll(fastArtistGenres(artist.title))
-                            }
-                        }
-                        statsSummary.songs.take(40).forEach { song ->
-                            val artistName = song.song.artist.lowercase().trim()
-                            if (artistName.isNotEmpty()) {
-                                rawKeywords.add(artistName)
-                                ArtistFacts.genresFor(song.song.artist).forEach { g ->
-                                    val clean = g.lowercase().trim()
-                                    if (clean.isNotEmpty()) rawKeywords.add(clean)
-                                }
-                                rawKeywords.addAll(fastArtistGenres(song.song.artist))
-                            }
-                        }
-                    }
-
-                    // 2. Historial reciente
-                    runCatching {
-                        val history = YtMusicRepository.recentHistory().getOrNull().orEmpty()
-                        history.take(40).forEach { song ->
-                            val artist = song.artist.lowercase().trim()
-                            if (artist.isNotEmpty()) {
-                                rawKeywords.add(artist)
-                                rawKeywords.addAll(fastArtistGenres(song.artist))
-                            }
-                            song.artists.forEach { a ->
-                                val aName = a.name.lowercase().trim()
-                                if (aName.isNotEmpty()) {
-                                    rawKeywords.add(aName)
-                                    ArtistFacts.genresFor(a.name).forEach { g ->
-                                        val clean = g.lowercase().trim()
-                                        if (clean.isNotEmpty()) rawKeywords.add(clean)
-                                    }
-                                    rawKeywords.addAll(fastArtistGenres(a.name))
-                                }
-                            }
-                            ArtistFacts.genresFor(song.artist).forEach { g ->
-                                val clean = g.lowercase().trim()
-                                if (clean.isNotEmpty()) rawKeywords.add(clean)
-                            }
-                        }
-                    }
-
-                    value = expandGenreKeywords(rawKeywords)
-                }
+            val taste by produceState(initialValue = remember { ListenerTaste.stale() ?: ListenerTaste.Snapshot() }) {
+                val loaded = withContext(Dispatchers.IO) { ListenerTaste.load() }
+                if (loaded != value) value = loaded
             }
 
             val isSpanish = remember { com.music.bitchord.data.innertube.Innertube.currentLocaleTag.startsWith("es") }
 
-            val allMoods = remember(successSections, userAffinityKeywords, isSpanish) {
-                val rawList = successSections?.flatMap(MoodGenreSection::items)
-                    ?.distinctBy { it.browseId to it.params }
-                    .orEmpty()
-                    .map { item ->
-                        val localized = localizeCategoryTitle(item.title, isSpanish)
-                        if (localized != item.title) item.copy(title = localized) else item
-                    }
-                if (rawList.isEmpty()) {
-                    emptyList()
-                } else {
-                    val firstSectionItems = successSections?.firstOrNull()?.items
-                        ?.map { it.browseId to it.params }?.toSet().orEmpty()
-                    val isFirstSectionPersonalized = successSections?.firstOrNull()?.let { section ->
-                        val laterItems = successSections.drop(1).flatMap { it.items }.map { it.browseId to it.params }.toSet()
-                        section.title.equals("For you", ignoreCase = true) ||
-                            section.title.equals("Para ti", ignoreCase = true) ||
-                            section.items.any { (it.browseId to it.params) in laterItems }
-                    } ?: false
-
-                    fun affinityScore(item: MoodGenre, index: Int): Double {
-                        val titleLower = item.title.lowercase().trim()
-                        val matchesUserTaste = matchesAffinity(titleLower, userAffinityKeywords)
-                        val isFromPersonalized = isFirstSectionPersonalized && (item.browseId to item.params) in firstSectionItems
-                        val isNicheForeign = isObscureForeignGenre(titleLower)
-                        val isMainstream = isMainstreamCategory(titleLower)
-
-                        return when {
-                            // 1. Gusto explícito del usuario y respaldado por YouTube
-                            matchesUserTaste && isFromPersonalized -> 5000.0 - index
-                            // 2. Coincide directamente con los gustos y artistas del usuario
-                            matchesUserTaste -> 4000.0 - index
-                            // 3. Recomendación de YouTube que NO coincide con el usuario y es un género foráneo de nicho: penalizar
-                            isFromPersonalized && isNicheForeign -> -1000.0 - index
-                            // 4. Recomendación de YouTube que no es foránea
-                            isFromPersonalized -> 100.0 - index
-                            // 5. Categoría mainstream o mood universal (cuando no hay afinidad previa)
-                            isMainstream -> 500.0 - index
-                            // 6. Géneros foráneos de nicho sin afinidad de usuario: al final de la lista
-                            isNicheForeign -> -2000.0 - index
-                            // 7. Base neutra preservando orden original
-                            else -> 0.0 - index
-                        }
-                    }
-
-                    // Score once per item (the index comes from withIndex, not indexOf, which is O(n)
-                    // per call and made this sort quadratic while it blocked composition).
-                    rawList.withIndex()
-                        .map { (index, item) -> item to affinityScore(item, index) }
-                        .sortedByDescending { it.second }
-                        .map { it.first }
+            // YouTube's own order, with the categories the listener plays lifted to
+            // the front — see ListenerTaste.orderCategories. Nothing is pushed down.
+            val allMoods = remember(successSections, taste, isSpanish) {
+                ListenerTaste.orderCategories(successSections.orEmpty(), taste).map { item ->
+                    val localized = localizeCategoryTitle(item.title, isSpanish)
+                    if (localized != item.title) item.copy(title = localized) else item
                 }
             }
             val isWideScreen = maxWidth >= 720.dp
