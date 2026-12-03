@@ -22,6 +22,8 @@ import com.music.bitchord.data.model.playlistMoves
 import com.music.bitchord.data.model.PlaylistPrivacy
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.LyricSearchHit
+import com.music.bitchord.data.search.LyricMatcher
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.ShelfLayout
 import com.music.bitchord.data.model.Song
@@ -600,6 +602,39 @@ object YtMusicRepository {
      */
     suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> =
         searchPage(query, filter).map { it.rows }
+
+    /**
+     * YouTube's recording of a song found by its lyrics that the search page
+     * itself did not hold — the strong match [LyricMatcher.Outcome.unpaired]
+     * hands back. One Songs search for its title and artist, judged by
+     * [LyricMatcher.bestSong]; null when it is not on YouTube Music under that
+     * artist.
+     *
+     * Remembered per song, found or not, so the same line searched again (or
+     * on another tab) costs nothing. A failed search is not remembered.
+     */
+    suspend fun songForLyric(hit: LyricSearchHit): Song? {
+        lyricSongCache[hit.id]?.let { return it.song }
+        val target = LyricMatcher.targetOf(hit)
+        val query = TrackMatcher.queries(target).firstOrNull() ?: return null
+        val candidates = search(query, SearchFilter.SONGS).getOrNull()?.mapNotNull { row ->
+            when (row) {
+                is SearchResult.TopTrack -> row.song
+                is SearchResult.Track -> row.song
+                is SearchResult.Browse -> null
+            }
+        } ?: return null
+        val song = LyricMatcher.bestSong(candidates, hit)
+        lyricSongCache[hit.id] = LyricSong(song)
+        return song
+    }
+
+    /** What [songForLyric] found for [hit] before, without asking; null when not asked or not found. */
+    fun rememberedSongForLyric(hit: LyricSearchHit): Song? = lyricSongCache[hit.id]?.song
+
+    private data class LyricSong(val song: Song?)
+
+    private val lyricSongCache = ConcurrentHashMap<Long, LyricSong>()
 
     private fun SearchResult.identityKey(): String = when (this) {
         is SearchResult.TopTrack -> "v:${song.videoId}"

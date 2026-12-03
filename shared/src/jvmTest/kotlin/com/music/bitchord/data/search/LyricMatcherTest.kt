@@ -237,6 +237,40 @@ class LyricMatcherTest {
         assertNotNull(withIt.first().match())
     }
 
+    @Test
+    fun `a song found on its own goes above matches already lifted`() {
+        val query = "is this the real life is this just fantasy"
+        val lead = accepted(query).first()
+        val rows = listOf(track("m1", "Lifted Earlier", "Someone"), track("x1", "Dark Fantasy", "Kanye West"))
+        val withIt = LyricMatcher.withSong(rows, song("q9", "Bohemian Rhapsody", "Queen"), lead)
+        assertEquals(listOf("q9", "m1", "x1"), withIt.map { it.id() })
+    }
+
+    // ── Finding a missing match on its own ──────────────────────────────────
+
+    @Test
+    fun `the lookup takes the song by its own artist, featured credits and all`() {
+        val despacito = accepted("quiero respirar tu cuello despacito").first().hit
+        val candidates = listOf(
+            song("c1", "Despacito", "Chavitos, Alvin y las Ardillas"),
+            song("r1", "Despacito (Remix)", "Luis Fonsi, Daddy Yankee, Justin Bieber"),
+            song("o1", "Despacito (feat. Daddy Yankee)", "Luis Fonsi, Daddy Yankee"),
+        )
+        assertEquals("o1", LyricMatcher.bestSong(candidates, despacito)?.videoId)
+    }
+
+    @Test
+    fun `the lookup never settles for somebody else's recording`() {
+        val rick = accepted("never gonna give you up never gonna let you down").first().hit
+        val covers = listOf(
+            song("c1", "Never Gonna Give You Up", "Cover Band"),
+            song("c2", "Never Gonna Give You Up (Live)", "Rick Astley"),
+        )
+        assertNull(LyricMatcher.bestSong(covers, rick))
+        val withOriginal = covers + song("o1", "Never Gonna Give You Up", "Rick Astley")
+        assertEquals("o1", LyricMatcher.bestSong(withOriginal, rick)?.videoId)
+    }
+
     // ── The excerpt ─────────────────────────────────────────────────────────
 
     @Test

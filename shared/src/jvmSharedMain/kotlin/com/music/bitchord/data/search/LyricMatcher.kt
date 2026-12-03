@@ -108,16 +108,38 @@ object LyricMatcher {
     }
 
     /**
-     * [rows] with [song] lifted to the head as the match for [accepted] — the
-     * answer to [Outcome.unpaired], from a search of its own. Any row already
-     * holding the same video leaves its place for it.
+     * [rows] with [song] put at the very top as the match for [accepted] — the
+     * answer to [Outcome.unpaired], found by a search of its own. First even
+     * above rows already lifted, since [Outcome.unpaired] is always the lyrics
+     * site's best hit. Any row already holding the same video leaves its
+     * place for it.
      */
     fun withSong(rows: List<SearchResult>, song: Song, accepted: Accepted): List<SearchResult> {
-        val (matched, rest) = rows.partition { it.marked() }
         val lifted = SearchResult.Track(song, lyricMatchOf(accepted))
-        val others = rest.filterNot { it.videoId() == song.videoId }
-        return matched + lifted + others
+        return listOf(lifted) + rows.filterNot { it.videoId() == song.videoId }
     }
+
+    /** What to look for on YouTube for [hit]: its title and its full credit. */
+    fun targetOf(hit: LyricSearchHit) = TrackMatcher.Target(
+        title = hit.title,
+        artist = creditOf(hit),
+    )
+
+    /**
+     * The recording of [hit] among [candidates] — a Songs search for it —
+     * or null. [TrackMatcher] judges the title and version; on top of that the
+     * artist must be shared, with no fallback to a cover: the line belongs to
+     * this artist's song, and a stranger's recording of it is not what the
+     * listener typed.
+     */
+    fun bestSong(candidates: List<Song>, hit: LyricSearchHit): Song? {
+        val credit = creditOf(hit)
+        return TrackMatcher.ranked(candidates, targetOf(hit))
+            .firstOrNull { TrackMatcher.sharesArtist(credit, it.artist) }
+    }
+
+    private fun creditOf(hit: LyricSearchHit) =
+        (listOf(hit.artist) + hit.featuredArtists).joinToString(", ")
 
     // ── Judging hits ────────────────────────────────────────────────────────
 
@@ -249,7 +271,7 @@ object LyricMatcher {
         val taken = mutableSetOf<String>()
         return accepted.mapNotNull { candidate ->
             val core = TrackMatcher.parseTitle(candidate.hit.title, candidate.hit.artist).core
-            val credit = (listOf(candidate.hit.artist) + candidate.hit.featuredArtists).joinToString(", ")
+            val credit = creditOf(candidate.hit)
             rows.firstOrNull { row ->
                 val song = row.songOrNull() ?: return@firstOrNull false
                 song.videoId !in taken &&

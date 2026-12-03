@@ -3444,6 +3444,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * anything ([searchTouched]) and only up to [LYRIC_LATE_LIMIT_MS] after
      * the search began. Past either, the answer is only remembered, for the
      * next time this query is shown.
+     *
+     * When the best match is a song YouTube's page does not hold, it is
+     * looked up on its own ([YtMusicRepository.songForLyric]) once the page
+     * is up, and put at the top under the same rule: untouched results, and
+     * within [LYRIC_LATE_LIMIT_MS].
      */
     private suspend fun liftLyricMatches(
         request: SearchRequest,
@@ -3456,33 +3461,71 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         class Answer(val answer: LyricSearchAnswer?)
 
         val early = withTimeoutOrNull(LYRIC_GRACE_MS) { Answer(lyrics.await()) }
+        val outcome: LyricMatcher.Outcome
         if (early != null) {
-            val outcome = early.answer?.let { LyricMatcher.apply(request.query, it, page.rows) }
-            Log.d(LYRIC_TAG, "in time ${System.currentTimeMillis() - startedAt}ms: " + describe(outcome, early.answer))
-            _results.value = published(page.copy(rows = outcome?.rows ?: page.rows), key, request.requestId)
-            return
+            val answer = early.answer
+            val inTime = answer?.let { LyricMatcher.apply(request.query, it, page.rows) }
+            Log.d(LYRIC_TAG, "in time ${System.currentTimeMillis() - startedAt}ms: " + describe(inTime, answer))
+            _results.value = published(page.copy(rows = inTime?.rows ?: page.rows), key, request.requestId)
+            outcome = inTime ?: return
+        } else {
+            _results.value = published(page, key, request.requestId)
+            val remaining = startedAt + LYRIC_LATE_LIMIT_MS - System.currentTimeMillis()
+            val late = withTimeoutOrNull(remaining.coerceAtLeast(0L)) { lyrics.await() }
+            if (late == null) {
+                Log.d(LYRIC_TAG, "no answer after ${System.currentTimeMillis() - startedAt}ms")
+                lyrics.cancel()
+                return
+            }
+            val elapsed = System.currentTimeMillis() - startedAt
+            if (!mayLiftInto(request)) {
+                Log.d(LYRIC_TAG, "late ${elapsed}ms, kept for next time: results touched or replaced")
+                return
+            }
+            val shown = (_results.value as? UiState.Success)?.data ?: return
+            outcome = LyricMatcher.apply(request.query, late, shown)
+            Log.d(LYRIC_TAG, "late ${elapsed}ms: " + describe(outcome, late))
+            if (outcome.matched > 0) showLifted(key, outcome.rows)
         }
-        _results.value = published(page, key, request.requestId)
+        outcome.unpaired?.let { missing -> liftFoundSong(request, key, missing, startedAt) }
+    }
 
+    /** Looks up [missing] on its own and puts it at the top; see [liftLyricMatches]. */
+    private suspend fun liftFoundSong(
+        request: SearchRequest,
+        key: String,
+        missing: LyricMatcher.Accepted,
+        startedAt: Long,
+    ) {
         val remaining = startedAt + LYRIC_LATE_LIMIT_MS - System.currentTimeMillis()
-        val late = withTimeoutOrNull(remaining.coerceAtLeast(0L)) { lyrics.await() }
-        if (late == null) {
-            Log.d(LYRIC_TAG, "no answer after ${System.currentTimeMillis() - startedAt}ms")
-            lyrics.cancel()
-            return
+        // The lookup is remembered by the repository even when it lands too
+        // late to show, so it is never wasted: let it finish.
+        val found = coroutineScope {
+            val lookup = async { YtMusicRepository.songForLyric(missing.hit) }
+            withTimeoutOrNull(remaining.coerceAtLeast(0L)) { lookup.await() }
         }
         val elapsed = System.currentTimeMillis() - startedAt
-        if (request.requestId != newestRequestId.get() || searchTouched) {
-            Log.d(LYRIC_TAG, "late ${elapsed}ms, kept for next time: results touched or replaced")
-            return
+        val label = "${missing.hit.title} - ${missing.hit.artist}"
+        when {
+            found == null -> Log.d(LYRIC_TAG, "looked up $label: not found or too late (${elapsed}ms)")
+            !mayLiftInto(request) -> Log.d(LYRIC_TAG, "found $label at ${elapsed}ms, kept: results touched or replaced")
+            else -> {
+                val shown = (_results.value as? UiState.Success)?.data ?: return
+                Log.d(LYRIC_TAG, "found $label at ${elapsed}ms: '${found.title}' by ${found.artist}")
+                showLifted(key, LyricMatcher.withSong(shown, found, missing))
+            }
         }
-        val shown = (_results.value as? UiState.Success)?.data ?: return
-        val outcome = LyricMatcher.apply(request.query, late, shown)
-        Log.d(LYRIC_TAG, "late ${elapsed}ms: " + describe(outcome, late))
-        if (outcome.matched == 0) return
+    }
+
+    /** Whether rows may still be moved for [request]: it is the newest search, and its results are untouched. */
+    private fun mayLiftInto(request: SearchRequest) =
+        request.requestId == newestRequestId.get() && !searchTouched
+
+    /** Shows [rows] in place of the current results, remembers them, and keeps the list at the top. */
+    private fun showLifted(key: String, rows: List<SearchResult>) {
         val session = searchSession ?: return
-        searchCache.put(key, SearchCacheEntry(outcome.rows, session.continuation))
-        _results.value = UiState.Success(outcome.rows)
+        searchCache.put(key, SearchCacheEntry(rows, session.continuation))
+        _results.value = UiState.Success(rows)
         // The list is resting at the top (or it would count as touched):
         // keep it there, so the lifted rows are what shows, not the row that
         // used to be first.
@@ -3504,7 +3547,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         val answer = LyricSearch.shared.cached(query) ?: return rows
         val outcome = LyricMatcher.apply(query, answer, rows)
-        return if (outcome.matched == 0) rows else outcome.rows
+        val found = outcome.unpaired?.let { missing ->
+            YtMusicRepository.rememberedSongForLyric(missing.hit)?.let { LyricMatcher.withSong(outcome.rows, it, missing) }
+        }
+        return found ?: if (outcome.matched == 0) rows else outcome.rows
     }
 
     /**
