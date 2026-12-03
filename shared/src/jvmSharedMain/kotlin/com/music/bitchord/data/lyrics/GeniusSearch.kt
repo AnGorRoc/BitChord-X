@@ -1,6 +1,7 @@
 package com.music.bitchord.data.lyrics
 
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.model.LyricSearchAnswer
 import com.music.bitchord.data.model.LyricSearchHit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,11 +57,12 @@ object GeniusSearch {
     }
 
     /**
-     * The songs whose lyrics match [query], in the site's own order (its
-     * relevance, which follows popularity). An empty list is a real answer;
-     * a failure is a request that did not get one, [Refused] among them.
+     * The songs whose lyrics match [query], and those whose title does, each
+     * in the site's own order (its relevance, which follows popularity). An
+     * empty answer is a real answer; a failure is a request that did not get
+     * one, [Refused] among them.
      */
-    suspend fun lyricHits(query: String): Result<List<LyricSearchHit>> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): Result<LyricSearchAnswer> = withContext(Dispatchers.IO) {
         runCatching {
             val url = "https://genius.com/api/search/multi?q=${URLEncoder.encode(query.trim(), "UTF-8")}"
             val request = Request.Builder()
@@ -72,28 +74,35 @@ object GeniusSearch {
                 when {
                     response.code == 403 || response.code == 429 -> throw Refused(response.code)
                     !response.isSuccessful -> throw IOException("Genius lyrics search: HTTP ${response.code}")
-                    else -> parseLyricHits(response.body.string())
+                    else -> parse(response.body.string())
                 }
             }
         }
     }
 
     /**
-     * Reads the `lyric` section of a multi-search response. Hits that are not
-     * songs, or carry no lyrics snippet, are left out; ranges that do not fit
-     * their snippet are dropped rather than trusted.
+     * Reads the `lyric` and `song` sections of a multi-search response. Hits
+     * that are not songs, and lyric hits with no lyrics snippet, are left out;
+     * ranges that do not fit their snippet are dropped rather than trusted.
      */
-    fun parseLyricHits(body: String): List<LyricSearchHit> {
+    fun parse(body: String): LyricSearchAnswer {
         val root = json.parseToJsonElement(body).jsonObject
-        val sections = root["response"]?.jsonObject?.get("sections") as? JsonArray ?: return emptyList()
-        val lyricSection = sections.firstOrNull {
-            (it as? JsonObject)?.string("type") == "lyric"
-        } as? JsonObject ?: return emptyList()
-        val hits = lyricSection["hits"] as? JsonArray ?: return emptyList()
-        return hits.mapNotNull { (it as? JsonObject)?.let(::parseHit) }
+        val sections = root["response"]?.jsonObject?.get("sections") as? JsonArray
+        fun section(type: String): List<JsonObject> =
+            ((sections?.firstOrNull { (it as? JsonObject)?.string("type") == type } as? JsonObject)
+                ?.get("hits") as? JsonArray)
+                .orEmpty()
+                .mapNotNull { it as? JsonObject }
+        return LyricSearchAnswer(
+            lyricHits = section("lyric").mapNotNull { parseHit(it, needsSnippet = true) },
+            titleHits = section("song").mapNotNull { parseHit(it, needsSnippet = false) },
+        )
     }
 
-    private fun parseHit(hit: JsonObject): LyricSearchHit? {
+    /** The lyric section alone; see [parse]. */
+    fun parseLyricHits(body: String): List<LyricSearchHit> = parse(body).lyricHits
+
+    private fun parseHit(hit: JsonObject, needsSnippet: Boolean): LyricSearchHit? {
         if (hit.string("type") != "song") return null
         val result = hit["result"] as? JsonObject ?: return null
         val id = result["id"]?.jsonPrimitive?.longOrNull ?: return null
@@ -106,9 +115,9 @@ object GeniusSearch {
         val highlight = (hit["highlights"] as? JsonArray)
             ?.mapNotNull { it as? JsonObject }
             ?.firstOrNull { it.string("property") == "lyrics" }
-            ?: return null
-        val snippet = highlight.string("value")?.takeIf { it.isNotBlank() } ?: return null
-        val ranges = (highlight["ranges"] as? JsonArray).orEmpty()
+        val snippet = highlight?.string("value")?.takeIf { it.isNotBlank() }
+        if (snippet == null && needsSnippet) return null
+        val ranges = if (snippet == null) emptyList() else (highlight["ranges"] as? JsonArray).orEmpty()
             .mapNotNull { range ->
                 val obj = range as? JsonObject ?: return@mapNotNull null
                 val start = obj["start"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
@@ -128,7 +137,7 @@ object GeniusSearch {
             featuredArtists = (result["featured_artists"] as? JsonArray).orEmpty()
                 .mapNotNull { (it as? JsonObject)?.string("name")?.trim()?.takeIf(String::isNotEmpty) },
             pageviews = (result["stats"] as? JsonObject)?.get("pageviews")?.jsonPrimitive?.longOrNull,
-            snippet = snippet,
+            snippet = snippet.orEmpty(),
             matchedRanges = ranges,
             matchedWords = hit["matched_words"]?.jsonPrimitive?.intOrNull,
             exactWords = hit["nb_exact_words"]?.jsonPrimitive?.intOrNull,

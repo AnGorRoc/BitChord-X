@@ -2,6 +2,7 @@ package com.music.bitchord.data.search
 
 import com.music.bitchord.data.model.LyricMatch
 import com.music.bitchord.data.model.LyricMatchStrength
+import com.music.bitchord.data.model.LyricSearchAnswer
 import com.music.bitchord.data.model.LyricSearchHit
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
@@ -26,8 +27,8 @@ import com.music.bitchord.data.sources.TrackMatcher
  *    itself.
  *  - a title or an artist typed as the query also fills the lyrics section
  *    (a song about Bad Bunny, a quote naming "Hips Don't Lie"). YouTube
- *    answers those well on its own, so a query that is a song's title is
- *    left alone — see [isTitleQuery].
+ *    answers those well on its own, so a query that is a popular song's
+ *    title is left alone — see [isTitleQuery].
  *  - lists, translations, track lists and book chapters sit among the
  *    songs, and covers and remixes repeat the same line. Those are dropped
  *    or folded into one ([accepted]).
@@ -94,11 +95,11 @@ object LyricMatcher {
 
     /**
      * Lifts the rows of [rows] whose songs are good lyrics matches for
-     * [query] among [hits], marked with the line that matched. Leaves [rows]
+     * [query] in [answer], marked with the line that matched. Leaves [rows]
      * exactly as they were when nothing holds up.
      */
-    fun apply(query: String, hits: List<LyricSearchHit>, rows: List<SearchResult>): Outcome {
-        val accepted = accepted(query, hits, rows)
+    fun apply(query: String, answer: LyricSearchAnswer, rows: List<SearchResult>): Outcome {
+        val accepted = accepted(query, answer)
         if (accepted.isEmpty()) return Outcome(rows, matched = 0, unpaired = null)
         val paired = pair(accepted, rows)
         val unpaired = accepted.first()
@@ -124,12 +125,12 @@ object LyricMatcher {
      * The hits worth showing, best first, at most [MAX_MATCHES]. Empty when
      * the query is a title, or when nothing holds the line.
      */
-    fun accepted(query: String, hits: List<LyricSearchHit>, rows: List<SearchResult>): List<Accepted> {
+    fun accepted(query: String, answer: LyricSearchAnswer): List<Accepted> {
         val words = queryWords(query)
         if (words.size < MIN_QUERY_WORDS) return emptyList()
-        if (isTitleQuery(words, rows, hits)) return emptyList()
+        if (isTitleQuery(words, answer)) return emptyList()
 
-        val scored = hits.asSequence()
+        val scored = answer.lyricHits.asSequence()
             .filterNot(::isNotASong)
             .mapNotNull { hit -> score(words, hit)?.let { Accepted(hit, it) } }
             .toList()
@@ -191,27 +192,40 @@ object LyricMatcher {
     /**
      * Whether the query is a song's title (with or without its artist)
      * rather than a line: nearly all of its words are in the title and artist
-     * of YouTube's top song, or of one of the lyrics site's first songs.
-     * "we will we will rock you" is Queen's title; "hello from the other side"
-     * is not Adele's, whose song is just "Hello".
+     * of one of the first songs found by their lyrics, or of a song found by
+     * its title that is about as popular as the one the lyrics point to.
      *
-     * Only YouTube's *top* song counts. A famous line is often also the title
-     * of some small upload further down ("Is this the real life? Is this just
-     * fantasy?" by somebody else, third for that very query); that is no sign
-     * the listener was after it, while YouTube's own first answer is.
+     * "we will we will rock you" is Queen's title; "hello from the other
+     * side" is not Adele's, whose song is just "Hello". "shakira hips dont
+     * lie" finds a little-read song quoting it by its lyrics, and Shakira's,
+     * with a hundred times the readers, by its title.
+     *
+     * Popularity is what keeps namesakes out. A famous line is often also
+     * the title of small uploads ("Hello From The Other Side" by three
+     * unknown acts, which YouTube even ranks above Adele's song for that
+     * query); a title nobody reads is no sign the listener was after it.
      */
-    fun isTitleQuery(queryWords: List<String>, rows: List<SearchResult>, hits: List<LyricSearchHit>): Boolean {
-        val youtube = rows.asSequence().mapNotNull { it.songOrNull() }.take(1)
-            .map { "${it.title} ${it.artist}" }
-        val site = hits.asSequence().filterNot(::isNotASong).take(TITLE_QUERY_HITS)
-            .map { "${it.title} ${it.artist} ${it.featuredArtists.joinToString(" ")}" }
+    fun isTitleQuery(queryWords: List<String>, answer: LyricSearchAnswer): Boolean {
         // Distinct words: a title sung back in the line ("never gonna give you
         // up, never gonna…") must not count twice toward being the title.
         val distinct = queryWords.toSet()
-        return (youtube + site).any { label ->
+        fun names(hit: LyricSearchHit): Boolean {
+            val label = "${hit.title} ${hit.artist} ${hit.featuredArtists.joinToString(" ")}"
             val labelWords = queryWords(label).toSet()
-            distinct.count { it in labelWords }.toDouble() / distinct.size >= TITLE_QUERY_COVERAGE
+            return distinct.count { it in labelWords }.toDouble() / distinct.size >= TITLE_QUERY_COVERAGE
         }
+
+        val songsByLyrics = answer.lyricHits.filterNot(::isNotASong)
+        if (songsByLyrics.take(TITLE_QUERY_HITS).any(::names)) return true
+
+        val leadViews = songsByLyrics.firstOrNull()?.pageviews
+        return answer.titleHits.asSequence()
+            .filterNot(::isNotASong)
+            .take(TITLE_QUERY_HITS)
+            .any { hit ->
+                val views = hit.pageviews ?: return@any false
+                (leadViews == null || views * 2 >= leadViews) && names(hit)
+            }
     }
 
     /** Lists, translations, track lists, chapters and the like: pages on the site that are not songs. */

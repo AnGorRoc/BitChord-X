@@ -1,5 +1,18 @@
 package com.music.bitchord.data.model
 
+/** What the lyrics site answered for one query: see [LyricSearchHit]. */
+data class LyricSearchAnswer(
+    /** Songs whose lyrics hold the query's words, in the site's order. */
+    val lyricHits: List<LyricSearchHit>,
+    /**
+     * Songs whose *title* matches the query (the site's song section), in its
+     * order. These carry no snippet. The site only fills this section for a
+     * query that reads like a title, which is what makes it useful: a popular
+     * song titled like the query says the listener typed a title, not a line.
+     */
+    val titleHits: List<LyricSearchHit> = emptyList(),
+)
+
 /**
  * One song a lyrics search found by the words of its lyrics rather than by its
  * title: a hit from the `lyric` section of Genius's multi-search, as
@@ -19,7 +32,7 @@ data class LyricSearchHit(
     val featuredArtists: List<String> = emptyList(),
     /** Page views, a popularity signal; null when the site keeps it hidden. */
     val pageviews: Long? = null,
-    /** The stretch of lyrics around the match, line breaks kept as `\n`. */
+    /** The stretch of lyrics around the match, line breaks kept as `\n`; empty for a title hit. */
     val snippet: String,
     /**
      * The words of [snippet] the site counted as matching the query, as index

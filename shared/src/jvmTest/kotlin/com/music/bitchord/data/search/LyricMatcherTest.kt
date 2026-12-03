@@ -3,6 +3,7 @@ package com.music.bitchord.data.search
 import com.music.bitchord.data.lyrics.GeniusSearch
 import com.music.bitchord.data.model.LyricMatch
 import com.music.bitchord.data.model.LyricMatchStrength
+import com.music.bitchord.data.model.LyricSearchAnswer
 import com.music.bitchord.data.model.LyricSearchHit
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
@@ -23,18 +24,19 @@ import kotlin.test.assertTrue
  */
 class LyricMatcherTest {
 
-    private val fixtures: Map<String, List<LyricSearchHit>> by lazy {
+    private val fixtures: Map<String, LyricSearchAnswer> by lazy {
         val text = checkNotNull(javaClass.getResource("/genius/lyric-search.json")).readText()
         Json.parseToJsonElement(text).jsonArray.associate { entry ->
             val obj = entry.jsonObject
-            obj["query"]!!.jsonPrimitive.content to GeniusSearch.parseLyricHits(obj["response"]!!.toString())
+            obj["query"]!!.jsonPrimitive.content to GeniusSearch.parse(obj["response"]!!.toString())
         }
     }
 
-    private fun hits(query: String) = checkNotNull(fixtures[query]) { "no fixture for '$query'" }
+    private fun answer(query: String) = checkNotNull(fixtures[query]) { "no fixture for '$query'" }
 
-    private fun accepted(query: String, rows: List<SearchResult> = emptyList()) =
-        LyricMatcher.accepted(query, hits(query), rows)
+    private fun hits(query: String) = answer(query).lyricHits
+
+    private fun accepted(query: String) = LyricMatcher.accepted(query, answer(query))
 
     private fun song(id: String, title: String, artist: String) =
         Song(videoId = id, title = title, artist = artist, thumbnailUrl = null)
@@ -110,20 +112,20 @@ class LyricMatcherTest {
     }
 
     @Test
-    fun `a query that is a song's title is left to YouTube`() {
+    fun `a query that is a popular song's title is left to YouTube`() {
         assertEquals(emptyList(), accepted("we will we will rock you"))
         assertEquals(emptyList(), accepted("y si fuera ella"))
-        val youtube = listOf(track("hdl", "Hips Don't Lie (feat. Wyclef Jean)", "Shakira"))
-        assertEquals(emptyList(), accepted("shakira hips dont lie", youtube))
+        // Found by its lyrics: a little-read song quoting it. By its title: Shakira's.
+        assertEquals(emptyList(), accepted("shakira hips dont lie"))
     }
 
     @Test
-    fun `a small upload titled with the line counts only when YouTube puts it first`() {
-        val query = "is this the real life is this just fantasy"
-        val namesake = track("x2", "Is this the real life? Is this just fantasy?", "Lawrence")
-        val queen = track("q1", "Bohemian Rhapsody", "Queen")
-        assertEquals("Queen", accepted(query, listOf(queen, namesake)).first().hit.artist)
-        assertEquals(emptyList(), accepted(query, listOf(namesake, queen)))
+    fun `namesake uploads titled with a famous line do not make it a title`() {
+        // The site's title section holds three unknown "Hello From The Other Side"s.
+        assertTrue(answer("hello from the other side").titleHits.isNotEmpty())
+        assertEquals("Adele", accepted("hello from the other side").first().hit.artist)
+        // "Oh Baby Baby I Love You" names every word, with a thousandth of the readers.
+        assertEquals("Justin Bieber", accepted("baby baby baby oh").first().hit.artist)
     }
 
     @Test
@@ -183,7 +185,7 @@ class LyricMatcherTest {
             track("x1", "Dark Fantasy", "Kanye West"),
             track("x2", "Is this the real life? Is this just fantasy?", "Lawrence"),
         )
-        val outcome = LyricMatcher.apply("is this the real life is this just fantasy", hits("is this the real life is this just fantasy"), rows)
+        val outcome = LyricMatcher.apply("is this the real life is this just fantasy", answer("is this the real life is this just fantasy"), rows)
 
         assertEquals(rows.map { it.id() }, outcome.rows.map { it.id() })
         assertTrue(outcome.rows.first() is SearchResult.TopTrack)
@@ -202,7 +204,7 @@ class LyricMatcherTest {
             track("q1", "Bohemian Rhapsody (Remastered 2011)", "Queen"),
             track("q2", "Bohemian Rhapsody (Official Video Remastered)", "Queen"),
         )
-        val outcome = LyricMatcher.apply("is this the real life is this just fantasy", hits("is this the real life is this just fantasy"), rows)
+        val outcome = LyricMatcher.apply("is this the real life is this just fantasy", answer("is this the real life is this just fantasy"), rows)
 
         assertEquals(listOf("q1", "x1", "UCq", "p1", "q2"), outcome.rows.map { it.id() })
         assertNotNull(outcome.rows.first().match())
@@ -213,7 +215,7 @@ class LyricMatcherTest {
     @Test
     fun `nothing holds up and the page comes back untouched`() {
         val rows = listOf(track("a", "Distancia", "Porta"), track("b", "Something", "Someone"))
-        val outcome = LyricMatcher.apply("y yo que culpa tengo de tenerte en mi cabeza", hits("y yo que culpa tengo de tenerte en mi cabeza"), rows)
+        val outcome = LyricMatcher.apply("y yo que culpa tengo de tenerte en mi cabeza", answer("y yo que culpa tengo de tenerte en mi cabeza"), rows)
         assertEquals(rows, outcome.rows)
         assertEquals(0, outcome.matched)
         assertNull(outcome.unpaired)
@@ -223,7 +225,7 @@ class LyricMatcherTest {
     fun `a strong match missing from YouTube's page is handed back for a search of its own`() {
         val rows = listOf(track("x1", "Dark Fantasy", "Kanye West"), track("x2", "Fantasy", "Mariah Carey"))
         val query = "is this the real life is this just fantasy"
-        val outcome = LyricMatcher.apply(query, hits(query), rows)
+        val outcome = LyricMatcher.apply(query, answer(query), rows)
 
         assertEquals(rows, outcome.rows)
         val unpaired = assertNotNull(outcome.unpaired)

@@ -15,6 +15,9 @@ import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.model.LyricSearchAnswer
+import com.music.bitchord.data.search.LyricMatcher
+import com.music.bitchord.data.search.LyricSearch
 import com.music.bitchord.data.listentogether.DeviceGroup
 import com.music.bitchord.data.TopPicks
 import com.music.bitchord.data.HomeGreeting
@@ -101,6 +104,7 @@ import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -405,6 +409,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val searchCache = LruCache<String, SearchCacheEntry>(SEARCH_CACHE_ENTRIES)
     private var searchSession: SearchSession? = null
+
+    /** Whether the listener has scrolled or tapped the current results; see [onSearchResultsTouched]. */
+    @Volatile
+    private var searchTouched = false
     private var searchPrefetchJob: Job? = null
     private var artistSongsPrefetchJob: Job? = null
 
@@ -3270,6 +3278,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val id = newestRequestId.incrementAndGet()
         _searchScrollReset.value += 1
         searchSession = null
+        searchTouched = false
         _searchLoadingMore.value = false
         searchRequests.tryEmit(SearchRequest(query, _filter.value, id, refresh))
     }
@@ -3363,8 +3372,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // the same query is cached: that call is what records it in
                 // the account's history.
                 if (exact != null && isFresh && !request.refresh) {
+                    // A lyrics answer that came too late to show the first
+                    // time is remembered; going back to the query shows it.
+                    val rows = withRememberedLyrics(request.query, request.filter, exact.rows)
+                    if (rows !== exact.rows) {
+                        searchCache.put(key, exact.copy(rows = rows))
+                        _results.value = UiState.Success(rows)
+                    }
                     searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation)
-                    prefetchSearchResults(exact.rows)
+                    prefetchSearchResults(rows)
                     return@collectLatest
                 }
 
@@ -3385,15 +3401,118 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Signed in whenever there is an account: YouTube ranks a
                 // search by the listener's history, and an anonymous one is
                 // what filled results with songs the user never plays.
-                val result = YtMusicRepository.searchPage(request.query, request.filter, anonymous = false)
-                // A search that has been superseded shouldn't land on screen,
-                // whether it succeeded or failed.
-                if (request.requestId != newestRequestId.get()) return@collectLatest
-                _results.value = result.fold(
-                    onSuccess = { page -> published(page, key, request.requestId) },
-                    onFailure = { failure -> UiState.Error(failure.friendly()) },
-                )
+                coroutineScope {
+                    // Asked alongside YouTube, never before it: the lyrics
+                    // site must not make the results wait. See [liftLyricMatches].
+                    val startedAt = System.currentTimeMillis()
+                    val lyrics = if (LyricSearch.shared.wanted(request.query, request.filter)) {
+                        async { LyricSearch.shared.answer(request.query) }
+                    } else {
+                        null
+                    }
+                    val result = YtMusicRepository.searchPage(request.query, request.filter, anonymous = false)
+                    // A search that has been superseded shouldn't land on screen,
+                    // whether it succeeded or failed.
+                    if (request.requestId != newestRequestId.get()) {
+                        lyrics?.cancel()
+                        return@coroutineScope
+                    }
+                    val page = result.getOrElse { failure ->
+                        lyrics?.cancel()
+                        _results.value = UiState.Error(failure.friendly())
+                        return@coroutineScope
+                    }
+                    if (lyrics == null) {
+                        _results.value = published(page, key, request.requestId)
+                        return@coroutineScope
+                    }
+                    liftLyricMatches(request, key, page, lyrics, startedAt)
+                }
             }
+    }
+
+    /**
+     * Publishes [page] with its lyrics matches lifted to the top, if the
+     * lyrics site answers in time to do that without moving anything under
+     * the listener.
+     *
+     * In time means one of two things. Within [LYRIC_GRACE_MS] of YouTube's
+     * answer, the page waits for it and appears once, already lifted — the
+     * common case, as the lyrics site usually answers in under a second.
+     * Later than that, YouTube's page goes up as it is, and the matches are
+     * lifted into it only while the listener has neither scrolled nor tapped
+     * anything ([searchTouched]) and only up to [LYRIC_LATE_LIMIT_MS] after
+     * the search began. Past either, the answer is only remembered, for the
+     * next time this query is shown.
+     */
+    private suspend fun liftLyricMatches(
+        request: SearchRequest,
+        key: String,
+        page: YtMusicRepository.SearchPage,
+        lyrics: Deferred<LyricSearchAnswer?>,
+        startedAt: Long,
+    ) {
+        // Wrapped, so "no answer" and "not yet" stay apart.
+        class Answer(val answer: LyricSearchAnswer?)
+
+        val early = withTimeoutOrNull(LYRIC_GRACE_MS) { Answer(lyrics.await()) }
+        if (early != null) {
+            val outcome = early.answer?.let { LyricMatcher.apply(request.query, it, page.rows) }
+            Log.d(LYRIC_TAG, "in time ${System.currentTimeMillis() - startedAt}ms: " + describe(outcome, early.answer))
+            _results.value = published(page.copy(rows = outcome?.rows ?: page.rows), key, request.requestId)
+            return
+        }
+        _results.value = published(page, key, request.requestId)
+
+        val remaining = startedAt + LYRIC_LATE_LIMIT_MS - System.currentTimeMillis()
+        val late = withTimeoutOrNull(remaining.coerceAtLeast(0L)) { lyrics.await() }
+        if (late == null) {
+            Log.d(LYRIC_TAG, "no answer after ${System.currentTimeMillis() - startedAt}ms")
+            lyrics.cancel()
+            return
+        }
+        val elapsed = System.currentTimeMillis() - startedAt
+        if (request.requestId != newestRequestId.get() || searchTouched) {
+            Log.d(LYRIC_TAG, "late ${elapsed}ms, kept for next time: results touched or replaced")
+            return
+        }
+        val shown = (_results.value as? UiState.Success)?.data ?: return
+        val outcome = LyricMatcher.apply(request.query, late, shown)
+        Log.d(LYRIC_TAG, "late ${elapsed}ms: " + describe(outcome, late))
+        if (outcome.matched == 0) return
+        val session = searchSession ?: return
+        searchCache.put(key, SearchCacheEntry(outcome.rows, session.continuation))
+        _results.value = UiState.Success(outcome.rows)
+        // The list is resting at the top (or it would count as touched):
+        // keep it there, so the lifted rows are what shows, not the row that
+        // used to be first.
+        _searchScrollReset.value += 1
+    }
+
+    private fun describe(outcome: LyricMatcher.Outcome?, answer: LyricSearchAnswer?): String = when {
+        answer == null -> "no answer"
+        outcome == null || outcome.matched == 0 && outcome.unpaired == null ->
+            "${answer.lyricHits.size} lyric hits, ${answer.titleHits.size} title hits, none holds up"
+        else -> "${outcome.matched} lifted" + (outcome.unpaired?.let { ", not on the page: ${it.hit.title} - ${it.hit.artist}" } ?: "")
+    }
+
+    /** [rows] with a remembered lyrics answer for [query] applied, or [rows] itself when there is none. */
+    private fun withRememberedLyrics(query: String, filter: SearchFilter, rows: List<SearchResult>): List<SearchResult> {
+        if (!LyricSearch.shared.wanted(query, filter)) return rows
+        if (rows.any { (it as? SearchResult.Track)?.lyricMatch != null || (it as? SearchResult.TopTrack)?.lyricMatch != null }) {
+            return rows
+        }
+        val answer = LyricSearch.shared.cached(query) ?: return rows
+        val outcome = LyricMatcher.apply(query, answer, rows)
+        return if (outcome.matched == 0) rows else outcome.rows
+    }
+
+    /**
+     * The listener scrolled the results or acted on one. From then until the
+     * next search, a late lyrics answer no longer moves rows to the top.
+     */
+    fun onSearchResultsTouched() {
+        searchTouched = true
     }
 
     /**
@@ -3643,6 +3762,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         const val SEARCH_CACHE_ENTRIES = 200
         private const val SEARCH_CACHE_TTL_MS = 30L * 60 * 1000
+
+        /** How long YouTube's page waits for the lyrics site once it has its own answer. */
+        private const val LYRIC_GRACE_MS = 600L
+
+        /** After this long from the search, a lyrics answer is only remembered, never lifted in. */
+        private const val LYRIC_LATE_LIMIT_MS = 4_000L
+
+        private const val LYRIC_TAG = "LyricMatch"
         private const val SEARCH_ARTIST_PREFETCH_LIMIT = 7
         private const val SEARCH_SONG_PREFETCH_LIMIT = 2
 
