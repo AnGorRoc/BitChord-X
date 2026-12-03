@@ -478,6 +478,13 @@ fun NowPlayingScreen(
     var canvasRendered by canvasRenderedState
     RememberDisplayedAutoMixCanvas(canvasPair, coverEntry, canvas, canvasRendered)
     var canvasFrame by remember(canvas?.url) { mutableStateOf<ImageBitmap?>(null) }
+    // A music video's stills reach the mesh as a Canvas clip's frames do, eased
+    // so its colours drift with the video instead of jumping a step per still.
+    val videoFrame = rememberEasedVideoFrame(song.videoId.takeIf { videoMode })
+    val meshFrame = if (videoMode) videoFrame else canvasFrame
+    // The video is a clip of its own to the mesh, so turning it off brings the
+    // sleeve's colours back and turning it on again resumes the video's.
+    val meshClipKey: Any? = if (videoMode) "video:${song.videoId}" else canvas?.url
     // Spotify's phone presentation starts with the full control deck over its
     // video. It leaves on a Canvas tap, or after the optional idle timeout.
     var spotifyCanvasControlsOpen by remember(canvas?.url) { mutableStateOf(true) }
@@ -2059,11 +2066,11 @@ fun NowPlayingScreen(
                         // they drift when the player opens and on every skip, then rest.
                         LegacyMeshBackdrop(
                             imageUrl = remoteArt,
-                            canvasFrame = { canvasFrame },
+                            canvasFrame = { meshFrame },
                             trackKey = song.videoId,
                             ambient = ambient,
                             entry = coverEntry,
-                            canvasKey = canvas?.url,
+                            canvasKey = meshClipKey,
                             modifier = Modifier
                                 .graphicsLayer { alpha = legacyMeshAlpha }
                                 .then(
@@ -2077,7 +2084,7 @@ fun NowPlayingScreen(
                         PlayerMeshBackdrop(
                             trackKey = song.videoId,
                             imageUrl = remoteArt,
-                            canvasFrame = { canvasFrame },
+                            canvasFrame = { meshFrame },
                             seamTarget = {
                                 if (staticHeroMode) heroHeight else 0.dp
                             },
@@ -2085,7 +2092,7 @@ fun NowPlayingScreen(
                             sharedProgress = { swap.alpha },
                             ambient = ambient,
                             entry = coverEntry,
-                            canvasKey = canvas?.url,
+                            canvasKey = meshClipKey,
                             modifier = if (canBlur && animatedBlurRadius > 0.dp) {
                                 Modifier.blur(animatedBlurRadius)
                             } else Modifier,
