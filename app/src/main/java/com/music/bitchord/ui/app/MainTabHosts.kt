@@ -355,6 +355,7 @@ internal fun SearchTabHost(
     val searchLoadingMore by viewModel.searchLoadingMore.collectAsStateWithLifecycle()
     val searchScrollReset by viewModel.searchScrollReset.collectAsStateWithLifecycle()
     val djSetsAvailable by viewModel.djSetsAvailable.collectAsStateWithLifecycle()
+    val searchLyricVerses by viewModel.searchLyricVerses.collectAsStateWithLifecycle()
 
     SearchScreen(
         query = query,
@@ -365,6 +366,7 @@ internal fun SearchTabHost(
         onFilterChange = viewModel::onFilterChange,
         showDjSetsFilter = djSetsAvailable,
         results = results,
+        lyricVerses = searchLyricVerses,
         loadingMore = searchLoadingMore,
         onLoadMore = viewModel::loadMoreSearchResults,
         listState = listState,
