@@ -1,6 +1,8 @@
 package com.music.bitchord.ui.screens
 
 import com.music.bitchord.sharedui.resources.*
+import androidx.compose.foundation.shape.CircleShape
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -51,11 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.music.bitchord.data.DailyArtworkCache
+import com.music.bitchord.data.DailyDiscovery
+import com.music.bitchord.data.ListenerTaste
 import com.music.bitchord.data.YtMusicRepository
-import com.music.bitchord.data.stats.ArtistFacts
-import com.music.bitchord.data.stats.ListeningStats
-import com.music.bitchord.data.stats.ReplayPeriod
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import com.music.bitchord.ui.components.PrefetchVerticalArtworkAhead
@@ -76,193 +76,6 @@ import com.music.bitchord.ui.components.ShimmerBox
 import com.music.bitchord.ui.components.feedSkeleton
 import java.util.Calendar
 import java.util.Locale
-
-data class DailyTopicCard(
-    val title: String,
-    val searchQuery: String,
-    val color: Color,
-    val artworkUrl: String? = null,
-)
-
-data class DailyTheme(
-    val title: String,
-    val subtitle: String,
-    val topics: List<DailyTopicCard>,
-)
-
-private fun fastArtistGenres(artistName: String): List<String> {
-    val lower = artistName.lowercase().trim()
-    val genres = mutableListOf<String>()
-    when {
-        // Latin Urban / Trap / Reggaeton
-        lower.contains("duki") || lower.contains("bad bunny") || lower.contains("bizarrap") ||
-            lower.contains("quevedo") || lower.contains("feid") || lower.contains("mora") ||
-            lower.contains("anuel") || lower.contains("rauw") || lower.contains("trueno") ||
-            lower.contains("milo j") || lower.contains("ysy a") || lower.contains("tiago pzk") ||
-            lower.contains("emilia") || lower.contains("maria becerra") || lower.contains("tini") ||
-            lower.contains("nicki nicole") || lower.contains("lit killah") || lower.contains("cro") ||
-            lower.contains("khea") || lower.contains("j balvin") || lower.contains("daddy yankee") ||
-            lower.contains("ozuna") || lower.contains("maluma") || lower.contains("karol g") ||
-            lower.contains("rosalía") || lower.contains("rosalia") || lower.contains("eladio") ||
-            lower.contains("myke towers") || lower.contains("sech") || lower.contains("cazzu") -> {
-            genres.addAll(listOf("urbano", "trap latino", "reggaeton", "trap", "hip-hop", "pop latino"))
-        }
-
-        // Rock Argentino / Rock en español
-        lower.contains("soda stereo") || lower.contains("cerati") || lower.contains("charly garcia") ||
-            lower.contains("charly garcía") || lower.contains("fito paez") || lower.contains("fito páez") ||
-            lower.contains("spinetta") || lower.contains("redondos") || lower.contains("patricio rey") ||
-            lower.contains("indio solari") || lower.contains("ciro") || lower.contains("pastillas del abuelo") ||
-            lower.contains("la renga") || lower.contains("enanitos verdes") || lower.contains("calamaro") ||
-            lower.contains("babasónicos") || lower.contains("babasonicos") || lower.contains("divididos") ||
-            lower.contains("bersuit") || lower.contains("las pelotas") || lower.contains("callejeros") ||
-            lower.contains("guasones") || lower.contains("intoxicados") || lower.contains("los piojos") ||
-            lower.contains("ataque 77") || lower.contains("airbag") || lower.contains("conociendo rusia") ||
-            lower.contains("bandalos chinos") || lower.contains("cuarteto de nos") || lower.contains("zoe") ||
-            lower.contains("café tacvba") || lower.contains("cafe tacvba") || lower.contains("molotov") ||
-            lower.contains("maná") || lower.contains("mana") || lower.contains("bunbury") ||
-            lower.contains("héroes del silencio") || lower.contains("heroes del silencio") -> {
-            genres.addAll(listOf("rock", "rock argentino", "rock en español", "indie y alternativa"))
-        }
-
-        // International Rock & Metal
-        lower.contains("queen") || lower.contains("ac/dc") || lower.contains("guns n' roses") ||
-            lower.contains("metallica") || lower.contains("iron maiden") || lower.contains("nirvana") ||
-            lower.contains("linkin park") || lower.contains("green day") || lower.contains("red hot chili peppers") ||
-            lower.contains("arctic monkeys") || lower.contains("the strokes") || lower.contains("radiohead") ||
-            lower.contains("coldplay") || lower.contains("the killers") || lower.contains("muse") ||
-            lower.contains("pink floyd") || lower.contains("led zeppelin") || lower.contains("beatles") ||
-            lower.contains("rolling stones") || lower.contains("foo fighters") || lower.contains("system of a down") ||
-            lower.contains("slipknot") || lower.contains("rammstein") || lower.contains("gorillaz") ||
-            lower.contains("oasis") || lower.contains("blur") -> {
-            genres.addAll(listOf("rock", "metal", "indie y alternativa"))
-        }
-
-        // Global Pop
-        lower.contains("taylor swift") || lower.contains("dua lipa") || lower.contains("ariana grande") ||
-            lower.contains("billie eilish") || lower.contains("harry styles") || lower.contains("bruno mars") ||
-            lower.contains("ed sheeran") || lower.contains("justin bieber") || lower.contains("olivia rodrigo") ||
-            lower.contains("sabrina carpenter") || lower.contains("lady gaga") || lower.contains("katy perry") ||
-            lower.contains("rihanna") || lower.contains("shakira") || lower.contains("shawn mendes") ||
-            lower.contains("the weeknd") || lower.contains("chappell roan") || lower.contains("charli xcx") -> {
-            genres.addAll(listOf("pop", "pop latino", "dance y electrónica"))
-        }
-
-        // Cumbia & Cuarteto
-        lower.contains("ke personajes") || lower.contains("damas gratis") || lower.contains("la konga") ||
-            lower.contains("ulises bueno") || lower.contains("q' lokura") || lower.contains("luck ra") ||
-            lower.contains("bm") || lower.contains("callejero fino") || lower.contains("l-gante") ||
-            lower.contains("los palmeras") || lower.contains("rigo tovar") || lower.contains("ángeles azules") ||
-            lower.contains("angeles azules") || lower.contains("rodrigo") || lower.contains("walter olmos") -> {
-            genres.addAll(listOf("cumbia", "tropical", "fiesta", "urbano"))
-        }
-
-        // Electronic & Dance
-        lower.contains("daft punk") || lower.contains("avicii") || lower.contains("david guetta") ||
-            lower.contains("calvin harris") || lower.contains("martin garrix") || lower.contains("tiësto") ||
-            lower.contains("tiesto") || lower.contains("skrillex") || lower.contains("marshmello") ||
-            lower.contains("fred again") || lower.contains("peggy gou") || lower.contains("fisher") ||
-            lower.contains("rufus du sol") || lower.contains("swedish house mafia") || lower.contains("kygo") ||
-            lower.contains("deadmau5") || lower.contains("alok") || lower.contains("boris brejcha") -> {
-            genres.addAll(listOf("dance y electrónica", "electrónica", "fiesta", "energía"))
-        }
-
-        // Hip-Hop / Rap
-        lower.contains("eminem") || lower.contains("drake") || lower.contains("kanye") ||
-            lower.contains("kendrick lamar") || lower.contains("travis scott") || lower.contains("snoop dogg") ||
-            lower.contains("2pac") || lower.contains("notorious") || lower.contains("50 cent") ||
-            lower.contains("post malone") || lower.contains("future") || lower.contains("metro boomin") ||
-            lower.contains("playboi carti") || lower.contains("lil uzi") || lower.contains("juice wrld") ||
-            lower.contains("xxxtentacion") || lower.contains("mac miller") || lower.contains("j. cole") -> {
-            genres.addAll(listOf("hip-hop", "hip hop", "urbano", "trap"))
-        }
-    }
-    return genres
-}
-
-private fun expandGenreKeywords(genres: Collection<String>): Set<String> {
-    val expanded = mutableSetOf<String>()
-    for (g in genres) {
-        val lower = g.lowercase().trim()
-        if (lower.isEmpty()) continue
-        expanded.add(lower)
-        when {
-            lower.contains("trap") || lower.contains("reggaeton") || lower.contains("reguetón") || lower.contains("perreo") || lower.contains("rkt") || lower.contains("urban") -> {
-                expanded.addAll(listOf("urbano", "trap latino", "reggaeton", "pop latino", "hip-hop", "hiphop en español"))
-            }
-            lower.contains("rock") -> {
-                expanded.addAll(listOf("rock", "rock argentino", "rock en español", "indie y alternativa"))
-            }
-            lower.contains("metal") || lower.contains("hardcore") || lower.contains("punk") -> {
-                expanded.addAll(listOf("metal", "rock", "indie y alternativa"))
-            }
-            lower.contains("pop") -> {
-                expanded.addAll(listOf("pop", "pop latino"))
-            }
-            lower.contains("cumbia") || lower.contains("cuarteto") || lower.contains("salsa") || lower.contains("bachata") -> {
-                expanded.addAll(listOf("cumbia", "tropical", "fiesta", "urbano"))
-            }
-            lower.contains("electronic") || lower.contains("techno") || lower.contains("house") || lower.contains("edm") || lower.contains("dance") -> {
-                expanded.addAll(listOf("dance y electrónica", "electrónica", "fiesta", "energía"))
-            }
-            lower.contains("indie") || lower.contains("alternative") || lower.contains("alternativ") -> {
-                expanded.addAll(listOf("indie y alternativa", "rock"))
-            }
-            lower.contains("hip hop") || lower.contains("hip-hop") || lower.contains("rap") -> {
-                expanded.addAll(listOf("hip-hop", "hiphop en español", "urbano"))
-            }
-            lower.contains("chill") || lower.contains("relax") || lower.contains("ambient") || lower.contains("lo fi") || lower.contains("lofi") -> {
-                expanded.addAll(listOf("calma", "dormir", "concentración"))
-            }
-            lower.contains("workout") || lower.contains("gym") || lower.contains("fitness") -> {
-                expanded.addAll(listOf("ejercicio", "energía"))
-            }
-        }
-    }
-    return expanded
-}
-
-private fun isObscureForeignGenre(title: String): Boolean {
-    val t = title.lowercase().trim()
-    val obscureKeywords = listOf(
-        "iraqi", "iraq",
-        "árabe", "arabe", "arabic",
-        "africana", "african",
-        "bollywood", "india", "punjabi", "desi", "hindi",
-        "ghazal", "sufi",
-        "funk brasileño", "funk brasileno", "brasileña", "brasilena", "brazilian",
-        "vallenato",
-        "pop japonés", "pop japones", "j-pop", "jpop",
-        "polka",
-        "familia", "family", "niños", "ninos",
-        "cristiana", "gospel", "góspel", "christian",
-        "folk y tradicional",
-        "musicales y bandas sonoras",
-    )
-    return obscureKeywords.any { kw -> t == kw || t.contains(kw) }
-}
-
-private fun isMainstreamCategory(title: String): Boolean {
-    val t = title.lowercase().trim()
-    val mainstream = listOf(
-        "fiesta", "party",
-        "calma", "chill", "relax",
-        "concentración", "concentracion", "focus",
-        "ejercicio", "entrenamiento", "workout",
-        "energía", "energia", "energize",
-        "sentirse bien", "feel good",
-        "romance", "dormir", "sleep", "gaming",
-        "urbano", "reggaeton", "trap", "latin urban",
-        "pop", "pop latino", "latin pop",
-        "rock", "rock argentino", "rock en español", "rock en espanol", "latin rock",
-        "cumbia", "tropical",
-        "dance y electrónica", "dance y electronica", "electrónica", "electronica", "electronic", "dance", "dance & electronic",
-        "hip-hop", "hip hop", "hiphop en español", "hiphop en espanol", "latin hip-hop", "latin hip hop",
-        "indie y alternativa", "indie", "alternativa", "indie & alternative",
-        "metal", "r&b y soul", "r&b", "soul", "r&b & soul",
-    )
-    return mainstream.any { kw -> t == kw || t.contains(kw) }
-}
 
 internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {
     val clean = title.trim()
@@ -336,134 +149,6 @@ internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {
             "reggae y caribe" -> "Reggae & Caribbean"
             "pop japonés", "pop japones" -> "J-Pop"
             else -> clean
-        }
-    }
-}
-
-private val WORD_SPLIT = Regex("[\\s,/&+\\-]+")
-
-private fun matchesAffinity(title: String, userKeywords: Set<String>): Boolean {
-    if (userKeywords.isEmpty()) return false
-    val t = title.lowercase().trim()
-    if (userKeywords.contains(t)) return true
-
-    val titleWords = t.split(WORD_SPLIT).filter { it.length >= 3 }
-    for (kw in userKeywords) {
-        if (kw.length < 3) continue
-        if (t == kw || t.contains(kw) || kw.contains(t)) return true
-
-        val kwWords = kw.split(WORD_SPLIT).filter { it.length >= 3 }
-        if (titleWords.any { tw -> kwWords.contains(tw) }) return true
-    }
-    return false
-}
-
-@Composable
-private fun rememberDailyTheme(): DailyTheme {
-    val dayOfWeek = remember { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
-
-    val mondayTitle = stringResource(Res.string.daily_theme_monday_title)
-    val mondaySub = stringResource(Res.string.daily_theme_monday_subtitle)
-    val tuesdayTitle = stringResource(Res.string.daily_theme_tuesday_title)
-    val tuesdaySub = stringResource(Res.string.daily_theme_tuesday_subtitle)
-    val wednesdayTitle = stringResource(Res.string.daily_theme_wednesday_title)
-    val wednesdaySub = stringResource(Res.string.daily_theme_wednesday_subtitle)
-    val thursdayTitle = stringResource(Res.string.daily_theme_thursday_title)
-    val thursdaySub = stringResource(Res.string.daily_theme_thursday_subtitle)
-    val fridayTitle = stringResource(Res.string.daily_theme_friday_title)
-    val fridaySub = stringResource(Res.string.daily_theme_friday_subtitle)
-    val saturdayTitle = stringResource(Res.string.daily_theme_saturday_title)
-    val saturdaySub = stringResource(Res.string.daily_theme_saturday_subtitle)
-    val sundayTitle = stringResource(Res.string.daily_theme_sunday_title)
-    val sundaySub = stringResource(Res.string.daily_theme_sunday_subtitle)
-
-    val latinTrap = stringResource(Res.string.daily_topic_trap_latino)
-    val reggaetonDuro = stringResource(Res.string.daily_topic_reggaeton_duro)
-    val hiphopClasico = stringResource(Res.string.daily_topic_hiphop_clasico)
-    val previaBailable = stringResource(Res.string.daily_topic_previa_bailable)
-
-    return remember(
-        dayOfWeek,
-        mondayTitle, mondaySub,
-        tuesdayTitle, tuesdaySub,
-        wednesdayTitle, wednesdaySub,
-        thursdayTitle, thursdaySub,
-        fridayTitle, fridaySub,
-        saturdayTitle, saturdaySub,
-        sundayTitle, sundaySub,
-        latinTrap, reggaetonDuro, hiphopClasico, previaBailable,
-    ) {
-        when (dayOfWeek) {
-            Calendar.MONDAY -> DailyTheme(
-                title = mondayTitle,
-                subtitle = mondaySub,
-                topics = listOf(
-                    DailyTopicCard("Workout Hits", "workout motivation gym hits", Color(0xFFE11D48)),
-                    DailyTopicCard("Running Pace", "running high energy bpm workout", Color(0xFF007A5A)),
-                    DailyTopicCard("Beast Mode", "gym trap phonk workout", Color(0xFF2563EB)),
-                    DailyTopicCard("Power Anthems", "pop power anthems workout energy", Color(0xFF7928CA)),
-                ),
-            )
-            Calendar.TUESDAY -> DailyTheme(
-                title = tuesdayTitle,
-                subtitle = tuesdaySub,
-                topics = listOf(
-                    DailyTopicCard("80s Synthwave", "best of 80s synthpop disco hits", Color(0xFFD81B60)),
-                    DailyTopicCard("90s Golden Era", "best 90s rock grunge pop", Color(0xFFD97706)),
-                    DailyTopicCard("2000s Nostalgia", "2000s pop punk rb hits", Color(0xFF0284C7)),
-                    DailyTopicCard("2010s Club Era", "2010s edm pop hits festival", Color(0xFF059669)),
-                ),
-            )
-            Calendar.WEDNESDAY -> DailyTheme(
-                title = wednesdayTitle,
-                subtitle = wednesdaySub,
-                topics = listOf(
-                    DailyTopicCard("Lo-Fi Beats", "lofi hip hop study beats chill", Color(0xFF6366F1)),
-                    DailyTopicCard("Acoustic Coffee", "acoustic coffee chill morning", Color(0xFF0D9488)),
-                    DailyTopicCard("Deep Focus", "ambient focus electronic study", Color(0xFF1E3A8A)),
-                    DailyTopicCard("Modern Piano", "peaceful modern solo piano", Color(0xFF475569)),
-                ),
-            )
-            Calendar.THURSDAY -> DailyTheme(
-                title = thursdayTitle,
-                subtitle = thursdaySub,
-                topics = listOf(
-                    DailyTopicCard(latinTrap, "trap latino urbano hits", Color(0xFFDC2626)),
-                    DailyTopicCard(reggaetonDuro, "reggaeton nuevo perreo bailable", Color(0xFFF59E0B)),
-                    DailyTopicCard(hiphopClasico, "golden era 90s hip hop boom bap", Color(0xFF007A5A)),
-                    DailyTopicCard("Afrobeats", "afrobeats amapiano groove", Color(0xFF7C2D12)),
-                ),
-            )
-            Calendar.FRIDAY -> DailyTheme(
-                title = fridayTitle,
-                subtitle = fridaySub,
-                topics = listOf(
-                    DailyTopicCard("EDM & Club", "electronic dance music edm festival", Color(0xFF9333EA)),
-                    DailyTopicCard(previaBailable, "cumbia rkt previa fiesta", Color(0xFFE11D48)),
-                    DailyTopicCard("Tech House", "tech house underground groove club", Color(0xFF0284C7)),
-                    DailyTopicCard("Pop Party", "dance pop hits party weekend", Color(0xFFEA580C)),
-                ),
-            )
-            Calendar.SATURDAY -> DailyTheme(
-                title = saturdayTitle,
-                subtitle = saturdaySub,
-                topics = listOf(
-                    DailyTopicCard("Indie Spectrum", "indie rock bedroom pop alternative", Color(0xFF059669)),
-                    DailyTopicCard("Global Pop", "top global pop hits chart", Color(0xFFD81B60)),
-                    DailyTopicCard("Synthwave Neon", "synthwave retrowave neon drive", Color(0xFF4F46E5)),
-                    DailyTopicCard("Rock Legends", "classic rock anthems legends", Color(0xFF7F1D1D)),
-                ),
-            )
-            else -> DailyTheme(
-                title = sundayTitle,
-                subtitle = sundaySub,
-                topics = listOf(
-                    DailyTopicCard("Sunday Chill", "chillout lazy sunday acoustic", Color(0xFF047857)),
-                    DailyTopicCard("Soul & Groove", "neo soul modern rb groove", Color(0xFF92400E)),
-                    DailyTopicCard("Atmosphere & Sleep", "ambient sleep soundscape meditation", Color(0xFF1E293B)),
-                    DailyTopicCard("Warm Guitars", "fingerstyle acoustic guitar peaceful", Color(0xFF0369A1)),
-                ),
-            )
         }
     }
 }
@@ -560,7 +245,6 @@ fun ExploreScreen(
     onShufflePlay: ((List<ShelfItem>) -> Unit)? = null,
     onAddToQueue: ((List<ShelfItem>) -> Unit)? = null,
     onOpenTrendingPlaylist: ((regionCode: String?, regionName: String, allSongs: List<ShelfItem>, videoShelf: HomeShelf?, artistShelf: HomeShelf?) -> Unit)? = null,
-    onOpenTopicPlaylist: ((topicTitle: String, searchQuery: String, coverUrl: String?) -> Unit)? = null,
     /** Broadcasts for the live section; the section is left out when [onBroadcastClick] is null. */
     liveState: UiState<List<Song>> = UiState.Loading,
     liveStation: LiveStation = LiveStation.MIX,
@@ -648,124 +332,19 @@ fun ExploreScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val columns = moodColumns(maxWidth)
             val successSections = (state as? UiState.Success)?.data
-            val userAffinityKeywords by produceState<Set<String>>(initialValue = emptySet()) {
-                withContext(Dispatchers.IO) {
-                    val rawKeywords = mutableSetOf<String>()
-                    // 1. Estadísticas de reproducción locales en BitChord
-                    runCatching {
-                        val statsSummary = ListeningStats.summary(ReplayPeriod.ALL_TIME)
-                        statsSummary.genres.take(20).forEach { genre ->
-                            val name = genre.title.lowercase().trim()
-                            if (name.isNotEmpty()) rawKeywords.add(name)
-                        }
-                        statsSummary.artists.take(40).forEach { artist ->
-                            val artistName = artist.title.lowercase().trim()
-                            if (artistName.isNotEmpty()) {
-                                rawKeywords.add(artistName)
-                                ArtistFacts.genresFor(artist.title).forEach { g ->
-                                    val clean = g.lowercase().trim()
-                                    if (clean.isNotEmpty()) rawKeywords.add(clean)
-                                }
-                                rawKeywords.addAll(fastArtistGenres(artist.title))
-                            }
-                        }
-                        statsSummary.songs.take(40).forEach { song ->
-                            val artistName = song.song.artist.lowercase().trim()
-                            if (artistName.isNotEmpty()) {
-                                rawKeywords.add(artistName)
-                                ArtistFacts.genresFor(song.song.artist).forEach { g ->
-                                    val clean = g.lowercase().trim()
-                                    if (clean.isNotEmpty()) rawKeywords.add(clean)
-                                }
-                                rawKeywords.addAll(fastArtistGenres(song.song.artist))
-                            }
-                        }
-                    }
-
-                    // 2. Historial reciente
-                    runCatching {
-                        val history = YtMusicRepository.recentHistory().getOrNull().orEmpty()
-                        history.take(40).forEach { song ->
-                            val artist = song.artist.lowercase().trim()
-                            if (artist.isNotEmpty()) {
-                                rawKeywords.add(artist)
-                                rawKeywords.addAll(fastArtistGenres(song.artist))
-                            }
-                            song.artists.forEach { a ->
-                                val aName = a.name.lowercase().trim()
-                                if (aName.isNotEmpty()) {
-                                    rawKeywords.add(aName)
-                                    ArtistFacts.genresFor(a.name).forEach { g ->
-                                        val clean = g.lowercase().trim()
-                                        if (clean.isNotEmpty()) rawKeywords.add(clean)
-                                    }
-                                    rawKeywords.addAll(fastArtistGenres(a.name))
-                                }
-                            }
-                            ArtistFacts.genresFor(song.artist).forEach { g ->
-                                val clean = g.lowercase().trim()
-                                if (clean.isNotEmpty()) rawKeywords.add(clean)
-                            }
-                        }
-                    }
-
-                    value = expandGenreKeywords(rawKeywords)
-                }
+            val taste by produceState(initialValue = remember { ListenerTaste.stale() ?: ListenerTaste.Snapshot() }) {
+                val loaded = withContext(Dispatchers.IO) { ListenerTaste.load() }
+                if (loaded != value) value = loaded
             }
 
             val isSpanish = remember { com.music.bitchord.data.innertube.Innertube.currentLocaleTag.startsWith("es") }
 
-            val allMoods = remember(successSections, userAffinityKeywords, isSpanish) {
-                val rawList = successSections?.flatMap(MoodGenreSection::items)
-                    ?.distinctBy { it.browseId to it.params }
-                    .orEmpty()
-                    .map { item ->
-                        val localized = localizeCategoryTitle(item.title, isSpanish)
-                        if (localized != item.title) item.copy(title = localized) else item
-                    }
-                if (rawList.isEmpty()) {
-                    emptyList()
-                } else {
-                    val firstSectionItems = successSections?.firstOrNull()?.items
-                        ?.map { it.browseId to it.params }?.toSet().orEmpty()
-                    val isFirstSectionPersonalized = successSections?.firstOrNull()?.let { section ->
-                        val laterItems = successSections.drop(1).flatMap { it.items }.map { it.browseId to it.params }.toSet()
-                        section.title.equals("For you", ignoreCase = true) ||
-                            section.title.equals("Para ti", ignoreCase = true) ||
-                            section.items.any { (it.browseId to it.params) in laterItems }
-                    } ?: false
-
-                    fun affinityScore(item: MoodGenre, index: Int): Double {
-                        val titleLower = item.title.lowercase().trim()
-                        val matchesUserTaste = matchesAffinity(titleLower, userAffinityKeywords)
-                        val isFromPersonalized = isFirstSectionPersonalized && (item.browseId to item.params) in firstSectionItems
-                        val isNicheForeign = isObscureForeignGenre(titleLower)
-                        val isMainstream = isMainstreamCategory(titleLower)
-
-                        return when {
-                            // 1. Gusto explícito del usuario y respaldado por YouTube
-                            matchesUserTaste && isFromPersonalized -> 5000.0 - index
-                            // 2. Coincide directamente con los gustos y artistas del usuario
-                            matchesUserTaste -> 4000.0 - index
-                            // 3. Recomendación de YouTube que NO coincide con el usuario y es un género foráneo de nicho: penalizar
-                            isFromPersonalized && isNicheForeign -> -1000.0 - index
-                            // 4. Recomendación de YouTube que no es foránea
-                            isFromPersonalized -> 100.0 - index
-                            // 5. Categoría mainstream o mood universal (cuando no hay afinidad previa)
-                            isMainstream -> 500.0 - index
-                            // 6. Géneros foráneos de nicho sin afinidad de usuario: al final de la lista
-                            isNicheForeign -> -2000.0 - index
-                            // 7. Base neutra preservando orden original
-                            else -> 0.0 - index
-                        }
-                    }
-
-                    // Score once per item (the index comes from withIndex, not indexOf, which is O(n)
-                    // per call and made this sort quadratic while it blocked composition).
-                    rawList.withIndex()
-                        .map { (index, item) -> item to affinityScore(item, index) }
-                        .sortedByDescending { it.second }
-                        .map { it.first }
+            // YouTube's own order, with the categories the listener plays lifted to
+            // the front — see ListenerTaste.orderCategories. Nothing is pushed down.
+            val allMoods = remember(successSections, taste, isSpanish) {
+                ListenerTaste.orderCategories(successSections.orEmpty(), taste).map { item ->
+                    val localized = localizeCategoryTitle(item.title, isSpanish)
+                    if (localized != item.title) item.copy(title = localized) else item
                 }
             }
             val isWideScreen = maxWidth >= 720.dp
@@ -773,26 +352,37 @@ fun ExploreScreen(
             val gridColors = remember(allMoods, columns) { buildGridColors(allMoods, columns) }
 
             val moodPairs = remember(allMoods) { allMoods.chunked(2) }
-            val dailyTheme = rememberDailyTheme()
-            val dailyTopicArtworks by produceState<Map<String, String>>(
-                initialValue = remember(dailyTheme) {
-                    dailyTheme.topics.mapNotNull { t -> DailyArtworkCache.get(t.searchQuery)?.let { t.searchQuery to it } }.toMap()
-                },
-                key1 = dailyTheme,
-            ) {
-                withContext(Dispatchers.IO) {
-                    val resolved = mutableMapOf<String, String>()
-                    dailyTheme.topics.forEach { topic ->
-                        val cached = DailyArtworkCache.get(topic.searchQuery)
-                        if (cached != null) {
-                            resolved[topic.searchQuery] = cached
-                        } else {
-                            DailyArtworkCache.getOrFetch(topic.searchQuery)?.let { thumb ->
-                                resolved[topic.searchQuery] = thumb
-                            }
-                        }
+            // Today's discovery row — see DailyDiscovery. Built off the categories
+            // already on screen, once a day; the last one paints straight away.
+            val dailyRow by produceState(DailyDiscovery.today(), successSections, chartsRegion) {
+                val categories = successSections?.flatMap { it.items }?.distinctBy { it.browseId to it.params }.orEmpty()
+                if (categories.isEmpty()) return@produceState
+                val region = chartsRegion?.takeUnless { it.equals("AUTO", true) || it.equals("GLOBAL", true) }
+                    ?: defaultCountryCode()
+                withContext(Dispatchers.IO) { runCatching { DailyDiscovery.build(categories, region) }.getOrNull() }
+                    ?.let { value = it }
+            }
+            val openDailyCard: (DailyDiscovery.Card) -> Unit = { card ->
+                DailyDiscovery.opened(card.kind)
+                when (val target = card.target) {
+                    is DailyDiscovery.Target.Category -> {
+                        val category = target.category
+                        val title = localizeCategoryTitle(category.title, isSpanish)
+                        onCategoryClick(if (title != category.title) category.copy(title = title) else category)
                     }
-                    value = resolved
+                    is DailyDiscovery.Target.Artist ->
+                        onItemClick?.invoke(ShelfItem(target.name, "", card.artworkUrl, videoId = null, browseId = target.browseId))
+                    is DailyDiscovery.Target.Chart -> {
+                        val shelves = target.shelves
+                        val songsShelf = shelves.firstOrNull { shelf -> shelf.items.any { it.videoId != null } }
+                        val songs = songsShelf?.items?.filter { it.videoId != null }.orEmpty()
+                            .ifEmpty { shelves.flatMap { it.items }.filter { it.videoId != null }.distinctBy { it.videoId } }
+                        val videos = shelves.firstOrNull { it !== songsShelf && (it.items.any { item -> item.isVideo } || it.title.contains("video", ignoreCase = true)) }
+                        val artists = shelves.firstOrNull { it !== songsShelf && it !== videos && it.items.any { item -> item.videoId == null } }
+                        val open = onOpenTrendingPlaylist
+                        if (open != null) open(target.region, regionCountryName(target.region), songs, videos, artists)
+                        else if (songs.isNotEmpty()) onPlayAll?.invoke(songs)
+                    }
                 }
             }
 
@@ -1163,50 +753,45 @@ fun ExploreScreen(
                     )
                 }
 
-                // ---- SECCIÓN 3: SELECCIÓN DEL DÍA DINÁMICA (CARRUSEL HORIZONTAL GLASS) ----
-                item(key = "daily-theme-header") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = PAGE_GUTTER,
-                                end = PAGE_GUTTER,
-                                top = 22.dp,
-                                bottom = 12.dp,
-                            ),
-                    ) {
-                        Text(
-                            text = dailyTheme.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = dailyTheme.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                item(key = "daily-theme-carousel") {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(dailyTheme.topics, key = { it.title }) { topic ->
-                            val effectiveArt = dailyTopicArtworks[topic.searchQuery] ?: DailyArtworkCache.get(topic.searchQuery)
-                            val resolvedTopic = remember(topic, effectiveArt) { topic.copy(artworkUrl = effectiveArt) }
-                            DailyTopicGlassCard(
-                                topic = resolvedTopic,
-                                onClick = {
-                                    onOpenTopicPlaylist?.invoke(
-                                        resolvedTopic.title,
-                                        resolvedTopic.searchQuery,
-                                        resolvedTopic.artworkUrl,
-                                    )
-                                },
+                // ---- Para descubrir hoy: puertas fuera de lo de siempre (DailyDiscovery) ----
+                dailyRow?.takeIf { it.cards.isNotEmpty() }?.let { row ->
+                    item(key = "daily-theme-header") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = PAGE_GUTTER,
+                                    end = PAGE_GUTTER,
+                                    top = 22.dp,
+                                    bottom = 12.dp,
+                                ),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.daily_discovery_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
+                            Text(
+                                text = stringResource(dailyMomentText(row.moment)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    item(key = "daily-theme-carousel") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(row.cards, key = { "${it.kind}:${it.title}" }) { card ->
+                                DailyDiscoveryCard(
+                                    card = card,
+                                    title = dailyCardTitle(card, isSpanish),
+                                    onClick = { openDailyCard(card) },
+                                )
+                            }
                         }
                     }
                 }
@@ -1421,12 +1006,54 @@ private fun NewReleaseCard(
     }
 }
 
+/** The heading's line under "Discover today", by the moment the row was built for. */
+private fun dailyMomentText(moment: DailyDiscovery.Moment): StringResource = when (moment) {
+    DailyDiscovery.Moment.MONDAY -> Res.string.daily_moment_monday
+    DailyDiscovery.Moment.WEEKDAY_MORNING -> Res.string.daily_moment_weekday_morning
+    DailyDiscovery.Moment.WEEKDAY_AFTERNOON -> Res.string.daily_moment_weekday_afternoon
+    DailyDiscovery.Moment.EVENING -> Res.string.daily_moment_evening
+    DailyDiscovery.Moment.FRIDAY_NIGHT -> Res.string.daily_moment_friday_night
+    DailyDiscovery.Moment.WEEKEND -> Res.string.daily_moment_weekend
+    DailyDiscovery.Moment.SUNDAY -> Res.string.daily_moment_sunday
+    DailyDiscovery.Moment.LATE_NIGHT -> Res.string.daily_moment_late_night
+    DailyDiscovery.Moment.HOLIDAYS -> Res.string.daily_moment_holidays
+}
+
+private fun dailyCardTitle(card: DailyDiscovery.Card, isSpanish: Boolean): String = when (card.target) {
+    is DailyDiscovery.Target.Chart -> regionCountryName(card.title)
+    is DailyDiscovery.Target.Category -> localizeCategoryTitle(card.title, isSpanish)
+    is DailyDiscovery.Target.Artist -> card.title
+}
+
+/** Why the card is on the row, in a few words. */
 @Composable
-fun DailyTopicGlassCard(
-    topic: DailyTopicCard,
+private fun dailyReason(card: DailyDiscovery.Card): String = when (card.kind) {
+    DailyDiscovery.Kind.MOMENT -> stringResource(Res.string.daily_reason_moment)
+    DailyDiscovery.Kind.HOME_GROUND -> stringResource(Res.string.daily_reason_home_ground)
+    DailyDiscovery.Kind.NEXT_DOOR -> stringResource(Res.string.daily_reason_next_door)
+    DailyDiscovery.Kind.FANS_ALSO -> stringResource(Res.string.daily_reason_fans_also, card.subject.orEmpty())
+    DailyDiscovery.Kind.NEW_TERRITORY -> stringResource(Res.string.daily_reason_new_territory)
+    DailyDiscovery.Kind.AROUND_THE_WORLD -> stringResource(Res.string.daily_reason_around_the_world)
+}
+
+/** A card's colour when YouTube gives its category none: one per kind of door. */
+private fun dailyKindColor(kind: DailyDiscovery.Kind): Color = when (kind) {
+    DailyDiscovery.Kind.MOMENT -> Color(0xFF7928CA)
+    DailyDiscovery.Kind.HOME_GROUND -> Color(0xFF2563EB)
+    DailyDiscovery.Kind.NEXT_DOOR -> Color(0xFF059669)
+    DailyDiscovery.Kind.FANS_ALSO -> Color(0xFFD97706)
+    DailyDiscovery.Kind.NEW_TERRITORY -> Color(0xFFDB2777)
+    DailyDiscovery.Kind.AROUND_THE_WORLD -> Color(0xFF0284C7)
+}
+
+@Composable
+fun DailyDiscoveryCard(
+    card: DailyDiscovery.Card,
+    title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val color = card.color?.let { Color(it.toInt()) } ?: dailyKindColor(card.kind)
     Box(
         modifier = modifier
             .width(210.dp)
@@ -1435,8 +1062,8 @@ fun DailyTopicGlassCard(
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        topic.color.copy(alpha = 0.88f),
-                        topic.color.copy(alpha = 0.52f),
+                        color.copy(alpha = 0.88f),
+                        color.copy(alpha = 0.52f),
                         Color(0xFF0F1218),
                     ),
                     start = Offset(0f, 0f),
@@ -1457,7 +1084,7 @@ fun DailyTopicGlassCard(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = topic.title,
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -1465,22 +1092,29 @@ fun DailyTopicGlassCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(Res.string.special_mix),
+                text = dailyReason(card),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.70f),
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
-        topic.artworkUrl?.let { url ->
+        card.artworkUrl?.let { url ->
+            // An artist is a face, so a circle; anything else is a sleeve, tilted.
+            val artist = card.kind == DailyDiscovery.Kind.FANS_ALSO
+            val shape = if (artist) CircleShape else RoundedCornerShape(8.dp)
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 12.dp, y = 10.dp)
-                    .rotate(22f)
-                    .size(68.dp)
-                    .shadow(elevation = 8.dp, shape = RoundedCornerShape(8.dp))
-                    .clip(RoundedCornerShape(8.dp))
+                    .align(if (artist) Alignment.CenterEnd else Alignment.BottomEnd)
+                    .then(
+                        if (artist) Modifier.padding(end = 12.dp)
+                        else Modifier.offset(x = 12.dp, y = 10.dp).rotate(22f),
+                    )
+                    .size(if (artist) 62.dp else 68.dp)
+                    .shadow(elevation = 8.dp, shape = shape)
+                    .clip(shape)
                     .background(Color.Black.copy(alpha = 0.35f)),
             ) {
                 AsyncImage(

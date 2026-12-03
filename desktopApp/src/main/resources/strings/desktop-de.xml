@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Schließen</string>
     <string name="d_account_sign_in_google">Mit Google anmelden</string>
     <string name="d_settings_window">Fenster</string>
+    <string name="d_lyrics_in_search">Liedtexte bei der Suche erkennen</string>
+    <string name="d_lyrics_in_search_subtitle">Wenn eine Suche wie eine Zeile aus einem Song klingt, fragt die App Genius, welcher Song es ist, und zeigt ihn zuerst. Nur die Suche wird gesendet.</string>
 </resources>

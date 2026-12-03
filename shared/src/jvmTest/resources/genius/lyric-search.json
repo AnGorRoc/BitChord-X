@@ -1,0 +1,4872 @@
+[
+ {
+  "query": "is this the real life is this just fantasy",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 23,
+            "end": 25
+           },
+           {
+            "start": 26,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 35
+           },
+           {
+            "start": 36,
+            "end": 43
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 9,
+        "nb_exact_words": 9,
+        "nb_typos": 0,
+        "result": {
+         "id": 1063,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Queen-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/718de9d1fbcaae9f3c9b1bf483bfa8f1.300x300x1.png",
+         "stats": {
+          "pageviews": 11580581
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 23,
+            "end": 25
+           },
+           {
+            "start": 26,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 35
+           },
+           {
+            "start": 36,
+            "end": 43
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 9,
+        "nb_exact_words": 9,
+        "nb_typos": 0,
+        "result": {
+         "id": 2554116,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Panic! at the Disco",
+         "primary_artist": {
+          "name": "Panic! at the Disco"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/0a339ca9b0584bd2a8d2a8e60740ec56.300x300x1.jpg",
+         "stats": {
+          "pageviews": 87559
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 23,
+            "end": 25
+           },
+           {
+            "start": 26,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 35
+           },
+           {
+            "start": 36,
+            "end": 43
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 9,
+        "nb_exact_words": 9,
+        "nb_typos": 0,
+        "result": {
+         "id": 4006446,
+         "title": "Bohemian Rhapsody (2011 Remaster)",
+         "title_with_featured": "Bohemian Rhapsody (2011 Remaster)",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-bohemian-rhapsody-2011-remaster-lyrics",
+         "url": "https://genius.com/Queen-bohemian-rhapsody-2011-remaster-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/3bc047e8b3c654ed28aedc69f93f8663.300x300x1.jpg",
+         "stats": {
+          "pageviews": 32617
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "is this the reel life just fantasy",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 23,
+            "end": 25
+           },
+           {
+            "start": 26,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 35
+           },
+           {
+            "start": 36,
+            "end": 43
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 7,
+        "nb_exact_words": 6,
+        "nb_typos": 1,
+        "result": {
+         "id": 1063,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Queen-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/718de9d1fbcaae9f3c9b1bf483bfa8f1.300x300x1.png",
+         "stats": {
+          "pageviews": 11580550
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 23,
+            "end": 25
+           },
+           {
+            "start": 26,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 35
+           },
+           {
+            "start": 36,
+            "end": 43
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 7,
+        "nb_exact_words": 6,
+        "nb_typos": 1,
+        "result": {
+         "id": 2554116,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Panic! at the Disco",
+         "primary_artist": {
+          "name": "Panic! at the Disco"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/0a339ca9b0584bd2a8d2a8e60740ec56.300x300x1.jpg",
+         "stats": {
+          "pageviews": 87559
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 23,
+            "end": 25
+           },
+           {
+            "start": 26,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 35
+           },
+           {
+            "start": 36,
+            "end": 43
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 7,
+        "nb_exact_words": 6,
+        "nb_typos": 1,
+        "result": {
+         "id": 4006446,
+         "title": "Bohemian Rhapsody (2011 Remaster)",
+         "title_with_featured": "Bohemian Rhapsody (2011 Remaster)",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-bohemian-rhapsody-2011-remaster-lyrics",
+         "url": "https://genius.com/Queen-bohemian-rhapsody-2011-remaster-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/3bc047e8b3c654ed28aedc69f93f8663.300x300x1.jpg",
+         "stats": {
+          "pageviews": 32617
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "caught in a landslide no escape from reality",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 45,
+            "end": 51
+           },
+           {
+            "start": 52,
+            "end": 54
+           },
+           {
+            "start": 55,
+            "end": 56
+           },
+           {
+            "start": 57,
+            "end": 66
+           },
+           {
+            "start": 68,
+            "end": 70
+           },
+           {
+            "start": 71,
+            "end": 77
+           },
+           {
+            "start": 78,
+            "end": 82
+           },
+           {
+            "start": 83,
+            "end": 90
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 8,
+        "nb_typos": 0,
+        "result": {
+         "id": 1063,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Queen-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/718de9d1fbcaae9f3c9b1bf483bfa8f1.300x300x1.png",
+         "stats": {
+          "pageviews": 11580550
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 45,
+            "end": 51
+           },
+           {
+            "start": 52,
+            "end": 54
+           },
+           {
+            "start": 55,
+            "end": 56
+           },
+           {
+            "start": 57,
+            "end": 66
+           },
+           {
+            "start": 68,
+            "end": 70
+           },
+           {
+            "start": 71,
+            "end": 77
+           },
+           {
+            "start": 78,
+            "end": 82
+           },
+           {
+            "start": 83,
+            "end": 90
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 8,
+        "nb_typos": 0,
+        "result": {
+         "id": 2554116,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Panic! at the Disco",
+         "primary_artist": {
+          "name": "Panic! at the Disco"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/0a339ca9b0584bd2a8d2a8e60740ec56.300x300x1.jpg",
+         "stats": {
+          "pageviews": 87559
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Is this the real life? Is this just fantasy?\nCaught in a landslide, no escape from reality\nOpen your eyes",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 45,
+            "end": 51
+           },
+           {
+            "start": 52,
+            "end": 54
+           },
+           {
+            "start": 55,
+            "end": 56
+           },
+           {
+            "start": 57,
+            "end": 66
+           },
+           {
+            "start": 68,
+            "end": 70
+           },
+           {
+            "start": 71,
+            "end": 77
+           },
+           {
+            "start": 78,
+            "end": 82
+           },
+           {
+            "start": 83,
+            "end": 90
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 8,
+        "nb_typos": 0,
+        "result": {
+         "id": 4006446,
+         "title": "Bohemian Rhapsody (2011 Remaster)",
+         "title_with_featured": "Bohemian Rhapsody (2011 Remaster)",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-bohemian-rhapsody-2011-remaster-lyrics",
+         "url": "https://genius.com/Queen-bohemian-rhapsody-2011-remaster-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/3bc047e8b3c654ed28aedc69f93f8663.300x300x1.jpg",
+         "stats": {
+          "pageviews": 32617
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "quiero respirar tu cuello despacito",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "van pidiendo más\nEsto hay que tomarlo sin ningún apuro\nDespacito\nQuiero respirar tu cuello despacito\nDeja que te diga",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 55,
+            "end": 64
+           },
+           {
+            "start": 65,
+            "end": 71
+           },
+           {
+            "start": 72,
+            "end": 80
+           },
+           {
+            "start": 81,
+            "end": 83
+           },
+           {
+            "start": 84,
+            "end": 90
+           },
+           {
+            "start": 91,
+            "end": 100
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 3057010,
+         "title": "Despacito (Remix)",
+         "title_with_featured": "Despacito (Remix) (Ft. Justin Bieber)",
+         "artist_names": "Luis Fonsi & Daddy Yankee (Ft. Justin Bieber)",
+         "primary_artist": {
+          "name": "Luis Fonsi"
+         },
+         "featured_artists": [
+          {
+           "name": "Justin Bieber"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Luis-fonsi-and-daddy-yankee-despacito-remix-lyrics",
+         "url": "https://genius.com/Luis-fonsi-and-daddy-yankee-despacito-remix-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/4164dff756ddd455675789bd67fe5f1a.300x300x1.png",
+         "stats": {
+          "pageviews": 23989451
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "van pidiendo más\nEsto hay que tomarlo sin ningún apuro\nDespacito\nQuiero respirar tu cuello despacito\nDeja que te diga",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 55,
+            "end": 64
+           },
+           {
+            "start": 65,
+            "end": 71
+           },
+           {
+            "start": 72,
+            "end": 80
+           },
+           {
+            "start": 81,
+            "end": 83
+           },
+           {
+            "start": 84,
+            "end": 90
+           },
+           {
+            "start": 91,
+            "end": 100
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 2955220,
+         "title": "Despacito",
+         "title_with_featured": "Despacito (Ft. Daddy Yankee)",
+         "artist_names": "Luis Fonsi (Ft. Daddy Yankee)",
+         "primary_artist": {
+          "name": "Luis Fonsi"
+         },
+         "featured_artists": [
+          {
+           "name": "Daddy Yankee"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Luis-fonsi-despacito-lyrics",
+         "url": "https://genius.com/Luis-fonsi-despacito-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/6dbadaf716039dad3841a1640755ac3a.300x300x1.png",
+         "stats": {
+          "pageviews": 4692227
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "fucking bad\nBuy all of the things I never had\nDespacito\nQuiero respirar tu cuello despacito\nDeja que te diga",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 46,
+            "end": 55
+           },
+           {
+            "start": 56,
+            "end": 62
+           },
+           {
+            "start": 63,
+            "end": 71
+           },
+           {
+            "start": 72,
+            "end": 74
+           },
+           {
+            "start": 75,
+            "end": 81
+           },
+           {
+            "start": 82,
+            "end": 91
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 3097666,
+         "title": "SING OFF vs. Pixie Loot",
+         "title_with_featured": "SING OFF vs. Pixie Loot",
+         "artist_names": "Conor Maynard",
+         "primary_artist": {
+          "name": "Conor Maynard"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Conor-maynard-sing-off-vs-pixie-loot-lyrics",
+         "url": "https://genius.com/Conor-maynard-sing-off-vs-pixie-loot-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/4737fb65290d52a12ef0b292860ebbbc.300x300x1.png",
+         "stats": {
+          "pageviews": 50248
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "i got a feeling that tonights gonna be a good night",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "I got a feeling\nThat tonight's gonna be a good night\nThat tonight's gonna be a good night",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 1
+           },
+           {
+            "start": 2,
+            "end": 5
+           },
+           {
+            "start": 6,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 15
+           },
+           {
+            "start": 16,
+            "end": 20
+           },
+           {
+            "start": 21,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 36
+           },
+           {
+            "start": 37,
+            "end": 39
+           },
+           {
+            "start": 40,
+            "end": 41
+           },
+           {
+            "start": 42,
+            "end": 46
+           },
+           {
+            "start": 47,
+            "end": 52
+           },
+           {
+            "start": 53,
+            "end": 57
+           },
+           {
+            "start": 58,
+            "end": 67
+           },
+           {
+            "start": 68,
+            "end": 73
+           },
+           {
+            "start": 74,
+            "end": 76
+           },
+           {
+            "start": 77,
+            "end": 78
+           },
+           {
+            "start": 79,
+            "end": 83
+           },
+           {
+            "start": 84,
+            "end": 89
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 11,
+        "nb_exact_words": 11,
+        "nb_typos": 0,
+        "result": {
+         "id": 8313605,
+         "title": "I Gotta Feeling (Edit)",
+         "title_with_featured": "I Gotta Feeling (Edit)",
+         "artist_names": "Black Eyed Peas",
+         "primary_artist": {
+          "name": "Black Eyed Peas"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Black-eyed-peas-i-gotta-feeling-edit-lyrics",
+         "url": "https://genius.com/Black-eyed-peas-i-gotta-feeling-edit-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/6479cca96f1d2237ae8e2d4a97740940.300x300x1.png",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "I got a feeling)\nThat tonight's gonna be a good night\nThat tonight's gonna be a good night",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 1
+           },
+           {
+            "start": 2,
+            "end": 5
+           },
+           {
+            "start": 6,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 15
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 22,
+            "end": 31
+           },
+           {
+            "start": 32,
+            "end": 37
+           },
+           {
+            "start": 38,
+            "end": 40
+           },
+           {
+            "start": 41,
+            "end": 42
+           },
+           {
+            "start": 43,
+            "end": 47
+           },
+           {
+            "start": 48,
+            "end": 53
+           },
+           {
+            "start": 54,
+            "end": 58
+           },
+           {
+            "start": 59,
+            "end": 68
+           },
+           {
+            "start": 69,
+            "end": 74
+           },
+           {
+            "start": 75,
+            "end": 77
+           },
+           {
+            "start": 78,
+            "end": 79
+           },
+           {
+            "start": 80,
+            "end": 84
+           },
+           {
+            "start": 85,
+            "end": 90
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 11,
+        "nb_exact_words": 11,
+        "nb_typos": 0,
+        "result": {
+         "id": 7426826,
+         "title": "Good Night",
+         "title_with_featured": "Good Night",
+         "artist_names": "Nino Uptown",
+         "primary_artist": {
+          "name": "Nino Uptown"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Nino-uptown-good-night-lyrics",
+         "url": "https://genius.com/Nino-uptown-good-night-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/b9b27093bc03ac05741f3a370f2a8dcd.300x300x1.png",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "I got a feeling\nThat tonight's gonna be a good night\nThat tonight's gonna be a good night",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 1
+           },
+           {
+            "start": 2,
+            "end": 5
+           },
+           {
+            "start": 6,
+            "end": 7
+           },
+           {
+            "start": 8,
+            "end": 15
+           },
+           {
+            "start": 16,
+            "end": 20
+           },
+           {
+            "start": 21,
+            "end": 30
+           },
+           {
+            "start": 31,
+            "end": 36
+           },
+           {
+            "start": 37,
+            "end": 39
+           },
+           {
+            "start": 40,
+            "end": 41
+           },
+           {
+            "start": 42,
+            "end": 46
+           },
+           {
+            "start": 47,
+            "end": 52
+           },
+           {
+            "start": 53,
+            "end": 57
+           },
+           {
+            "start": 58,
+            "end": 67
+           },
+           {
+            "start": 68,
+            "end": 73
+           },
+           {
+            "start": 74,
+            "end": 76
+           },
+           {
+            "start": 77,
+            "end": 78
+           },
+           {
+            "start": 79,
+            "end": 83
+           },
+           {
+            "start": 84,
+            "end": 89
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 11,
+        "nb_exact_words": 11,
+        "nb_typos": 0,
+        "result": {
+         "id": 5121346,
+         "title": "DAS LOVE BOP",
+         "title_with_featured": "DAS LOVE BOP",
+         "artist_names": "The Quick Brown Fox",
+         "primary_artist": {
+          "name": "The Quick Brown Fox"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/The-quick-brown-fox-das-love-bop-lyrics",
+         "url": "https://genius.com/The-quick-brown-fox-das-love-bop-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/c9a366e50496325a062ea8ce3f8be57e.300x300x1.png",
+         "stats": {}
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "never gonna give you up never gonna let you down",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "you\nNever gonna give you up\nNever gonna let you down\nNever gonna run around\nAnd desert you\nNever gonna",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 3
+           },
+           {
+            "start": 4,
+            "end": 9
+           },
+           {
+            "start": 10,
+            "end": 15
+           },
+           {
+            "start": 16,
+            "end": 20
+           },
+           {
+            "start": 21,
+            "end": 24
+           },
+           {
+            "start": 25,
+            "end": 27
+           },
+           {
+            "start": 28,
+            "end": 33
+           },
+           {
+            "start": 34,
+            "end": 39
+           },
+           {
+            "start": 40,
+            "end": 43
+           },
+           {
+            "start": 44,
+            "end": 47
+           },
+           {
+            "start": 48,
+            "end": 52
+           },
+           {
+            "start": 53,
+            "end": 58
+           },
+           {
+            "start": 59,
+            "end": 64
+           },
+           {
+            "start": 87,
+            "end": 90
+           },
+           {
+            "start": 91,
+            "end": 96
+           },
+           {
+            "start": 97,
+            "end": 102
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 10,
+        "nb_exact_words": 10,
+        "nb_typos": 0,
+        "result": {
+         "id": 84851,
+         "title": "Never Gonna Give You Up",
+         "title_with_featured": "Never Gonna Give You Up",
+         "artist_names": "Rick Astley",
+         "primary_artist": {
+          "name": "Rick Astley"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Rick-astley-never-gonna-give-you-up-lyrics",
+         "url": "https://genius.com/Rick-astley-never-gonna-give-you-up-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/6bb802665e4fa42fd07e16bc82922f3c.300x300x1.jpg",
+         "stats": {
+          "pageviews": 3167793
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Never gonna give you up\nNever gonna let you down\nNever gonna run around and desert you\nI'll never",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 5
+           },
+           {
+            "start": 6,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 20
+           },
+           {
+            "start": 21,
+            "end": 23
+           },
+           {
+            "start": 24,
+            "end": 29
+           },
+           {
+            "start": 30,
+            "end": 35
+           },
+           {
+            "start": 36,
+            "end": 39
+           },
+           {
+            "start": 40,
+            "end": 43
+           },
+           {
+            "start": 44,
+            "end": 48
+           },
+           {
+            "start": 49,
+            "end": 54
+           },
+           {
+            "start": 55,
+            "end": 60
+           },
+           {
+            "start": 83,
+            "end": 86
+           },
+           {
+            "start": 92,
+            "end": 97
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 10,
+        "nb_exact_words": 10,
+        "nb_typos": 0,
+        "result": {
+         "id": 7507411,
+         "title": "Betty (Get Money)",
+         "title_with_featured": "Betty (Get Money)",
+         "artist_names": "Yung Gravy",
+         "primary_artist": {
+          "name": "Yung Gravy"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Yung-gravy-betty-get-money-lyrics",
+         "url": "https://genius.com/Yung-gravy-betty-get-money-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/d8f65b667cb1f2c8367c8d3defca6c6d.300x300x1.png",
+         "stats": {
+          "pageviews": 231514
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "you\nNever gonna give you up\nNever gonna let you down\nNever gonna run around and desert you\nNever gonna",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 3
+           },
+           {
+            "start": 4,
+            "end": 9
+           },
+           {
+            "start": 10,
+            "end": 15
+           },
+           {
+            "start": 16,
+            "end": 20
+           },
+           {
+            "start": 21,
+            "end": 24
+           },
+           {
+            "start": 25,
+            "end": 27
+           },
+           {
+            "start": 28,
+            "end": 33
+           },
+           {
+            "start": 34,
+            "end": 39
+           },
+           {
+            "start": 40,
+            "end": 43
+           },
+           {
+            "start": 44,
+            "end": 47
+           },
+           {
+            "start": 48,
+            "end": 52
+           },
+           {
+            "start": 53,
+            "end": 58
+           },
+           {
+            "start": 59,
+            "end": 64
+           },
+           {
+            "start": 87,
+            "end": 90
+           },
+           {
+            "start": 91,
+            "end": 96
+           },
+           {
+            "start": 97,
+            "end": 102
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 10,
+        "nb_exact_words": 10,
+        "nb_typos": 0,
+        "result": {
+         "id": 6109945,
+         "title": "Rickroll",
+         "title_with_featured": "Rickroll",
+         "artist_names": "Ontopic",
+         "primary_artist": {
+          "name": "Ontopic"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Ontopic-rickroll-lyrics",
+         "url": "https://genius.com/Ontopic-rickroll-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/5f06dfc6f1cc7a759f4dd58b59e8e8fe.300x300x1.jpg",
+         "stats": {
+          "pageviews": 35716
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "tu amor es un periodico de ayer",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "el contrato en papel, contigo yo no vuelvo a firmar\nTu amor es un periódico de ayer, otro man como",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 52,
+            "end": 54
+           },
+           {
+            "start": 55,
+            "end": 62
+           },
+           {
+            "start": 63,
+            "end": 65
+           },
+           {
+            "start": 66,
+            "end": 75
+           },
+           {
+            "start": 76,
+            "end": 78
+           },
+           {
+            "start": 79,
+            "end": 83
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 7,
+        "nb_exact_words": 7,
+        "nb_typos": 0,
+        "result": {
+         "id": 13328843,
+         "title": "Te Entiendo (Remix)",
+         "title_with_featured": "Te Entiendo (Remix)",
+         "artist_names": "Maisak, Feid & Maluma",
+         "primary_artist": {
+          "name": "Maisak"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Maisak-feid-and-maluma-te-entiendo-remix-lyrics",
+         "url": "https://genius.com/Maisak-feid-and-maluma-te-entiendo-remix-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/3fd8821d7fcd7d345f3d722103ead7a7.300x300x1.png",
+         "stats": {
+          "pageviews": 33026
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "la tarde materia olvidada\nTu amor es un periódico de ayer\nCógelo ahora, Lola\n(¿Y para qué leer un periódico",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 26,
+            "end": 28
+           },
+           {
+            "start": 29,
+            "end": 33
+           },
+           {
+            "start": 34,
+            "end": 36
+           },
+           {
+            "start": 37,
+            "end": 39
+           },
+           {
+            "start": 40,
+            "end": 49
+           },
+           {
+            "start": 50,
+            "end": 52
+           },
+           {
+            "start": 53,
+            "end": 57
+           },
+           {
+            "start": 95,
+            "end": 97
+           },
+           {
+            "start": 98,
+            "end": 107
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 7,
+        "nb_exact_words": 7,
+        "nb_typos": 0,
+        "result": {
+         "id": 1710516,
+         "title": "Periódico De Ayer",
+         "title_with_featured": "Periódico De Ayer",
+         "artist_names": "Héctor Lavoe",
+         "primary_artist": {
+          "name": "Héctor Lavoe"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Hector-lavoe-periodico-de-ayer-lyrics",
+         "url": "https://genius.com/Hector-lavoe-periodico-de-ayer-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/fce3ab3e0da53c4a95439cd4d280b5ed.300x300x1.png",
+         "stats": {
+          "pageviews": 17384
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Te digo que el pasado ya yo lo olvidé\nPorque tú amor es un periódico de ayer\nUn vil cero",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 45,
+            "end": 47
+           },
+           {
+            "start": 48,
+            "end": 52
+           },
+           {
+            "start": 53,
+            "end": 55
+           },
+           {
+            "start": 56,
+            "end": 58
+           },
+           {
+            "start": 59,
+            "end": 68
+           },
+           {
+            "start": 69,
+            "end": 71
+           },
+           {
+            "start": 72,
+            "end": 76
+           },
+           {
+            "start": 77,
+            "end": 79
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 7,
+        "nb_exact_words": 7,
+        "nb_typos": 0,
+        "result": {
+         "id": 8239262,
+         "title": "La Profesional",
+         "title_with_featured": "La Profesional",
+         "artist_names": "La Banda Del 5",
+         "primary_artist": {
+          "name": "La Banda Del 5"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/La-banda-del-5-la-profesional-lyrics",
+         "url": "https://genius.com/La-banda-del-5-la-profesional-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/63ed362a211d7f0b4f611ace1f01cc09.300x300x1.jpg",
+         "stats": {}
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "hello from the other side",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 3223880,
+         "title": "Hello From The Other Side",
+         "title_with_featured": "Hello From The Other Side",
+         "artist_names": "Shawn Navis",
+         "primary_artist": {
+          "name": "Shawn Navis"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Shawn-navis-hello-from-the-other-side-lyrics",
+         "url": "https://genius.com/Shawn-navis-hello-from-the-other-side-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/cd935eb87cad3a08fb7f73331a12a93d.300x300x1.jpg",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 5271229,
+         "title": "Hello from the other side",
+         "title_with_featured": "Hello from the other side (Ft. BLESSED)",
+         "artist_names": "RGA (Ft. BLESSED)",
+         "primary_artist": {
+          "name": "RGA"
+         },
+         "featured_artists": [
+          {
+           "name": "BLESSED"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Rga-hello-from-the-other-side-lyrics",
+         "url": "https://genius.com/Rga-hello-from-the-other-side-lyrics",
+         "song_art_image_thumbnail_url": "https://www.instagram.com/p/B8kQ1KXBU7o/?utm_source=ig_web_copy_link",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 3,
+        "nb_typos": 0,
+        "result": {
+         "id": 4597901,
+         "title": "Hello from the Otherside",
+         "title_with_featured": "Hello from the Otherside",
+         "artist_names": "Jet Engine",
+         "primary_artist": {
+          "name": "Jet Engine"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Jet-engine-hello-from-the-otherside-lyrics",
+         "url": "https://genius.com/Jet-engine-hello-from-the-otherside-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/fe9f6c9939e0f92e8b427fd62bb07c25.300x300x1.jpg",
+         "stats": {}
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "the both of us\nAre running out of time\nSo hello from the other side (Other side)\nI must've",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 3
+           },
+           {
+            "start": 42,
+            "end": 47
+           },
+           {
+            "start": 48,
+            "end": 52
+           },
+           {
+            "start": 53,
+            "end": 56
+           },
+           {
+            "start": 57,
+            "end": 62
+           },
+           {
+            "start": 63,
+            "end": 67
+           },
+           {
+            "start": 69,
+            "end": 74
+           },
+           {
+            "start": 75,
+            "end": 79
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 2332455,
+         "title": "Hello",
+         "title_with_featured": "Hello",
+         "artist_names": "Adele",
+         "primary_artist": {
+          "name": "Adele"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Adele-hello-lyrics",
+         "url": "https://genius.com/Adele-hello-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/e7de8aadc81bfe774a7bb5393c29044d.300x300x1.png",
+         "stats": {
+          "pageviews": 6021470
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "CashMoneyAP\nI like that song\nYeah, you talkin' 'bout, um, 'Hello From the Other Side', right?\nKnow you don't",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 59,
+            "end": 64
+           },
+           {
+            "start": 65,
+            "end": 69
+           },
+           {
+            "start": 70,
+            "end": 73
+           },
+           {
+            "start": 74,
+            "end": 79
+           },
+           {
+            "start": 80,
+            "end": 84
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 3730084,
+         "title": "Show Me Your Love",
+         "title_with_featured": "Show Me Your Love",
+         "artist_names": "YoungBoy Never Broke Again",
+         "primary_artist": {
+          "name": "YoungBoy Never Broke Again"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Youngboy-never-broke-again-show-me-your-love-lyrics",
+         "url": "https://genius.com/Youngboy-never-broke-again-show-me-your-love-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/742ffef294faf9ab0e0e089fdb154501.300x300x1.png",
+         "stats": {
+          "pageviews": 190534
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "me do mi\nWork, work, work, work, work, work, work\nHello from the other side\n(Ding!)\nWork\nWork\nGimme a",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 50,
+            "end": 55
+           },
+           {
+            "start": 56,
+            "end": 60
+           },
+           {
+            "start": 61,
+            "end": 64
+           },
+           {
+            "start": 65,
+            "end": 70
+           },
+           {
+            "start": 71,
+            "end": 75
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 5,
+        "nb_typos": 0,
+        "result": {
+         "id": 2829327,
+         "title": "The Starrkeisha Cheer Squad! - Petty All the Time",
+         "title_with_featured": "The Starrkeisha Cheer Squad! - Petty All the Time",
+         "artist_names": "Starrkeisha",
+         "primary_artist": {
+          "name": "Starrkeisha"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Starrkeisha-the-starrkeisha-cheer-squad-petty-all-the-time-lyrics",
+         "url": "https://genius.com/Starrkeisha-the-starrkeisha-cheer-squad-petty-all-the-time-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/394d5db6eb1bf7b8bb7103292242f496.300x300x1.jpg",
+         "stats": {
+          "pageviews": 96267
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "baby baby baby oh",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 451814,
+         "title": "Vätern und Söhnen (Baby, Baby, Baby, Oh)",
+         "title_with_featured": "Vätern und Söhnen (Baby, Baby, Baby, Oh)",
+         "artist_names": "Wild Rose Chance",
+         "primary_artist": {
+          "name": "Wild Rose Chance"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Wild-rose-chance-vatern-und-sohnen-baby-baby-baby-oh-lyrics",
+         "url": "https://genius.com/Wild-rose-chance-vatern-und-sohnen-baby-baby-baby-oh-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/d9a713a8500bceda49f35f10fdeac48b.300x300x1.png",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 0,
+        "nb_typos": 0,
+        "result": {
+         "id": 9747839,
+         "title": "Nada Mas",
+         "title_with_featured": "Nada Mas",
+         "artist_names": "Brokesus, Nikell & Babyohikari",
+         "primary_artist": {
+          "name": "Brokesus, Nikell & Babyohikari"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "unreleased",
+         "path": "/Brokesus-nikell-and-babyohikari-nada-mas-lyrics",
+         "url": "https://genius.com/Brokesus-nikell-and-babyohikari-nada-mas-lyrics",
+         "song_art_image_thumbnail_url": "https://assets.genius.com/images/default_cover_image.png",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 3784620,
+         "title": "Oh Baby Baby I Love You",
+         "title_with_featured": "Oh Baby Baby I Love You",
+         "artist_names": "Smokey Robinson & The Miracles",
+         "primary_artist": {
+          "name": "Smokey Robinson & The Miracles"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Smokey-robinson-and-the-miracles-oh-baby-baby-i-love-you-lyrics",
+         "url": "https://genius.com/Smokey-robinson-and-the-miracles-oh-baby-baby-i-love-you-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/45559fcc361cee69a7daad56ea77be2a.300x300x1.jpg",
+         "stats": {
+          "pageviews": 5185
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "huh)\nAnd I was like\nBaby, baby, baby, oh\nLike baby, baby, baby, no\nLike baby, baby, baby, oh\nI",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 20,
+            "end": 24
+           },
+           {
+            "start": 26,
+            "end": 30
+           },
+           {
+            "start": 32,
+            "end": 36
+           },
+           {
+            "start": 38,
+            "end": 40
+           },
+           {
+            "start": 46,
+            "end": 50
+           },
+           {
+            "start": 52,
+            "end": 56
+           },
+           {
+            "start": 58,
+            "end": 62
+           },
+           {
+            "start": 72,
+            "end": 76
+           },
+           {
+            "start": 78,
+            "end": 82
+           },
+           {
+            "start": 84,
+            "end": 88
+           },
+           {
+            "start": 90,
+            "end": 92
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 566,
+         "title": "Baby",
+         "title_with_featured": "Baby (Ft. Ludacris)",
+         "artist_names": "Justin Bieber (Ft. Ludacris)",
+         "primary_artist": {
+          "name": "Justin Bieber"
+         },
+         "featured_artists": [
+          {
+           "name": "Ludacris"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Justin-bieber-baby-lyrics",
+         "url": "https://genius.com/Justin-bieber-baby-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/08d71b1c1d0ecb9c572f210a1054a091.300x300x1.png",
+         "stats": {
+          "pageviews": 8324211
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "be tonight (Yeah)\nBaby, baby, baby (Baby, baby, baby)\nOh-oh-woah\nMy body's sayin', \"Let's go\"\nOh",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 18,
+            "end": 22
+           },
+           {
+            "start": 24,
+            "end": 28
+           },
+           {
+            "start": 30,
+            "end": 34
+           },
+           {
+            "start": 36,
+            "end": 40
+           },
+           {
+            "start": 42,
+            "end": 46
+           },
+           {
+            "start": 48,
+            "end": 52
+           },
+           {
+            "start": 54,
+            "end": 56
+           },
+           {
+            "start": 57,
+            "end": 59
+           },
+           {
+            "start": 94,
+            "end": 96
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 202301,
+         "title": "Genie in a Bottle",
+         "title_with_featured": "Genie in a Bottle",
+         "artist_names": "Christina Aguilera",
+         "primary_artist": {
+          "name": "Christina Aguilera"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Christina-aguilera-genie-in-a-bottle-lyrics",
+         "url": "https://genius.com/Christina-aguilera-genie-in-a-bottle-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/a69c437fd351d0abddc80952f32e2fd7.300x300x1.png",
+         "stats": {
+          "pageviews": 1057540
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "oh\nOh, Tomato, put that thing back, oh (Yeah)\nAh, baby\nUhh-uhh-uhh, uh, uh, uh\nBaby, baby, baby",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 5
+           },
+           {
+            "start": 36,
+            "end": 38
+           },
+           {
+            "start": 50,
+            "end": 54
+           },
+           {
+            "start": 79,
+            "end": 83
+           },
+           {
+            "start": 85,
+            "end": 89
+           },
+           {
+            "start": 91,
+            "end": 95
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 11732544,
+         "title": "With You",
+         "title_with_featured": "With You (Ft. OMAH LAY)",
+         "artist_names": "Davido (Ft. OMAH LAY)",
+         "primary_artist": {
+          "name": "Davido"
+         },
+         "featured_artists": [
+          {
+           "name": "OMAH LAY"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Davido-with-you-lyrics",
+         "url": "https://genius.com/Davido-with-you-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/b09caf77e18e2a94510f2f95bfbc6752.300x300x1.png",
+         "stats": {
+          "pageviews": 553923
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "we will we will rock you",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 6,
+        "nb_exact_words": 6,
+        "nb_typos": 0,
+        "result": {
+         "id": 55045,
+         "title": "We Will Rock You",
+         "title_with_featured": "We Will Rock You",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-we-will-rock-you-lyrics",
+         "url": "https://genius.com/Queen-we-will-rock-you-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/597abe3b543623c554e412f58099a4b6.300x300x1.png",
+         "stats": {
+          "pageviews": 1124877
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 6,
+        "nb_exact_words": 6,
+        "nb_typos": 0,
+        "result": {
+         "id": 944307,
+         "title": "We Will Rock You",
+         "title_with_featured": "We Will Rock You (Ft. Queen)",
+         "artist_names": "Five (Ft. Queen)",
+         "primary_artist": {
+          "name": "Five"
+         },
+         "featured_artists": [
+          {
+           "name": "Queen"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Five-we-will-rock-you-lyrics",
+         "url": "https://genius.com/Five-we-will-rock-you-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/47600818bfbfd120b392e994718f7a86.300x259x1.jpg",
+         "stats": {
+          "pageviews": 22594
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 6,
+        "nb_exact_words": 6,
+        "nb_typos": 0,
+        "result": {
+         "id": 5534609,
+         "title": "Queen - We Will Rock You (Traducción al Español)",
+         "title_with_featured": "Queen - We Will Rock You (Traducción al Español)",
+         "artist_names": "Genius Traducciones al Español",
+         "primary_artist": {
+          "name": "Genius Traducciones al Español"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-traducciones-al-espanol-queen-we-will-rock-you-traduccion-al-espanol-lyrics",
+         "url": "https://genius.com/Genius-traducciones-al-espanol-queen-we-will-rock-you-traduccion-al-espanol-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/e626dc1868b68f8801bf020717dda1e5.300x298x1.jpg",
+         "stats": {
+          "pageviews": 14834
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "We will, we will rock you\nEverybody, we will, we will rock you\nHmm, we will, we will rock you",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 7
+           },
+           {
+            "start": 9,
+            "end": 11
+           },
+           {
+            "start": 12,
+            "end": 16
+           },
+           {
+            "start": 17,
+            "end": 21
+           },
+           {
+            "start": 22,
+            "end": 25
+           },
+           {
+            "start": 37,
+            "end": 39
+           },
+           {
+            "start": 40,
+            "end": 44
+           },
+           {
+            "start": 46,
+            "end": 48
+           },
+           {
+            "start": 49,
+            "end": 53
+           },
+           {
+            "start": 54,
+            "end": 58
+           },
+           {
+            "start": 59,
+            "end": 62
+           },
+           {
+            "start": 68,
+            "end": 70
+           },
+           {
+            "start": 71,
+            "end": 75
+           },
+           {
+            "start": 77,
+            "end": 79
+           },
+           {
+            "start": 80,
+            "end": 84
+           },
+           {
+            "start": 85,
+            "end": 89
+           },
+           {
+            "start": 90,
+            "end": 93
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 6,
+        "nb_exact_words": 6,
+        "nb_typos": 0,
+        "result": {
+         "id": 55045,
+         "title": "We Will Rock You",
+         "title_with_featured": "We Will Rock You",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-we-will-rock-you-lyrics",
+         "url": "https://genius.com/Queen-we-will-rock-you-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/597abe3b543623c554e412f58099a4b6.300x300x1.png",
+         "stats": {
+          "pageviews": 1124877
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "So swing it over here Mr. DJ (Hey, hey)\nAnd we will, we will rock you, oh (Woah, woah)\nIt",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 44,
+            "end": 46
+           },
+           {
+            "start": 47,
+            "end": 51
+           },
+           {
+            "start": 53,
+            "end": 55
+           },
+           {
+            "start": 56,
+            "end": 60
+           },
+           {
+            "start": 61,
+            "end": 65
+           },
+           {
+            "start": 66,
+            "end": 69
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 6,
+        "nb_exact_words": 6,
+        "nb_typos": 0,
+        "result": {
+         "id": 13852,
+         "title": "1, 2 Step",
+         "title_with_featured": "1, 2 Step (Ft. Missy Elliott)",
+         "artist_names": "Ciara (Ft. Missy Elliott)",
+         "primary_artist": {
+          "name": "Ciara"
+         },
+         "featured_artists": [
+          {
+           "name": "Missy Elliott"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Ciara-1-2-step-lyrics",
+         "url": "https://genius.com/Ciara-1-2-step-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/c893a1262cdb59eb521608e60e5ad17f.300x300x1.png",
+         "stats": {
+          "pageviews": 287782
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "rock you)\nWe will, we will rock you (haha)\nWe will, we will rock you\nWe will, we will rock",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 4
+           },
+           {
+            "start": 5,
+            "end": 8
+           },
+           {
+            "start": 10,
+            "end": 12
+           },
+           {
+            "start": 13,
+            "end": 17
+           },
+           {
+            "start": 19,
+            "end": 21
+           },
+           {
+            "start": 22,
+            "end": 26
+           },
+           {
+            "start": 27,
+            "end": 31
+           },
+           {
+            "start": 32,
+            "end": 35
+           },
+           {
+            "start": 43,
+            "end": 45
+           },
+           {
+            "start": 46,
+            "end": 50
+           },
+           {
+            "start": 52,
+            "end": 54
+           },
+           {
+            "start": 55,
+            "end": 59
+           },
+           {
+            "start": 60,
+            "end": 64
+           },
+           {
+            "start": 65,
+            "end": 68
+           },
+           {
+            "start": 69,
+            "end": 71
+           },
+           {
+            "start": 72,
+            "end": 76
+           },
+           {
+            "start": 78,
+            "end": 80
+           },
+           {
+            "start": 81,
+            "end": 85
+           },
+           {
+            "start": 86,
+            "end": 90
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 6,
+        "nb_exact_words": 6,
+        "nb_typos": 0,
+        "result": {
+         "id": 944307,
+         "title": "We Will Rock You",
+         "title_with_featured": "We Will Rock You (Ft. Queen)",
+         "artist_names": "Five (Ft. Queen)",
+         "primary_artist": {
+          "name": "Five"
+         },
+         "featured_artists": [
+          {
+           "name": "Queen"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Five-we-will-rock-you-lyrics",
+         "url": "https://genius.com/Five-we-will-rock-you-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/47600818bfbfd120b392e994718f7a86.300x259x1.jpg",
+         "stats": {
+          "pageviews": 22594
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "y si fuera ella",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 7319416,
+         "title": "SHINee - 혜야 (Y Si Fuera Ella) (English Translation)",
+         "title_with_featured": "SHINee - 혜야 (Y Si Fuera Ella) (English Translation)",
+         "artist_names": "Genius English Translations",
+         "primary_artist": {
+          "name": "Genius English Translations"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-english-translations-shinee-y-si-fuera-ella-english-translation-lyrics",
+         "url": "https://genius.com/Genius-english-translations-shinee-y-si-fuera-ella-english-translation-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/f6f6bf814ad1a3858bfb4bfc6a3eb6c5.300x300x1.png",
+         "stats": {
+          "pageviews": 142846
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 6521279,
+         "title": "SHINee - 혜야 (Y Si Fuera Ella) (Romanized)",
+         "title_with_featured": "SHINee - 혜야 (Y Si Fuera Ella) (Romanized)",
+         "artist_names": "Genius Romanizations",
+         "primary_artist": {
+          "name": "Genius Romanizations"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-romanizations-shinee-y-si-fuera-ella-romanized-lyrics",
+         "url": "https://genius.com/Genius-romanizations-shinee-y-si-fuera-ella-romanized-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/f757bb7ce21981d83890c6e747ab0cff.297x336x1.jpg",
+         "stats": {
+          "pageviews": 137479
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 3400393,
+         "title": "혜야 (Y Si Fuera Ella)",
+         "title_with_featured": "혜야 (Y Si Fuera Ella)",
+         "artist_names": "SHINee & JONGHYUN",
+         "primary_artist": {
+          "name": "SHINee"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Shinee-and-jonghyun-y-si-fuera-ella-lyrics",
+         "url": "https://genius.com/Shinee-and-jonghyun-y-si-fuera-ella-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/5fa0246ccf8d0c5b415e97286fbc15e7.300x300x1.png",
+         "stats": {
+          "pageviews": 80365
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "que saltar\nY la miro ¿y si fuera ella? No\n¿Y si fuera ella? Oh, yeah\n¿Y si fuera ella? ",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 11,
+            "end": 12
+           },
+           {
+            "start": 22,
+            "end": 23
+           },
+           {
+            "start": 24,
+            "end": 26
+           },
+           {
+            "start": 27,
+            "end": 32
+           },
+           {
+            "start": 33,
+            "end": 37
+           },
+           {
+            "start": 43,
+            "end": 44
+           },
+           {
+            "start": 45,
+            "end": 47
+           },
+           {
+            "start": 48,
+            "end": 53
+           },
+           {
+            "start": 54,
+            "end": 58
+           },
+           {
+            "start": 70,
+            "end": 71
+           },
+           {
+            "start": 72,
+            "end": 74
+           },
+           {
+            "start": 75,
+            "end": 80
+           },
+           {
+            "start": 81,
+            "end": 85
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 316440,
+         "title": "Y, ¿Si Fuera Ella?",
+         "title_with_featured": "Y, ¿Si Fuera Ella?",
+         "artist_names": "Alejandro Sanz",
+         "primary_artist": {
+          "name": "Alejandro Sanz"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Alejandro-sanz-y-si-fuera-ella-lyrics",
+         "url": "https://genius.com/Alejandro-sanz-y-si-fuera-ella-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/9fd46e4edea24c3e0c94d74ed9306b49.300x300x1.jpg",
+         "stats": {
+          "pageviews": 39875
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "y va girando y nadie sabe cuándo tiene que saltar\nY la miro...\nY, ¿si fuera ella?\nY, ¿si fuera",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 1
+           },
+           {
+            "start": 13,
+            "end": 14
+           },
+           {
+            "start": 50,
+            "end": 51
+           },
+           {
+            "start": 63,
+            "end": 64
+           },
+           {
+            "start": 67,
+            "end": 69
+           },
+           {
+            "start": 70,
+            "end": 75
+           },
+           {
+            "start": 76,
+            "end": 80
+           },
+           {
+            "start": 82,
+            "end": 83
+           },
+           {
+            "start": 86,
+            "end": 88
+           },
+           {
+            "start": 89,
+            "end": 94
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 3432448,
+         "title": "Y, ¿Si Fuera Ella? (+ Es +)",
+         "title_with_featured": "Y, ¿Si Fuera Ella? (+ Es +) (Ft. Manuel Carrasco & Pablo López)",
+         "artist_names": "Pablo Alborán, David Bisbal, Antonio Carmona, Jesse & Joy, Juanes, Malú, Vanesa Martín, India Martínez, Antonio Orozco, Niña Pastori, Laura Pausini, Abel Pintos, Rozalén, Shakira & Tommy Torres (Ft. Manuel Carrasco & Pablo López)",
+         "primary_artist": {
+          "name": "Pablo Alborán"
+         },
+         "featured_artists": [
+          {
+           "name": "Pablo López"
+          },
+          {
+           "name": "Manuel Carrasco"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Pablo-alboran-david-bisbal-antonio-carmona-jesse-and-joy-juanes-malu-vanesa-martin-india-martinez-antonio-orozco-nina-pastori-laura-pausini-abel-pintos-rozalen-shakira-and-tommy-torres-y-si-fuera-ella-es-lyrics",
+         "url": "https://genius.com/Pablo-alboran-david-bisbal-antonio-carmona-jesse-and-joy-juanes-malu-vanesa-martin-india-martinez-antonio-orozco-nina-pastori-laura-pausini-abel-pintos-rozalen-shakira-and-tommy-torres-y-si-fuera-ella-es-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/e4cc3caa63f94279e037e2006443cea8.300x300x1.png",
+         "stats": {
+          "pageviews": 8628
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Y, si esa que se aleja\nLa que estoy perdiendo\nY, si fuera ella? y, si fuera ella?\nSea lo",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 1
+           },
+           {
+            "start": 3,
+            "end": 5
+           },
+           {
+            "start": 46,
+            "end": 47
+           },
+           {
+            "start": 49,
+            "end": 51
+           },
+           {
+            "start": 52,
+            "end": 57
+           },
+           {
+            "start": 58,
+            "end": 62
+           },
+           {
+            "start": 64,
+            "end": 65
+           },
+           {
+            "start": 67,
+            "end": 69
+           },
+           {
+            "start": 70,
+            "end": 75
+           },
+           {
+            "start": 76,
+            "end": 80
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 1315378,
+         "title": "Y, ¿Si Fuera Ella?",
+         "title_with_featured": "Y, ¿Si Fuera Ella?",
+         "artist_names": "David Bisbal",
+         "primary_artist": {
+          "name": "David Bisbal"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/David-bisbal-y-si-fuera-ella-lyrics",
+         "url": "https://genius.com/David-bisbal-y-si-fuera-ella-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/d422821867024341b6e5ebd67dc41e2c.300x300x1.png",
+         "stats": {}
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "cuando me enamoro quisiera que fuera para siempre",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "La que me llevara siempre en su mente\nLa que me calmara cuando estoy ardiente\nLa que fuera para siempre",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 3,
+            "end": 6
+           },
+           {
+            "start": 7,
+            "end": 9
+           },
+           {
+            "start": 18,
+            "end": 25
+           },
+           {
+            "start": 41,
+            "end": 44
+           },
+           {
+            "start": 45,
+            "end": 47
+           },
+           {
+            "start": 56,
+            "end": 62
+           },
+           {
+            "start": 81,
+            "end": 84
+           },
+           {
+            "start": 85,
+            "end": 90
+           },
+           {
+            "start": 91,
+            "end": 95
+           },
+           {
+            "start": 96,
+            "end": 103
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 7,
+        "nb_typos": 2,
+        "result": {
+         "id": 1845849,
+         "title": "Que Daría Yo",
+         "title_with_featured": "Que Daría Yo",
+         "artist_names": "Cardenales De Nuevo León",
+         "primary_artist": {
+          "name": "Cardenales De Nuevo León"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Cardenales-de-nuevo-leon-que-daria-yo-lyrics",
+         "url": "https://genius.com/Cardenales-de-nuevo-leon-que-daria-yo-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/eaeef5fd2051be7d7d8dfdabab384f0d.300x300x1.jpg",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "que no es para siempre pero\nVamonos fuera de aca\nCuando nos vayamos quemamos la ciudad\nYo solo quiero que",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 3
+           },
+           {
+            "start": 10,
+            "end": 14
+           },
+           {
+            "start": 15,
+            "end": 22
+           },
+           {
+            "start": 36,
+            "end": 41
+           },
+           {
+            "start": 49,
+            "end": 55
+           },
+           {
+            "start": 102,
+            "end": 105
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 7,
+        "nb_typos": 2,
+        "result": {
+         "id": 5931931,
+         "title": "Ever",
+         "title_with_featured": "Ever (Ft. Abrildefresa, Amikiraa & Chesterminajj)",
+         "artist_names": "Donttt (Ft. Abrildefresa, Amikiraa & Chesterminajj)",
+         "primary_artist": {
+          "name": "Donttt"
+         },
+         "featured_artists": [
+          {
+           "name": "Abrildefresa"
+          },
+          {
+           "name": "Chesterminajj"
+          },
+          {
+           "name": "Amikiraa"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Donttt-ever-lyrics",
+         "url": "https://genius.com/Donttt-ever-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/911993744bf13a596e183d07bc33f76b.300x300x1.png",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Me enamoré de la chica más mala de la ciudad, quisiera conocerla\nQuisiera que no fuera tan tímido, quisiera que",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 3,
+            "end": 10
+           },
+           {
+            "start": 46,
+            "end": 54
+           },
+           {
+            "start": 65,
+            "end": 73
+           },
+           {
+            "start": 74,
+            "end": 77
+           },
+           {
+            "start": 81,
+            "end": 86
+           },
+           {
+            "start": 99,
+            "end": 107
+           },
+           {
+            "start": 108,
+            "end": 111
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 7,
+        "nb_typos": 1,
+        "result": {
+         "id": 8038713,
+         "title": "J. Cole - 03' Adolescence (Traducción al Español)",
+         "title_with_featured": "J. Cole - 03' Adolescence (Traducción al Español)",
+         "artist_names": "Genius Traducciones al Español",
+         "primary_artist": {
+          "name": "Genius Traducciones al Español"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-traducciones-al-espanol-j-cole-03-adolescence-traduccion-al-espanol-lyrics",
+         "url": "https://genius.com/Genius-traducciones-al-espanol-j-cole-03-adolescence-traduccion-al-espanol-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/3b02f41397586e2b3c8bd3fbbc586928.300x300x1.png",
+         "stats": {}
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "nevr gona giv u up",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "cut, don't give a fuck\nAnd my money going up, it's going u-u-up\nDon't know",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 11,
+            "end": 15
+           },
+           {
+            "start": 42,
+            "end": 44
+           },
+           {
+            "start": 57,
+            "end": 58
+           },
+           {
+            "start": 59,
+            "end": 60
+           },
+           {
+            "start": 61,
+            "end": 63
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 2,
+        "nb_typos": 3,
+        "result": {
+         "id": 6354104,
+         "title": "crackheads freestyle",
+         "title_with_featured": "crackheads freestyle (Ft. blackwinterwells, cruwiththe2, doxia, funeral, kuru, midwxst, quinn, saturn, SEBii, sholoh, tropes, twikipedia & Zootzie)",
+         "artist_names": "lieu (Ft. blackwinterwells, cruwiththe2, doxia, funeral, kuru, midwxst, quinn, saturn, SEBii, sholoh, tropes, twikipedia & Zootzie)",
+         "primary_artist": {
+          "name": "lieu"
+         },
+         "featured_artists": [
+          {
+           "name": "sholoh"
+          },
+          {
+           "name": "kuru"
+          },
+          {
+           "name": "blackwinterwells"
+          },
+          {
+           "name": "twikipedia"
+          },
+          {
+           "name": "tropes"
+          },
+          {
+           "name": "funeral"
+          },
+          {
+           "name": "cruwiththe2"
+          },
+          {
+           "name": "Zootzie"
+          },
+          {
+           "name": "saturn"
+          },
+          {
+           "name": "midwxst"
+          },
+          {
+           "name": "SEBii"
+          },
+          {
+           "name": "doxia"
+          },
+          {
+           "name": "quinn"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Lieu-crackheads-freestyle-lyrics",
+         "url": "https://genius.com/Lieu-crackheads-freestyle-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/f4872e2793c7b32986e2d90e6874fe33.300x300x1.png",
+         "stats": {
+          "pageviews": 23816
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "jus had a comeup\nAm not tryna talk\nSo would u jus giv it up- up up\nI ran up",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 44,
+            "end": 45
+           },
+           {
+            "start": 50,
+            "end": 53
+           },
+           {
+            "start": 57,
+            "end": 59
+           },
+           {
+            "start": 61,
+            "end": 63
+           },
+           {
+            "start": 64,
+            "end": 66
+           },
+           {
+            "start": 73,
+            "end": 75
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 3,
+        "nb_typos": 2,
+        "result": {
+         "id": 11484945,
+         "title": "loser hood lifestyle",
+         "title_with_featured": "loser hood lifestyle (Ft. gl0wrm & sltted)",
+         "artist_names": "inssekt (Ft. gl0wrm & sltted)",
+         "primary_artist": {
+          "name": "inssekt"
+         },
+         "featured_artists": [
+          {
+           "name": "sltted"
+          },
+          {
+           "name": "gl0wrm"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Inssekt-loser-hood-lifestyle-lyrics",
+         "url": "https://genius.com/Inssekt-loser-hood-lifestyle-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/235668eea5ce31d20fd5e4b85c236d26.300x300x1.webp",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "he won't cherish them\nHe knows being a rapper gon giv him more street cred\nBut every single night",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 46,
+            "end": 49
+           },
+           {
+            "start": 50,
+            "end": 53
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 5,
+        "nb_exact_words": 3,
+        "nb_typos": 2,
+        "result": {
+         "id": 53733,
+         "title": "Ima Do This Shit",
+         "title_with_featured": "Ima Do This Shit",
+         "artist_names": "Lil Ace",
+         "primary_artist": {
+          "name": "Lil Ace"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Lil-ace-ima-do-this-shit-lyrics",
+         "url": "https://genius.com/Lil-ace-ima-do-this-shit-lyrics",
+         "song_art_image_thumbnail_url": "https://assets.genius.com/images/default_cover_image.png",
+         "stats": {}
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "y yo que culpa tengo de tenerte en mi cabeza",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "final de la vía siento que me muero (Yo)\nKilometros en mi cabeza se convierte en ganas de tenerte\nNo",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 6,
+            "end": 8
+           },
+           {
+            "start": 23,
+            "end": 26
+           },
+           {
+            "start": 37,
+            "end": 39
+           },
+           {
+            "start": 52,
+            "end": 54
+           },
+           {
+            "start": 55,
+            "end": 57
+           },
+           {
+            "start": 58,
+            "end": 64
+           },
+           {
+            "start": 78,
+            "end": 80
+           },
+           {
+            "start": 87,
+            "end": 89
+           },
+           {
+            "start": 90,
+            "end": 97
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 10,
+        "nb_exact_words": 10,
+        "nb_typos": 0,
+        "result": {
+         "id": 1053243,
+         "title": "Distancia",
+         "title_with_featured": "Distancia",
+         "artist_names": "Porta",
+         "primary_artist": {
+          "name": "Porta"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Porta-distancia-lyrics",
+         "url": "https://genius.com/Porta-distancia-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/b30e538c6da5754a5b38efb6545ddb2f.300x300x1.png",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "de nuevo te creo\nNo he dormido bien a causa de mi fastidio\nSólo yo tengo la culpa de tener",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 0,
+            "end": 2
+           },
+           {
+            "start": 44,
+            "end": 46
+           },
+           {
+            "start": 47,
+            "end": 49
+           },
+           {
+            "start": 64,
+            "end": 66
+           },
+           {
+            "start": 67,
+            "end": 72
+           },
+           {
+            "start": 76,
+            "end": 81
+           },
+           {
+            "start": 82,
+            "end": 84
+           },
+           {
+            "start": 85,
+            "end": 90
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 10,
+        "nb_exact_words": 8,
+        "nb_typos": 4,
+        "result": {
+         "id": 3771684,
+         "title": "Aleatorio",
+         "title_with_featured": "Aleatorio",
+         "artist_names": "Rosell (MEX)",
+         "primary_artist": {
+          "name": "Rosell (MEX)"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Rosell-mex-aleatorio-lyrics",
+         "url": "https://genius.com/Rosell-mex-aleatorio-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/a5d234a16025dff6960cfdef48ebe675.300x300x1.jpg",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "dinero siempre está en mi cabeza\nMi billetera siempre está que pesa\nEsa puta me tiene en su cabeza\nYo",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 20,
+            "end": 22
+           },
+           {
+            "start": 23,
+            "end": 25
+           },
+           {
+            "start": 26,
+            "end": 32
+           },
+           {
+            "start": 33,
+            "end": 35
+           },
+           {
+            "start": 59,
+            "end": 62
+           },
+           {
+            "start": 86,
+            "end": 88
+           },
+           {
+            "start": 92,
+            "end": 98
+           },
+           {
+            "start": 99,
+            "end": 101
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 10,
+        "nb_exact_words": 9,
+        "nb_typos": 2,
+        "result": {
+         "id": 8166642,
+         "title": "Emociones",
+         "title_with_featured": "Emociones (Ft. Yezzy Wallace, Young Rouss & Zika Boy)",
+         "artist_names": "Young Rebxl (Ft. Yezzy Wallace, Young Rouss & Zika Boy)",
+         "primary_artist": {
+          "name": "Young Rebxl"
+         },
+         "featured_artists": [
+          {
+           "name": "Zika Boy"
+          },
+          {
+           "name": "Young Rouss"
+          },
+          {
+           "name": "Yezzy Wallace"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Young-rebxl-emociones-lyrics",
+         "url": "https://genius.com/Young-rebxl-emociones-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/f79b2a16937161c587c9a62b524252fc.300x300x1.png",
+         "stats": {}
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "the purple elephant danced over my broken television",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": []
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "tend to improve over time with practice. For the time (the 1960s), however, to be able to automate the process",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 16,
+            "end": 20
+           },
+           {
+            "start": 45,
+            "end": 48
+           },
+           {
+            "start": 55,
+            "end": 58
+           },
+           {
+            "start": 99,
+            "end": 102
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 5,
+        "nb_typos": 5,
+        "result": {
+         "id": 217453,
+         "title": "Engaged Learning With Digital Media: The Points of Viewing Theory (Chapter 14)",
+         "title_with_featured": "Engaged Learning With Digital Media: The Points of Viewing Theory (Chapter 14) (Ft. Jan L. Plass, John Black, John W. Maxwell & Mark J. Keitges)",
+         "artist_names": "Ricki Goldman (Ft. Jan L. Plass, John Black, John W. Maxwell & Mark J. Keitges)",
+         "primary_artist": {
+          "name": "Ricki Goldman"
+         },
+         "featured_artists": [
+          {
+           "name": "Mark J. Keitges"
+          },
+          {
+           "name": "Jan L. Plass"
+          },
+          {
+           "name": "John W. Maxwell"
+          },
+          {
+           "name": "John Black"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Ricki-goldman-engaged-learning-with-digital-media-the-points-of-viewing-theory-chapter-14-annotated",
+         "url": "https://genius.com/Ricki-goldman-engaged-learning-with-digital-media-the-points-of-viewing-theory-chapter-14-annotated",
+         "song_art_image_thumbnail_url": "https://images.rapgenius.com/ada06f86d522150dda76e4a8ba98cf85.300x300x1.jpg",
+         "stats": {
+          "pageviews": 6430
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "at the church for the wedding? Do we bring all the cakes left over from his repast to my reception",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 3,
+            "end": 6
+           },
+           {
+            "start": 18,
+            "end": 21
+           },
+           {
+            "start": 47,
+            "end": 50
+           },
+           {
+            "start": 62,
+            "end": 66
+           },
+           {
+            "start": 86,
+            "end": 88
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 6,
+        "nb_typos": 2,
+        "result": {
+         "id": 4201801,
+         "title": "In 21 Days",
+         "title_with_featured": "In 21 Days",
+         "artist_names": "Kalisha Buckhanon",
+         "primary_artist": {
+          "name": "Kalisha Buckhanon"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Kalisha-buckhanon-in-21-days-annotated",
+         "url": "https://genius.com/Kalisha-buckhanon-in-21-days-annotated",
+         "song_art_image_thumbnail_url": "https://images.genius.com/eacfc3a7dedef2fd9a5556c0b0ae2a58.300x300x1.jpg",
+         "stats": {}
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "an elephant. Quick, let's drain its blood to paint my boathouse. \" It's just that that's not the",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 3,
+            "end": 11
+           },
+           {
+            "start": 51,
+            "end": 53
+           },
+           {
+            "start": 93,
+            "end": 96
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 8,
+        "nb_exact_words": 7,
+        "nb_typos": 1,
+        "result": {
+         "id": 380332,
+         "title": "Kiss Kiss Bang Bang (Script)",
+         "title_with_featured": "Kiss Kiss Bang Bang (Script)",
+         "artist_names": "Movie Scripts",
+         "primary_artist": {
+          "name": "Movie Scripts"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Movie-scripts-kiss-kiss-bang-bang-script-annotated",
+         "url": "https://genius.com/Movie-scripts-kiss-kiss-bang-bang-script-annotated",
+         "song_art_image_thumbnail_url": "https://images.genius.com/5dd95af4709254e7750bf8676e6d0da2.300x446x1.jpg",
+         "stats": {
+          "pageviews": 6645
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "despacito",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 1,
+        "nb_exact_words": 0,
+        "nb_typos": 0,
+        "result": {
+         "id": 3057010,
+         "title": "Despacito (Remix)",
+         "title_with_featured": "Despacito (Remix) (Ft. Justin Bieber)",
+         "artist_names": "Luis Fonsi & Daddy Yankee (Ft. Justin Bieber)",
+         "primary_artist": {
+          "name": "Luis Fonsi"
+         },
+         "featured_artists": [
+          {
+           "name": "Justin Bieber"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Luis-fonsi-and-daddy-yankee-despacito-remix-lyrics",
+         "url": "https://genius.com/Luis-fonsi-and-daddy-yankee-despacito-remix-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/4164dff756ddd455675789bd67fe5f1a.300x300x1.png",
+         "stats": {
+          "pageviews": 23989451
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 1,
+        "nb_exact_words": 1,
+        "nb_typos": 0,
+        "result": {
+         "id": 2955220,
+         "title": "Despacito",
+         "title_with_featured": "Despacito (Ft. Daddy Yankee)",
+         "artist_names": "Luis Fonsi (Ft. Daddy Yankee)",
+         "primary_artist": {
+          "name": "Luis Fonsi"
+         },
+         "featured_artists": [
+          {
+           "name": "Daddy Yankee"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Luis-fonsi-despacito-lyrics",
+         "url": "https://genius.com/Luis-fonsi-despacito-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/6dbadaf716039dad3841a1640755ac3a.300x300x1.png",
+         "stats": {
+          "pageviews": 4692227
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 1,
+        "nb_exact_words": 0,
+        "nb_typos": 0,
+        "result": {
+         "id": 3067667,
+         "title": "Luis Fonsi & Daddy Yankee - Despacito (Remix) ft. Justin Bieber (English Translation)",
+         "title_with_featured": "Luis Fonsi & Daddy Yankee - Despacito (Remix) ft. Justin Bieber (English Translation)",
+         "artist_names": "Genius English Translations",
+         "primary_artist": {
+          "name": "Genius English Translations"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-english-translations-luis-fonsi-and-daddy-yankee-despacito-remix-ft-justin-bieber-english-translation-lyrics",
+         "url": "https://genius.com/Genius-english-translations-luis-fonsi-and-daddy-yankee-despacito-remix-ft-justin-bieber-english-translation-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/4164dff756ddd455675789bd67fe5f1a.300x300x1.png",
+         "stats": {
+          "pageviews": 2190468
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "van pidiendo más\nEsto hay que tomarlo sin ningún apuro\nDespacito\nQuiero respirar tu cuello despacito\nDeja que te diga",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 55,
+            "end": 64
+           },
+           {
+            "start": 91,
+            "end": 100
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 1,
+        "nb_exact_words": 0,
+        "nb_typos": 0,
+        "result": {
+         "id": 3057010,
+         "title": "Despacito (Remix)",
+         "title_with_featured": "Despacito (Remix) (Ft. Justin Bieber)",
+         "artist_names": "Luis Fonsi & Daddy Yankee (Ft. Justin Bieber)",
+         "primary_artist": {
+          "name": "Luis Fonsi"
+         },
+         "featured_artists": [
+          {
+           "name": "Justin Bieber"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Luis-fonsi-and-daddy-yankee-despacito-remix-lyrics",
+         "url": "https://genius.com/Luis-fonsi-and-daddy-yankee-despacito-remix-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/4164dff756ddd455675789bd67fe5f1a.300x300x1.png",
+         "stats": {
+          "pageviews": 23989451
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "van pidiendo más\nEsto hay que tomarlo sin ningún apuro\nDespacito\nQuiero respirar tu cuello despacito\nDeja que te diga",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 55,
+            "end": 64
+           },
+           {
+            "start": 91,
+            "end": 100
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 1,
+        "nb_exact_words": 0,
+        "nb_typos": 0,
+        "result": {
+         "id": 2955220,
+         "title": "Despacito",
+         "title_with_featured": "Despacito (Ft. Daddy Yankee)",
+         "artist_names": "Luis Fonsi (Ft. Daddy Yankee)",
+         "primary_artist": {
+          "name": "Luis Fonsi"
+         },
+         "featured_artists": [
+          {
+           "name": "Daddy Yankee"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Luis-fonsi-despacito-lyrics",
+         "url": "https://genius.com/Luis-fonsi-despacito-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/6dbadaf716039dad3841a1640755ac3a.300x300x1.png",
+         "stats": {
+          "pageviews": 4692227
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "cuatro, cinco\nI don't speak Spanish, but I know Despacito (Puta)\nB-b-b-bitch, I'ma kick you",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 48,
+            "end": 57
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 1,
+        "nb_exact_words": 0,
+        "nb_typos": 0,
+        "result": {
+         "id": 3527973,
+         "title": "First Place",
+         "title_with_featured": "First Place",
+         "artist_names": "Larray",
+         "primary_artist": {
+          "name": "Larray"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Larray-first-place-lyrics",
+         "url": "https://genius.com/Larray-first-place-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/2627f9e28504436feb2dc9924377f22d.300x300x1.png",
+         "stats": {
+          "pageviews": 842364
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "bohemian rhapsody",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 1063,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Queen",
+         "primary_artist": {
+          "name": "Queen"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Queen-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Queen-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/718de9d1fbcaae9f3c9b1bf483bfa8f1.300x300x1.png",
+         "stats": {
+          "pageviews": 11580550
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 2554116,
+         "title": "Bohemian Rhapsody",
+         "title_with_featured": "Bohemian Rhapsody",
+         "artist_names": "Panic! at the Disco",
+         "primary_artist": {
+          "name": "Panic! at the Disco"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "url": "https://genius.com/Panic-at-the-disco-bohemian-rhapsody-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/0a339ca9b0584bd2a8d2a8e60740ec56.300x300x1.jpg",
+         "stats": {
+          "pageviews": 87559
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 5437320,
+         "title": "Queen - Bohemian Rhapsody (Türkçe Çeviri)",
+         "title_with_featured": "Queen - Bohemian Rhapsody (Türkçe Çeviri)",
+         "artist_names": "Genius Türkçe Çeviriler",
+         "primary_artist": {
+          "name": "Genius Türkçe Çeviriler"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-turkce-ceviriler-queen-bohemian-rhapsody-turkce-ceviri-lyrics",
+         "url": "https://genius.com/Genius-turkce-ceviriler-queen-bohemian-rhapsody-turkce-ceviri-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/ff9ddef65ab95da61354ce587748e2e9.300x300x1.png",
+         "stats": {
+          "pageviews": 60217
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Mine\" -- by Midnight Oil -- About Workers at Wittenoom asbestos mines\n\"Bohemian Rhapsody\" -- by Queen -- Makes references to Scaramouche and Galileo",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 71,
+            "end": 79
+           },
+           {
+            "start": 80,
+            "end": 88
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 2015716,
+         "title": "Songs Based on Historical Events",
+         "title_with_featured": "Songs Based on Historical Events",
+         "artist_names": "Genius Lists",
+         "primary_artist": {
+          "name": "Genius Lists"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-lists-songs-based-on-historical-events-annotated",
+         "url": "https://genius.com/Genius-lists-songs-based-on-historical-events-annotated",
+         "song_art_image_thumbnail_url": "https://images.rapgenius.com/35c40881f79105ee3009378cad33b47f.300x188x1.jpg",
+         "stats": {
+          "pageviews": 414343
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "1. \"Bohemian Rhapsody\"  (Two Friends Intro Edit) - Queen\nW/ \"Body\" - Loud Luxury ft. Brando\nW/ \"Latch\" (Acappella) - Disclosure ft. Sam",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 4,
+            "end": 12
+           },
+           {
+            "start": 13,
+            "end": 21
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 4447154,
+         "title": "Big Bootie Mix, Volume 15 (Track List)",
+         "title_with_featured": "Big Bootie Mix, Volume 15 (Track List)",
+         "artist_names": "Two Friends",
+         "primary_artist": {
+          "name": "Two Friends"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Two-friends-big-bootie-mix-volume-15-track-list-lyrics",
+         "url": "https://genius.com/Two-friends-big-bootie-mix-volume-15-track-list-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/0752a7cba5dfb9469e6dd17e5fe45131.300x300x1.jpg",
+         "stats": {
+          "pageviews": 85699
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Together\"\n14. Stevie Wonder – \"Living for the City\"\n15. Queen – \"Bohemian Rhapsody\"\n16. Bruce Springsteen – \"Born to Run\"\n17. Iggy",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 65,
+            "end": 73
+           },
+           {
+            "start": 74,
+            "end": 82
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 2849444,
+         "title": "The 200 Best Songs of the 1970s",
+         "title_with_featured": "The 200 Best Songs of the 1970s",
+         "artist_names": "Pitchfork",
+         "primary_artist": {
+          "name": "Pitchfork"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Pitchfork-the-200-best-songs-of-the-1970s-annotated",
+         "url": "https://genius.com/Pitchfork-the-200-best-songs-of-the-1970s-annotated",
+         "song_art_image_thumbnail_url": "https://images.genius.com/f613507ba17fc58e507170ce2f32879a.300x150x1.jpg",
+         "stats": {
+          "pageviews": 24166
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "shakira hips dont lie",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 128053,
+         "title": "Hips Don’t Lie",
+         "title_with_featured": "Hips Don't Lie (Ft. Wyclef Jean)",
+         "artist_names": "Shakira (Ft. Wyclef Jean)",
+         "primary_artist": {
+          "name": "Shakira"
+         },
+         "featured_artists": [
+          {
+           "name": "Wyclef Jean"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Shakira-hips-dont-lie-lyrics",
+         "url": "https://genius.com/Shakira-hips-dont-lie-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/9f9d3864d411c5eecd5bdbe507f8c338.300x300x1.png",
+         "stats": {
+          "pageviews": 1044548
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 3129336,
+         "title": "Hips Don’t Lie (en español)",
+         "title_with_featured": "Hips Don’t Lie (en español) (Ft. Wyclef Jean)",
+         "artist_names": "Shakira (Ft. Wyclef Jean)",
+         "primary_artist": {
+          "name": "Shakira"
+         },
+         "featured_artists": [
+          {
+           "name": "Wyclef Jean"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Shakira-hips-dont-lie-en-espanol-lyrics",
+         "url": "https://genius.com/Shakira-hips-dont-lie-en-espanol-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/799db439e34644e74f92fa87a5ee8e37.300x297x1.jpg",
+         "stats": {
+          "pageviews": 49589
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 196996,
+         "title": "Hips Don’t Lie - Bamboo (2006 FIFA World Cup Mix)",
+         "title_with_featured": "Hips Don’t Lie - Bamboo (2006 FIFA World Cup Mix) (Ft. Wyclef Jean)",
+         "artist_names": "Shakira (Ft. Wyclef Jean)",
+         "primary_artist": {
+          "name": "Shakira"
+         },
+         "featured_artists": [
+          {
+           "name": "Wyclef Jean"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Shakira-hips-dont-lie-bamboo-2006-fifa-world-cup-mix-lyrics",
+         "url": "https://genius.com/Shakira-hips-dont-lie-bamboo-2006-fifa-world-cup-mix-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/8af552580bba2b46db2cdb9dead8bfab.300x300x1.png",
+         "stats": {
+          "pageviews": 13902
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "How did you change your shyness?\"\nAlex: \"You know how Shakira's hips don't lie? Well mine are incredibly",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 54,
+            "end": 61
+           },
+           {
+            "start": 64,
+            "end": 68
+           },
+           {
+            "start": 69,
+            "end": 74
+           },
+           {
+            "start": 75,
+            "end": 78
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 559964,
+         "title": "Best Alex Turner Quotes",
+         "title_with_featured": "Best Alex Turner Quotes (Ft. Alex Turner)",
+         "artist_names": "Rock Genius (Ft. Alex Turner)",
+         "primary_artist": {
+          "name": "Rock Genius"
+         },
+         "featured_artists": [
+          {
+           "name": "Alex Turner"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Rock-genius-best-alex-turner-quotes-annotated",
+         "url": "https://genius.com/Rock-genius-best-alex-turner-quotes-annotated",
+         "song_art_image_thumbnail_url": "https://images.rapgenius.com/085d6c3504055d973e576aecc918c7de.300x150x1.jpg",
+         "stats": {
+          "pageviews": 53712
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "wackelt, das' 'ne Latina (Uh)\nHüfte lügt nicht, so wie Shakira (Hips don't lie)\nSie ist bergig, so wie",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 55,
+            "end": 62
+           },
+           {
+            "start": 64,
+            "end": 68
+           },
+           {
+            "start": 69,
+            "end": 74
+           },
+           {
+            "start": 75,
+            "end": 78
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 6423457,
+         "title": "Hips Don’t Lie",
+         "title_with_featured": "Hips Don't Lie",
+         "artist_names": "$OHO BANI & Lugatti",
+         "primary_artist": {
+          "name": "$OHO BANI"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Oho-bani-and-lugatti-hips-dont-lie-lyrics",
+         "url": "https://genius.com/Oho-bani-and-lugatti-hips-dont-lie-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/c7cffafa3c5212df3f7262d0b98823dd.300x300x1.jpg",
+         "stats": {
+          "pageviews": 7856
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "Kawasaki, sushi, and maki\nDon Julio 1942 and Kylie Jenner\nShakira’s \"Hips Don't Lie\"\nBust down the A",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 58,
+            "end": 65
+           },
+           {
+            "start": 69,
+            "end": 73
+           },
+           {
+            "start": 74,
+            "end": 79
+           },
+           {
+            "start": 80,
+            "end": 83
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 4,
+        "nb_exact_words": 4,
+        "nb_typos": 0,
+        "result": {
+         "id": 5809831,
+         "title": "Contribution Log",
+         "title_with_featured": "Contribution Log",
+         "artist_names": "peaker",
+         "primary_artist": {
+          "name": "peaker"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Peaker-contribution-log-annotated",
+         "url": "https://genius.com/Peaker-contribution-log-annotated",
+         "song_art_image_thumbnail_url": "https://images.genius.com/f79f85f31c4b1a8560d03b439c91010e.204x204x1.png",
+         "stats": {}
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ {
+  "query": "bad bunny",
+  "response": {
+   "meta": {
+    "status": 200
+   },
+   "response": {
+    "sections": [
+     {
+      "type": "song",
+      "hits": [
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 11312210,
+         "title": "Bad Bunny - DtMF (English Translation)",
+         "title_with_featured": "Bad Bunny - DtMF (English Translation)",
+         "artist_names": "Genius English Translations",
+         "primary_artist": {
+          "name": "Genius English Translations"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Genius-english-translations-bad-bunny-dtmf-english-translation-lyrics",
+         "url": "https://genius.com/Genius-english-translations-bad-bunny-dtmf-english-translation-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/66f08db4c1d9d323ab441ab6c04a034a.300x300x1.png",
+         "stats": {
+          "pageviews": 5678637
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 3627151,
+         "title": "I Like It",
+         "title_with_featured": "I Like It",
+         "artist_names": "Cardi B, Bad Bunny & J Balvin",
+         "primary_artist": {
+          "name": "Cardi B"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Cardi-b-bad-bunny-and-j-balvin-i-like-it-lyrics",
+         "url": "https://genius.com/Cardi-b-bad-bunny-and-j-balvin-i-like-it-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/7d4b3581d4f1e2711f3392ba6649bcc2.300x300x1.png",
+         "stats": {
+          "pageviews": 3995515
+         }
+        }
+       },
+       {
+        "highlights": [],
+        "index": "song",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 3495715,
+         "title": "Te Boté (Remix)",
+         "title_with_featured": "Te Boté (Remix) (Ft. Darell, Nicky Jam & Ozuna)",
+         "artist_names": "Nio García, Casper Mágico & Bad Bunny (Ft. Darell, Nicky Jam & Ozuna)",
+         "primary_artist": {
+          "name": "Nio García"
+         },
+         "featured_artists": [
+          {
+           "name": "Darell"
+          },
+          {
+           "name": "Nicky Jam"
+          },
+          {
+           "name": "Ozuna"
+          }
+         ],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Nio-garcia-casper-magico-and-bad-bunny-te-bote-remix-lyrics",
+         "url": "https://genius.com/Nio-garcia-casper-magico-and-bad-bunny-te-bote-remix-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/402083ca942dab7996dd0ea417539668.300x300x1.png",
+         "stats": {
+          "pageviews": 2724033
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "lyric",
+      "hits": [
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "in the chain (I said I like it like that; Bad Bunny baby, bebé, bebé)\nCertified, you know I'm",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 42,
+            "end": 45
+           },
+           {
+            "start": 46,
+            "end": 51
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 3627151,
+         "title": "I Like It",
+         "title_with_featured": "I Like It",
+         "artist_names": "Cardi B, Bad Bunny & J Balvin",
+         "primary_artist": {
+          "name": "Cardi B"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Cardi-b-bad-bunny-and-j-balvin-i-like-it-lyrics",
+         "url": "https://genius.com/Cardi-b-bad-bunny-and-j-balvin-i-like-it-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/7d4b3581d4f1e2711f3392ba6649bcc2.300x300x1.png",
+         "stats": {
+          "pageviews": 3995515
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "que ustedes están diciendo allá abajo)\nYeh, yeh, yeh, yeh\nBad Bunny, baby, bebé, bebé\nTrap Kingz, baby\n(El jefe",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 58,
+            "end": 61
+           },
+           {
+            "start": 62,
+            "end": 67
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 3103548,
+         "title": "Tú No Metes Cabra",
+         "title_with_featured": "Tú No Metes Cabra",
+         "artist_names": "Bad Bunny",
+         "primary_artist": {
+          "name": "Bad Bunny"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Bad-bunny-tu-no-metes-cabra-lyrics",
+         "url": "https://genius.com/Bad-bunny-tu-no-metes-cabra-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/581ce983cc0a50cc977b550c440c1505.300x300x1.png",
+         "stats": {
+          "pageviews": 1362324
+         }
+        }
+       },
+       {
+        "highlights": [
+         {
+          "property": "lyrics",
+          "value": "mariachi\nMe convierto en Itachi, eh\nYeah-yeah-yeah-yeah\nBad Bunny, baby, bebé\nBad Bunny, baby, bebé\n今日",
+          "snippet": true,
+          "ranges": [
+           {
+            "start": 56,
+            "end": 59
+           },
+           {
+            "start": 60,
+            "end": 65
+           },
+           {
+            "start": 78,
+            "end": 81
+           },
+           {
+            "start": 82,
+            "end": 87
+           }
+          ]
+         }
+        ],
+        "index": "lyric",
+        "type": "song",
+        "matched_words": 2,
+        "nb_exact_words": 2,
+        "nb_typos": 0,
+        "result": {
+         "id": 6855744,
+         "title": "Yonaguni",
+         "title_with_featured": "Yonaguni",
+         "artist_names": "Bad Bunny",
+         "primary_artist": {
+          "name": "Bad Bunny"
+         },
+         "featured_artists": [],
+         "instrumental": false,
+         "lyrics_state": "complete",
+         "path": "/Bad-bunny-yonaguni-lyrics",
+         "url": "https://genius.com/Bad-bunny-yonaguni-lyrics",
+         "song_art_image_thumbnail_url": "https://images.genius.com/573a07cba6e81c8bf69f279565093eca.300x300x1.png",
+         "stats": {
+          "pageviews": 1380071
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+]

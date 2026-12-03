@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Fermer</string>
     <string name="d_account_sign_in_google">Se connecter avec Google</string>
     <string name="d_settings_window">Fenêtre</string>
+    <string name="d_lyrics_in_search">Détecter les paroles dans les recherches</string>
+    <string name="d_lyrics_in_search_subtitle">Quand une recherche ressemble à une ligne d’une chanson, demande à Genius de quelle chanson il s’agit et la place en premier. Seule la recherche est envoyée.</string>
 </resources>

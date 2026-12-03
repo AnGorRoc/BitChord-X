@@ -336,24 +336,6 @@
   <string name="live_station_chill">Chill &amp; House</string>
   <string name="live_station_phonk">Phonk</string>
   <string name="live_broadcast">Canlı yayın</string>
-  <string name="daily_theme_monday_title">Motivasyon ve Enerji</string>
-  <string name="daily_theme_monday_subtitle">Haftaya tam güçle başla</string>
-  <string name="daily_theme_tuesday_title">Zaman Kapsülleri</string>
-  <string name="daily_theme_tuesday_subtitle">Her dönemin seslerinde bir yolculuk</string>
-  <string name="daily_theme_wednesday_title">Odak ve Sakinlik</string>
-  <string name="daily_theme_wednesday_subtitle">Hafta ortası için odak ve huzurlu tınılar</string>
-  <string name="daily_theme_thursday_title">Şehir Frekansı</string>
-  <string name="daily_theme_thursday_subtitle">Sokak ritmi, kafiyeler ve flow</string>
-  <string name="daily_theme_friday_title">Hafta Sonu ve Parti Modu</string>
-  <string name="daily_theme_friday_subtitle">Hafta sonunu başlatmak için en iyi ritimler</string>
-  <string name="daily_theme_saturday_title">Cumartesi Keşifleri</string>
-  <string name="daily_theme_saturday_subtitle">Hafta sonunun tadını çıkarmak için taze tınılar</string>
-  <string name="daily_theme_sunday_title">Rahatla ve Dinlen</string>
-  <string name="daily_theme_sunday_subtitle">Kafanı boşalt, enerji topla ve yavaş al</string>
-  <string name="daily_topic_trap_latino">Latin Trap</string>
-  <string name="daily_topic_reggaeton_duro">Sert Reggaeton</string>
-  <string name="daily_topic_hiphop_clasico">Klasik Hip-Hop</string>
-  <string name="daily_topic_previa_bailable">Parti Öncesi Ritimler</string>
 
     <string name="dj_sets_title">DJ Setleri ve Miksleri</string>
     <string name="dj_sets_subtitle">Kesintisiz miksler ve canlı kulüp performansları</string>
@@ -365,7 +347,6 @@
     <string name="dj_set_cat_club">Kulüp ve Parti</string>
     <string name="dj_set_cat_reggaeton">Reggaeton</string>
     <string name="featured_badge">ÖNE ÇIKAN</string>
-    <string name="special_mix">Özel miks</string>
     <string name="badge_info_source">Kaynak</string>
     <string name="badge_info_format">Biçim</string>
     <string name="badge_info_bit_depth">Bit derinliği</string>

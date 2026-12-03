@@ -131,7 +131,7 @@ class TrackFilterTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `prioritizeAndFilterSearchResults puts CATALOG first, keeps ORIGINAL_CREATOR, drops fan UGC`() {
+    fun `filterSearchResults keeps YouTube's order, keeps ORIGINAL_CREATOR, drops fan UGC`() {
         val fanLyrics = SearchResult.Track(song("ugc1", "Song (Letra)", "Letras Channel", artistId = null, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC))
         val indieCreator = SearchResult.Track(song("indie1", "Song (Acoustic Demo)", "Original Artist", artistId = "UC1", albumId = null, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC))
         val slowedEdit = SearchResult.Track(song("ugc2", "Song (Slowed + Reverb)", "Edits", artistId = null, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC))
@@ -139,21 +139,19 @@ class TrackFilterTest {
         val artistCard = SearchResult.Browse(BrowseItem("UC1", "Original Artist", "Artist", null, BrowseType.ARTIST))
 
         val input = listOf(artistCard, fanLyrics, indieCreator, slowedEdit, officialAtv)
-        val output = TrackFilter.prioritizeAndFilterSearchResults(input, "Original Artist Song", SearchFilter.ALL)
+        val output = TrackFilter.filterSearchResults(input, "Original Artist Song", SearchFilter.ALL)
 
         assertEquals(3, output.size)
-        // Browse item remains anchored at index 0
+        // YouTube's order is kept: nothing is promoted, the fan uploads only drop out
         assertEquals(artistCard, output[0])
-        // Official catalogue ATV promoted ahead of ORIGINAL_CREATOR
-        assertEquals("atv1", (output[1] as SearchResult.Track).song.videoId)
-        // Independent/creator upload is preserved right after catalogue
-        assertEquals("indie1", (output[2] as SearchResult.Track).song.videoId)
+        assertEquals("indie1", (output[1] as SearchResult.Track).song.videoId)
+        assertEquals("atv1", (output[2] as SearchResult.Track).song.videoId)
     }
 
     @Test
     fun `safety fallback never returns empty when all tracks are UGC`() {
         val onlyLeak = SearchResult.Track(song("leak1", "Unreleased Track (Letra)", "Leaks Fan", artistId = null, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC))
-        val output = TrackFilter.prioritizeAndFilterSearchResults(listOf(onlyLeak), "Unreleased Track", SearchFilter.SONGS)
+        val output = TrackFilter.filterSearchResults(listOf(onlyLeak), "Unreleased Track", SearchFilter.SONGS)
 
         assertEquals(1, output.size)
         assertEquals("leak1", (output.single() as SearchResult.Track).song.videoId)
@@ -162,7 +160,7 @@ class TrackFilterTest {
     @Test
     fun `non-music filters such as VIDEOS are not altered by catalogue filter`() {
         val lyricVideo = SearchResult.Track(song("v1", "Song (Lyric Video)", "Fan", isVideo = true, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC))
-        val output = TrackFilter.prioritizeAndFilterSearchResults(listOf(lyricVideo), "Song", SearchFilter.VIDEOS)
+        val output = TrackFilter.filterSearchResults(listOf(lyricVideo), "Song", SearchFilter.VIDEOS)
         assertEquals(listOf(lyricVideo), output)
     }
 
@@ -303,7 +301,7 @@ class TrackFilterTest {
         assertEquals(TrackFilter.MUSIC_VIDEO_TYPE_ATV, atvSong.musicVideoType)
         assertEquals(TrackFilter.MUSIC_VIDEO_TYPE_UGC, ugcSong.musicVideoType)
 
-        val filtered = TrackFilter.prioritizeAndFilterSearchResults(parsed.rows, "Official Song", SearchFilter.SONGS)
+        val filtered = TrackFilter.filterSearchResults(parsed.rows, "Official Song", SearchFilter.SONGS)
         assertEquals(1, filtered.size)
         assertEquals("atv_01", (filtered.single() as SearchResult.Track).song.videoId)
     }
@@ -439,8 +437,8 @@ class TrackFilterTest {
             SearchResult.Browse(BrowseItem("UC_u6", "Reggaeton Lyrics HD", "Channel • 50K subscribers", null, BrowseType.ARTIST, TrackFilter.PAGE_TYPE_USER_CHANNEL)),
         )
 
-        val outAll = TrackFilter.prioritizeAndFilterSearchResults(profiles, "juan perez", SearchFilter.ALL)
-        val outArtists = TrackFilter.prioritizeAndFilterSearchResults(profiles, "juan perez", SearchFilter.ARTISTS)
+        val outAll = TrackFilter.filterSearchResults(profiles, "juan perez", SearchFilter.ALL)
+        val outArtists = TrackFilter.filterSearchResults(profiles, "juan perez", SearchFilter.ARTISTS)
 
         assertTrue("Normal profiles and lyrics channels must never appear in ALL", outAll.isEmpty())
         assertTrue("Normal profiles and lyrics channels must never appear in ARTISTS", outArtists.isEmpty())
@@ -458,7 +456,7 @@ class TrackFilterTest {
             BrowseItem("UC_norm", "Bad Bunny Fan", "Profile • @bbfan", null, BrowseType.ARTIST, TrackFilter.PAGE_TYPE_USER_CHANNEL),
         )
 
-        val outArtists = TrackFilter.prioritizeAndFilterSearchResults(
+        val outArtists = TrackFilter.filterSearchResults(
             listOf(registeredArtist, unregisteredMusic, normalProfile),
             "Bad Bunny",
             SearchFilter.ARTISTS,
@@ -468,7 +466,7 @@ class TrackFilterTest {
         // In ALL with 2+ valuable tracks (even without a registered artist), unregistered music channel is still omitted
         val song1 = SearchResult.Track(song("s1", "Track 1", "Artist", albumId = "MPRE1", musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_ATV))
         val song2 = SearchResult.Track(song("s2", "Track 2", "Artist", albumId = "MPRE1", musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_ATV))
-        val outAll = TrackFilter.prioritizeAndFilterSearchResults(
+        val outAll = TrackFilter.filterSearchResults(
             listOf(song1, song2, unregisteredMusic, normalProfile),
             "Track",
             SearchFilter.ALL,
@@ -486,7 +484,7 @@ class TrackFilterTest {
         )
 
         // ARTISTS tab with zero registered artists: keeps unregistered music channel, drops normal profile
-        val outArtists = TrackFilter.prioritizeAndFilterSearchResults(
+        val outArtists = TrackFilter.filterSearchResults(
             listOf(normalUser, unregisteredDj),
             "DJ Pepon Underground",
             SearchFilter.ARTISTS,
@@ -501,7 +499,7 @@ class TrackFilterTest {
         val lucasChannel = SearchResult.Browse(
             BrowseItem("UC_lucas", "Lucas Mendoza", "Perfil • @lucasmendoza", null, BrowseType.ARTIST, TrackFilter.PAGE_TYPE_USER_CHANNEL),
         )
-        val outAll = TrackFilter.prioritizeAndFilterSearchResults(
+        val outAll = TrackFilter.filterSearchResults(
             listOf(normalUser, lucasChannel, indieTrack),
             "Lucas Mendoza",
             SearchFilter.ALL,
@@ -568,7 +566,7 @@ class TrackFilterTest {
 
         val parsed = InnertubeParser.parseSearchPage(Json.parseToJsonElement(json).jsonObject)
         assertEquals(2, parsed.rows.size)
-        val filtered = TrackFilter.prioritizeAndFilterSearchResults(parsed.rows, "Duki", SearchFilter.ARTISTS)
+        val filtered = TrackFilter.filterSearchResults(parsed.rows, "Duki", SearchFilter.ARTISTS)
         assertEquals(1, filtered.size)
         assertEquals("UC_official", (filtered.single() as SearchResult.Browse).item.browseId)
     }

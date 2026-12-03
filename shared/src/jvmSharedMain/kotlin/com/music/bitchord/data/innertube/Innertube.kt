@@ -607,8 +607,9 @@ object Innertube {
         params: String? = null,
         region: String? = currentRegion,
         formData: JsonObject? = null,
+        language: String = currentLanguage,
     ): JsonObject =
-        postMusic("browse", region = region) {
+        postMusic("browse", region = region, language = language) {
             put("browseId", browseId)
             params?.let { put("params", it) }
             formData?.let { put("formData", it) }
@@ -1272,6 +1273,8 @@ object Innertube {
         query: Map<String, String> = emptyMap(),
         /** The context's `gl`; null sends none. */
         region: String? = currentRegion,
+        /** The context's `hl`: the interface language YouTube writes its labels in. */
+        language: String = currentLanguage,
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
         // This is the common authenticated request path: Home, Library,
@@ -1285,7 +1288,7 @@ object Innertube {
             client.post("$MUSIC_BASE/$endpoint") {
                 contentType(ContentType.Application.Json)
                 parameter("prettyPrint", "false")
-                parameter("hl", currentLanguage)
+                parameter("hl", language)
                 header("Accept-Language", acceptLanguageHeader)
                 query.forEach { (key, value) -> parameter(key, value) }
                 header("X-Origin", MUSIC_ORIGIN)
@@ -1312,7 +1315,7 @@ object Innertube {
                             putJsonObject("client") {
                                 put("clientName", "WEB_REMIX")
                                 put("clientVersion", clientVersion)
-                                put("hl", currentLanguage)
+                                put("hl", language)
                                 region?.let { put("gl", it) }
                                 visitorData?.let { put("visitorData", it) }
                             }

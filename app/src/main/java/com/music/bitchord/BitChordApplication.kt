@@ -225,8 +225,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // After AppSettings, whose switch decides whether half of it runs.
         ArtistFacts.apiKeyProvider = { BuildConfig.LASTFM_API_KEY }
         ArtistFacts.replayGenresEnabledProvider = { com.music.bitchord.data.settings.AppSettings.replayGenres.value }
+        com.music.bitchord.data.search.LyricSearch.shared.enabled = {
+            com.music.bitchord.data.settings.AppSettings.lyricsInSearch.value
+        }
         ArtistFacts.userAgentProvider = { "BitChord/${BuildConfig.VERSION_NAME}" }
         ArtistFacts.init(this)
+        // Which kinds of Explore's daily cards the listener opens, so the row leans their way.
+        com.music.bitchord.data.DailyDiscovery.init(java.io.File(filesDir, "daily_discovery"))
         // Artist, album and playlist pages already read once, so they open at once next time.
         com.music.bitchord.data.BrowseCache.init(java.io.File(filesDir, "browse_cache"))
         com.music.bitchord.data.stats.initAndroidBackup()

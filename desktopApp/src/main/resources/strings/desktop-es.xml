@@ -282,4 +282,6 @@
     <string name="d_chrome_close">Cerrar</string>
     <string name="d_account_sign_in_google">Iniciar sesión con Google</string>
     <string name="d_settings_window">Ventana</string>
+    <string name="d_lyrics_in_search">Detectar letras al buscar</string>
+    <string name="d_lyrics_in_search_subtitle">Cuando una búsqueda parece una línea de una canción, le pregunta a Genius cuál es y la pone primero. Solo se envía la búsqueda.</string>
 </resources>

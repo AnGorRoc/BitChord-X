@@ -331,24 +331,6 @@
     <string name="live_station_chill">Чилл и хаус</string>
     <string name="live_station_phonk">Phonk</string>
     <string name="offline_empty">Офлайн-режим · Нет подключения</string>
-    <string name="daily_theme_monday_title">Мотивация и энергия</string>
-    <string name="daily_theme_monday_subtitle">Начните неделю на полную мощность</string>
-    <string name="daily_theme_tuesday_title">Капсулы времени</string>
-    <string name="daily_theme_tuesday_subtitle">Путешествие по звукам разных эпох</string>
-    <string name="daily_theme_wednesday_title">Фокус и спокойствие</string>
-    <string name="daily_theme_wednesday_subtitle">Сосредоточенность и спокойствие в середине недели</string>
-    <string name="daily_theme_thursday_title">Городская частота</string>
-    <string name="daily_theme_thursday_subtitle">Уличный ритм, рифмы и флоу</string>
-    <string name="daily_theme_friday_title">Режим выходных и вечеринок</string>
-    <string name="daily_theme_friday_subtitle">Лучшие биты для начала выходных</string>
-    <string name="daily_theme_saturday_title">Субботние открытия</string>
-    <string name="daily_theme_saturday_subtitle">Свежий вайб для отличных выходных</string>
-    <string name="daily_theme_sunday_title">Отдых и релакс</string>
-    <string name="daily_theme_sunday_subtitle">Отключитесь, восстановите силы и не спешите</string>
-    <string name="daily_topic_trap_latino">Латинский трэп</string>
-    <string name="daily_topic_reggaeton_duro">Жёсткий реггетон</string>
-    <string name="daily_topic_hiphop_clasico">Классический хип-хоп</string>
-    <string name="daily_topic_previa_bailable">Биты для разогрева</string>
 
     <string name="dj_sets_title">DJ-сеты и миксы</string>
     <string name="dj_sets_subtitle">Непрерывные нон-стоп миксы и живые клубные сеты</string>
@@ -360,7 +342,6 @@
     <string name="dj_set_cat_club">Клуб и вечеринка</string>
     <string name="dj_set_cat_reggaeton">Реггетон</string>
     <string name="featured_badge">ИЗБРАННОЕ</string>
-    <string name="special_mix">Специальный микс</string>
     <string name="from_cache">Кэш</string>
     <string name="badge_info_source">Источник</string>
     <string name="badge_info_format">Формат</string>

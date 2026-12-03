@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Закрыть</string>
     <string name="d_account_sign_in_google">Войти с помощью Google</string>
     <string name="d_settings_window">Окно</string>
+    <string name="d_lyrics_in_search">Распознавать текст песен в поиске</string>
+    <string name="d_lyrics_in_search_subtitle">Если запрос похож на строчку из песни, приложение спрашивает у Genius, что это за песня, и показывает её первой. Отправляется только сам запрос.</string>
 </resources>

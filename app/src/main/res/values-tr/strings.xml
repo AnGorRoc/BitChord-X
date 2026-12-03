@@ -1940,4 +1940,6 @@
     <string name="image_load_failed">Görsel yüklenemedi</string>
     <string name="crop_cover_title">Kapağı ayarla</string>
     <string name="apply">Uygula</string>
+    <string name="lyrics_in_search">Aramalarda şarkı sözlerini algıla</string>
+    <string name="lyrics_in_search_subtitle">Bir arama bir şarkının dizesine benzediğinde Genius’a hangi şarkı olduğunu sorar ve onu en başa koyar. Yalnızca arama gönderilir.</string>
 </resources>

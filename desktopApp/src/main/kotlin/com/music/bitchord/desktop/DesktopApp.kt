@@ -23,6 +23,7 @@ import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.replay.ReplayCreditCard
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.music.bitchord.data.search.LyricLift
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.EntityType
 import com.music.bitchord.data.model.SearchHistoryEntity
@@ -606,6 +607,10 @@ fun BitChordDesktopApp() {
     // page shows recent searches rather than a result set.
     var searchCommitted by remember { mutableStateOf(false) }
     var searchScrollReset by remember { mutableStateOf(0) }
+    // Which search the page shows, and whether the listener has acted on it: a lyrics match
+    // that lands late may only move rows nobody has touched yet (see LyricLift).
+    var searchGeneration by remember { mutableStateOf(0) }
+    var searchTouched by remember { mutableStateOf(false) }
     var searchFocusRequested by remember { mutableStateOf(false) }
     var searchSuggestions by remember { mutableStateOf<List<String>>(emptyList()) }
     // Playable rows for the half-typed query, shown under the text completions.
@@ -639,7 +644,6 @@ fun BitChordDesktopApp() {
     // Held out here so a page keeps its place when another is visited and it is come back to.
     val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
-    val moodGenreListState = rememberLazyListState()
     val searchListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
     val libraryGridState = rememberLazyGridState()
@@ -664,6 +668,8 @@ fun BitChordDesktopApp() {
     var newReleasesState by remember { mutableStateOf<UiState<List<HomeShelf>>>(UiState.Loading) }
     var chartsRegion by remember { mutableStateOf<String?>(null) }
     var selectedMoodGenre by remember { mutableStateOf<MoodGenre?>(null) }
+    // One per category: a single shared state opened each category at the last one's scroll.
+    val moodGenreListState = remember(selectedMoodGenre?.browseId, selectedMoodGenre?.params) { LazyListState() }
     // Bumped by a retry so the loaders below re-run without the state they are keyed on having to
     // change to something and back again.
     var exploreReloads by remember { mutableStateOf(0) }
@@ -2950,12 +2956,49 @@ fun BitChordDesktopApp() {
         searchScrollReset++
         searchLoading = true
         searchError = null
+        val generation = ++searchGeneration
+        searchTouched = false
+        val searchedQuery = query
+        val searchedFilter = searchFilter
         scope.launch {
             try {
-                DesktopMusicSources.search(query, searchFilter).fold(
-                    onSuccess = { rows ->
-                        searchRows = rows
-                        prefetchSearchArtists(rows)
+                val startedAt = System.currentTimeMillis()
+                // The lyrics site is asked alongside YouTube; its matches are lifted to the top.
+                val lyrics = LyricLift.shared.start(this, searchedQuery, searchedFilter)
+                DesktopMusicSources.search(searchedQuery, searchedFilter).fold(
+                    onSuccess = { found ->
+                        val rows = if (lyrics == null) {
+                            LyricLift.shared.remembered(searchedQuery, searchedFilter, found)
+                        } else {
+                            var shown = found
+                            LyricLift.shared.run(
+                                query = searchedQuery,
+                                rows = found,
+                                lyrics = lyrics,
+                                startedAt = startedAt,
+                                showFirst = { first ->
+                                    shown = first
+                                    searchRows = first
+                                    searchLoading = false
+                                    prefetchSearchArtists(first)
+                                },
+                                current = { searchRows.takeIf { generation == searchGeneration } },
+                                mayMove = {
+                                    generation == searchGeneration && searchCommitted && !searchTouched &&
+                                        searchListState.firstVisibleItemIndex == 0 &&
+                                        searchListState.firstVisibleItemScrollOffset == 0
+                                },
+                                showLifted = { lifted ->
+                                    searchRows = lifted
+                                    searchScrollReset++
+                                },
+                            )
+                            shown
+                        }
+                        if (lyrics == null) {
+                            searchRows = rows
+                            prefetchSearchArtists(rows)
+                        }
                         if (typedHit == null) {
                             rows.firstNotNullOfOrNull { row ->
                                 when (row) {
@@ -2974,7 +3017,7 @@ fun BitChordDesktopApp() {
                 searchError = failure.message ?: "Search failed"
             } finally {
                 // OBS and other desktop capture tools can briefly interrupt focus/coroutines.
-                searchLoading = false
+                if (generation == searchGeneration) searchLoading = false
             }
         }
     }
@@ -5413,12 +5456,6 @@ fun BitChordDesktopApp() {
                             onAddToQueue = { songs ->
                                 songs.filter { it.videoId != null }.map { it.toSong() }.forEach(::addToQueue)
                             },
-                            onOpenTopicPlaylist = { _, searchQuery, _ ->
-                                query = searchQuery
-                                searchFilter = SearchFilter.ALL
-                                search()
-                                selectDestination(DesktopDestination.SEARCH)
-                            },
                         )
                         destination == DesktopDestination.SEARCH -> SearchScreen(
                             query = query,
@@ -5445,20 +5482,27 @@ fun BitChordDesktopApp() {
                             focusRequested = searchFocusRequested,
                             onFocusHandled = { searchFocusRequested = false },
                             onSongClick = { songs, index ->
+                                searchTouched = true
                                 songs.getOrNull(index)?.let { song ->
                                     recordSongSearch(song)
                                     playSong(song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
                                 }
                             },
-                            onSongLongPress = ::openMenu,
+                            onSongLongPress = { song ->
+                                searchTouched = true
+                                openMenu(song)
+                            },
                             onSongSwipe = { song ->
+                                searchTouched = true
                                 if (DesktopAppUiHost.swipeToPlayNext.value) playNext(song) else addToQueue(song)
                             },
                             onTopResultPlay = { song ->
+                                searchTouched = true
                                 recordSongSearch(song)
                                 playSong(song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
                             },
                             onBrowseClick = { item ->
+                                searchTouched = true
                                 recordBrowseSearch(item)
                                 openBrowseItem(item)
                             },
@@ -9141,6 +9185,20 @@ private fun DesktopSettingsScreen(
                                 }
                             }
                         }
+                        val lyricsPersistence = remember { DesktopPersistence() }
+                        var lyricsInSearch by remember { mutableStateOf(lyricsPersistence.lyricsInSearch()) }
+                        SettingsToggle(
+                            DesktopStrings["d_lyrics_in_search", "Detect lyrics in searches"],
+                            DesktopStrings[
+                                "d_lyrics_in_search_subtitle",
+                                "When a search reads like a line of a song, asks Genius which song it is and puts it first. Only the search is sent.",
+                            ],
+                            lyricsInSearch,
+                            {
+                                lyricsInSearch = it
+                                lyricsPersistence.saveLyricsInSearch(it)
+                            },
+                        )
                         val telemetryLevel by DesktopPresence.telemetryLevel.collectAsState()
                         SettingsNavigationRow(
                             DesktopStrings["telemetry_diagnostics", "Anonymous telemetry and error reports"],

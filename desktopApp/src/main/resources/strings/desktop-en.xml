@@ -284,4 +284,6 @@
     <string name="d_chrome_close">Close</string>
     <string name="d_account_sign_in_google">Sign in with Google</string>
     <string name="d_settings_window">Window</string>
+    <string name="d_lyrics_in_search">Detect lyrics in searches</string>
+    <string name="d_lyrics_in_search_subtitle">When a search reads like a line of a song, asks Genius which song it is and puts it first. Only the search is sent.</string>
 </resources>

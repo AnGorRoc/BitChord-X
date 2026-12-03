@@ -283,4 +283,6 @@
     <string name="d_chrome_close">閉じる</string>
     <string name="d_account_sign_in_google">Googleでログイン</string>
     <string name="d_settings_window">ウィンドウ</string>
+    <string name="d_lyrics_in_search">検索で歌詞を認識</string>
+    <string name="d_lyrics_in_search_subtitle">検索が曲の一節のように見えるとき、Genius にどの曲かを問い合わせて先頭に表示します。送信されるのは検索語だけです。</string>
 </resources>

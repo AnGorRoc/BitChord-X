@@ -336,24 +336,6 @@
   <string name="live_station_chill">Chill &amp; House</string>
   <string name="live_station_phonk">Phonk</string>
   <string name="live_broadcast">Siaran langsung</string>
-  <string name="daily_theme_monday_title">Motivasi &amp; Energi</string>
-  <string name="daily_theme_monday_subtitle">Awali minggu dengan tenaga penuh</string>
-  <string name="daily_theme_tuesday_title">Kapsul Waktu</string>
-  <string name="daily_theme_tuesday_subtitle">Perjalanan melintasi suara dari setiap era</string>
-  <string name="daily_theme_wednesday_title">Fokus &amp; Tenang</string>
-  <string name="daily_theme_wednesday_subtitle">Fokus dan suasana damai di tengah minggu</string>
-  <string name="daily_theme_thursday_title">Frekuensi Urban</string>
-  <string name="daily_theme_thursday_subtitle">Ritme jalanan, bar, dan flow</string>
-  <string name="daily_theme_friday_title">Mode Akhir Pekan &amp; Pesta</string>
-  <string name="daily_theme_friday_subtitle">Beat terbaik untuk memulai akhir pekan</string>
-  <string name="daily_theme_saturday_title">Penemuan Sabtu</string>
-  <string name="daily_theme_saturday_subtitle">Vibe segar untuk menikmati akhir pekan</string>
-  <string name="daily_theme_sunday_title">Santai &amp; Rileks</string>
-  <string name="daily_theme_sunday_subtitle">Lepaskan penat, isi ulang energi, dan nikmati perlahan</string>
-  <string name="daily_topic_trap_latino">Trap Latin</string>
-  <string name="daily_topic_reggaeton_duro">Reggaeton Keras</string>
-  <string name="daily_topic_hiphop_clasico">Hip-Hop Klasik</string>
-  <string name="daily_topic_previa_bailable">Beat Pemanasan Pesta</string>
 
     <string name="dj_sets_title">DJ Set &amp; Mix</string>
     <string name="dj_sets_subtitle">Mix berkelanjutan tanpa henti dan sesi klub langsung</string>
@@ -365,7 +347,6 @@
     <string name="dj_set_cat_club">Klub &amp; Pesta</string>
     <string name="dj_set_cat_reggaeton">Reggaeton</string>
     <string name="featured_badge">UNGGULAN</string>
-    <string name="special_mix">Mix spesial</string>
     <string name="badge_info_source">Sumber</string>
     <string name="badge_info_format">Format</string>
     <string name="badge_info_bit_depth">Kedalaman bit</string>

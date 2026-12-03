@@ -283,4 +283,6 @@
     <string name="d_chrome_close">बंद करें</string>
     <string name="d_account_sign_in_google">Google से साइन इन करें</string>
     <string name="d_settings_window">विंडो</string>
+    <string name="d_lyrics_in_search">खोज में गीत के बोल पहचानें</string>
+    <string name="d_lyrics_in_search_subtitle">जब कोई खोज किसी गाने की पंक्ति जैसी लगे, तो Genius से पूछा जाता है कि वह कौन सा गाना है और उसे सबसे ऊपर रखा जाता है। केवल खोज भेजी जाती है।</string>
 </resources>

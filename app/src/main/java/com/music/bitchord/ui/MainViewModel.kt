@@ -15,6 +15,7 @@ import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.LikeState
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.search.LyricLift
 import com.music.bitchord.data.listentogether.DeviceGroup
 import com.music.bitchord.data.TopPicks
 import com.music.bitchord.data.HomeGreeting
@@ -55,7 +56,6 @@ import com.music.bitchord.data.innertube.PlaybackTracker
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.auth.CapturedSession
 import com.music.bitchord.auth.WebSessionMode
-import com.music.bitchord.data.DailyArtworkCache
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.model.AccountChannel
 import com.music.bitchord.data.model.BrowseType
@@ -405,6 +405,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val searchCache = LruCache<String, SearchCacheEntry>(SEARCH_CACHE_ENTRIES)
     private var searchSession: SearchSession? = null
+
+    /** Whether the listener has scrolled or tapped the current results; see [onSearchResultsTouched]. */
+    @Volatile
+    private var searchTouched = false
     private var searchPrefetchJob: Job? = null
     private var artistSongsPrefetchJob: Job? = null
 
@@ -1717,116 +1721,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * A first look read off disk and not yet shown. Declared before [init] so
-     * [loadHome] cannot race against constructor field initialization on cold start.
+     * A first look read off disk and not yet shown.
      */
     private val pendingFirstLook = java.util.concurrent.atomic.AtomicReference<HomeFirstLook?>(null)
-
-    init {
-        startSearchPipeline()
-        startSuggestPipeline()
-        startTypeaheadMediaPipeline()
-        loadHome()
-        prewarmExplore()
-        // Explore is pre-warmed from cache and revalidated predictively
-        // without delaying launch or saturating network.
-        if (_signedIn.value) {
-            loadLibrary()
-            loadAccount()
-            loadPlaylists()
-        }
-        viewModelScope.launch {
-            // drop(1): the current value is just the count so far, not a play.
-            PlaybackTracker.registeredPlays.drop(1).collect { homeStale = true }
-        }
-        viewModelScope.launch {
-            // The Spotify library is read ahead whenever there is an account to read it from.
-            AppSettings.spotifySpdcToken.collect { cookie ->
-                if (cookie.isBlank()) {
-                    com.music.bitchord.data.spotify.SpotifyPrefetch.stop()
-                } else {
-                    com.music.bitchord.data.spotify.SpotifyPrefetch.start { playlistId ->
-                        _detailStack.value.any { it.browseId == SPOTIFY_PAGE_PREFIX + playlistId }
-                    }
-                }
-            }
-        }
-        viewModelScope.launch {
-            BoundedContextRequests.snapshot.collect { snapshot ->
-                snapshot?.let(::applyBoundedContextSnapshot)
-            }
-        }
-        viewModelScope.launch {
-            AppSettings.filterNonMusicAudio.drop(1).collect {
-                if (_detailStack.value.any { page -> page.browseId == "local:all" }) {
-                    reloadLocalDetail("local:all")
-                }
-            }
-        }
-        viewModelScope.launch {
-            // The Offline music playlist exists only while offline: it follows what is saved, and closes
-            // itself when the connection returns.
-            com.music.bitchord.data.offline.OfflineLibrary.playable.collect { playable ->
-                val id = com.music.bitchord.ui.screens.OFFLINE_MUSIC_BROWSE_ID
-                if (playable == null) {
-                    closeDetail(id)
-                } else if (_detailStack.value.any { page -> page.browseId == id }) {
-                    reloadLocalDetail(id)
-                }
-            }
-        }
-        viewModelScope.launch {
-            var wasOffline = AppSettings.effectiveOffline.value
-            AppSettings.effectiveOffline.collect { offline ->
-                if (wasOffline && !offline) {
-                    // Connection restored: reload sections that were deferred while offline
-                    loadHome()
-                    if (exploreRequested) loadExplore()
-                    if (_signedIn.value && _library.value !is UiState.Success) loadLibrary()
-                } else if (!wasOffline && offline) {
-                    // Went offline: discard pending loading skeletons
-                    _homeRecentlyPlayedLoading.value = false
-                    _topPicksLoading.value = false
-                    _homeLoadingMore.value = false
-                    _homePendingShelves.value = 0
-                }
-                wasOffline = offline
-            }
-        }
-        viewModelScope.launch {
-            // Emptied from Settings while the folder sits open underneath.
-            AudioCache.contentsChanged.drop(1).collect {
-                if (_detailStack.value.any { page -> page.browseId == CACHE_FOLDER_BROWSE_ID }) {
-                    reloadLocalDetail(CACHE_FOLDER_BROWSE_ID)
-                }
-            }
-        }
-        viewModelScope.launch {
-            AppSettings.webdavUrl.drop(1).collect {
-                reloadRemoteDetail(com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
-            }
-        }
-        @OptIn(FlowPreview::class)
-        viewModelScope.launch {
-            combine(
-                AppSettings.smbHost,
-                AppSettings.smbShare,
-                AppSettings.smbBasePath,
-                AppSettings.smbUsername,
-                AppSettings.smbPassword,
-            ) { fields -> fields.toList() }
-                .drop(1)
-                .debounce(300)
-                .collect { reloadRemoteDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) }
-        }
-        viewModelScope.launch {
-            // A leftover APK only means "Install Now" for the session that
-            // downloaded it — see AppUpdateChecker.clearCache.
-            AppUpdateChecker.clearCache(getApplication())
-            AppUpdateChecker.check()
-            AppUpdateChecker.autoDownloadIfEligible(getApplication())
-        }
-    }
 
     /**
      * Whether a play has been registered since the home feed was last fetched.
@@ -2761,8 +2658,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun prefetchHomeArtwork(shelves: List<HomeShelf>) {
         viewModelScope.launch(Dispatchers.IO) {
             val urls = buildList {
-                // The spotlight billboard at the top: high-relevance recommended song, at header size.
-                val spotlight = selectSpotlightSong(shelves, currentSong = null, topPicks = _topPicks.value)
+                // The spotlight billboard at the top: YouTube's first unplayed pick, at header size.
+                val spotlight = selectSpotlightSong(shelves, currentSong = null)
                     ?: shelves.firstOrNull { it.layout == ShelfLayout.CARDS && !it.title.equals("Recents", ignoreCase = true) }?.items?.firstOrNull()
                 spotlight?.thumbnailUrl?.artworkAt(HEADER_ART_PX)
                     ?.takeIf { prefetchedHomeArt.add(it) }
@@ -3270,6 +3167,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val id = newestRequestId.incrementAndGet()
         _searchScrollReset.value += 1
         searchSession = null
+        searchTouched = false
         _searchLoadingMore.value = false
         searchRequests.tryEmit(SearchRequest(query, _filter.value, id, refresh))
     }
@@ -3363,8 +3261,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // the same query is cached: that call is what records it in
                 // the account's history.
                 if (exact != null && isFresh && !request.refresh) {
+                    // A lyrics answer that came too late to show the first
+                    // time is remembered; going back to the query shows it.
+                    val rows = LyricLift.shared.remembered(request.query, request.filter, exact.rows)
+                    if (rows !== exact.rows) {
+                        searchCache.put(key, exact.copy(rows = rows))
+                        _results.value = UiState.Success(rows)
+                    }
                     searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation)
-                    prefetchSearchResults(exact.rows)
+                    prefetchSearchResults(rows)
                     return@collectLatest
                 }
 
@@ -3385,15 +3290,58 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Signed in whenever there is an account: YouTube ranks a
                 // search by the listener's history, and an anonymous one is
                 // what filled results with songs the user never plays.
-                val result = YtMusicRepository.searchPage(request.query, request.filter, anonymous = false)
-                // A search that has been superseded shouldn't land on screen,
-                // whether it succeeded or failed.
-                if (request.requestId != newestRequestId.get()) return@collectLatest
-                _results.value = result.fold(
-                    onSuccess = { page -> published(page, key, request.requestId) },
-                    onFailure = { failure -> UiState.Error(failure.friendly()) },
-                )
+                coroutineScope {
+                    // Asked alongside YouTube, never before it: the lyrics
+                    // site must not make the results wait. See [LyricLift].
+                    val startedAt = System.currentTimeMillis()
+                    val lyrics = LyricLift.shared.start(this, request.query, request.filter)
+                    val result = YtMusicRepository.searchPage(request.query, request.filter, anonymous = false)
+                    // A search that has been superseded shouldn't land on screen,
+                    // whether it succeeded or failed.
+                    if (request.requestId != newestRequestId.get()) {
+                        lyrics?.cancel()
+                        return@coroutineScope
+                    }
+                    val page = result.getOrElse { failure ->
+                        lyrics?.cancel()
+                        _results.value = UiState.Error(failure.friendly())
+                        return@coroutineScope
+                    }
+                    if (lyrics == null) {
+                        _results.value = published(page, key, request.requestId)
+                        return@coroutineScope
+                    }
+                    LyricLift.shared.run(
+                        query = request.query,
+                        rows = page.rows,
+                        lyrics = lyrics,
+                        startedAt = startedAt,
+                        showFirst = { rows -> _results.value = published(page.copy(rows = rows), key, request.requestId) },
+                        current = { (_results.value as? UiState.Success)?.data },
+                        mayMove = { request.requestId == newestRequestId.get() && !searchTouched },
+                        showLifted = { rows -> showLifted(key, rows) },
+                    )
+                }
             }
+    }
+
+    /** Shows [rows] in place of the current results, remembers them, and keeps the list at the top. */
+    private fun showLifted(key: String, rows: List<SearchResult>) {
+        val session = searchSession ?: return
+        searchCache.put(key, SearchCacheEntry(rows, session.continuation))
+        _results.value = UiState.Success(rows)
+        // The list is resting at the top (or it would count as touched):
+        // keep it there, so the lifted rows are what shows, not the row that
+        // used to be first.
+        _searchScrollReset.value += 1
+    }
+
+    /**
+     * The listener scrolled the results or acted on one. From then until the
+     * next search, a late lyrics answer no longer moves rows to the top.
+     */
+    fun onSearchResultsTouched() {
+        searchTouched = true
     }
 
     /**
@@ -4485,61 +4433,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _detailStack.value = _detailStack.value.filterNot { it.browseId == browseId } + newPage
     }
 
-    fun openTopicPlaylist(
-        topicTitle: String,
-        searchQuery: String,
-        coverUrl: String? = null,
-    ) {
-        val topicId = topicTitle.lowercase().replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
-        val browseId = "topic:$topicId"
-        if (_detailStack.value.lastOrNull()?.browseId == browseId) return
-
-        val isSaved = isTrendingSaved(browseId)
-        val libraryState = LibraryState(playlistId = browseId, saved = isSaved)
-        val initialCover = coverUrl ?: DailyArtworkCache.get(searchQuery)
-        val initialPage = DetailPage(
-            browseId = browseId,
-            title = topicTitle,
-            subtitle = text(R.string.created_by_bitchord),
-            thumbnailUrl = initialCover,
-            songs = UiState.Loading,
-            type = BrowseType.PLAYLIST,
-            library = libraryState,
-        )
-        _detailStack.value = _detailStack.value.filterNot { it.browseId == browseId } + initialPage
-
-        viewModelScope.launch {
-            val result = YtMusicRepository.searchPage(searchQuery, SearchFilter.SONGS)
-            result.fold(
-                onSuccess = { page ->
-                    val songs = page.rows.mapNotNull {
-                        when (it) {
-                            is SearchResult.Track -> it.song
-                            is SearchResult.TopTrack -> it.song
-                            else -> null
-                        }
-                    }
-                    val effectiveCover = songs.firstOrNull()?.thumbnailUrl ?: initialCover
-                    _detailStack.value = _detailStack.value.map {
-                        if (it.browseId == browseId) {
-                            it.copy(
-                                songs = UiState.Success(songs),
-                                thumbnailUrl = effectiveCover
-                            )
-                        } else it
-                    }
-                },
-                onFailure = { err ->
-                    _detailStack.value = _detailStack.value.map {
-                        if (it.browseId == browseId) {
-                            it.copy(songs = UiState.Error(err.friendly()))
-                        } else it
-                    }
-                }
-            )
-        }
-    }
-
     /** Renames an open page in place — a device playlist, whose title is the store's. */
     fun retitleDetail(browseId: String, title: String) {
         if (title.isBlank()) return
@@ -5251,6 +5144,115 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** "1 song", "12 songs": the plural of the language in use, not English. */
     private fun songCountText(count: Int): String =
         getApplication<Application>().resources.getQuantityString(R.plurals.song_count_plural, count, count)
+
+    // Kept at the end of the class so every property initializer (StateFlows, jobs,
+    // flags) has completed before any coroutine or loader started here can read or
+    // write them on another dispatcher.
+    init {
+        startSearchPipeline()
+        startSuggestPipeline()
+        startTypeaheadMediaPipeline()
+        loadHome()
+        prewarmExplore()
+        // Explore is pre-warmed from cache and revalidated predictively
+        // without delaying launch or saturating network.
+        if (_signedIn.value) {
+            loadLibrary()
+            loadAccount()
+            loadPlaylists()
+        }
+        viewModelScope.launch {
+            // drop(1): the current value is just the count so far, not a play.
+            PlaybackTracker.registeredPlays.drop(1).collect { homeStale = true }
+        }
+        viewModelScope.launch {
+            // The Spotify library is read ahead whenever there is an account to read it from.
+            AppSettings.spotifySpdcToken.collect { cookie ->
+                if (cookie.isBlank()) {
+                    com.music.bitchord.data.spotify.SpotifyPrefetch.stop()
+                } else {
+                    com.music.bitchord.data.spotify.SpotifyPrefetch.start { playlistId ->
+                        _detailStack.value.any { it.browseId == SPOTIFY_PAGE_PREFIX + playlistId }
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            BoundedContextRequests.snapshot.collect { snapshot ->
+                snapshot?.let(::applyBoundedContextSnapshot)
+            }
+        }
+        viewModelScope.launch {
+            AppSettings.filterNonMusicAudio.drop(1).collect {
+                if (_detailStack.value.any { page -> page.browseId == "local:all" }) {
+                    reloadLocalDetail("local:all")
+                }
+            }
+        }
+        viewModelScope.launch {
+            // The Offline music playlist exists only while offline: it follows what is saved, and closes
+            // itself when the connection returns.
+            com.music.bitchord.data.offline.OfflineLibrary.playable.collect { playable ->
+                val id = com.music.bitchord.ui.screens.OFFLINE_MUSIC_BROWSE_ID
+                if (playable == null) {
+                    closeDetail(id)
+                } else if (_detailStack.value.any { page -> page.browseId == id }) {
+                    reloadLocalDetail(id)
+                }
+            }
+        }
+        viewModelScope.launch {
+            var wasOffline = AppSettings.effectiveOffline.value
+            AppSettings.effectiveOffline.collect { offline ->
+                if (wasOffline && !offline) {
+                    // Connection restored: reload sections that were deferred while offline
+                    loadHome()
+                    if (exploreRequested) loadExplore()
+                    if (_signedIn.value && _library.value !is UiState.Success) loadLibrary()
+                } else if (!wasOffline && offline) {
+                    // Went offline: discard pending loading skeletons
+                    _homeRecentlyPlayedLoading.value = false
+                    _topPicksLoading.value = false
+                    _homeLoadingMore.value = false
+                    _homePendingShelves.value = 0
+                }
+                wasOffline = offline
+            }
+        }
+        viewModelScope.launch {
+            // Emptied from Settings while the folder sits open underneath.
+            AudioCache.contentsChanged.drop(1).collect {
+                if (_detailStack.value.any { page -> page.browseId == CACHE_FOLDER_BROWSE_ID }) {
+                    reloadLocalDetail(CACHE_FOLDER_BROWSE_ID)
+                }
+            }
+        }
+        viewModelScope.launch {
+            AppSettings.webdavUrl.drop(1).collect {
+                reloadRemoteDetail(com.music.bitchord.data.webdav.WebDavConfig.BROWSE_ID)
+            }
+        }
+        @OptIn(FlowPreview::class)
+        viewModelScope.launch {
+            combine(
+                AppSettings.smbHost,
+                AppSettings.smbShare,
+                AppSettings.smbBasePath,
+                AppSettings.smbUsername,
+                AppSettings.smbPassword,
+            ) { fields -> fields.toList() }
+                .drop(1)
+                .debounce(300)
+                .collect { reloadRemoteDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) }
+        }
+        viewModelScope.launch {
+            // A leftover APK only means "Install Now" for the session that
+            // downloaded it — see AppUpdateChecker.clearCache.
+            AppUpdateChecker.clearCache(getApplication())
+            AppUpdateChecker.check()
+            AppUpdateChecker.autoDownloadIfEligible(getApplication())
+        }
+    }
 }
 
 /**

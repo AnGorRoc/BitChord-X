@@ -22,6 +22,8 @@ import com.music.bitchord.data.model.playlistMoves
 import com.music.bitchord.data.model.PlaylistPrivacy
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.LyricSearchHit
+import com.music.bitchord.data.search.LyricMatcher
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.ShelfLayout
 import com.music.bitchord.data.model.Song
@@ -507,11 +509,22 @@ object YtMusicRepository {
      * supplies its tile artwork, so caching it avoids a second request when a
      * user taps a category whose cover has already appeared.
      */
-    suspend fun moodGenreShelves(browseId: String, params: String?): Result<List<HomeShelf>> {
-        val key = "$browseId:${params.orEmpty()}"
+    /**
+     * @param language the interface language to ask in, when the shelves are
+     *   matched by their titles rather than shown — see `TopPicks.moodQueue`.
+     *   Null is the app's own.
+     */
+    suspend fun moodGenreShelves(
+        browseId: String,
+        params: String?,
+        language: String? = null,
+    ): Result<List<HomeShelf>> {
+        val key = "$browseId:${params.orEmpty()}:${language.orEmpty()}"
         moodGenreShelfCache[key]?.let { return Result.success(it) }
-        return call("mood-genre:$browseId") {
-            InnertubeParser.parseHome(Innertube.browse(browseId, params))
+        return call("mood-genre:$browseId:${language.orEmpty()}") {
+            InnertubeParser.parseHome(
+                Innertube.browse(browseId, params, language = language ?: Innertube.currentLanguage),
+            )
         }.also { result -> result.getOrNull()?.let { moodGenreShelfCache.putIfAbsent(key, it) } }
     }
 
@@ -558,7 +571,7 @@ object YtMusicRepository {
                         }
                         song != null && TrackFilter.isDjSetOrEnganchado(song)
                     }
-                    else -> TrackFilter.prioritizeAndFilterSearchResults(deduped, query, filter)
+                    else -> TrackFilter.filterSearchResults(deduped, query, filter)
                 }
                 SearchPage(refined, page.continuation)
             }
@@ -588,7 +601,7 @@ object YtMusicRepository {
                     }
                     song != null && TrackFilter.isDjSetOrEnganchado(song)
                 }
-                else -> TrackFilter.prioritizeAndFilterSearchResults(deduped, query, filter)
+                else -> TrackFilter.filterSearchResults(deduped, query, filter)
             }
             SearchPage(refined, page.continuation)
         }
@@ -600,6 +613,46 @@ object YtMusicRepository {
      */
     suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> =
         searchPage(query, filter).map { it.rows }
+
+    /**
+     * YouTube's recording of a song found by its lyrics that the search page
+     * itself did not hold — the strong match [LyricMatcher.Outcome.unpaired]
+     * hands back. A Songs search for its title and artist, then a Videos one
+     * when Songs holds nothing, judged by [LyricMatcher.bestSong]; null when it is not on YouTube Music under that
+     * artist.
+     *
+     * Remembered per song, found or not, so the same line searched again (or
+     * on another tab) costs nothing. A failed search is not remembered.
+     */
+    suspend fun songForLyric(hit: LyricSearchHit): Song? {
+        lyricSongCache[hit.id]?.let { return it.song }
+        val target = LyricMatcher.targetOf(hit)
+        val query = TrackMatcher.queries(target).firstOrNull() ?: return null
+        // Songs first; some songs (region, label) are missing from it for some
+        // accounts while their official video is there, so Videos second.
+        var song: Song? = null
+        for (filter in listOf(SearchFilter.SONGS, SearchFilter.VIDEOS)) {
+            val candidates = search(query, filter).getOrNull()?.mapNotNull { row ->
+                when (row) {
+                    is SearchResult.TopTrack -> row.song
+                    is SearchResult.Track -> row.song
+                    is SearchResult.Browse -> null
+                }
+            } ?: return null
+            song = LyricMatcher.bestSong(candidates, hit)
+            if (song != null) break
+            Log.d("LyricMatch", "'$query' in $filter holds none of it: " + candidates.take(3).joinToString { "${it.title} - ${it.artist}" })
+        }
+        lyricSongCache[hit.id] = LyricSong(song)
+        return song
+    }
+
+    /** What [songForLyric] found for [hit] before, without asking; null when not asked or not found. */
+    fun rememberedSongForLyric(hit: LyricSearchHit): Song? = lyricSongCache[hit.id]?.song
+
+    private data class LyricSong(val song: Song?)
+
+    private val lyricSongCache = ConcurrentHashMap<Long, LyricSong>()
 
     private fun SearchResult.identityKey(): String = when (this) {
         is SearchResult.TopTrack -> "v:${song.videoId}"

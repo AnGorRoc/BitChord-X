@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Zamknij</string>
     <string name="d_account_sign_in_google">Zaloguj się przez Google</string>
     <string name="d_settings_window">Okno</string>
+    <string name="d_lyrics_in_search">Rozpoznawaj teksty piosenek w wyszukiwaniu</string>
+    <string name="d_lyrics_in_search_subtitle">Gdy wyszukiwanie wygląda jak wers piosenki, aplikacja pyta Genius, jaka to piosenka, i pokazuje ją na początku. Wysyłane jest tylko wyszukiwanie.</string>
 </resources>

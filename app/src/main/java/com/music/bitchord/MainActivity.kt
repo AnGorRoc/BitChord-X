@@ -1377,7 +1377,10 @@ private fun BitChordApp(
 
     val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
-    val moodGenreListState = rememberLazyListState()
+    // One per category, as detail pages have one per page: a single state
+    // shared by every category opened each at the scroll the last one was
+    // left at.
+    val moodGenreListState = remember(selectedMoodGenre?.browseId, selectedMoodGenre?.params) { LazyListState() }
     val libraryListState = rememberLazyListState()
     val historyListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()

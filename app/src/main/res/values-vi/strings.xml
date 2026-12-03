@@ -1905,4 +1905,6 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="image_load_failed">Không thể tải ảnh</string>
     <string name="crop_cover_title">Chỉnh ảnh bìa</string>
     <string name="apply">Áp dụng</string>
+    <string name="lyrics_in_search">Nhận diện lời bài hát khi tìm kiếm</string>
+    <string name="lyrics_in_search_subtitle">Khi nội dung tìm kiếm giống một câu trong bài hát, ứng dụng hỏi Genius đó là bài nào và đưa lên đầu. Chỉ nội dung tìm kiếm được gửi đi.</string>
 </resources>

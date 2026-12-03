@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Kapat</string>
     <string name="d_account_sign_in_google">Google ile oturum aç</string>
     <string name="d_settings_window">Pencere</string>
+    <string name="d_lyrics_in_search">Aramalarda şarkı sözlerini algıla</string>
+    <string name="d_lyrics_in_search_subtitle">Bir arama bir şarkının dizesine benzediğinde Genius’a hangi şarkı olduğunu sorar ve onu en başa koyar. Yalnızca arama gönderilir.</string>
 </resources>

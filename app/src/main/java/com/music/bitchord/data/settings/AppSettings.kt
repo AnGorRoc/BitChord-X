@@ -910,6 +910,13 @@ object AppSettings {
      */
     val replayGenres = MutableStateFlow(true)
 
+    /**
+     * Whether a search that reads like a line of a song asks Genius which song
+     * it is, so the match can go first (see LyricSearch). Only the search
+     * text is sent. On by default.
+     */
+    val lyricsInSearch = MutableStateFlow(true)
+
     // â”€â”€ Library â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /** Hides short clips, recorder output and non-music formats from Local Music. */
@@ -1462,6 +1469,7 @@ object AppSettings {
         spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
         spotifyAutoSync.value = prefs.getBoolean(KEY_SPOTIFY_AUTO_SYNC, false)
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
+        lyricsInSearch.value = prefs.getBoolean(KEY_LYRICS_IN_SEARCH, true)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
@@ -2706,6 +2714,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_REPLAY_GENRES, value).apply()
     }
 
+    fun setLyricsInSearch(value: Boolean) {
+        lyricsInSearch.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_IN_SEARCH, value).apply()
+    }
+
     fun setFilterNonMusicAudio(value: Boolean) {
         filterNonMusicAudio.value = value
         prefs.edit().putBoolean(KEY_FILTER_NON_MUSIC_AUDIO, value).apply()
@@ -3145,6 +3158,7 @@ object AppSettings {
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
     private const val KEY_REPLAY_GENRES = "replay_genres"
+    private const val KEY_LYRICS_IN_SEARCH = "lyrics_in_search"
     private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"
     private const val KEY_SHOW_CACHE_FOLDER = "show_cache_folder"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"

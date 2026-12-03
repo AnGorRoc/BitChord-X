@@ -283,4 +283,6 @@
     <string name="d_chrome_close">Chiudi</string>
     <string name="d_account_sign_in_google">Accedi con Google</string>
     <string name="d_settings_window">Finestra</string>
+    <string name="d_lyrics_in_search">Riconosci i testi nelle ricerche</string>
+    <string name="d_lyrics_in_search_subtitle">Quando una ricerca sembra un verso di una canzone, chiede a Genius di quale canzone si tratta e la mette per prima. Viene inviata solo la ricerca.</string>
 </resources>

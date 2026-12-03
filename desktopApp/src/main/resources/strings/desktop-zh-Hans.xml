@@ -283,4 +283,6 @@
     <string name="d_chrome_close">关闭</string>
     <string name="d_account_sign_in_google">通过 Google 登录</string>
     <string name="d_settings_window">窗口</string>
+    <string name="d_lyrics_in_search">搜索时识别歌词</string>
+    <string name="d_lyrics_in_search_subtitle">当搜索内容像是某首歌的一句歌词时，会向 Genius 查询是哪首歌并将其排在最前。只会发送搜索内容。</string>
 </resources>

@@ -1983,4 +1983,6 @@
     <string name="image_load_failed">Bild konnte nicht geladen werden</string>
     <string name="crop_cover_title">Cover anpassen</string>
     <string name="apply">Anwenden</string>
+    <string name="lyrics_in_search">Liedtexte bei der Suche erkennen</string>
+    <string name="lyrics_in_search_subtitle">Wenn eine Suche wie eine Zeile aus einem Song klingt, fragt die App Genius, welcher Song es ist, und zeigt ihn zuerst. Nur die Suche wird gesendet.</string>
 </resources>

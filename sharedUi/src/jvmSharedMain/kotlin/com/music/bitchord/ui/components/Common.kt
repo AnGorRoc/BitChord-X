@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import com.music.bitchord.ui.theme.pageBackdrop
@@ -8,6 +16,12 @@ import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
 import com.music.bitchord.ui.AppUi
 import com.music.bitchord.sharedui.resources.*
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import com.music.bitchord.data.model.LyricMatch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
@@ -378,6 +392,11 @@ fun SongRow(
     activeTint: Color = MaterialTheme.colorScheme.primary,
     /** Search results use artwork bars instead of the usual current-song icon. */
     searchPlayingStyle: Boolean = false,
+    /**
+     * Why search put this row first: the query is a line of its lyrics. Shown
+     * as a third line, the lyric with the query's words picked out.
+     */
+    lyricMatch: LyricMatch? = null,
     /** True while a Downloads row belongs to the current multi-selection. */
     selected: Boolean = false,
     /**
@@ -422,12 +441,127 @@ fun SongRow(
             isPlaying = isPlaying,
             activeTint = activeTint,
             searchPlayingStyle = searchPlayingStyle,
+            lyricMatch = lyricMatch,
             selected = selected,
             showSourceQuality = showSourceQuality,
             trailing = trailing,
         )
     }
 }
+
+/**
+ * The lyric a search query matched, under a result: a quote mark in the
+ * accent, then the line, the query's words in full colour and weight and the
+ * rest in the row's dim subtitle tone, all of it tinted with the logo's rose
+ * and a slow wave passing over it ([lyricShimmer]). One line; the start is moved up to the
+ * match (see [LyricMatch.focused]) so the ellipsis never eats it.
+ */
+@Composable
+fun LyricMatchLine(
+    match: LyricMatch,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    accent: Color = MaterialTheme.colorScheme.primary,
+) {
+    val shown = remember(match) { match.focused() }
+    val emphasis = MaterialTheme.colorScheme.onBackground
+    val text = remember(shown, color, emphasis) {
+        buildAnnotatedString {
+            append(shown.excerpt)
+            addStyle(SpanStyle(color = color), 0, shown.excerpt.length)
+            shown.highlights.forEach { range ->
+                addStyle(
+                    SpanStyle(color = emphasis, fontWeight = FontWeight.SemiBold),
+                    range.first,
+                    (range.last + 1).coerceAtMost(shown.excerpt.length),
+                )
+            }
+        }
+    }
+    val description = stringResource(Res.string.lyric_match_description, match.excerpt)
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description }
+            .lyricShimmer(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.FormatQuote,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * The app logo's reds, softened, over the content's glyphs only (SrcAtop on
+ * an offscreen layer, so the background never lights up): the whole line
+ * takes a light rose tint, and a slow wave of paler rose sweeps across it
+ * again and again, like an assistant's "thinking" text. It says this row is
+ * here for something special, the words the listener sang, without shouting.
+ * On a light theme the logo's own deeper reds stand in, since pale rose
+ * would vanish on white.
+ */
+@Composable
+private fun Modifier.lyricShimmer(): Modifier {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = if (dark) LyricShimmerOnDark else LyricShimmerOnLight
+    val transition = rememberInfiniteTransition(label = "lyricShimmer")
+    val progress = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = LYRIC_SHIMMER_SWEEP_MS, delayMillis = LYRIC_SHIMMER_PAUSE_MS, easing = LinearEasing),
+        ),
+        label = "lyricShimmerProgress",
+    )
+    return this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(color = palette.base, blendMode = BlendMode.SrcAtop)
+            val band = size.width * 0.4f
+            val center = -band + (size.width + band * 2) * progress.value
+            drawRect(
+                brush = Brush.linearGradient(
+                    0f to Color.Transparent,
+                    0.3f to palette.edge,
+                    0.5f to palette.crest,
+                    0.7f to palette.edge,
+                    1f to Color.Transparent,
+                    start = Offset(center - band, 0f),
+                    end = Offset(center + band, size.height),
+                ),
+                blendMode = BlendMode.SrcAtop,
+            )
+        }
+}
+
+/** The lyric line's tint: [base] over all of it, [edge] and [crest] in the passing wave. */
+private class LyricShimmerPalette(val base: Color, val edge: Color, val crest: Color)
+
+// From the logo (ic_liquid_glass_foreground): crimson #E12542 to rose #DF5267,
+// lightened for dark backgrounds and kept translucent so the text shows through.
+private val LyricShimmerOnDark = LyricShimmerPalette(
+    base = Color(0xFFF7CDD5).copy(alpha = 0.6f),
+    edge = Color(0xFFF29AAA).copy(alpha = 0.6f),
+    crest = Color(0xFFEE8597).copy(alpha = 0.8f),
+)
+private val LyricShimmerOnLight = LyricShimmerPalette(
+    base = Color(0xFFE12542).copy(alpha = 0.18f),
+    edge = Color(0xFFDF5267).copy(alpha = 0.45f),
+    crest = Color(0xFFE12542).copy(alpha = 0.6f),
+)
+
+private const val LYRIC_SHIMMER_SWEEP_MS = 2_600
+private const val LYRIC_SHIMMER_PAUSE_MS = 1_400
 
 /** The colour each swipe action wears, on the row and in its settings. */
 object SwipeActionColors {
@@ -813,6 +947,7 @@ private fun SongRowContent(
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
     searchPlayingStyle: Boolean = false,
+    lyricMatch: LyricMatch? = null,
     selected: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
@@ -925,6 +1060,10 @@ private fun SongRowContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (lyricMatch != null) {
+                Spacer(Modifier.height(2.dp))
+                LyricMatchLine(lyricMatch, color = subtitleColor, accent = activeTint)
             }
         }
         if (downloadedTint != null) {

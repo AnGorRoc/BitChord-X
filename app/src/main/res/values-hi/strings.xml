@@ -1983,4 +1983,6 @@
     <string name="image_load_failed">छवि लोड नहीं हो सकी</string>
     <string name="crop_cover_title">कवर समायोजित करें</string>
     <string name="apply">लागू करें</string>
+    <string name="lyrics_in_search">खोज में गीत के बोल पहचानें</string>
+    <string name="lyrics_in_search_subtitle">जब कोई खोज किसी गाने की पंक्ति जैसी लगे, तो Genius से पूछा जाता है कि वह कौन सा गाना है और उसे सबसे ऊपर रखा जाता है। केवल खोज भेजी जाती है।</string>
 </resources>

@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
@@ -290,7 +292,6 @@ internal fun ExploreTabHost(
             onOpenTrendingPlaylist = { regionCode, regionName, allSongs, videoShelf, artistShelf ->
                 viewModel.openTrendingDetail(regionCode, regionName, allSongs, videoShelf, artistShelf)
             },
-            onOpenTopicPlaylist = viewModel::openTopicPlaylist,
             liveState = liveState,
             liveStation = liveStation,
             onLiveStationChange = viewModel::selectLiveStation,
@@ -356,6 +357,16 @@ internal fun SearchTabHost(
     val searchScrollReset by viewModel.searchScrollReset.collectAsStateWithLifecycle()
     val djSetsAvailable by viewModel.djSetsAvailable.collectAsStateWithLifecycle()
 
+    // A drag of the results is the listener reading them: from then on a late
+    // lyrics answer must not move rows to the top. Drags only — the list's
+    // own jump back to the top on a new search is a scroll too, and must not
+    // count.
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) viewModel.onSearchResultsTouched()
+        }
+    }
+
     SearchScreen(
         query = query,
         onQueryChange = viewModel::onQueryChange,
@@ -374,6 +385,7 @@ internal fun SearchTabHost(
         // Search hits are alternatives to each other, not a running
         // order — play the one tapped and build a station from it.
         onSongClick = { songs, index ->
+            viewModel.onSearchResultsTouched()
             songs.getOrNull(index)?.let { song ->
                 viewModel.recordEntity(
                     SearchHistoryEntity(
@@ -387,11 +399,15 @@ internal fun SearchTabHost(
                 onPlayRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
             }
         },
-        onSongLongPress = onOpenSongMenu,
+        onSongLongPress = { song ->
+            viewModel.onSearchResultsTouched()
+            onOpenSongMenu(song)
+        },
         onSongSwipe = onSongSwipe,
         onSongSwipeAction = onSongSwipeAction,
         onSongHoldPlaylist = onSongHoldPlaylist,
         onTopResultPlay = { song ->
+            viewModel.onSearchResultsTouched()
             viewModel.recordEntity(
                 SearchHistoryEntity(
                     id = song.videoId,
@@ -404,6 +420,7 @@ internal fun SearchTabHost(
             onPlayRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
         },
         onBrowseClick = { item ->
+            viewModel.onSearchResultsTouched()
             viewModel.recordEntity(
                 SearchHistoryEntity(
                     id = item.browseId,

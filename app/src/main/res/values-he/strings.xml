@@ -1989,4 +1989,6 @@
     <string name="image_load_failed">לא ניתן לטעון את התמונה</string>
     <string name="crop_cover_title">התאמת עטיפה</string>
     <string name="apply">החל</string>
+    <string name="lyrics_in_search">זיהוי מילות שירים בחיפוש</string>
+    <string name="lyrics_in_search_subtitle">כשחיפוש נראה כמו שורה משיר, האפליקציה שואלת את Genius איזה שיר זה ומציגה אותו ראשון. רק החיפוש נשלח.</string>
 </resources>

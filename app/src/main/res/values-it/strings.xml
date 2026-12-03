@@ -1922,4 +1922,6 @@
     <string name="image_load_failed">Impossibile caricare l’immagine</string>
     <string name="crop_cover_title">Regola copertina</string>
     <string name="apply">Applica</string>
+    <string name="lyrics_in_search">Riconosci i testi nelle ricerche</string>
+    <string name="lyrics_in_search_subtitle">Quando una ricerca sembra un verso di una canzone, chiede a Genius di quale canzone si tratta e la mette per prima. Viene inviata solo la ricerca.</string>
 </resources>
