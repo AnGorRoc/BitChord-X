@@ -1,6 +1,8 @@
 package com.music.bitchord.ui.screens
 
 import com.music.bitchord.sharedui.resources.*
+import androidx.compose.foundation.shape.CircleShape
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -51,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.music.bitchord.data.DailyArtworkCache
+import com.music.bitchord.data.DailyDiscovery
 import com.music.bitchord.data.ListenerTaste
 import com.music.bitchord.data.YtMusicRepository
 import coil3.compose.AsyncImage
@@ -74,19 +76,6 @@ import com.music.bitchord.ui.components.ShimmerBox
 import com.music.bitchord.ui.components.feedSkeleton
 import java.util.Calendar
 import java.util.Locale
-
-data class DailyTopicCard(
-    val title: String,
-    val searchQuery: String,
-    val color: Color,
-    val artworkUrl: String? = null,
-)
-
-data class DailyTheme(
-    val title: String,
-    val subtitle: String,
-    val topics: List<DailyTopicCard>,
-)
 
 internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {
     val clean = title.trim()
@@ -160,116 +149,6 @@ internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {
             "reggae y caribe" -> "Reggae & Caribbean"
             "pop japonés", "pop japones" -> "J-Pop"
             else -> clean
-        }
-    }
-}
-
-@Composable
-private fun rememberDailyTheme(): DailyTheme {
-    val dayOfWeek = remember { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
-
-    val mondayTitle = stringResource(Res.string.daily_theme_monday_title)
-    val mondaySub = stringResource(Res.string.daily_theme_monday_subtitle)
-    val tuesdayTitle = stringResource(Res.string.daily_theme_tuesday_title)
-    val tuesdaySub = stringResource(Res.string.daily_theme_tuesday_subtitle)
-    val wednesdayTitle = stringResource(Res.string.daily_theme_wednesday_title)
-    val wednesdaySub = stringResource(Res.string.daily_theme_wednesday_subtitle)
-    val thursdayTitle = stringResource(Res.string.daily_theme_thursday_title)
-    val thursdaySub = stringResource(Res.string.daily_theme_thursday_subtitle)
-    val fridayTitle = stringResource(Res.string.daily_theme_friday_title)
-    val fridaySub = stringResource(Res.string.daily_theme_friday_subtitle)
-    val saturdayTitle = stringResource(Res.string.daily_theme_saturday_title)
-    val saturdaySub = stringResource(Res.string.daily_theme_saturday_subtitle)
-    val sundayTitle = stringResource(Res.string.daily_theme_sunday_title)
-    val sundaySub = stringResource(Res.string.daily_theme_sunday_subtitle)
-
-    val latinTrap = stringResource(Res.string.daily_topic_trap_latino)
-    val reggaetonDuro = stringResource(Res.string.daily_topic_reggaeton_duro)
-    val hiphopClasico = stringResource(Res.string.daily_topic_hiphop_clasico)
-    val previaBailable = stringResource(Res.string.daily_topic_previa_bailable)
-
-    return remember(
-        dayOfWeek,
-        mondayTitle, mondaySub,
-        tuesdayTitle, tuesdaySub,
-        wednesdayTitle, wednesdaySub,
-        thursdayTitle, thursdaySub,
-        fridayTitle, fridaySub,
-        saturdayTitle, saturdaySub,
-        sundayTitle, sundaySub,
-        latinTrap, reggaetonDuro, hiphopClasico, previaBailable,
-    ) {
-        when (dayOfWeek) {
-            Calendar.MONDAY -> DailyTheme(
-                title = mondayTitle,
-                subtitle = mondaySub,
-                topics = listOf(
-                    DailyTopicCard("Workout Hits", "workout motivation gym hits", Color(0xFFE11D48)),
-                    DailyTopicCard("Running Pace", "running high energy bpm workout", Color(0xFF007A5A)),
-                    DailyTopicCard("Beast Mode", "gym trap phonk workout", Color(0xFF2563EB)),
-                    DailyTopicCard("Power Anthems", "pop power anthems workout energy", Color(0xFF7928CA)),
-                ),
-            )
-            Calendar.TUESDAY -> DailyTheme(
-                title = tuesdayTitle,
-                subtitle = tuesdaySub,
-                topics = listOf(
-                    DailyTopicCard("80s Synthwave", "best of 80s synthpop disco hits", Color(0xFFD81B60)),
-                    DailyTopicCard("90s Golden Era", "best 90s rock grunge pop", Color(0xFFD97706)),
-                    DailyTopicCard("2000s Nostalgia", "2000s pop punk rb hits", Color(0xFF0284C7)),
-                    DailyTopicCard("2010s Club Era", "2010s edm pop hits festival", Color(0xFF059669)),
-                ),
-            )
-            Calendar.WEDNESDAY -> DailyTheme(
-                title = wednesdayTitle,
-                subtitle = wednesdaySub,
-                topics = listOf(
-                    DailyTopicCard("Lo-Fi Beats", "lofi hip hop study beats chill", Color(0xFF6366F1)),
-                    DailyTopicCard("Acoustic Coffee", "acoustic coffee chill morning", Color(0xFF0D9488)),
-                    DailyTopicCard("Deep Focus", "ambient focus electronic study", Color(0xFF1E3A8A)),
-                    DailyTopicCard("Modern Piano", "peaceful modern solo piano", Color(0xFF475569)),
-                ),
-            )
-            Calendar.THURSDAY -> DailyTheme(
-                title = thursdayTitle,
-                subtitle = thursdaySub,
-                topics = listOf(
-                    DailyTopicCard(latinTrap, "trap latino urbano hits", Color(0xFFDC2626)),
-                    DailyTopicCard(reggaetonDuro, "reggaeton nuevo perreo bailable", Color(0xFFF59E0B)),
-                    DailyTopicCard(hiphopClasico, "golden era 90s hip hop boom bap", Color(0xFF007A5A)),
-                    DailyTopicCard("Afrobeats", "afrobeats amapiano groove", Color(0xFF7C2D12)),
-                ),
-            )
-            Calendar.FRIDAY -> DailyTheme(
-                title = fridayTitle,
-                subtitle = fridaySub,
-                topics = listOf(
-                    DailyTopicCard("EDM & Club", "electronic dance music edm festival", Color(0xFF9333EA)),
-                    DailyTopicCard(previaBailable, "cumbia rkt previa fiesta", Color(0xFFE11D48)),
-                    DailyTopicCard("Tech House", "tech house underground groove club", Color(0xFF0284C7)),
-                    DailyTopicCard("Pop Party", "dance pop hits party weekend", Color(0xFFEA580C)),
-                ),
-            )
-            Calendar.SATURDAY -> DailyTheme(
-                title = saturdayTitle,
-                subtitle = saturdaySub,
-                topics = listOf(
-                    DailyTopicCard("Indie Spectrum", "indie rock bedroom pop alternative", Color(0xFF059669)),
-                    DailyTopicCard("Global Pop", "top global pop hits chart", Color(0xFFD81B60)),
-                    DailyTopicCard("Synthwave Neon", "synthwave retrowave neon drive", Color(0xFF4F46E5)),
-                    DailyTopicCard("Rock Legends", "classic rock anthems legends", Color(0xFF7F1D1D)),
-                ),
-            )
-            else -> DailyTheme(
-                title = sundayTitle,
-                subtitle = sundaySub,
-                topics = listOf(
-                    DailyTopicCard("Sunday Chill", "chillout lazy sunday acoustic", Color(0xFF047857)),
-                    DailyTopicCard("Soul & Groove", "neo soul modern rb groove", Color(0xFF92400E)),
-                    DailyTopicCard("Atmosphere & Sleep", "ambient sleep soundscape meditation", Color(0xFF1E293B)),
-                    DailyTopicCard("Warm Guitars", "fingerstyle acoustic guitar peaceful", Color(0xFF0369A1)),
-                ),
-            )
         }
     }
 }
@@ -366,7 +245,6 @@ fun ExploreScreen(
     onShufflePlay: ((List<ShelfItem>) -> Unit)? = null,
     onAddToQueue: ((List<ShelfItem>) -> Unit)? = null,
     onOpenTrendingPlaylist: ((regionCode: String?, regionName: String, allSongs: List<ShelfItem>, videoShelf: HomeShelf?, artistShelf: HomeShelf?) -> Unit)? = null,
-    onOpenTopicPlaylist: ((topicTitle: String, searchQuery: String, coverUrl: String?) -> Unit)? = null,
     /** Broadcasts for the live section; the section is left out when [onBroadcastClick] is null. */
     liveState: UiState<List<Song>> = UiState.Loading,
     liveStation: LiveStation = LiveStation.MIX,
@@ -474,26 +352,37 @@ fun ExploreScreen(
             val gridColors = remember(allMoods, columns) { buildGridColors(allMoods, columns) }
 
             val moodPairs = remember(allMoods) { allMoods.chunked(2) }
-            val dailyTheme = rememberDailyTheme()
-            val dailyTopicArtworks by produceState<Map<String, String>>(
-                initialValue = remember(dailyTheme) {
-                    dailyTheme.topics.mapNotNull { t -> DailyArtworkCache.get(t.searchQuery)?.let { t.searchQuery to it } }.toMap()
-                },
-                key1 = dailyTheme,
-            ) {
-                withContext(Dispatchers.IO) {
-                    val resolved = mutableMapOf<String, String>()
-                    dailyTheme.topics.forEach { topic ->
-                        val cached = DailyArtworkCache.get(topic.searchQuery)
-                        if (cached != null) {
-                            resolved[topic.searchQuery] = cached
-                        } else {
-                            DailyArtworkCache.getOrFetch(topic.searchQuery)?.let { thumb ->
-                                resolved[topic.searchQuery] = thumb
-                            }
-                        }
+            // Today's discovery row — see DailyDiscovery. Built off the categories
+            // already on screen, once a day; the last one paints straight away.
+            val dailyRow by produceState(DailyDiscovery.today(), successSections, chartsRegion) {
+                val categories = successSections?.flatMap { it.items }?.distinctBy { it.browseId to it.params }.orEmpty()
+                if (categories.isEmpty()) return@produceState
+                val region = chartsRegion?.takeUnless { it.equals("AUTO", true) || it.equals("GLOBAL", true) }
+                    ?: defaultCountryCode()
+                withContext(Dispatchers.IO) { runCatching { DailyDiscovery.build(categories, region) }.getOrNull() }
+                    ?.let { value = it }
+            }
+            val openDailyCard: (DailyDiscovery.Card) -> Unit = { card ->
+                DailyDiscovery.opened(card.kind)
+                when (val target = card.target) {
+                    is DailyDiscovery.Target.Category -> {
+                        val category = target.category
+                        val title = localizeCategoryTitle(category.title, isSpanish)
+                        onCategoryClick(if (title != category.title) category.copy(title = title) else category)
                     }
-                    value = resolved
+                    is DailyDiscovery.Target.Artist ->
+                        onItemClick?.invoke(ShelfItem(target.name, "", card.artworkUrl, videoId = null, browseId = target.browseId))
+                    is DailyDiscovery.Target.Chart -> {
+                        val shelves = target.shelves
+                        val songsShelf = shelves.firstOrNull { shelf -> shelf.items.any { it.videoId != null } }
+                        val songs = songsShelf?.items?.filter { it.videoId != null }.orEmpty()
+                            .ifEmpty { shelves.flatMap { it.items }.filter { it.videoId != null }.distinctBy { it.videoId } }
+                        val videos = shelves.firstOrNull { it !== songsShelf && (it.items.any { item -> item.isVideo } || it.title.contains("video", ignoreCase = true)) }
+                        val artists = shelves.firstOrNull { it !== songsShelf && it !== videos && it.items.any { item -> item.videoId == null } }
+                        val open = onOpenTrendingPlaylist
+                        if (open != null) open(target.region, regionCountryName(target.region), songs, videos, artists)
+                        else if (songs.isNotEmpty()) onPlayAll?.invoke(songs)
+                    }
                 }
             }
 
@@ -864,50 +753,45 @@ fun ExploreScreen(
                     )
                 }
 
-                // ---- SECCIÓN 3: SELECCIÓN DEL DÍA DINÁMICA (CARRUSEL HORIZONTAL GLASS) ----
-                item(key = "daily-theme-header") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = PAGE_GUTTER,
-                                end = PAGE_GUTTER,
-                                top = 22.dp,
-                                bottom = 12.dp,
-                            ),
-                    ) {
-                        Text(
-                            text = dailyTheme.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = dailyTheme.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                item(key = "daily-theme-carousel") {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(dailyTheme.topics, key = { it.title }) { topic ->
-                            val effectiveArt = dailyTopicArtworks[topic.searchQuery] ?: DailyArtworkCache.get(topic.searchQuery)
-                            val resolvedTopic = remember(topic, effectiveArt) { topic.copy(artworkUrl = effectiveArt) }
-                            DailyTopicGlassCard(
-                                topic = resolvedTopic,
-                                onClick = {
-                                    onOpenTopicPlaylist?.invoke(
-                                        resolvedTopic.title,
-                                        resolvedTopic.searchQuery,
-                                        resolvedTopic.artworkUrl,
-                                    )
-                                },
+                // ---- Para descubrir hoy: puertas fuera de lo de siempre (DailyDiscovery) ----
+                dailyRow?.takeIf { it.cards.isNotEmpty() }?.let { row ->
+                    item(key = "daily-theme-header") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = PAGE_GUTTER,
+                                    end = PAGE_GUTTER,
+                                    top = 22.dp,
+                                    bottom = 12.dp,
+                                ),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.daily_discovery_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
+                            Text(
+                                text = stringResource(dailyMomentText(row.moment)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    item(key = "daily-theme-carousel") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(row.cards, key = { "${it.kind}:${it.title}" }) { card ->
+                                DailyDiscoveryCard(
+                                    card = card,
+                                    title = dailyCardTitle(card, isSpanish),
+                                    onClick = { openDailyCard(card) },
+                                )
+                            }
                         }
                     }
                 }
@@ -1122,12 +1006,54 @@ private fun NewReleaseCard(
     }
 }
 
+/** The heading's line under "Discover today", by the moment the row was built for. */
+private fun dailyMomentText(moment: DailyDiscovery.Moment): StringResource = when (moment) {
+    DailyDiscovery.Moment.MONDAY -> Res.string.daily_moment_monday
+    DailyDiscovery.Moment.WEEKDAY_MORNING -> Res.string.daily_moment_weekday_morning
+    DailyDiscovery.Moment.WEEKDAY_AFTERNOON -> Res.string.daily_moment_weekday_afternoon
+    DailyDiscovery.Moment.EVENING -> Res.string.daily_moment_evening
+    DailyDiscovery.Moment.FRIDAY_NIGHT -> Res.string.daily_moment_friday_night
+    DailyDiscovery.Moment.WEEKEND -> Res.string.daily_moment_weekend
+    DailyDiscovery.Moment.SUNDAY -> Res.string.daily_moment_sunday
+    DailyDiscovery.Moment.LATE_NIGHT -> Res.string.daily_moment_late_night
+    DailyDiscovery.Moment.HOLIDAYS -> Res.string.daily_moment_holidays
+}
+
+private fun dailyCardTitle(card: DailyDiscovery.Card, isSpanish: Boolean): String = when (card.target) {
+    is DailyDiscovery.Target.Chart -> regionCountryName(card.title)
+    is DailyDiscovery.Target.Category -> localizeCategoryTitle(card.title, isSpanish)
+    is DailyDiscovery.Target.Artist -> card.title
+}
+
+/** Why the card is on the row, in a few words. */
 @Composable
-fun DailyTopicGlassCard(
-    topic: DailyTopicCard,
+private fun dailyReason(card: DailyDiscovery.Card): String = when (card.kind) {
+    DailyDiscovery.Kind.MOMENT -> stringResource(Res.string.daily_reason_moment)
+    DailyDiscovery.Kind.HOME_GROUND -> stringResource(Res.string.daily_reason_home_ground)
+    DailyDiscovery.Kind.NEXT_DOOR -> stringResource(Res.string.daily_reason_next_door)
+    DailyDiscovery.Kind.FANS_ALSO -> stringResource(Res.string.daily_reason_fans_also, card.subject.orEmpty())
+    DailyDiscovery.Kind.NEW_TERRITORY -> stringResource(Res.string.daily_reason_new_territory)
+    DailyDiscovery.Kind.AROUND_THE_WORLD -> stringResource(Res.string.daily_reason_around_the_world)
+}
+
+/** A card's colour when YouTube gives its category none: one per kind of door. */
+private fun dailyKindColor(kind: DailyDiscovery.Kind): Color = when (kind) {
+    DailyDiscovery.Kind.MOMENT -> Color(0xFF7928CA)
+    DailyDiscovery.Kind.HOME_GROUND -> Color(0xFF2563EB)
+    DailyDiscovery.Kind.NEXT_DOOR -> Color(0xFF059669)
+    DailyDiscovery.Kind.FANS_ALSO -> Color(0xFFD97706)
+    DailyDiscovery.Kind.NEW_TERRITORY -> Color(0xFFDB2777)
+    DailyDiscovery.Kind.AROUND_THE_WORLD -> Color(0xFF0284C7)
+}
+
+@Composable
+fun DailyDiscoveryCard(
+    card: DailyDiscovery.Card,
+    title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val color = card.color?.let { Color(it.toInt()) } ?: dailyKindColor(card.kind)
     Box(
         modifier = modifier
             .width(210.dp)
@@ -1136,8 +1062,8 @@ fun DailyTopicGlassCard(
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        topic.color.copy(alpha = 0.88f),
-                        topic.color.copy(alpha = 0.52f),
+                        color.copy(alpha = 0.88f),
+                        color.copy(alpha = 0.52f),
                         Color(0xFF0F1218),
                     ),
                     start = Offset(0f, 0f),
@@ -1158,7 +1084,7 @@ fun DailyTopicGlassCard(
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = topic.title,
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -1166,22 +1092,29 @@ fun DailyTopicGlassCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(Res.string.special_mix),
+                text = dailyReason(card),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.70f),
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
-        topic.artworkUrl?.let { url ->
+        card.artworkUrl?.let { url ->
+            // An artist is a face, so a circle; anything else is a sleeve, tilted.
+            val artist = card.kind == DailyDiscovery.Kind.FANS_ALSO
+            val shape = if (artist) CircleShape else RoundedCornerShape(8.dp)
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 12.dp, y = 10.dp)
-                    .rotate(22f)
-                    .size(68.dp)
-                    .shadow(elevation = 8.dp, shape = RoundedCornerShape(8.dp))
-                    .clip(RoundedCornerShape(8.dp))
+                    .align(if (artist) Alignment.CenterEnd else Alignment.BottomEnd)
+                    .then(
+                        if (artist) Modifier.padding(end = 12.dp)
+                        else Modifier.offset(x = 12.dp, y = 10.dp).rotate(22f),
+                    )
+                    .size(if (artist) 62.dp else 68.dp)
+                    .shadow(elevation = 8.dp, shape = shape)
+                    .clip(shape)
                     .background(Color.Black.copy(alpha = 0.35f)),
             ) {
                 AsyncImage(

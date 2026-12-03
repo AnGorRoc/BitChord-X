@@ -336,24 +336,6 @@
   <string name="live_station_chill">Chill 與 House</string>
   <string name="live_station_phonk">Phonk</string>
   <string name="live_broadcast">直播</string>
-  <string name="daily_theme_monday_title">動力與能量</string>
-  <string name="daily_theme_monday_subtitle">滿電開啟新的一週</string>
-  <string name="daily_theme_tuesday_title">時光膠囊</string>
-  <string name="daily_theme_tuesday_subtitle">穿越每個時代的聲音之旅</string>
-  <string name="daily_theme_wednesday_title">專注與平靜</string>
-  <string name="daily_theme_wednesday_subtitle">週間的專注與寧靜氛圍</string>
-  <string name="daily_theme_thursday_title">城市頻率</string>
-  <string name="daily_theme_thursday_subtitle">街頭節奏、押韻與 Flow</string>
-  <string name="daily_theme_friday_title">週末派對模式</string>
-  <string name="daily_theme_friday_subtitle">開啟週末的最佳節拍</string>
-  <string name="daily_theme_saturday_title">週六新發現</string>
-  <string name="daily_theme_saturday_subtitle">享受週末的清新氛圍</string>
-  <string name="daily_theme_sunday_title">放鬆與休憩</string>
-  <string name="daily_theme_sunday_subtitle">放鬆身心，充電，慢下來</string>
-  <string name="daily_topic_trap_latino">拉丁陷阱</string>
-  <string name="daily_topic_reggaeton_duro">硬派雷鬼動</string>
-  <string name="daily_topic_hiphop_clasico">經典嘻哈</string>
-  <string name="daily_topic_previa_bailable">派對前暖身</string>
 
     <string name="dj_sets_title">DJ 演出與混音</string>
     <string name="dj_sets_subtitle">不間斷連續混音與現場俱樂部演出</string>
@@ -365,7 +347,6 @@
     <string name="dj_set_cat_club">俱樂部與派對</string>
     <string name="dj_set_cat_reggaeton">雷鬼動</string>
     <string name="featured_badge">精選</string>
-    <string name="special_mix">特別混音</string>
     <string name="badge_info_source">來源</string>
     <string name="badge_info_format">格式</string>
     <string name="badge_info_bit_depth">位元深度</string>

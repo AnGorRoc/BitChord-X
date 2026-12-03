@@ -292,7 +292,6 @@ internal fun ExploreTabHost(
             onOpenTrendingPlaylist = { regionCode, regionName, allSongs, videoShelf, artistShelf ->
                 viewModel.openTrendingDetail(regionCode, regionName, allSongs, videoShelf, artistShelf)
             },
-            onOpenTopicPlaylist = viewModel::openTopicPlaylist,
             liveState = liveState,
             liveStation = liveStation,
             onLiveStationChange = viewModel::selectLiveStation,

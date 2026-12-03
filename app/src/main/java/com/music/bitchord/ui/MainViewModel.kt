@@ -56,7 +56,6 @@ import com.music.bitchord.data.innertube.PlaybackTracker
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.auth.CapturedSession
 import com.music.bitchord.auth.WebSessionMode
-import com.music.bitchord.data.DailyArtworkCache
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.model.AccountChannel
 import com.music.bitchord.data.model.BrowseType
@@ -4432,61 +4431,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             library = libraryState,
         )
         _detailStack.value = _detailStack.value.filterNot { it.browseId == browseId } + newPage
-    }
-
-    fun openTopicPlaylist(
-        topicTitle: String,
-        searchQuery: String,
-        coverUrl: String? = null,
-    ) {
-        val topicId = topicTitle.lowercase().replace(" ", "_").filter { it.isLetterOrDigit() || it == '_' }
-        val browseId = "topic:$topicId"
-        if (_detailStack.value.lastOrNull()?.browseId == browseId) return
-
-        val isSaved = isTrendingSaved(browseId)
-        val libraryState = LibraryState(playlistId = browseId, saved = isSaved)
-        val initialCover = coverUrl ?: DailyArtworkCache.get(searchQuery)
-        val initialPage = DetailPage(
-            browseId = browseId,
-            title = topicTitle,
-            subtitle = text(R.string.created_by_bitchord),
-            thumbnailUrl = initialCover,
-            songs = UiState.Loading,
-            type = BrowseType.PLAYLIST,
-            library = libraryState,
-        )
-        _detailStack.value = _detailStack.value.filterNot { it.browseId == browseId } + initialPage
-
-        viewModelScope.launch {
-            val result = YtMusicRepository.searchPage(searchQuery, SearchFilter.SONGS)
-            result.fold(
-                onSuccess = { page ->
-                    val songs = page.rows.mapNotNull {
-                        when (it) {
-                            is SearchResult.Track -> it.song
-                            is SearchResult.TopTrack -> it.song
-                            else -> null
-                        }
-                    }
-                    val effectiveCover = songs.firstOrNull()?.thumbnailUrl ?: initialCover
-                    _detailStack.value = _detailStack.value.map {
-                        if (it.browseId == browseId) {
-                            it.copy(
-                                songs = UiState.Success(songs),
-                                thumbnailUrl = effectiveCover
-                            )
-                        } else it
-                    }
-                },
-                onFailure = { err ->
-                    _detailStack.value = _detailStack.value.map {
-                        if (it.browseId == browseId) {
-                            it.copy(songs = UiState.Error(err.friendly()))
-                        } else it
-                    }
-                }
-            )
-        }
     }
 
     /** Renames an open page in place — a device playlist, whose title is the store's. */

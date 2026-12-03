@@ -5455,12 +5455,6 @@ fun BitChordDesktopApp() {
                             onAddToQueue = { songs ->
                                 songs.filter { it.videoId != null }.map { it.toSong() }.forEach(::addToQueue)
                             },
-                            onOpenTopicPlaylist = { _, searchQuery, _ ->
-                                query = searchQuery
-                                searchFilter = SearchFilter.ALL
-                                search()
-                                selectDestination(DesktopDestination.SEARCH)
-                            },
                         )
                         destination == DesktopDestination.SEARCH -> SearchScreen(
                             query = query,

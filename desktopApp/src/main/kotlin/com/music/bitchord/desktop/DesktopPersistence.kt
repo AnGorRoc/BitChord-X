@@ -49,6 +49,7 @@ class DesktopPersistence {
             com.music.bitchord.data.stats.ArtistFacts.replayGenresEnabledProvider = { true }
             com.music.bitchord.data.search.LyricSearch.shared.enabled = { lyricsInSearch() }
             com.music.bitchord.data.stats.ArtistFacts.init(baseDir.resolve("artist_facts").toFile())
+            com.music.bitchord.data.DailyDiscovery.init(baseDir.resolve("daily_discovery").toFile())
             com.music.bitchord.data.BrowseCache.init(baseDir.resolve("browse_cache").toFile())
         } catch (_: Throwable) {}
     }
