@@ -30,6 +30,7 @@ import com.music.bitchord.data.model.TrackFilter
 import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.VersionTimeMap
 import com.music.bitchord.data.model.WatchTarget
+import com.music.bitchord.data.sources.LyricSearch
 import com.music.bitchord.data.sources.TrackMatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -560,9 +561,47 @@ object YtMusicRepository {
                     }
                     else -> TrackFilter.prioritizeAndFilterSearchResults(deduped, query, filter)
                 }
-                SearchPage(refined, page.continuation)
+                val lyricLine = filter == SearchFilter.ALL &&
+                    LyricSearch.isLyricLine(query, refined, page.topVideo)
+                SearchPage(if (lyricLine) lyricRows(query, refined, page.topVideo, anonymous) else refined, page.continuation)
             }
         }
+
+    /**
+     * The All tab's [rows] for a line of lyrics, with the top video's song put
+     * first and the Songs tab's best rows added — see [LyricSearch]. Asked
+     * only once All has shown the query is a lyric, so an ordinary search
+     * costs no extra request. A failed Songs request leaves All as it was.
+     */
+    private suspend fun lyricRows(
+        query: String,
+        rows: List<SearchResult>,
+        topVideo: Song?,
+        anonymous: Boolean,
+    ): List<SearchResult> {
+        val songsTab = try {
+            val page = InnertubeParser.parseSearchPage(Innertube.search(query, SearchFilter.SONGS.params, anonymous))
+            TrackFilter.prioritizeAndFilterSearchResults(
+                page.rows.distinctBy { it.identityKey() },
+                query,
+                SearchFilter.SONGS,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "lyric search: songs tab failed: ${e.message}")
+            emptyList()
+        }
+        val candidates = (rows + songsTab).mapNotNull { row ->
+            when (row) {
+                is SearchResult.TopTrack -> row.song
+                is SearchResult.Track -> row.song
+                is SearchResult.Browse -> null
+            }
+        }
+        val top = topVideo?.let { LyricSearch.songVersionOf(it, candidates) }
+        return LyricSearch.merge(rows, top, songsTab)
+    }
 
     /** Fetches the next page of a search only when the result list needs it. */
     suspend fun searchContinuation(
