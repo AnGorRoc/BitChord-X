@@ -1,0 +1,397 @@
+package com.music.bitchord.data.search
+
+import com.music.bitchord.data.model.LyricMatch
+import com.music.bitchord.data.model.LyricMatchStrength
+import com.music.bitchord.data.model.LyricSearchHit
+import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.TrackFilter
+import com.music.bitchord.data.sources.TrackMatcher
+
+/**
+ * Decides when a search query is a line of a song's lyrics, and puts those
+ * songs at the head of YouTube's results with the line that matched.
+ *
+ * YouTube's own order is the backbone and is never re-sorted: the lyrics
+ * match only lifts the few rows it can vouch for to the top, in the lyrics
+ * site's order, and everything else stays where YouTube put it.
+ *
+ * Vouching is the whole job, because the lyrics site ([LyricSearchHit])
+ * answers every query with something. Measured on real answers:
+ *
+ *  - a made-up phrase still comes back with songs sharing its common words,
+ *    scattered ("de", "mi cabeza", "tenerte"), and the site's own counters
+ *    call that 10 matched words out of 10. So the line has to be there *in
+ *    order and close together* — [score] aligns the query against the snippet
+ *    itself.
+ *  - a title or an artist typed as the query also fills the lyrics section
+ *    (a song about Bad Bunny, a quote naming "Hips Don't Lie"). YouTube
+ *    answers those well on its own, so a query that is a song's title is
+ *    left alone — see [isTitleQuery].
+ *  - lists, translations, track lists and book chapters sit among the
+ *    songs, and covers and remixes repeat the same line. Those are dropped
+ *    or folded into one ([accepted]).
+ *
+ * A hit is only shown if YouTube's own results hold that recording ([pair]):
+ * nothing unplayable ever reaches the list.
+ */
+object LyricMatcher {
+
+    /** Below this a query is a title or an artist, not a line; the lyrics site is not asked. */
+    const val MIN_QUERY_WORDS = 4
+
+    /** At most this many rows are lifted; more would push YouTube's answer off the screen. */
+    const val MAX_MATCHES = 3
+
+    private const val STRONG_COVERAGE = 0.85
+    private const val DECENT_COVERAGE = 0.70
+    private const val DECENT_RUN = 4
+
+    /** Share of the query's words a song's title and artist must hold for the query to be that title. */
+    private const val TITLE_QUERY_COVERAGE = 0.80
+
+    /** How many of the lyrics site's first songs are checked for a title query. */
+    private const val TITLE_QUERY_HITS = 3
+
+    /** A second song with the same line must have at least this share of the first one's page views. */
+    private const val SECONDARY_PAGEVIEW_SHARE = 0.10
+
+    /** One word of the query found at [range] of the snippet. */
+    private data class Token(val text: String, val range: IntRange)
+
+    /** How well a hit's snippet holds the query, and where. */
+    data class Score(
+        val strength: LyricMatchStrength,
+        /** Share of the query's words found in order. */
+        val coverage: Double,
+        /** Longest stretch of the query found word for word, back to back. */
+        val run: Int,
+        /** The snippet ranges of the words that aligned. */
+        val ranges: List<IntRange>,
+    )
+
+    /** A hit that holds up, with its score. */
+    data class Accepted(val hit: LyricSearchHit, val score: Score)
+
+    /**
+     * What a lyrics answer did to a page of results.
+     *
+     * [rows] is the page with the matched rows lifted and marked. [unpaired]
+     * is the best hit YouTube's page did not hold, when it is strong: the one
+     * worth a search of its own (see [withSong]).
+     */
+    data class Outcome(
+        val rows: List<SearchResult>,
+        val matched: Int,
+        val unpaired: Accepted?,
+    )
+
+    /** The query's words, folded the way the snippet's are. */
+    fun queryWords(query: String): List<String> = tokens(query).map { it.text }
+
+    /** Whether [query] is long enough to be a line rather than a title; the gate for asking at all. */
+    fun looksLikeLyrics(query: String): Boolean = queryWords(query).size >= MIN_QUERY_WORDS
+
+    /**
+     * Lifts the rows of [rows] whose songs are good lyrics matches for
+     * [query] among [hits], marked with the line that matched. Leaves [rows]
+     * exactly as they were when nothing holds up.
+     */
+    fun apply(query: String, hits: List<LyricSearchHit>, rows: List<SearchResult>): Outcome {
+        val accepted = accepted(query, hits, rows)
+        if (accepted.isEmpty()) return Outcome(rows, matched = 0, unpaired = null)
+        val paired = pair(accepted, rows)
+        val unpaired = accepted.first()
+            .takeIf { first -> first.score.strength == LyricMatchStrength.STRONG && paired.none { it.first == first } }
+        return Outcome(lift(rows, paired), matched = paired.size, unpaired = unpaired)
+    }
+
+    /**
+     * [rows] with [song] lifted to the head as the match for [accepted] — the
+     * answer to [Outcome.unpaired], from a search of its own. Any row already
+     * holding the same video leaves its place for it.
+     */
+    fun withSong(rows: List<SearchResult>, song: Song, accepted: Accepted): List<SearchResult> {
+        val (matched, rest) = rows.partition { it.marked() }
+        val lifted = SearchResult.Track(song, lyricMatchOf(accepted))
+        val others = rest.filterNot { it.videoId() == song.videoId }
+        return matched + lifted + others
+    }
+
+    // ── Judging hits ────────────────────────────────────────────────────────
+
+    /**
+     * The hits worth showing, best first, at most [MAX_MATCHES]. Empty when
+     * the query is a title, or when nothing holds the line.
+     */
+    fun accepted(query: String, hits: List<LyricSearchHit>, rows: List<SearchResult>): List<Accepted> {
+        val words = queryWords(query)
+        if (words.size < MIN_QUERY_WORDS) return emptyList()
+        if (isTitleQuery(words, rows, hits)) return emptyList()
+
+        val scored = hits.asSequence()
+            .filterNot(::isNotASong)
+            .mapNotNull { hit -> score(words, hit)?.let { Accepted(hit, it) } }
+            .toList()
+        if (scored.isEmpty()) return emptyList()
+
+        // Covers, remasters and remixes repeat the line. One entry per
+        // song: the first the site ranked, swapped for the plain version
+        // when the same artist has one (YouTube then decides which version
+        // of it plays, by its own order).
+        val bySong = LinkedHashMap<String, Accepted>()
+        for (candidate in scored) {
+            val core = TrackMatcher.parseTitle(candidate.hit.title, candidate.hit.artist).core
+            val kept = bySong[core]
+            when {
+                kept == null -> bySong[core] = candidate
+                sameArtist(kept.hit, candidate.hit) && versionsOf(kept.hit).isNotEmpty() &&
+                    versionsOf(candidate.hit).isEmpty() -> bySong[core] = candidate
+            }
+        }
+
+        val songs = bySong.values.toList()
+        val lead = songs.first()
+        val leadViews = lead.hit.pageviews
+        val followers = songs.drop(1).filter { other ->
+            leadViews == null || (other.hit.pageviews ?: 0L) >= leadViews * SECONDARY_PAGEVIEW_SHARE
+        }
+        return (listOf(lead) + followers).take(MAX_MATCHES)
+    }
+
+    /**
+     * Aligns the query against [hit]'s snippet: the query's words, in order,
+     * within a window not much longer than the query. A word matches if it
+     * is the same once folded, or — four letters or more — one edit away
+     * ("reel" for "real"). Null when the alignment is too weak to be the line.
+     */
+    fun score(queryWords: List<String>, hit: LyricSearchHit): Score? {
+        if (queryWords.size < MIN_QUERY_WORDS) return null
+        val snippet = tokens(hit.snippet)
+        if (snippet.isEmpty()) return null
+        val window = (queryWords.size * 3 + 1) / 2 + 2
+
+        var best: Alignment? = null
+        for (start in snippet.indices) {
+            if (queryWords.none { sameWord(it, snippet[start].text) }) continue
+            val slice = snippet.subList(start, minOf(snippet.size, start + window))
+            val alignment = align(queryWords, slice.map { it.text }).shifted(start)
+            if (best == null || alignment.isBetterThan(best)) best = alignment
+        }
+        val found = best ?: return null
+        val coverage = found.pairs.size.toDouble() / queryWords.size
+        val strength = when {
+            coverage >= STRONG_COVERAGE -> LyricMatchStrength.STRONG
+            coverage >= DECENT_COVERAGE && found.run >= DECENT_RUN -> LyricMatchStrength.DECENT
+            else -> return null
+        }
+        return Score(strength, coverage, found.run, found.pairs.map { (_, s) -> snippet[s].range })
+    }
+
+    /**
+     * Whether the query is a song's title (with or without its artist)
+     * rather than a line: nearly all of its words are in the title and artist
+     * of YouTube's top song, or of one of the lyrics site's first songs.
+     * "we will we will rock you" is Queen's title; "hello from the other side"
+     * is not Adele's, whose song is just "Hello".
+     *
+     * Only YouTube's *top* song counts. A famous line is often also the title
+     * of some small upload further down ("Is this the real life? Is this just
+     * fantasy?" by somebody else, third for that very query); that is no sign
+     * the listener was after it, while YouTube's own first answer is.
+     */
+    fun isTitleQuery(queryWords: List<String>, rows: List<SearchResult>, hits: List<LyricSearchHit>): Boolean {
+        val youtube = rows.asSequence().mapNotNull { it.songOrNull() }.take(1)
+            .map { "${it.title} ${it.artist}" }
+        val site = hits.asSequence().filterNot(::isNotASong).take(TITLE_QUERY_HITS)
+            .map { "${it.title} ${it.artist} ${it.featuredArtists.joinToString(" ")}" }
+        // Distinct words: a title sung back in the line ("never gonna give you
+        // up, never gonna…") must not count twice toward being the title.
+        val distinct = queryWords.toSet()
+        return (youtube + site).any { label ->
+            val labelWords = queryWords(label).toSet()
+            distinct.count { it in labelWords }.toDouble() / distinct.size >= TITLE_QUERY_COVERAGE
+        }
+    }
+
+    /** Lists, translations, track lists, chapters and the like: pages on the site that are not songs. */
+    fun isNotASong(hit: LyricSearchHit): Boolean {
+        if (hit.instrumental) return true
+        val artist = TrackFilter.fold(hit.artist)
+        if (NOT_A_SONG_ARTIST.containsMatchIn(artist)) return true
+        val title = TrackFilter.fold(hit.title)
+        return NOT_A_SONG_TITLE.containsMatchIn(title)
+    }
+
+    // ── Pairing with YouTube's rows ─────────────────────────────────────────
+
+    /**
+     * Each accepted hit with the first of YouTube's song rows that is that
+     * song: the same title once the packaging is off, and a shared artist.
+     * First in YouTube's order, so YouTube picks among the official audio,
+     * the video and the remaster. A row pairs with one hit at most.
+     */
+    fun pair(accepted: List<Accepted>, rows: List<SearchResult>): List<Pair<Accepted, SearchResult>> {
+        val taken = mutableSetOf<String>()
+        return accepted.mapNotNull { candidate ->
+            val core = TrackMatcher.parseTitle(candidate.hit.title, candidate.hit.artist).core
+            val credit = (listOf(candidate.hit.artist) + candidate.hit.featuredArtists).joinToString(", ")
+            rows.firstOrNull { row ->
+                val song = row.songOrNull() ?: return@firstOrNull false
+                song.videoId !in taken &&
+                    TrackMatcher.parseTitle(song.title, song.artist).core == core &&
+                    TrackMatcher.sharesArtist(credit, song.artist)
+            }?.let { row ->
+                taken += row.videoId()!!
+                candidate to row
+            }
+        }
+    }
+
+    private fun lift(rows: List<SearchResult>, paired: List<Pair<Accepted, SearchResult>>): List<SearchResult> {
+        if (paired.isEmpty()) return rows
+        val liftedIds = paired.mapNotNull { it.second.videoId() }.toSet()
+        val lifted = paired.map { (accepted, row) -> row.marked(lyricMatchOf(accepted)) }
+        return lifted + rows.filterNot { it.videoId() in liftedIds }
+    }
+
+    // ── The excerpt shown under the row ─────────────────────────────────────
+
+    /**
+     * The snippet's lines that hold the aligned words, joined on one line
+     * with " / ", and those words' ranges moved to match.
+     */
+    fun lyricMatchOf(accepted: Accepted): LyricMatch {
+        val snippet = accepted.hit.snippet
+        val ranges = accepted.score.ranges
+        val from = snippet.lastIndexOf('\n', ranges.first().first).let { if (it < 0) 0 else it + 1 }
+        val to = snippet.indexOf('\n', ranges.last().last).let { if (it < 0) snippet.length else it }
+
+        val excerpt = StringBuilder()
+        val offsets = IntArray(to - from + 1)
+        for (i in from until to) {
+            offsets[i - from] = excerpt.length
+            if (snippet[i] == '\n') excerpt.append(" / ") else excerpt.append(snippet[i])
+        }
+        offsets[to - from] = excerpt.length
+        val highlights = ranges.map { offsets[it.first - from] until offsets[it.last + 1 - from] }
+        return LyricMatch(excerpt.toString().trim(), highlights.shiftedForTrim(excerpt), accepted.score.strength)
+    }
+
+    private fun List<IntRange>.shiftedForTrim(raw: CharSequence): List<IntRange> {
+        val lead = raw.length - raw.trimStart().length
+        return if (lead == 0) this else map { (it.first - lead)..(it.last - lead) }
+    }
+
+    // ── Words ───────────────────────────────────────────────────────────────
+
+    private fun tokens(text: String): List<Token> =
+        WORD.findAll(text).mapNotNull { match ->
+            val folded = TrackFilter.fold(match.value).replace(APOSTROPHES, "")
+            folded.takeIf { it.isNotEmpty() }?.let { Token(it, match.range) }
+        }.toList()
+
+    private fun sameWord(a: String, b: String): Boolean =
+        a == b || (a.length >= 4 && b.length >= 4 && withinOneEdit(a, b))
+
+    private fun withinOneEdit(a: String, b: String): Boolean {
+        if (kotlin.math.abs(a.length - b.length) > 1) return false
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < a.length && j < b.length) {
+            if (a[i] == b[j]) {
+                i++; j++; continue
+            }
+            if (++edits > 1) return false
+            when {
+                a.length > b.length -> i++
+                a.length < b.length -> j++
+                else -> { i++; j++ }
+            }
+        }
+        return edits + (a.length - i) + (b.length - j) <= 1
+    }
+
+    /** Query word index to snippet word index, in order; and the longest back-to-back stretch. */
+    private data class Alignment(val pairs: List<Pair<Int, Int>>) {
+        val run: Int = pairs.zipWithNext().fold(1 to 1) { (longest, current), (a, b) ->
+            val next = if (b.first == a.first + 1 && b.second == a.second + 1) current + 1 else 1
+            maxOf(longest, next) to next
+        }.first.let { if (pairs.isEmpty()) 0 else it }
+        val span: Int = if (pairs.isEmpty()) 0 else pairs.last().second - pairs.first().second
+
+        fun shifted(by: Int) = Alignment(pairs.map { (q, s) -> q to s + by })
+
+        fun isBetterThan(other: Alignment): Boolean = when {
+            pairs.size != other.pairs.size -> pairs.size > other.pairs.size
+            run != other.run -> run > other.run
+            else -> span < other.span
+        }
+    }
+
+    /** Longest common subsequence of [query] in [snippet], under [sameWord]. */
+    private fun align(query: List<String>, snippet: List<String>): Alignment {
+        val n = query.size
+        val m = snippet.size
+        val table = Array(n + 1) { IntArray(m + 1) }
+        for (i in n - 1 downTo 0) {
+            for (j in m - 1 downTo 0) {
+                table[i][j] = if (sameWord(query[i], snippet[j])) {
+                    table[i + 1][j + 1] + 1
+                } else {
+                    maxOf(table[i + 1][j], table[i][j + 1])
+                }
+            }
+        }
+        val pairs = mutableListOf<Pair<Int, Int>>()
+        var i = 0
+        var j = 0
+        while (i < n && j < m) {
+            when {
+                sameWord(query[i], snippet[j]) && table[i][j] == table[i + 1][j + 1] + 1 -> {
+                    pairs += i to j; i++; j++
+                }
+                table[i + 1][j] >= table[i][j + 1] -> i++
+                else -> j++
+            }
+        }
+        return Alignment(pairs)
+    }
+
+    private fun versionsOf(hit: LyricSearchHit) = TrackMatcher.parseTitle(hit.title, hit.artist).versions
+
+    private fun sameArtist(a: LyricSearchHit, b: LyricSearchHit) = TrackMatcher.sharesArtist(a.artist, b.artist)
+
+    private fun SearchResult.songOrNull(): Song? = when (this) {
+        is SearchResult.TopTrack -> song
+        is SearchResult.Track -> song
+        is SearchResult.Browse -> null
+    }
+
+    private fun SearchResult.videoId(): String? = songOrNull()?.videoId
+
+    private fun SearchResult.marked(): Boolean = when (this) {
+        is SearchResult.TopTrack -> lyricMatch != null
+        is SearchResult.Track -> lyricMatch != null
+        is SearchResult.Browse -> false
+    }
+
+    private fun SearchResult.marked(match: LyricMatch): SearchResult = when (this) {
+        is SearchResult.TopTrack -> copy(lyricMatch = match)
+        is SearchResult.Track -> copy(lyricMatch = match)
+        is SearchResult.Browse -> this
+    }
+
+    private val WORD = Regex("""[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*""")
+    private val APOSTROPHES = Regex("""['’]""")
+
+    /** The site's own editorial accounts: lists, translations, romanizations, genre staff. */
+    private val NOT_A_SONG_ARTIST = Regex("""\bgenius\b|\bmovie scripts\b|\bpitchfork\b""")
+
+    private val NOT_A_SONG_TITLE = Regex(
+        """\btranslation\b|\btraduccion\b|\btraducao\b|\btraduction\b|\bubersetzung\b|""" +
+            """\bromanized\b|\bromanization\b|\btrack ?list\b|\bscript\b|\bchapter\b|""" +
+            """\bcontribution log\b|\bquotes\b|\bbest songs\b|\bsongs based on\b|\bliner notes\b""",
+    )
+}

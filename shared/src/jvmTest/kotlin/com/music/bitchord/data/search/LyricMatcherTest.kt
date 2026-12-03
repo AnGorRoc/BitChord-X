@@ -1,0 +1,262 @@
+package com.music.bitchord.data.search
+
+import com.music.bitchord.data.lyrics.GeniusSearch
+import com.music.bitchord.data.model.LyricMatch
+import com.music.bitchord.data.model.LyricMatchStrength
+import com.music.bitchord.data.model.LyricSearchHit
+import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.model.Song
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Judged on real Genius answers (`resources/genius/lyric-search.json`) and
+ * hand-made YouTube pages standing in for what search would show.
+ */
+class LyricMatcherTest {
+
+    private val fixtures: Map<String, List<LyricSearchHit>> by lazy {
+        val text = checkNotNull(javaClass.getResource("/genius/lyric-search.json")).readText()
+        Json.parseToJsonElement(text).jsonArray.associate { entry ->
+            val obj = entry.jsonObject
+            obj["query"]!!.jsonPrimitive.content to GeniusSearch.parseLyricHits(obj["response"]!!.toString())
+        }
+    }
+
+    private fun hits(query: String) = checkNotNull(fixtures[query]) { "no fixture for '$query'" }
+
+    private fun accepted(query: String, rows: List<SearchResult> = emptyList()) =
+        LyricMatcher.accepted(query, hits(query), rows)
+
+    private fun song(id: String, title: String, artist: String) =
+        Song(videoId = id, title = title, artist = artist, thumbnailUrl = null)
+
+    private fun track(id: String, title: String, artist: String) = SearchResult.Track(song(id, title, artist))
+
+    private fun SearchResult.id() = when (this) {
+        is SearchResult.TopTrack -> song.videoId
+        is SearchResult.Track -> song.videoId
+        is SearchResult.Browse -> item.browseId
+    }
+
+    private fun SearchResult.match(): LyricMatch? = when (this) {
+        is SearchResult.TopTrack -> lyricMatch
+        is SearchResult.Track -> lyricMatch
+        is SearchResult.Browse -> null
+    }
+
+    private fun LyricMatch.highlighted() = highlights.joinToString(" ") { excerpt.substring(it) }
+
+    // ── Which queries are lines ─────────────────────────────────────────────
+
+    @Test
+    fun `sung lines are strong matches for their song`() {
+        mapOf(
+            "is this the real life is this just fantasy" to "Bohemian Rhapsody",
+            "caught in a landslide no escape from reality" to "Bohemian Rhapsody",
+            "quiero respirar tu cuello despacito" to "Despacito",
+            "i got a feeling that tonights gonna be a good night" to "I Gotta Feeling (Edit)",
+            "never gonna give you up never gonna let you down" to "Never Gonna Give You Up",
+            "hello from the other side" to "Hello",
+            "baby baby baby oh" to "Baby",
+        ).forEach { (query, title) ->
+            val lead = accepted(query).firstOrNull()
+            assertNotNull(lead, "no match for '$query'")
+            assertEquals(title, lead.hit.title, query)
+            assertEquals(LyricMatchStrength.STRONG, lead.score.strength, query)
+        }
+    }
+
+    @Test
+    fun `a misheard word still finds the line`() {
+        val lead = accepted("is this the reel life just fantasy").single()
+        assertEquals("Queen", lead.hit.artist)
+        assertEquals(1.0, lead.score.coverage)
+    }
+
+    @Test
+    fun `accents in the lyrics do not stand between the query and the line`() {
+        val songs = accepted("tu amor es un periodico de ayer").map { it.hit.artist }
+        assertTrue("Héctor Lavoe" in songs, songs.toString())
+    }
+
+    @Test
+    fun `made-up phrases and garbled lines match nothing, however many common words they share`() {
+        listOf(
+            "y yo que culpa tengo de tenerte en mi cabeza",
+            "the purple elephant danced over my broken television",
+            "nevr gona giv u up",
+            "cuando me enamoro quisiera que fuera para siempre",
+        ).forEach { query ->
+            assertEquals(emptyList(), accepted(query), query)
+        }
+    }
+
+    @Test
+    fun `short queries are titles or artists and never reach the lyrics site`() {
+        assertFalse(LyricMatcher.looksLikeLyrics("despacito"))
+        assertFalse(LyricMatcher.looksLikeLyrics("bad bunny"))
+        assertFalse(LyricMatcher.looksLikeLyrics("bohemian rhapsody"))
+        assertTrue(LyricMatcher.looksLikeLyrics("baby baby baby oh"))
+        assertEquals(emptyList(), accepted("bad bunny"))
+    }
+
+    @Test
+    fun `a query that is a song's title is left to YouTube`() {
+        assertEquals(emptyList(), accepted("we will we will rock you"))
+        assertEquals(emptyList(), accepted("y si fuera ella"))
+        val youtube = listOf(track("hdl", "Hips Don't Lie (feat. Wyclef Jean)", "Shakira"))
+        assertEquals(emptyList(), accepted("shakira hips dont lie", youtube))
+    }
+
+    @Test
+    fun `a small upload titled with the line counts only when YouTube puts it first`() {
+        val query = "is this the real life is this just fantasy"
+        val namesake = track("x2", "Is this the real life? Is this just fantasy?", "Lawrence")
+        val queen = track("q1", "Bohemian Rhapsody", "Queen")
+        assertEquals("Queen", accepted(query, listOf(queen, namesake)).first().hit.artist)
+        assertEquals(emptyList(), accepted(query, listOf(namesake, queen)))
+    }
+
+    @Test
+    fun `a line that opens with the title is still a line`() {
+        val lead = accepted("never gonna give you up never gonna let you down").first()
+        assertEquals("Rick Astley", lead.hit.artist)
+    }
+
+    @Test
+    fun `lists, translations and quote pages are not songs`() {
+        val bohemianTitleHits = hits("bohemian rhapsody")
+        assertTrue(LyricMatcher.isNotASong(bohemianTitleHits.first { it.artist == "Genius Lists" }))
+        assertTrue(LyricMatcher.isNotASong(hits("shakira hips dont lie").first { it.artist == "Rock Genius" }))
+        assertTrue(
+            hits("cuando me enamoro quisiera que fuera para siempre")
+                .filter { it.title.contains("Traducción") }
+                .all(LyricMatcher::isNotASong),
+        )
+        assertFalse(LyricMatcher.isNotASong(hits("is this the real life is this just fantasy").first()))
+    }
+
+    // ── One entry per song ──────────────────────────────────────────────────
+
+    @Test
+    fun `covers and remasters of the same song fold into the original`() {
+        val songs = accepted("is this the real life is this just fantasy").map { "${it.hit.title} - ${it.hit.artist}" }
+        assertEquals("Bohemian Rhapsody - Queen", songs.first())
+        assertTrue(songs.none { it.startsWith("Bohemian Rhapsody") && it != "Bohemian Rhapsody - Queen" }, songs.toString())
+    }
+
+    @Test
+    fun `the plain version stands for its remix by the same artist`() {
+        val lead = accepted("quiero respirar tu cuello despacito").first()
+        assertEquals("Despacito", lead.hit.title)
+        assertEquals("Luis Fonsi", lead.hit.artist)
+    }
+
+    @Test
+    fun `another song quoting the line needs a real share of the first one's audience`() {
+        val rick = accepted("never gonna give you up never gonna let you down").map { it.hit.artist }
+        assertFalse("Yung Gravy" in rick, rick.toString())
+        val adele = accepted("hello from the other side").map { it.hit.artist }
+        assertEquals(listOf("Adele"), adele)
+    }
+
+    @Test
+    fun `no more than three songs are lifted`() {
+        fixtures.keys.forEach { query -> assertTrue(accepted(query).size <= LyricMatcher.MAX_MATCHES, query) }
+    }
+
+    // ── Lifting YouTube's rows ──────────────────────────────────────────────
+
+    @Test
+    fun `a match YouTube already put first is marked where it is and nothing moves`() {
+        val rows = listOf(
+            SearchResult.TopTrack(song("q1", "Bohemian Rhapsody", "Queen")),
+            track("x1", "Dark Fantasy", "Kanye West"),
+            track("x2", "Is this the real life? Is this just fantasy?", "Lawrence"),
+        )
+        val outcome = LyricMatcher.apply("is this the real life is this just fantasy", hits("is this the real life is this just fantasy"), rows)
+
+        assertEquals(rows.map { it.id() }, outcome.rows.map { it.id() })
+        assertTrue(outcome.rows.first() is SearchResult.TopTrack)
+        assertNotNull(outcome.rows.first().match())
+        assertTrue(outcome.rows.drop(1).all { it.match() == null })
+        assertEquals(1, outcome.matched)
+        assertNull(outcome.unpaired)
+    }
+
+    @Test
+    fun `a match further down is lifted to the top and YouTube's order holds for the rest`() {
+        val rows = listOf(
+            track("x1", "Dark Fantasy", "Kanye West"),
+            SearchResult.Browse(com.music.bitchord.data.model.BrowseItem("UCq", "Queen", "Artist", null, com.music.bitchord.data.model.BrowseType.ARTIST)),
+            track("p1", "Bohemian Rhapsody", "Panic! At The Disco"),
+            track("q1", "Bohemian Rhapsody (Remastered 2011)", "Queen"),
+            track("q2", "Bohemian Rhapsody (Official Video Remastered)", "Queen"),
+        )
+        val outcome = LyricMatcher.apply("is this the real life is this just fantasy", hits("is this the real life is this just fantasy"), rows)
+
+        assertEquals(listOf("q1", "x1", "UCq", "p1", "q2"), outcome.rows.map { it.id() })
+        assertNotNull(outcome.rows.first().match())
+        assertNull(outcome.rows.first { it.id() == "p1" }.match(), "a cover by someone else is not the match")
+        assertNull(outcome.rows.first { it.id() == "q2" }.match(), "YouTube's first version stands for the song")
+    }
+
+    @Test
+    fun `nothing holds up and the page comes back untouched`() {
+        val rows = listOf(track("a", "Distancia", "Porta"), track("b", "Something", "Someone"))
+        val outcome = LyricMatcher.apply("y yo que culpa tengo de tenerte en mi cabeza", hits("y yo que culpa tengo de tenerte en mi cabeza"), rows)
+        assertEquals(rows, outcome.rows)
+        assertEquals(0, outcome.matched)
+        assertNull(outcome.unpaired)
+    }
+
+    @Test
+    fun `a strong match missing from YouTube's page is handed back for a search of its own`() {
+        val rows = listOf(track("x1", "Dark Fantasy", "Kanye West"), track("x2", "Fantasy", "Mariah Carey"))
+        val query = "is this the real life is this just fantasy"
+        val outcome = LyricMatcher.apply(query, hits(query), rows)
+
+        assertEquals(rows, outcome.rows)
+        val unpaired = assertNotNull(outcome.unpaired)
+        assertEquals("Queen", unpaired.hit.artist)
+
+        val found = song("q9", "Bohemian Rhapsody", "Queen")
+        val withIt = LyricMatcher.withSong(outcome.rows + track("q9", "Bohemian Rhapsody", "Queen"), found, unpaired)
+        assertEquals(listOf("q9", "x1", "x2"), withIt.map { it.id() })
+        assertNotNull(withIt.first().match())
+    }
+
+    // ── The excerpt ─────────────────────────────────────────────────────────
+
+    @Test
+    fun `the excerpt is the matched line with the query's words highlighted`() {
+        val lead = accepted("is this the real life is this just fantasy").first()
+        val match = LyricMatcher.lyricMatchOf(lead)
+        assertEquals("Is this the real life? Is this just fantasy?", match.excerpt)
+        assertEquals("Is this the real life Is this just fantasy", match.highlighted())
+    }
+
+    @Test
+    fun `a match across two lines shows both, joined`() {
+        val lead = accepted("never gonna give you up never gonna let you down").first()
+        val match = LyricMatcher.lyricMatchOf(lead)
+        assertTrue(" / " in match.excerpt, match.excerpt)
+        assertEquals("Never gonna give you up Never gonna let you down", match.highlighted())
+        assertFalse('\n' in match.excerpt)
+    }
+
+    @Test
+    fun `a typo is highlighted on the word as sung`() {
+        val match = LyricMatcher.lyricMatchOf(accepted("is this the reel life just fantasy").single())
+        assertTrue("real" in match.highlighted(), match.highlighted())
+    }
+}

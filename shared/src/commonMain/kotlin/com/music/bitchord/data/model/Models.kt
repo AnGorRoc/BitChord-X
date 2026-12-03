@@ -524,9 +524,30 @@ data class BrowseItem(
 /** Search rows are heterogeneous once filters other than "Songs" are used. */
 sealed interface SearchResult {
     /** The promoted card returned only at the head of an unfiltered search. */
-    data class TopTrack(val song: Song) : SearchResult
-    data class Track(val song: Song) : SearchResult
+    data class TopTrack(val song: Song, val lyricMatch: LyricMatch? = null) : SearchResult
+    data class Track(val song: Song, val lyricMatch: LyricMatch? = null) : SearchResult
     data class Browse(val item: BrowseItem) : SearchResult
+}
+
+/**
+ * Why a search row was put at the head of the results: the query is a line
+ * of this song's lyrics. Set only when the line really is there, in order;
+ * see `LyricMatcher`.
+ */
+data class LyricMatch(
+    /** The lyric line(s) holding the match, on one line, breaks shown as " / ". */
+    val excerpt: String,
+    /** The words of [excerpt] that are the query, as index ranges into it. */
+    val highlights: List<IntRange>,
+    val strength: LyricMatchStrength,
+)
+
+enum class LyricMatchStrength {
+    /** Nearly every word of the query, in order: the line itself. */
+    STRONG,
+
+    /** Most of the query, with a long unbroken run of it: the line, misremembered. */
+    DECENT,
 }
 
 enum class SearchFilter(
