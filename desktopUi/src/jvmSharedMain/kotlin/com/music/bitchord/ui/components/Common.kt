@@ -5,6 +5,12 @@ import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
 import com.music.bitchord.ui.AppUi
 import com.music.bitchord.sharedui.resources.*
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import com.music.bitchord.data.model.LyricMatch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
@@ -339,6 +345,11 @@ fun SongRow(
     activeTint: Color = MaterialTheme.colorScheme.primary,
     /** Search results use artwork bars instead of the usual current-song icon. */
     searchPlayingStyle: Boolean = false,
+    /**
+     * Why search put this row first: the query is a line of its lyrics. Shown
+     * as a third line, the lyric with the query's words picked out.
+     */
+    lyricMatch: LyricMatch? = null,
     /** True while a Downloads row belongs to the current multi-selection. */
     selected: Boolean = false,
     /**
@@ -370,9 +381,59 @@ fun SongRow(
             isPlaying = isPlaying,
             activeTint = activeTint,
             searchPlayingStyle = searchPlayingStyle,
+            lyricMatch = lyricMatch,
             selected = selected,
             showSourceQuality = showSourceQuality,
             trailing = trailing,
+        )
+    }
+}
+
+/**
+ * The lyric a search query matched, under a result: a quote mark in the
+ * accent, then the line, the query's words in full colour and weight and the
+ * rest in the row's dim subtitle tone. One line; the start is moved up to the
+ * match (see [LyricMatch.focused]) so the ellipsis never eats it.
+ */
+@Composable
+fun LyricMatchLine(
+    match: LyricMatch,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    accent: Color = MaterialTheme.colorScheme.primary,
+) {
+    val shown = remember(match) { match.focused() }
+    val emphasis = MaterialTheme.colorScheme.onBackground
+    val text = remember(shown, color, emphasis) {
+        buildAnnotatedString {
+            append(shown.excerpt)
+            addStyle(SpanStyle(color = color), 0, shown.excerpt.length)
+            shown.highlights.forEach { range ->
+                addStyle(
+                    SpanStyle(color = emphasis, fontWeight = FontWeight.SemiBold),
+                    range.first,
+                    (range.last + 1).coerceAtMost(shown.excerpt.length),
+                )
+            }
+        }
+    }
+    val description = stringResource(Res.string.lyric_match_description, match.excerpt)
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.FormatQuote,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -511,6 +572,7 @@ private fun SongRowContent(
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
     searchPlayingStyle: Boolean = false,
+    lyricMatch: LyricMatch? = null,
     selected: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
@@ -615,6 +677,10 @@ private fun SongRowContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (lyricMatch != null) {
+                Spacer(Modifier.height(2.dp))
+                LyricMatchLine(lyricMatch, color = subtitleColor, accent = activeTint)
             }
         }
         if (downloadedTint != null) {

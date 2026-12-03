@@ -126,6 +126,7 @@
     <string name="no_lyrics_for_track">No hay letra para esta canción</string>
     <string name="no_lyrics_found">No se encontró la letra</string>
     <string name="now_playing">Reproduciendo</string>
+    <string name="lyric_match_description">Coincide con la letra: %1$s</string>
     <string name="open_lyrics">Letras</string>
     <string name="pause">Pausar</string>
     <string name="play">Reproducir</string>

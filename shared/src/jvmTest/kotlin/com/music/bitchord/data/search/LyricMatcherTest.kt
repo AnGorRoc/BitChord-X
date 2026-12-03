@@ -257,6 +257,21 @@ class LyricMatcherTest {
     }
 
     @Test
+    fun `a match deep in its line is shown from just before it`() {
+        val match = LyricMatch(
+            excerpt = "van pidiendo más / Esto hay que tomarlo sin ningún apuro / Despacito / Quiero respirar tu cuello",
+            highlights = listOf(71 until 77, 78 until 86),
+            strength = LyricMatchStrength.STRONG,
+        )
+        val focused = match.focused()
+        assertTrue(focused.excerpt.startsWith("… "), focused.excerpt)
+        assertEquals("Quiero respirar", focused.highlighted())
+        assertTrue(focused.excerpt.indexOf("Quiero") <= 2 + 16)
+        val near = LyricMatch("Is this the real life?", listOf(0 until 2), LyricMatchStrength.STRONG)
+        assertEquals(near, near.focused())
+    }
+
+    @Test
     fun `a typo is highlighted on the word as sung`() {
         val match = LyricMatcher.lyricMatchOf(accepted("is this the reel life just fantasy").single())
         assertTrue("real" in match.highlighted(), match.highlighted())

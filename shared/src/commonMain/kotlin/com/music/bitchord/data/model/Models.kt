@@ -540,7 +540,28 @@ data class LyricMatch(
     /** The words of [excerpt] that are the query, as index ranges into it. */
     val highlights: List<IntRange>,
     val strength: LyricMatchStrength,
-)
+) {
+    /**
+     * This match as one row can show it: when the matched words start far into
+     * [excerpt], the lead-in is cut at a word boundary and marked with "…", so
+     * a single ellipsized line still opens on the words that matched.
+     */
+    fun focused(maxLead: Int = 16): LyricMatch {
+        val first = highlights.firstOrNull()?.first ?: return this
+        if (first <= maxLead) return this
+        // Start at the last word boundary at most maxLead before the match.
+        val from = (first - maxLead).let { floor ->
+            val space = excerpt.indexOf(' ', floor)
+            if (space in floor until first) space + 1 else first
+        }
+        val prefix = "… "
+        val shift = prefix.length - from
+        return copy(
+            excerpt = prefix + excerpt.substring(from),
+            highlights = highlights.map { (it.first + shift)..(it.last + shift) },
+        )
+    }
+}
 
 enum class LyricMatchStrength {
     /** Nearly every word of the query, in order: the line itself. */

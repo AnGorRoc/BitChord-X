@@ -380,6 +380,7 @@ fun SearchScreen(
                             when (row) {
                                 is SearchResult.TopTrack -> SongRow(
                                     song = row.song,
+                                    lyricMatch = row.lyricMatch,
                                     onClick = {
                                         onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
                                     },
@@ -391,6 +392,7 @@ fun SearchScreen(
                                 )
                                 is SearchResult.Track -> SongRow(
                                     song = row.song,
+                                    lyricMatch = row.lyricMatch,
                                     onClick = {
                                         onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
                                     },
