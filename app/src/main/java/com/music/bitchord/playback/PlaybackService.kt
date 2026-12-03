@@ -1549,7 +1549,7 @@ class PlaybackService : MediaLibraryService() {
                 .collectLatest { enabled ->
                     refreshCustomLayouts()
                     publishWidgetState()
-                    (mediaSession?.player as? SessionPlayer)?.onShuffleChanged(enabled)
+                    activeSessionPlayer()?.onShuffleChanged(enabled)
                 }
         }
         // While the watch is the speaker this process serves its audio, and a
@@ -2322,6 +2322,9 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** The app's own SessionPlayer behind the session's stable facade. */
+    private fun activeSessionPlayer(): SessionPlayer? = sessionTarget(mediaSession?.player) as? SessionPlayer
+
     /**
      * The stream a Cast receiver can open for [item], or null when there is none
      * it can: a file the listener imported, a network share, a source that needs
@@ -2511,7 +2514,7 @@ class PlaybackService : MediaLibraryService() {
             },
             syncedLines = ::loopMixLyrics,
             loudnessGain = ::loudnessGainFor,
-            onMixPositionJump = { wrapped -> (mediaSession?.player as? SessionPlayer)?.announceMixPosition(wrapped) },
+            onMixPositionJump = { wrapped -> activeSessionPlayer()?.announceMixPosition(wrapped) },
             tapOf = { target ->
                 when {
                     target === player -> activeTap()
@@ -3451,7 +3454,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun replayFromHistory(args: Bundle): Boolean {
         if (ListenTogether.state.value.controlsLocked || ListenTogether.state.value.inParty) return false
-        val activePlayer = mediaSession?.player as? SessionPlayer ?: return false
+        val activePlayer = activeSessionPlayer() ?: return false
         val requestedIndex = args.getInt(EXTRA_QUEUE_MOVE_INDEX, -1)
         val entryId = args.getString(EXTRA_QUEUE_MOVE_ENTRY)
         val mediaId = args.getString(EXTRA_QUEUE_MOVE_MEDIA)
@@ -9992,7 +9995,7 @@ class PlaybackService : MediaLibraryService() {
             var available = false
             DacVolume.level.collect { level ->
                 val now = level != null
-                (mediaSession?.player as? SessionPlayer)?.onDacVolumeChanged(routeChanged = now != available)
+                activeSessionPlayer()?.onDacVolumeChanged(routeChanged = now != available)
                 available = now
             }
         }

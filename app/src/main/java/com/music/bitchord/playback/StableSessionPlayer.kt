@@ -65,6 +65,9 @@ internal class StableSessionPlayer(
         delegate.addListener(relay)
     }
 
+    /** The deck this facade currently forwards to. */
+    val current: Player get() = delegate
+
     fun switchTo(next: Player) {
         if (released || next === delegate) return
         delegate.removeListener(relay)
@@ -288,6 +291,14 @@ internal class StableSessionPlayer(
         return done()
     }
 }
+
+/**
+ * The player behind the session: the facade's current deck, or [player] itself
+ * when it is not a facade. The session always holds a [StableSessionPlayer], so
+ * code that needs the app's own SessionPlayer has to look through it — a plain
+ * `mediaSession.player as? SessionPlayer` is always null.
+ */
+internal fun sessionTarget(player: Player?): Player? = (player as? StableSessionPlayer)?.current ?: player
 
 /**
  * The delegate's timeline in queue order whatever the shuffle flag says.
