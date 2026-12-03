@@ -124,7 +124,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import com.music.bitchord.data.sources.AddonSource
-import com.music.bitchord.data.sources.LyricSearch
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.SourceResolver
 import com.music.bitchord.data.sources.TrackMatcher
@@ -395,16 +394,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val rows: List<SearchResult>,
         val continuation: String?,
         val cachedAtMs: Long = System.currentTimeMillis(),
-        /** For a lyric search, the verse each matched song holds, by videoId. */
-        val verses: Map<String, String> = emptyMap(),
     )
-
-    /**
-     * For a search read as a line of lyrics, the verse that matched under each
-     * song that holds it, by videoId. Empty for any other search.
-     */
-    private val _searchLyricVerses = MutableStateFlow<Map<String, String>>(emptyMap())
-    val searchLyricVerses: StateFlow<Map<String, String>> = _searchLyricVerses.asStateFlow()
 
     private data class SearchSession(
         val key: String,
@@ -3369,7 +3359,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     (System.currentTimeMillis() - exact.cachedAtMs) <= SEARCH_CACHE_TTL_MS
                 val cached = exact?.rows ?: prefixMatch(request.query, request.filter)
                 _results.value = cached?.let { UiState.Success(it) } ?: UiState.Loading
-                _searchLyricVerses.value = exact?.verses.orEmpty()
                 // An explicit submit still has to reach the server even when
                 // the same query is cached: that call is what records it in
                 // the account's history.
@@ -3404,36 +3393,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     onSuccess = { page -> published(page, key, request.requestId) },
                     onFailure = { failure -> UiState.Error(failure.friendly()) },
                 )
-                if (result.getOrNull()?.lyricLine == true) {
-                    checkLyricLine(request.query, key, request.requestId)
-                }
             }
-    }
-
-    /**
-     * For a search read as a line of lyrics: reads the lyrics of the first
-     * few songs and moves the ones that hold the line to the top, each with
-     * its verse. The results are already on screen while this runs. Started
-     * apart from the search pipeline so a newer search never cancels its
-     * requests mid-flight; a result for a superseded search is dropped.
-     */
-    private fun checkLyricLine(query: String, key: String, requestId: Long) {
-        val rows = (_results.value as? UiState.Success)?.data ?: return
-        viewModelScope.launch {
-            val check = runCatching { YtMusicRepository.checkLyricLine(query, rows, anonymous = false) }
-                .getOrElse { if (it is CancellationException) throw it else LyricSearch.Check(emptyMap()) }
-            if (check.matches.isEmpty() || requestId != newestRequestId.get()) return@launch
-            val current = (_results.value as? UiState.Success)?.data ?: return@launch
-            val withAdded = (current + check.added.map { SearchResult.Track(it) }).distinctBy(::searchResultKey)
-            val reranked = LyricSearch.rerank(withAdded, check.matches)
-            val verses = check.matches.mapValues { it.value.verse }.filterValues { it.isNotBlank() }
-            searchCache.put(
-                key,
-                SearchCacheEntry(reranked, searchSession?.continuation, verses = verses),
-            )
-            _results.value = UiState.Success(reranked)
-            _searchLyricVerses.value = verses
-        }
     }
 
     /**

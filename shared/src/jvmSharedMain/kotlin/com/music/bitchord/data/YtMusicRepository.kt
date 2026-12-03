@@ -30,10 +30,6 @@ import com.music.bitchord.data.model.TrackFilter
 import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.VersionTimeMap
 import com.music.bitchord.data.model.WatchTarget
-import com.music.bitchord.data.lyrics.LyricsCache
-import com.music.bitchord.data.lyrics.LyricsSource
-import com.music.bitchord.data.lyrics.YouTubeMusicLyrics
-import com.music.bitchord.data.sources.LyricSearch
 import com.music.bitchord.data.sources.TrackMatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +41,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -62,12 +57,6 @@ import java.util.concurrent.ConcurrentHashMap
 object YtMusicRepository {
 
     private const val TAG = "BitChord"
-
-    /** How long one song's lyrics may take while a lyric search is being checked. */
-    private const val LYRIC_CHECK_TIMEOUT_MS = 5_000L
-
-    /** How many album or artist cards a lyric check follows to find the original. */
-    private const val ORIGINAL_LOOKUPS = 2
     private val moodGenreShelfCache = ConcurrentHashMap<String, List<HomeShelf>>()
     // Includes unchanged video fallbacks as well as successful matches. The
     // queue prefetcher asks before a track becomes current; remembering its
@@ -538,8 +527,6 @@ object YtMusicRepository {
     data class SearchPage(
         val rows: List<SearchResult>,
         val continuation: String?,
-        /** The query read as a line of lyrics; see [LyricSearch] and [checkLyricLine]. */
-        val lyricLine: Boolean = false,
     )
 
     /**
@@ -573,118 +560,9 @@ object YtMusicRepository {
                     }
                     else -> TrackFilter.prioritizeAndFilterSearchResults(deduped, query, filter)
                 }
-                val lyricLine = filter == SearchFilter.ALL &&
-                    LyricSearch.isLyricLine(query, refined, page.topVideo)
-                SearchPage(
-                    rows = if (lyricLine) lyricRows(query, refined, page.topVideo, anonymous) else refined,
-                    continuation = page.continuation,
-                    lyricLine = lyricLine,
-                )
+                SearchPage(refined, page.continuation)
             }
         }
-
-    /**
-     * Reads the lyrics of the first few songs in [rows] and returns, by
-     * videoId, those that hold [query] — see [LyricSearch.match]. Only
-     * YouTube Music's own Lyrics tab is asked, the service the search already
-     * talks to, and anything the lyrics cache already holds is used first.
-     * Each song gets [LYRIC_CHECK_TIMEOUT_MS]; one that doesn't answer in
-     * time is simply not a match.
-     *
-     * When what matched are covers, the original may be on the page only as
-     * an album or artist card — see [LyricSearch.originalArtists]. Then one
-     * Songs search for "title artist" fetches it, and it is added, marked as
-     * the original, once its own lyrics confirm the line.
-     */
-    suspend fun checkLyricLine(
-        query: String,
-        rows: List<SearchResult>,
-        anonymous: Boolean = true,
-    ): LyricSearch.Check {
-        val checked = LyricSearch.songsToCheck(rows)
-        val matches = coroutineScope {
-            checked.map { song ->
-                async(Dispatchers.IO) { matchOf(query, song)?.let { song.videoId to it } }
-            }.awaitAll().filterNotNull().toMap()
-        }
-        if (matches.isEmpty()) return LyricSearch.Check(matches)
-
-        val matchedSongs = checked.filter { it.videoId in matches }
-        val best = matchedSongs.maxBy { matches.getValue(it.videoId).score }
-        val title = LyricSearch.coreTitle(best.title)
-        val matchedArtists = matchedSongs.flatMap { song -> listOf(song.artist) + song.artists.map { it.name } }
-        for (artist in LyricSearch.originalArtists(rows, title, matchedArtists).take(ORIGINAL_LOOKUPS)) {
-            val found = searchPage("$title $artist", SearchFilter.SONGS, anonymous).getOrNull()
-                ?.rows.orEmpty()
-                .mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song }
-            val original = LyricSearch.recordingBy(found, title, artist) ?: continue
-            if (original.videoId in matches) continue
-            val match = matchOf(query, original) ?: continue
-            return LyricSearch.Check(
-                matches + (original.videoId to match.copy(original = true)),
-                added = listOf(original),
-            )
-        }
-        return LyricSearch.Check(matches)
-    }
-
-    private suspend fun matchOf(query: String, song: Song): LyricSearch.Match? =
-        withTimeoutOrNull(LYRIC_CHECK_TIMEOUT_MS) { lyricLinesOf(song) }
-            ?.let { LyricSearch.match(query, it) }
-
-    private suspend fun lyricLinesOf(song: Song): List<String>? {
-        (
-            LyricsCache.get(song.videoId, song.title, song.artist, null)
-                ?: LyricsCache.get(song.videoId, song.title, song.artist, LyricsSource.YOUTUBE_MUSIC)
-            )?.let { cached ->
-            return cached.lines.map { it.text }
-        }
-        val lines = try {
-            YouTubeMusicLyrics.lyrics(song.videoId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        } ?: return null
-        LyricsCache.put(song.videoId, song.title, song.artist, LyricsSource.YOUTUBE_MUSIC, lines)
-        return lines.map { it.text }
-    }
-
-    /**
-     * The All tab's [rows] for a line of lyrics, with the top video's song put
-     * first and the Songs tab's best rows added — see [LyricSearch]. Asked
-     * only once All has shown the query is a lyric, so an ordinary search
-     * costs no extra request. A failed Songs request leaves All as it was.
-     */
-    private suspend fun lyricRows(
-        query: String,
-        rows: List<SearchResult>,
-        topVideo: Song?,
-        anonymous: Boolean,
-    ): List<SearchResult> {
-        val songsTab = try {
-            val page = InnertubeParser.parseSearchPage(Innertube.search(query, SearchFilter.SONGS.params, anonymous))
-            TrackFilter.prioritizeAndFilterSearchResults(
-                page.rows.distinctBy { it.identityKey() },
-                query,
-                SearchFilter.SONGS,
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "lyric search: songs tab failed: ${e.message}")
-            emptyList()
-        }
-        val candidates = (rows + songsTab).mapNotNull { row ->
-            when (row) {
-                is SearchResult.TopTrack -> row.song
-                is SearchResult.Track -> row.song
-                is SearchResult.Browse -> null
-            }
-        }
-        val top = topVideo?.let { LyricSearch.songVersionOf(it, candidates) }
-        return LyricSearch.merge(rows, top, songsTab)
-    }
 
     /** Fetches the next page of a search only when the result list needs it. */
     suspend fun searchContinuation(

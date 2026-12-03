@@ -100,11 +100,6 @@ fun SearchScreen(
     onFilterChange: (SearchFilter) -> Unit,
     showDjSetsFilter: Boolean = false,
     results: UiState<List<SearchResult>>?,
-    /**
-     * For a search read as a line of lyrics, the verse each matched song
-     * holds, by videoId; shown under that song so it is clear why it is there.
-     */
-    lyricVerses: Map<String, String> = emptyMap(),
     loadingMore: Boolean,
     onLoadMore: () -> Unit,
     listState: LazyListState,
@@ -445,12 +440,6 @@ fun SearchScreen(
                                 onLongPress = onBrowseLongPress?.let { { it(row.item) } },
                             )
                         }
-                        val verse = when (row) {
-                            is SearchResult.TopTrack -> lyricVerses[row.song.videoId]
-                            is SearchResult.Track -> lyricVerses[row.song.videoId]
-                            is SearchResult.Browse -> null
-                        }
-                        if (verse != null) LyricVerse(verse)
                         if (index < results.data.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
@@ -1029,22 +1018,6 @@ private fun RecentSearchEntityRow(
             }
         }
     }
-}
-
-/** The verse a lyric search matched, under the song's row and aligned with its title. */
-@Composable
-private fun LyricVerse(verse: String) {
-    Text(
-        text = "“$verse”",
-        style = MaterialTheme.typography.bodySmall,
-        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 2,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = ROW_DIVIDER_INSET, end = PAGE_GUTTER, bottom = 10.dp),
-    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
