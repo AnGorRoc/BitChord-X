@@ -138,7 +138,7 @@ class LyricLift(
         outcome == null || outcome.matched == 0 && outcome.unpaired == null ->
             "${answer.lyricHits.size} lyric hits, ${answer.titleHits.size} title hits, none holds up"
         else -> "${outcome.matched} lifted" +
-            (outcome.unpaired?.let { ", not on the page: ${it.hit.title} - ${it.hit.artist}" } ?: "")
+            (outcome.unpaired?.let { ", to look up: ${it.hit.title} - ${it.hit.artist}" } ?: "")
     }
 
     private fun log(message: String) = DebugLog.d(TAG, message)

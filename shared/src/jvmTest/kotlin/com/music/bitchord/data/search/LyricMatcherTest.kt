@@ -238,6 +238,76 @@ class LyricMatcherTest {
     }
 
     @Test
+    fun `a song the lyrics site knows only by a cover pairs with YouTube's own top row of that title`() {
+        val query = "is this the real life is this just fantasy"
+        val cover = answer(query).lyricHits.first()
+            .copy(artist = "Some Cover Band", featuredArtists = emptyList(), pageviews = 20_000)
+        val rows = listOf(
+            track("x1", "Dark Fantasy", "Kanye West"),
+            track("q1", "Bohemian Rhapsody", "Queen"),
+        )
+        val outcome = LyricMatcher.apply(query, LyricSearchAnswer(listOf(cover)), rows)
+        assertEquals(listOf("q1", "x1"), outcome.rows.map { it.id() })
+        assertNull(outcome.unpaired)
+
+        // Far down the page, a namesake is not taken for it.
+        val far = List(5) { track("f$it", "Filler $it", "Nobody") } + track("q1", "Bohemian Rhapsody", "Queen")
+        assertEquals(0, LyricMatcher.apply(query, LyricSearchAnswer(listOf(cover)), far).matched)
+    }
+
+    @Test
+    fun `a well-read original with only a cover on the page is lifted as the cover, then looked up`() {
+        val query = "is this the real life is this just fantasy"
+        val original = answer(query).lyricHits.first()
+        val rows = listOf(
+            track("x1", "Dark Fantasy", "Kanye West"),
+            track("c1", "Bohemian Rhapsody", "Some Cover Band"),
+        )
+        val outcome = LyricMatcher.apply(query, LyricSearchAnswer(listOf(original)), rows)
+        assertEquals(listOf("c1", "x1"), outcome.rows.map { it.id() })
+        assertNotNull(outcome.rows.first().match())
+        assertEquals(original, assertNotNull(outcome.unpaired).hit)
+
+        // Found: the original goes on top, the cover stays but loses the line.
+        val withIt = LyricMatcher.withSong(outcome.rows, song("q9", "Bohemian Rhapsody", "Queen"), outcome.unpaired!!)
+        assertEquals(listOf("q9", "c1", "x1"), withIt.map { it.id() })
+        assertNotNull(withIt.first().match())
+        assertNull(withIt[1].match())
+    }
+
+    @Test
+    fun `a well-read cover in the lyrics site, or a version, does not displace YouTube's original`() {
+        val query = "is this the real life is this just fantasy"
+        val rows = listOf(track("x1", "Dark Fantasy", "Kanye West"), track("q1", "Bohemian Rhapsody", "Queen"))
+        val hit = answer(query).lyricHits.first()
+        val modest = hit.copy(artist = "Boy Band", featuredArtists = emptyList(), pageviews = 13_000)
+        val version = hit.copy(title = "Bohemian Rhapsody (From Singer 2018)", artist = "Boy Band", featuredArtists = emptyList())
+        for (cover in listOf(modest, version)) {
+            val outcome = LyricMatcher.apply(query, LyricSearchAnswer(listOf(cover)), rows)
+            assertEquals("q1", outcome.rows.first().id())
+            assertNull(outcome.unpaired, cover.title)
+        }
+    }
+
+    @Test
+    fun `an obscure song missing from the page is not looked up`() {
+        val query = "is this the real life is this just fantasy"
+        val obscure = answer(query).lyricHits.first().copy(pageviews = null)
+        val rows = listOf(track("x1", "Dark Fantasy", "Kanye West"))
+        assertNull(LyricMatcher.apply(query, LyricSearchAnswer(listOf(obscure)), rows).unpaired)
+        val known = obscure.copy(pageviews = LyricMatcher.MIN_LOOKUP_PAGEVIEWS)
+        assertNotNull(LyricMatcher.apply(query, LyricSearchAnswer(listOf(known)), rows).unpaired)
+    }
+
+    @Test
+    fun `a query asking for a title's lyrics is a title, not a line`() {
+        assertFalse(LyricMatcher.looksLikeLyrics("the weeknd blinding lights lyrics"))
+        assertFalse(LyricMatcher.looksLikeLyrics("bad bunny titi me pregunto letra"))
+        assertFalse(LyricMatcher.looksLikeLyrics("ed sheeran perfect official video"))
+        assertTrue(LyricMatcher.looksLikeLyrics("is this the real life is this just fantasy"))
+    }
+
+    @Test
     fun `a song found on its own goes above matches already lifted`() {
         val query = "is this the real life is this just fantasy"
         val lead = accepted(query).first()

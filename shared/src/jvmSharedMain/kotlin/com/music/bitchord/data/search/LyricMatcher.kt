@@ -45,7 +45,7 @@ object LyricMatcher {
     const val MAX_MATCHES = 3
 
     private const val STRONG_COVERAGE = 0.85
-    private const val DECENT_COVERAGE = 0.70
+    private const val DECENT_COVERAGE = 0.75
     private const val DECENT_RUN = 4
 
     /** Share of the query's words a song's title and artist must hold for the query to be that title. */
@@ -56,6 +56,42 @@ object LyricMatcher {
 
     /** A second song with the same line must have at least this share of the first one's page views. */
     private const val SECONDARY_PAGEVIEW_SHARE = 0.10
+
+    /**
+     * A song missing from YouTube's page is only looked up when the lyrics
+     * site counts at least this many page views for it (it hides the count
+     * for little-read pages). Lines nobody sang often enough to be known — a
+     * pangram, a genre's name — then land on songs too obscure to be what
+     * was meant; a page of YouTube results holding the song is evidence
+     * enough on its own, but a lookup is not.
+     */
+    const val MIN_LOOKUP_PAGEVIEWS = 10_000L
+
+    /**
+     * For a well-known song the lyrics site often indexes only its covers
+     * (the original's lyrics are licensed apart). A row this high on
+     * YouTube's page with the cover's title is taken as the song meant,
+     * whoever sings it: YouTube ranked it for the line, and the title agrees.
+     */
+    private const val COVER_PAIR_ROWS = 5
+
+    /**
+     * The reverse of the cover rule above: the lyrics site names the original
+     * ("Porque Te Vas" by Jeanette) and YouTube's page holds only a cover.
+     * The cover is still lifted at once, but a hit read this often, under its
+     * plain title, is the recording that was meant, so it is also looked up
+     * on its own and put above the cover. The bar is high and the title must
+     * be plain because the lyrics site also holds well-read covers ("From
+     * Singer 2018", a boy band's "Yesterday"), and those must not push the
+     * original YouTube found off the top.
+     */
+    const val MIN_ORIGINAL_PAGEVIEWS = 100_000L
+
+    /**
+     * Words that say the query is a title being looked up ("… lyrics",
+     * "… letra", "… official video"), not a line being remembered.
+     */
+    private val TITLE_MARKERS = setOf("lyrics", "lyric", "letra", "letras", "karaoke", "official", "oficial")
 
     /** One word of the query found at [range] of the snippet. */
     private data class Token(val text: String, val range: IntRange)
@@ -78,8 +114,10 @@ object LyricMatcher {
      * What a lyrics answer did to a page of results.
      *
      * [rows] is the page with the matched rows lifted and marked. [unpaired]
-     * is the best hit YouTube's page did not hold, when it is strong: the one
-     * worth a search of its own (see [withSong]).
+     * is the best hit when it is strong and YouTube's page did not hold its
+     * recording — missing, or only there as someone else's cover (see
+     * [MIN_ORIGINAL_PAGEVIEWS]): the one worth a search of its own (see
+     * [withSong]).
      */
     data class Outcome(
         val rows: List<SearchResult>,
@@ -91,7 +129,10 @@ object LyricMatcher {
     fun queryWords(query: String): List<String> = tokens(query).map { it.text }
 
     /** Whether [query] is long enough to be a line rather than a title; the gate for asking at all. */
-    fun looksLikeLyrics(query: String): Boolean = queryWords(query).size >= MIN_QUERY_WORDS
+    fun looksLikeLyrics(query: String): Boolean {
+        val words = queryWords(query)
+        return words.size >= MIN_QUERY_WORDS && words.none { it in TITLE_MARKERS }
+    }
 
     /**
      * Lifts the rows of [rows] whose songs are good lyrics matches for
@@ -102,8 +143,18 @@ object LyricMatcher {
         val accepted = accepted(query, answer)
         if (accepted.isEmpty()) return Outcome(rows, matched = 0, unpaired = null)
         val paired = pair(accepted, rows)
-        val unpaired = accepted.first()
-            .takeIf { first -> first.score.strength == LyricMatchStrength.STRONG && paired.none { it.first == first } }
+        val first = accepted.first()
+        val views = first.hit.pageviews ?: 0L
+        val firstRow = paired.firstOrNull { it.first == first }?.second
+        val unpaired = first.takeIf {
+            first.score.strength == LyricMatchStrength.STRONG && when {
+                firstRow == null -> views >= MIN_LOOKUP_PAGEVIEWS
+                // Paired only with someone else's recording of it.
+                !TrackMatcher.sharesArtist(creditOf(first.hit), firstRow.songOrNull()!!.artist) ->
+                    views >= MIN_ORIGINAL_PAGEVIEWS && isPlainTitle(first.hit)
+                else -> false
+            }
+        }
         return Outcome(lift(rows, paired), matched = paired.size, unpaired = unpaired)
     }
 
@@ -112,11 +163,15 @@ object LyricMatcher {
      * answer to [Outcome.unpaired], found by a search of its own. First even
      * above rows already lifted, since [Outcome.unpaired] is always the lyrics
      * site's best hit. Any row already holding the same video leaves its
-     * place for it.
+     * place for it, and a cover lifted for the same hit stays where it is
+     * but loses its line: the match is now the song itself.
      */
     fun withSong(rows: List<SearchResult>, song: Song, accepted: Accepted): List<SearchResult> {
-        val lifted = SearchResult.Track(song, lyricMatchOf(accepted))
-        return listOf(lifted) + rows.filterNot { it.videoId() == song.videoId }
+        val match = lyricMatchOf(accepted)
+        val lifted = SearchResult.Track(song, match)
+        return listOf(lifted) + rows
+            .filterNot { it.videoId() == song.videoId }
+            .map { if (it.lyricMatch() == match) it.unmarked() else it }
     }
 
     /** What to look for on YouTube for [hit]: its title and its full credit. */
@@ -269,15 +324,18 @@ object LyricMatcher {
      */
     fun pair(accepted: List<Accepted>, rows: List<SearchResult>): List<Pair<Accepted, SearchResult>> {
         val taken = mutableSetOf<String>()
+        val top = rows.take(COVER_PAIR_ROWS)
         return accepted.mapNotNull { candidate ->
             val core = TrackMatcher.parseTitle(candidate.hit.title, candidate.hit.artist).core
             val credit = creditOf(candidate.hit)
-            rows.firstOrNull { row ->
-                val song = row.songOrNull() ?: return@firstOrNull false
-                song.videoId !in taken &&
-                    TrackMatcher.parseTitle(song.title, song.artist).core == core &&
-                    TrackMatcher.sharesArtist(credit, song.artist)
-            }?.let { row ->
+            fun sameSong(row: SearchResult): Boolean {
+                val song = row.songOrNull() ?: return false
+                return song.videoId !in taken && TrackMatcher.parseTitle(song.title, song.artist).core == core
+            }
+            (
+                rows.firstOrNull { row -> sameSong(row) && TrackMatcher.sharesArtist(credit, row.songOrNull()!!.artist) }
+                    ?: top.firstOrNull(::sameSong)
+                )?.let { row ->
                 taken += row.videoId()!!
                 candidate to row
             }
@@ -395,6 +453,10 @@ object LyricMatcher {
         return Alignment(pairs)
     }
 
+    /** No version marker and no aside ("From Singer 2018"): the song's own listing. */
+    private fun isPlainTitle(hit: LyricSearchHit) =
+        TrackMatcher.parseTitle(hit.title, hit.artist).let { it.versions.isEmpty() && it.context.isEmpty() }
+
     private fun versionsOf(hit: LyricSearchHit) = TrackMatcher.parseTitle(hit.title, hit.artist).versions
 
     private fun sameArtist(a: LyricSearchHit, b: LyricSearchHit) = TrackMatcher.sharesArtist(a.artist, b.artist)
@@ -411,6 +473,18 @@ object LyricMatcher {
         is SearchResult.TopTrack -> lyricMatch != null
         is SearchResult.Track -> lyricMatch != null
         is SearchResult.Browse -> false
+    }
+
+    private fun SearchResult.lyricMatch(): LyricMatch? = when (this) {
+        is SearchResult.TopTrack -> lyricMatch
+        is SearchResult.Track -> lyricMatch
+        is SearchResult.Browse -> null
+    }
+
+    private fun SearchResult.unmarked(): SearchResult = when (this) {
+        is SearchResult.TopTrack -> copy(lyricMatch = null)
+        is SearchResult.Track -> copy(lyricMatch = null)
+        is SearchResult.Browse -> this
     }
 
     private fun SearchResult.marked(match: LyricMatch): SearchResult = when (this) {
