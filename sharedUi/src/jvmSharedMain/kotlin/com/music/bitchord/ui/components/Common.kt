@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import com.music.bitchord.ui.theme.pageBackdrop
@@ -444,7 +452,8 @@ fun SongRow(
 /**
  * The lyric a search query matched, under a result: a quote mark in the
  * accent, then the line, the query's words in full colour and weight and the
- * rest in the row's dim subtitle tone. One line; the start is moved up to the
+ * rest in the row's dim subtitle tone, all of it tinted with the logo's rose
+ * and a slow wave passing over it ([lyricShimmer]). One line; the start is moved up to the
  * match (see [LyricMatch.focused]) so the ellipsis never eats it.
  */
 @Composable
@@ -471,7 +480,8 @@ fun LyricMatchLine(
     }
     val description = stringResource(Res.string.lyric_match_description, match.excerpt)
     Row(
-        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description }
+            .lyricShimmer(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -489,6 +499,69 @@ fun LyricMatchLine(
         )
     }
 }
+
+/**
+ * The app logo's reds, softened, over the content's glyphs only (SrcAtop on
+ * an offscreen layer, so the background never lights up): the whole line
+ * takes a light rose tint, and a slow wave of paler rose sweeps across it
+ * again and again, like an assistant's "thinking" text. It says this row is
+ * here for something special, the words the listener sang, without shouting.
+ * On a light theme the logo's own deeper reds stand in, since pale rose
+ * would vanish on white.
+ */
+@Composable
+private fun Modifier.lyricShimmer(): Modifier {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val palette = if (dark) LyricShimmerOnDark else LyricShimmerOnLight
+    val transition = rememberInfiniteTransition(label = "lyricShimmer")
+    val progress = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = LYRIC_SHIMMER_SWEEP_MS, delayMillis = LYRIC_SHIMMER_PAUSE_MS, easing = LinearEasing),
+        ),
+        label = "lyricShimmerProgress",
+    )
+    return this
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(color = palette.base, blendMode = BlendMode.SrcAtop)
+            val band = size.width * 0.4f
+            val center = -band + (size.width + band * 2) * progress.value
+            drawRect(
+                brush = Brush.linearGradient(
+                    0f to Color.Transparent,
+                    0.3f to palette.edge,
+                    0.5f to palette.crest,
+                    0.7f to palette.edge,
+                    1f to Color.Transparent,
+                    start = Offset(center - band, 0f),
+                    end = Offset(center + band, size.height),
+                ),
+                blendMode = BlendMode.SrcAtop,
+            )
+        }
+}
+
+/** The lyric line's tint: [base] over all of it, [edge] and [crest] in the passing wave. */
+private class LyricShimmerPalette(val base: Color, val edge: Color, val crest: Color)
+
+// From the logo (ic_liquid_glass_foreground): crimson #E12542 to rose #DF5267,
+// lightened for dark backgrounds and kept translucent so the text shows through.
+private val LyricShimmerOnDark = LyricShimmerPalette(
+    base = Color(0xFFF7CDD5).copy(alpha = 0.6f),
+    edge = Color(0xFFF29AAA).copy(alpha = 0.6f),
+    crest = Color(0xFFEE8597).copy(alpha = 0.8f),
+)
+private val LyricShimmerOnLight = LyricShimmerPalette(
+    base = Color(0xFFE12542).copy(alpha = 0.18f),
+    edge = Color(0xFFDF5267).copy(alpha = 0.45f),
+    crest = Color(0xFFE12542).copy(alpha = 0.6f),
+)
+
+private const val LYRIC_SHIMMER_SWEEP_MS = 2_600
+private const val LYRIC_SHIMMER_PAUSE_MS = 1_400
 
 /** The colour each swipe action wears, on the row and in its settings. */
 object SwipeActionColors {
