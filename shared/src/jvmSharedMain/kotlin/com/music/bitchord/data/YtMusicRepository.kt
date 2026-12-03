@@ -548,7 +548,7 @@ object YtMusicRepository {
      * the listener reaches the end of the list.
      */
     suspend fun searchPage(query: String, filter: SearchFilter, anonymous: Boolean = true): Result<SearchPage> =
-        call("search:${filter.name}") {
+        call("search:${filter.name}") { coroutineScope {
             val effectiveQuery = if (filter == SearchFilter.DJ_SETS) {
                 TrackFilter.djSetSearchQuery(query)
             } else {
@@ -556,6 +556,18 @@ object YtMusicRepository {
             }
             val includeVideos = filter == SearchFilter.VIDEOS || filter == SearchFilter.DJ_SETS
             val includeMatchingSetVideos = filter == SearchFilter.ALL && TrackFilter.queryRequestsDjSet(query)
+            // The "All" page holds only a few songs; the Songs tab is asked
+            // alongside it so a song that tab ranks high is not left out.
+            // Its failure costs nothing: the page shows as YouTube gave it.
+            val songsTab = if (filter == SearchFilter.ALL) {
+                async {
+                    runCatching {
+                        InnertubeParser.parseSearchPage(Innertube.search(query, SearchFilter.SONGS.params, anonymous)).rows
+                    }.onFailure { if (it is CancellationException) throw it }.getOrNull().orEmpty()
+                }
+            } else {
+                null
+            }
             InnertubeParser.parseSearchPage(
                 Innertube.search(effectiveQuery, filter.params, anonymous),
                 includeVideos = includeVideos,
@@ -573,9 +585,16 @@ object YtMusicRepository {
                     }
                     else -> TrackFilter.filterSearchResults(deduped, query, filter)
                 }
-                SearchPage(refined, page.continuation)
+                val merged = songsTab?.await()?.let { songs ->
+                    TrackFilter.mergeSongsIntoAll(
+                        refined,
+                        TrackFilter.filterSearchResults(songs, query, SearchFilter.SONGS),
+                        query,
+                    )
+                } ?: refined
+                SearchPage(merged, page.continuation)
             }
-        }
+        } }
 
     /** Fetches the next page of a search only when the result list needs it. */
     suspend fun searchContinuation(

@@ -455,6 +455,63 @@ object TrackFilter {
     }
 
     /**
+     * Songs from the Songs tab that the "All" page left out, spliced in after
+     * the page's own song rows.
+     *
+     * YouTube's "All" page carries only a handful of songs, and a remix that
+     * its Songs tab ranks second for "like water" was not among them: the
+     * listener had to type "Like Water (Jacques Greene Remix)" in full to see
+     * it. Only songs YouTube ranked near the top of the Songs tab come over,
+     * and only those whose title and artists hold every word of the query
+     * (the last one may still be half typed), so the page gains the tracks
+     * that were plainly being looked for and none of the tab's filler.
+     */
+    fun mergeSongsIntoAll(
+        all: List<SearchResult>,
+        songs: List<SearchResult>,
+        query: String,
+    ): List<SearchResult> {
+        val queryWords = words(query)
+        if (queryWords.isEmpty() || songs.isEmpty()) return all
+        val present = all.mapNotNullTo(HashSet()) { it.songOrNull()?.videoId }
+        val extra = songs.asSequence()
+            .take(SONGS_CONSIDERED_FOR_ALL)
+            .filterIsInstance<SearchResult.Track>()
+            .filter { it.song.videoId !in present }
+            .filter { holdsQuery(it.song, queryWords) }
+            .take(SONGS_ADDED_TO_ALL)
+            .toList()
+        if (extra.isEmpty()) return all
+
+        val firstTrack = all.indexOfFirst { it is SearchResult.Track || it is SearchResult.TopTrack }
+        val insertAt = if (firstTrack < 0) {
+            minOf(1, all.size)
+        } else {
+            var end = firstTrack
+            while (end < all.size && (all[end] is SearchResult.Track || all[end] is SearchResult.TopTrack)) end++
+            end
+        }
+        return all.subList(0, insertAt) + extra + all.subList(insertAt, all.size)
+    }
+
+    private const val SONGS_CONSIDERED_FOR_ALL = 10
+    private const val SONGS_ADDED_TO_ALL = 4
+
+    private val WORD_SPLIT = Regex("""[^\p{L}\p{N}]+""")
+
+    private fun words(text: String): List<String> =
+        fold(text).split(WORD_SPLIT).filter { it.isNotEmpty() }
+
+    private fun holdsQuery(song: Song, queryWords: List<String>): Boolean {
+        val songWords = words(song.title + " " + song.artist + " " + song.artists.joinToString(" ") { it.name })
+            .toSet()
+        return queryWords.withIndex().all { (index, word) ->
+            word in songWords ||
+                (index == queryWords.lastIndex && songWords.any { it.startsWith(word) })
+        }
+    }
+
+    /**
      * Returns true if and only if [song] is a genuine continuous DJ set or enganchado.
      *
      * Strictly excludes:

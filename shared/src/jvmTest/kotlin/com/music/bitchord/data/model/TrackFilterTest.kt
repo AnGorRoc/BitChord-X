@@ -570,4 +570,43 @@ class TrackFilterTest {
         assertEquals(1, filtered.size)
         assertEquals("UC_official", (filtered.single() as SearchResult.Browse).item.browseId)
     }
+
+    // -------------------------------------------------------------------------
+    // Songs tab merged into the "All" page
+    // -------------------------------------------------------------------------
+
+    private fun album(id: String) = SearchResult.Browse(
+        BrowseItem(browseId = id, title = "Album $id", subtitle = "Album", thumbnailUrl = null, type = BrowseType.ALBUM),
+    )
+
+    @Test
+    fun `a song the All page left out comes in from the Songs tab after its songs`() {
+        val all = listOf(
+            album("ep"),
+            SearchResult.Track(song("a", "Like Water", "WENDY")),
+            SearchResult.Track(song("b", "Like Water (feat. Eli-Mac)", "The Grouch")),
+            album("single"),
+        )
+        val songs = listOf(
+            SearchResult.Track(song("a", "Like Water", "WENDY")),
+            SearchResult.Track(song("r", "Like Water (Jacques Greene Remix)", "Flume")),
+            SearchResult.Track(song("x", "All Over You", "Live")),
+        )
+        val merged = TrackFilter.mergeSongsIntoAll(all, songs, "like water")
+        assertEquals(listOf("ep", "a", "b", "r", "single"), merged.map(::key))
+    }
+
+    @Test
+    fun `the last query word may be half typed and the artist counts`() {
+        val songs = listOf(SearchResult.Track(song("r", "Like Water (Jacques Greene Remix)", "Flume")))
+        assertEquals(listOf("r"), TrackFilter.mergeSongsIntoAll(emptyList(), songs, "like water jac").map(::key))
+        assertEquals(listOf("r"), TrackFilter.mergeSongsIntoAll(emptyList(), songs, "flume like water").map(::key))
+        assertTrue(TrackFilter.mergeSongsIntoAll(emptyList(), songs, "like wat remix x").isEmpty())
+    }
+
+    private fun key(row: SearchResult): String = when (row) {
+        is SearchResult.Track -> row.song.videoId
+        is SearchResult.TopTrack -> row.song.videoId
+        is SearchResult.Browse -> row.item.browseId
+    }
 }
