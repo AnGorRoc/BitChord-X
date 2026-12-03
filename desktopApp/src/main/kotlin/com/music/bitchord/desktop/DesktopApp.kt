@@ -644,7 +644,6 @@ fun BitChordDesktopApp() {
     // Held out here so a page keeps its place when another is visited and it is come back to.
     val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
-    val moodGenreListState = rememberLazyListState()
     val searchListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
     val libraryGridState = rememberLazyGridState()
@@ -669,6 +668,8 @@ fun BitChordDesktopApp() {
     var newReleasesState by remember { mutableStateOf<UiState<List<HomeShelf>>>(UiState.Loading) }
     var chartsRegion by remember { mutableStateOf<String?>(null) }
     var selectedMoodGenre by remember { mutableStateOf<MoodGenre?>(null) }
+    // One per category: a single shared state opened each category at the last one's scroll.
+    val moodGenreListState = remember(selectedMoodGenre?.browseId, selectedMoodGenre?.params) { LazyListState() }
     // Bumped by a retry so the loaders below re-run without the state they are keyed on having to
     // change to something and back again.
     var exploreReloads by remember { mutableStateOf(0) }
