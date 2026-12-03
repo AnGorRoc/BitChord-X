@@ -62,8 +62,18 @@ object InnertubeParser {
             .mapNotNull { parseResponsiveListItem(it, allowLive = true)?.takeIf(Song::isLive) }
             .distinctBy { it.videoId }
 
-    /** One page of search rows, plus the token for the next page if YouTube offers one. */
-    data class SearchPage(val rows: List<SearchResult>, val continuation: String?)
+    /**
+     * One page of search rows, plus the token for the next page if YouTube offers one.
+     *
+     * [topVideo] is the promoted top result when it was a music video and so
+     * was left out of [rows]. For a line of lyrics it is often the right song,
+     * so the search can still put that song's own audio first.
+     */
+    data class SearchPage(
+        val rows: List<SearchResult>,
+        val continuation: String?,
+        val topVideo: Song? = null,
+    )
 
     /**
      * Search results are heterogeneous: songs carry a videoId, while albums,
@@ -102,6 +112,7 @@ object InnertubeParser {
         }
 
         val seen = HashSet<String>()
+        var droppedTopVideo: Song? = null
         val parsed = buildList {
             topResults.forEach { result ->
                 when (result) {
@@ -112,6 +123,7 @@ object InnertubeParser {
                         val keep = !result.song.isVideo ||
                             (includeMatchingSetVideos && TrackFilter.isDjSetOrEnganchado(result.song))
                         if (keep && seen.add("v:${result.song.videoId}")) add(result)
+                        if (!keep && droppedTopVideo == null) droppedTopVideo = result.song
                     }
                     is SearchResult.Browse -> {
                         if (seen.add("b:${result.item.browseId}")) add(result)
@@ -141,7 +153,7 @@ object InnertubeParser {
                 }
             }
         }
-        return SearchPage(parsed, continuationToken(response))
+        return SearchPage(parsed, continuationToken(response), droppedTopVideo)
     }
 
     /**
