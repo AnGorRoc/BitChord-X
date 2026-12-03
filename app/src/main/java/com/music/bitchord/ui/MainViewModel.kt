@@ -2659,8 +2659,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun prefetchHomeArtwork(shelves: List<HomeShelf>) {
         viewModelScope.launch(Dispatchers.IO) {
             val urls = buildList {
-                // The spotlight billboard at the top: high-relevance recommended song, at header size.
-                val spotlight = selectSpotlightSong(shelves, currentSong = null, topPicks = _topPicks.value)
+                // The spotlight billboard at the top: YouTube's first unplayed pick, at header size.
+                val spotlight = selectSpotlightSong(shelves, currentSong = null)
                     ?: shelves.firstOrNull { it.layout == ShelfLayout.CARDS && !it.title.equals("Recents", ignoreCase = true) }?.items?.firstOrNull()
                 spotlight?.thumbnailUrl?.artworkAt(HEADER_ART_PX)
                     ?.takeIf { prefetchedHomeArt.add(it) }

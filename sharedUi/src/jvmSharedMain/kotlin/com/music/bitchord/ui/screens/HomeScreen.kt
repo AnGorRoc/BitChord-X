@@ -233,7 +233,7 @@ fun HomeScreen(
                 }
             } else null
         }
-        (kept ?: selectSpotlightSong(shelves, currentSong, topPicks, avoid = below))
+        (kept ?: selectSpotlightSong(shelves, currentSong, avoid = below))
             .also { heldSpotlight[0] = it }
     }
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
