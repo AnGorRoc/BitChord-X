@@ -579,29 +579,48 @@ class TrackFilterTest {
         BrowseItem(browseId = id, title = "Album $id", subtitle = "Album", thumbnailUrl = null, type = BrowseType.ALBUM),
     )
 
+    private fun artistCard(name: String) = SearchResult.Browse(
+        BrowseItem(browseId = "UC_$name", title = name, subtitle = "Artist", thumbnailUrl = null, type = BrowseType.ARTIST),
+    )
+
+    private val remix = SearchResult.Track(song("r", "Like Water (Jacques Greene Remix)", "Flume"))
+
     @Test
-    fun `a song the All page left out comes in from the Songs tab after its songs`() {
+    fun `a song by an artist the All page shows comes in after its songs`() {
         val all = listOf(
             album("ep"),
             SearchResult.Track(song("a", "Like Water", "WENDY")),
             SearchResult.Track(song("b", "Like Water (feat. Eli-Mac)", "The Grouch")),
             album("single"),
+            artistCard("Flume"),
         )
         val songs = listOf(
             SearchResult.Track(song("a", "Like Water", "WENDY")),
-            SearchResult.Track(song("r", "Like Water (Jacques Greene Remix)", "Flume")),
+            remix,
+            SearchResult.Track(song("p", "Like Water", "Paisley Pink")),
             SearchResult.Track(song("x", "All Over You", "Live")),
         )
         val merged = TrackFilter.mergeSongsIntoAll(all, songs, "like water")
-        assertEquals(listOf("ep", "a", "b", "r", "single"), merged.map(::key))
+        assertEquals(listOf("ep", "a", "b", "r", "single", "UC_Flume"), merged.map(::key))
     }
 
     @Test
     fun `the last query word may be half typed and the artist counts`() {
-        val songs = listOf(SearchResult.Track(song("r", "Like Water (Jacques Greene Remix)", "Flume")))
-        assertEquals(listOf("r"), TrackFilter.mergeSongsIntoAll(emptyList(), songs, "like water jac").map(::key))
-        assertEquals(listOf("r"), TrackFilter.mergeSongsIntoAll(emptyList(), songs, "flume like water").map(::key))
-        assertTrue(TrackFilter.mergeSongsIntoAll(emptyList(), songs, "like wat remix x").isEmpty())
+        val all = listOf(artistCard("Flume"))
+        assertEquals(listOf("UC_Flume", "r"), TrackFilter.mergeSongsIntoAll(all, listOf(remix), "like water jac").map(::key))
+        assertEquals(listOf("UC_Flume", "r"), TrackFilter.mergeSongsIntoAll(all, listOf(remix), "flume like water").map(::key))
+        assertEquals(all, TrackFilter.mergeSongsIntoAll(all, listOf(remix), "like wat remix x"))
+    }
+
+    @Test
+    fun `covers by artists the page does not show and an artist's other songs stay out`() {
+        val all = listOf(SearchResult.Track(song("c", "Creep", "Radiohead")), artistCard("Radiohead"))
+        val songs = listOf(
+            SearchResult.Track(song("k", "Creep - Radiohead (Piano Karaoke)", "KaraoKeysPH")),
+            SearchResult.Track(song("n", "No Surprises", "Radiohead")),
+        )
+        assertEquals(all, TrackFilter.mergeSongsIntoAll(all, songs, "creep radiohead"))
+        assertEquals(all, TrackFilter.mergeSongsIntoAll(all, songs, "radiohead"))
     }
 
     private fun key(row: SearchResult): String = when (row) {

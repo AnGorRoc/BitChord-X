@@ -461,10 +461,17 @@ object TrackFilter {
      * YouTube's "All" page carries only a handful of songs, and a remix that
      * its Songs tab ranks second for "like water" was not among them: the
      * listener had to type "Like Water (Jacques Greene Remix)" in full to see
-     * it. Only songs YouTube ranked near the top of the Songs tab come over,
-     * and only those whose title and artists hold every word of the query
-     * (the last one may still be half typed), so the page gains the tracks
-     * that were plainly being looked for and none of the tab's filler.
+     * it — although the page did show Flume's artist card, YouTube's own hint
+     * that Flume answers the query.
+     *
+     * That hint is what lets a song in. Measured over thirty-odd searches,
+     * taking every Songs-tab row that held the query's words padded famous
+     * titles with covers and karaoke ("Creep" piano karaoke, "Despacito" by
+     * four strangers) and pushed an artist's albums down under more of the
+     * same artist's songs. So a song comes over only when YouTube ranked it
+     * near the top of the Songs tab, its title holds a word of the query and
+     * its title and artists hold all of them (the last one may still be half
+     * typed), and one of its artists is an artist card on this very page.
      */
     fun mergeSongsIntoAll(
         all: List<SearchResult>,
@@ -473,12 +480,19 @@ object TrackFilter {
     ): List<SearchResult> {
         val queryWords = words(query)
         if (queryWords.isEmpty() || songs.isEmpty()) return all
+        val pageArtists = all.mapNotNullTo(HashSet()) { row ->
+            (row as? SearchResult.Browse)?.item
+                ?.takeIf { it.type == BrowseType.ARTIST || "ARTIST" in it.pageType.orEmpty() }
+                ?.let { fold(it.title).trim() }
+        }
+        if (pageArtists.isEmpty()) return all
         val present = all.mapNotNullTo(HashSet()) { it.songOrNull()?.videoId }
         val extra = songs.asSequence()
             .take(SONGS_CONSIDERED_FOR_ALL)
             .filterIsInstance<SearchResult.Track>()
             .filter { it.song.videoId !in present }
             .filter { holdsQuery(it.song, queryWords) }
+            .filter { artistNames(it.song).any { name -> name in pageArtists } }
             .take(SONGS_ADDED_TO_ALL)
             .toList()
         if (extra.isEmpty()) return all
@@ -495,20 +509,28 @@ object TrackFilter {
     }
 
     private const val SONGS_CONSIDERED_FOR_ALL = 10
-    private const val SONGS_ADDED_TO_ALL = 4
+    private const val SONGS_ADDED_TO_ALL = 2
 
     private val WORD_SPLIT = Regex("""[^\p{L}\p{N}]+""")
 
     private fun words(text: String): List<String> =
         fold(text).split(WORD_SPLIT).filter { it.isNotEmpty() }
 
+    private val ARTIST_SPLIT = Regex("""\s*(?:,|&|\bx\b|\band\b|\by\b)\s*""")
+
+    private fun artistNames(song: Song): Set<String> = buildSet {
+        song.artists.forEach { add(fold(it.name).trim()) }
+        fold(song.artist).split(ARTIST_SPLIT).forEach { add(it.trim()) }
+        remove("")
+    }
+
     private fun holdsQuery(song: Song, queryWords: List<String>): Boolean {
-        val songWords = words(song.title + " " + song.artist + " " + song.artists.joinToString(" ") { it.name })
-            .toSet()
-        return queryWords.withIndex().all { (index, word) ->
-            word in songWords ||
-                (index == queryWords.lastIndex && songWords.any { it.startsWith(word) })
-        }
+        val titleWords = words(song.title).toSet()
+        val songWords = titleWords + words(song.artist + " " + song.artists.joinToString(" ") { it.name })
+        fun has(words: Set<String>, index: Int, word: String) =
+            word in words || (index == queryWords.lastIndex && words.any { it.startsWith(word) })
+        return queryWords.withIndex().all { (index, word) -> has(songWords, index, word) } &&
+            queryWords.withIndex().any { (index, word) -> has(titleWords, index, word) }
     }
 
     /**
