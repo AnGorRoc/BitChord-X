@@ -558,7 +558,7 @@ object YtMusicRepository {
                         }
                         song != null && TrackFilter.isDjSetOrEnganchado(song)
                     }
-                    else -> TrackFilter.prioritizeAndFilterSearchResults(deduped, query, filter)
+                    else -> TrackFilter.filterSearchResults(deduped, query, filter)
                 }
                 SearchPage(refined, page.continuation)
             }
@@ -588,7 +588,7 @@ object YtMusicRepository {
                     }
                     song != null && TrackFilter.isDjSetOrEnganchado(song)
                 }
-                else -> TrackFilter.prioritizeAndFilterSearchResults(deduped, query, filter)
+                else -> TrackFilter.filterSearchResults(deduped, query, filter)
             }
             SearchPage(refined, page.continuation)
         }

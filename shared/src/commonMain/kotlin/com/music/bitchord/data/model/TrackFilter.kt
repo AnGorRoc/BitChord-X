@@ -370,14 +370,14 @@ object TrackFilter {
     }
 
     /**
-     * Ranks and filters a search result list so:
-     * 1. Official catalogue music is prioritized and independent creator uploads are preserved,
+     * Filters a search result list, never reordering it, so:
+     * 1. Official catalogue music and independent creator uploads are preserved,
      *    while unwanted fan lyrics/UGC reuploads are filtered out (with an anti-empty fallback).
      * 2. Normal user accounts without songs are always excluded.
      * 3. Unregistered music channels are included ONLY as a fallback when it is difficult
      *    to find other valuable results (registered artists, clean songs, albums, playlists).
      */
-    fun prioritizeAndFilterSearchResults(
+    fun filterSearchResults(
         results: List<SearchResult>,
         query: String,
         filter: SearchFilter,
@@ -447,20 +447,11 @@ object TrackFilter {
             }
         }
 
-        // For ARTISTS or explicit set/enganchado/mix queries in ALL, preserve relevance order.
-        if (filter == SearchFilter.ARTISTS || (filter == SearchFilter.ALL && queryRequestsDjSet(query))) {
-            return kept
-        }
-
-        // Stable re-ordering of Track rows so CATALOG ranks above ORIGINAL_CREATOR,
-        // while keeping TopTrack and Browse items anchored in place.
-        val sortedTracks = kept.filterIsInstance<SearchResult.Track>()
-            .sortedBy { classify(it.song).rank }
-
-        val trackIterator = sortedTracks.iterator()
-        return kept.map { row ->
-            if (row is SearchResult.Track) trackIterator.next() else row
-        }
+        // YouTube's own order is kept as given: it already ranks by popularity
+        // and the listener's history, and re-sorting by authenticity tier put
+        // a catalogue row YouTube placed eighth ahead of the official video it
+        // placed second.
+        return kept
     }
 
     /**
