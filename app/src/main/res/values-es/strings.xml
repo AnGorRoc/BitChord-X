@@ -2059,8 +2059,6 @@
     <string name="color_role_gradient_bottom">Pie de la página</string>
     <string name="color_role_gradient_bottom_hint">Donde termina el degradado</string>
     <string name="color_theme_sample_for_you">Hecho para ti</string>
-    <string name="color_theme_sample_recent">Escuchado recientemente</string>
-    <string name="color_theme_sample_added">Añadido recientemente</string>
     <string name="color_theme_sample_more">Más</string>
     <string name="color_theme_sample_footer">Así se ven las notas bajo un grupo.</string>
     <string name="color_theme_sample_row">Ecualizador</string>

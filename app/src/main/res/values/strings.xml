@@ -1930,8 +1930,6 @@
     <string name="color_role_gradient_bottom">Bottom of the page</string>
     <string name="color_role_gradient_bottom_hint">Where the gradient ends</string>
     <string name="color_theme_sample_for_you">Made for you</string>
-    <string name="color_theme_sample_recent">Recently played</string>
-    <string name="color_theme_sample_added">Recently added</string>
     <string name="color_theme_sample_more">More</string>
     <string name="color_theme_sample_footer">Footnotes under a group look like this.</string>
     <string name="color_theme_sample_row">Equalizer</string>
