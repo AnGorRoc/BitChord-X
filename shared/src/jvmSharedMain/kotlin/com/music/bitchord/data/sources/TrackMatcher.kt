@@ -658,8 +658,9 @@ object TrackMatcher {
      * [segment] without the uploader's credit in it: the credited artists'
      * names and any @handle. A dash tail is where an upload prints who made
      * it — "LA B ES DE BELLAKA - PABLITO MIX ❌ @salonsandunga" — and an
-     * artist whose name holds a version word ("Pablito Mix") would otherwise
-     * file the song as a mix of itself, which no audio release matches.
+     * artist whose name holds a version word ("Live", "Acoustic") would
+     * otherwise file the song as that version of itself, which no audio
+     * release matches.
      */
     private fun withoutCredit(segment: String, artist: String): String {
         val words = segment.split(WORD_SPLIT)
@@ -1151,7 +1152,11 @@ object TrackMatcher {
         // remotely the recording anybody asked for.
         "vocals", "vocal", "acapella", "acappella", "backing", "stems", "stem",
         "cover", "demo", "reprise", "remake", "rework", "extended", "edit",
-        "version", "mix", "dub", "vip", "session", "sessions",
+        // Not "mix": it is in too many artists' names (Pablito Mix, Uzielito
+        // Mix) and plain uploads' packaging ("Video Mix") to mean a different
+        // recording, and refusing on it lost more right matches than it saved.
+        // A remix still says "remix".
+        "version", "dub", "vip", "session", "sessions",
         "sped", "slowed", "reverb", "nightcore", "lofi", "orchestral", "symphonic",
         "part", "pt", "chapter",
         // Non-Latin spellings of the same takes. Without these a `カバー` or

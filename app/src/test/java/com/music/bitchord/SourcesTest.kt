@@ -1918,6 +1918,12 @@ class SourcesTest {
         )
     }
 
+    /**
+     * "Mix" is not a version word any more (see TrackMatcher.VERSION_WORDS):
+     * too many artists and uploads carry it for it to mean another recording.
+     * So a club-mix request still finds its own take, and now also accepts the
+     * plain one when that is all a source has.
+     */
     @Test
     fun `matches the club mix take for a club mix request`() {
         assertTrue(
@@ -1931,7 +1937,7 @@ class SourcesTest {
                 durationSec = 346,
             ),
         )
-        assertFalse(
+        assertTrue(
             matches(
                 song("真夜中のドア〜stay with me", "miki matsubara", "5:12"),
                 title = "真夜中のドア〜stay with me (Original club mix)",
