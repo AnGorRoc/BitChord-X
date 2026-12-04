@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.components.MENU_FROST_ALPHA
@@ -124,12 +125,16 @@ internal fun FrostedPlayerFrame(
     val popups = remember(frost, live, hazeState, popupsOpen) {
         PlayerPopups(frost?.takeIf { !live }, hazeState, popupsOpen)
     }
-    Box(modifier.fillMaxSize()) {
+    // The screen the lyrics hold their line in the middle of: this frame, which
+    // slides with the player, rather than the window it slides across.
+    val lyricsFocusFrame = remember { LyricsFocusFrame() }
+    Box(modifier.fillMaxSize().onPlaced { lyricsFocusFrame.coordinates = it }) {
         val source = if (frost != null) with(frost) { Modifier.frostSource() } else Modifier
         Box(Modifier.fillMaxSize().then(source)) {
             CompositionLocalProvider(
                 LocalPlayerChrome provides chrome,
                 LocalPlayerPopups provides popups,
+                LocalLyricsFocusFrame provides lyricsFocusFrame,
                 content = content,
             )
         }

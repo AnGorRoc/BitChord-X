@@ -103,7 +103,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
@@ -418,6 +422,48 @@ private const val SKELETON_PERIOD_MS = 1_400
 
 /** What a line reads at while the list is being scrolled by hand. */
 private const val BROWSING_ALPHA = 0.8f
+
+/**
+ * The screen a centred lyrics panel holds its line in the middle of.
+ *
+ * The panel itself starts under the player's header and ends over its
+ * controls, so the middle of the panel sat well below the middle of the
+ * screen, and the line being read with it. Set by the player's outermost frame
+ * ([FrostedPlayerFrame]) rather than taken from the window: the player slides
+ * in as a sheet, and measured against the window the middle would move under
+ * the panel on every frame of the slide. Where nothing sets it, the window is
+ * the screen.
+ */
+internal class LyricsFocusFrame {
+    var coordinates: LayoutCoordinates? = null
+}
+
+internal val LocalLyricsFocusFrame = staticCompositionLocalOf<LyricsFocusFrame?> { null }
+
+/** Not placed yet: the panel's own middle stands in until it is. */
+private const val SCREEN_MIDDLE_UNKNOWN = Int.MIN_VALUE
+
+/**
+ * How high in the panel the line is allowed to ride for the sake of the
+ * screen's middle. Past this, the panel's own top has eaten so much of the
+ * screen that holding the line level with the middle would put it against
+ * the top edge, under the fade.
+ */
+private const val MIN_FOCUS_FRACTION = 0.3f
+
+/**
+ * Where the line being read sits, in px down from the top of a [viewport] px
+ * tall panel: level with the middle of the screen, [screenMiddle] px down from
+ * the panel's top — but never below the panel's own middle, which is where the
+ * screen's middle would leave it once the controls come up and the panel ends
+ * above the middle of the screen.
+ */
+private fun lyricFocusAnchor(viewport: Int, screenMiddle: Int): Int {
+    if (viewport <= 0) return 0
+    val own = viewport / 2
+    if (screenMiddle == SCREEN_MIDDLE_UNKNOWN) return own
+    return screenMiddle.coerceIn((viewport * MIN_FOCUS_FRACTION).toInt(), own)
+}
 
 /** The share of the viewport, at each end, that stays lightly blurred while browsing. */
 private const val BROWSE_EDGE_BAND = 0.14f
@@ -1979,15 +2025,32 @@ internal fun LyricsPanel(
     // Unsynced text has no line to hold anywhere, and centred it would only
     // open with half a screen of nothing above the first verse.
     val centered = centerFocus && isSynced
+    // The middle of the screen, in px down from the top of the list. Kept as a
+    // whole pixel so the sheet sliding, which re-reports the same position
+    // every frame, writes the same value and recomposes nothing.
+    val focusFrame = LocalLyricsFocusFrame.current
+    var screenMiddle by remember { mutableIntStateOf(SCREEN_MIDDLE_UNKNOWN) }
+    val placeOnScreen: (LayoutCoordinates) -> Unit = { list ->
+        val frame = focusFrame?.coordinates?.takeIf { it.isAttached } ?: list.findRootCoordinates()
+        val top = frame.localPositionOf(list, Offset.Zero).y
+        screenMiddle = (frame.size.height / 2f - top).roundToInt()
+    }
+    // Where the line being read is held, in px down from the top of the list —
+    // see [lyricFocusAnchor]. A state of its own rather than a value of this
+    // composition, because the following below runs in effects that outlive
+    // the composition they were started from, and must read where it is now.
+    val focusAnchor by remember(listState) {
+        derivedStateOf { lyricFocusAnchor(viewportHeight, screenMiddle) }
+    }
     // Where a row [size] tall has to sit, in the list's own item offsets, to be
-    // the line being read: its top on the top padding, or its middle on the
-    // middle of the viewport.
+    // the line being read: its top on the top padding, or its middle on
+    // [focusAnchor]. Item offsets start below the top padding, which is what
+    // the padding is taken back off for.
     val focusOffset: (Int) -> Int = { size ->
         if (!centered) {
             0
         } else {
-            val info = listState.layoutInfo
-            (info.viewportStartOffset + info.viewportEndOffset) / 2 - size / 2
+            focusAnchor - listState.layoutInfo.beforeContentPadding - size / 2
         }
     }
     // Reconnecting to the song. Letting go of the list is not enough, and neither
@@ -2037,12 +2100,21 @@ internal fun LyricsPanel(
         if (active && isSynced && !browsing &&
             focusLine >= 0 && focusLine in lines.indices
         ) {
-            // Centred, the top padding is half the viewport, and it only exists
-            // a frame after the viewport does. Placing against the frame before
-            // it lands would leave the line that whole padding off centre.
-            snapshotFlow { listState.layoutInfo }.first {
-                it.viewportSize.height > 0 && (!centered || it.beforeContentPadding > 0)
-            }
+            // Centred, the top padding is the anchor, and it only exists a frame
+            // after the viewport and the panel's place on screen do. Placing
+            // against the frame before it lands would leave the line that whole
+            // padding off the middle. (Within a pixel: the padding goes through
+            // dp and back.)
+            snapshotFlow {
+                val info = listState.layoutInfo
+                info.viewportSize.height > 0 && (
+                    !centered || (
+                        screenMiddle != SCREEN_MIDDLE_UNKNOWN &&
+                            focusAnchor > 0 &&
+                            abs(info.beforeContentPadding - focusAnchor) <= 1
+                        )
+                    )
+            }.first { it }
             // Keep the same anchor whether the playback controls are visible or hidden.
             val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == focusLine }
             when {
@@ -2079,7 +2151,7 @@ internal fun LyricsPanel(
                 // out, so this hands back to the list's own staged scroll.
                 else -> {
                     listState.animateScrollToItem(focusLine, scrollOffset = -focusOffset(0))
-                    // That lands the row's top on the middle; the last half
+                    // That lands the row's top on the anchor; the last half
                     // line is settled once its height is known.
                     if (centered) {
                         listState.layoutInfo.visibleItemsInfo
@@ -2160,6 +2232,7 @@ internal fun LyricsPanel(
         state = listState,
         modifier = modifier
             .bleedHorizontally(PLAYER_GUTTER)
+            .onGloballyPositioned(placeOnScreen)
             .nestedScroll(controlsOnScroll)
             .nestedScroll(keepScroll)
             // Browsing leaves taps to each lyric row's seek action throughout
@@ -2171,11 +2244,15 @@ internal fun LyricsPanel(
         // Each row carries GLOW_ROOM of its own inset for the halo, so the
         // list hands that much back — otherwise the lines would sit a glow's
         // width further apart and further in than they used to.
-        // Centred, half the viewport above the first line, so that it too can
-        // be brought to the middle.
+        // Centred, the anchor's height above the first line, so that it too can
+        // be brought to the anchor and the list, scrolled back to its top,
+        // rests with the first line there rather than below it. Being exactly
+        // the anchor is also what keeps the line in place as the anchor moves —
+        // the controls coming and going: items keep their offset from the
+        // padding, so the padding carries the line with it.
         contentPadding = PaddingValues(
             top = if (centered) {
-                with(LocalDensity.current) { viewportHeight.toDp() } * 0.5f
+                with(LocalDensity.current) { focusAnchor.toDp() }
             } else {
                 40.dp - GLOW_ROOM
             },
