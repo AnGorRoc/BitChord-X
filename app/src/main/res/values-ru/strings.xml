@@ -975,7 +975,6 @@
 
     <string name="settings_search_empty">Нет настроек, соответствующих «%1$s»</string>
     <string name="settings_elsewhere_title">Ищете что-то другое?</string>
-    <string name="settings_elsewhere_subtitle">Возможно, это на одной из этих страниц</string>
     <string name="settings_cluster_listening">Прослушивание</string>
     <string name="settings_cluster_look">Внешний вид и плеер</string>
     <string name="settings_cluster_library">Медиатека и данные</string>

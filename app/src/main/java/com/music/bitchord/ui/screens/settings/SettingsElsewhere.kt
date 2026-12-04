@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,13 +10,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -24,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.R
-import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.theme.cardSurface
 import com.music.bitchord.ui.theme.cardSurfaceOrNull
 
@@ -52,23 +52,23 @@ internal val SettingsCategory.neighbours: List<SettingsCategory>
         SettingsCategory.ABOUT -> listOf(SettingsCategory.PRIVACY_DATA, SettingsCategory.ADVANCED, SettingsCategory.APPEARANCE)
     }
 
+
 /**
- * "Looking for something else?" at the foot of a settings page: [current]'s
- * three [neighbours], each a tap away. Set apart from the cards above it by a
- * wash of the logo's red, kept as quiet as the grey around it.
+ * "Looking for something else?" at the foot of a settings page, then
+ * [current]'s three [neighbours] — the question first, since it says what the
+ * card is for, then the pages, each just its glyph and name. A warm wash sets
+ * it apart from the settings above without raising its voice.
  */
 @Composable
 internal fun SettingsElsewhereCard(current: SettingsCategory, onOpen: (SettingsCategory) -> Unit) {
     val page = MaterialTheme.colorScheme.background
-    val dark = page.luminance() < 0.5f
     val plainPage = cardSurfaceOrNull() == null
     val wash = when {
         plainPage && page == Color.Black -> ElsewhereNight
         plainPage && page == Color.White -> ElsewhereDay
-        // Any other page: the same film of red, laid over that page's own card.
-        else -> LogoRed.copy(alpha = if (dark) 0.14f else 0.075f).compositeOver(cardSurface())
+        // Any other page: the same warmth, laid lightly over that page's own card.
+        else -> DustyCoral.copy(alpha = if (page.luminance() < 0.5f) 0.10f else 0.14f).compositeOver(cardSurface())
     }
-    val glyph = if (dark) LogoRedLight else LogoRed
 
     Spacer(Modifier.height(34.dp))
     Column(
@@ -76,76 +76,61 @@ internal fun SettingsElsewhereCard(current: SettingsCategory, onOpen: (SettingsC
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
             .clip(GroupShape)
-            .background(wash),
+            .background(wash)
+            .padding(top = 16.dp, bottom = 6.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 16.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                SfIcons.Question,
-                contentDescription = null,
-                tint = glyph,
-                modifier = Modifier.size(ICON_SIZE),
-            )
-            Spacer(Modifier.width(ICON_GAP))
-            Column {
-                Text(
-                    text = stringResource(R.string.settings_elsewhere_title),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = stringResource(R.string.settings_elsewhere_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        Text(
+            text = stringResource(R.string.settings_elsewhere_title),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 6.dp),
+        )
+        // Tighter than a settings row: one short list under its question,
+        // not three more settings.
         current.neighbours.forEach { category ->
-            HorizontalDivider(
-                modifier = Modifier.padding(start = TEXT_INSET),
-                thickness = 0.5.dp,
-                color = glyph.copy(alpha = if (dark) 0.22f else 0.16f),
-            )
-            val preview = category.preview.map { stringResource(it).withoutTag() }
-            SettingsRow(
-                title = stringResource(category.title),
-                subtitle = preview.takeIf { it.isNotEmpty() }?.joinToString(" · "),
-                subtitleMaxLines = 1,
-                iconContent = {
-                    Icon(
-                        category.icon,
-                        contentDescription = null,
-                        tint = glyph,
-                        modifier = Modifier.size(ICON_SIZE),
-                    )
-                },
-                onClick = { onOpen(category) },
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpen(category) }
+                    .padding(horizontal = ROW_INSET, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    category.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(ICON_GAP))
+                Text(
+                    text = stringResource(category.title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Chevron()
+            }
         }
     }
     Spacer(Modifier.height(8.dp))
 }
 
-/** The logo's deep stop, #FA233B: the warm, orange-leaning end of its red. */
-private val LogoRed = Color(0xFFFA233B)
-
-/** The logo's light stop, #FB5C74, for glyphs on the night wash where the deep red sinks. */
-private val LogoRedLight = Color(0xFFFB5C74)
+/**
+ * The night wash, picked by hand: a coral-rose (hue 6°) greyed to 18%
+ * saturation at 13% lightness — the logo's red turned toward orange and left
+ * mostly grey. Relative luminance 0.0134 against the card grey's 0.0117
+ * (#1C1C1E), so it sits at the same energy as the cards around it, only warm.
+ */
+private val ElsewhereNight = Color(0xFF271C1B)
 
 /**
- * The night wash, worked out by hand rather than left to an alpha: [LogoRed]
- * at 16% over a step below the card grey (#121214), which lands at a relative
- * luminance of 0.0142 against the card's 0.0117 (#1C1C1E). Matched outright
- * the red read as dried blood; this hair above it reads as the same grey seen
- * through red glass. Solid, so nothing behind it shows through.
+ * The day wash: the same coral (hue 10°) at 45% saturation, 95.5% lightness —
+ * luminance 0.886 against the card's 0.891 (#F2F2F7).
  */
-private val ElsewhereNight = Color(0xFF37151A)
+private val ElsewhereDay = Color(0xFFF9F0EE)
 
-/**
- * The day wash: [LogoRed] at 7.5% over white, luminance 0.889 against the
- * card's 0.891 (#F2F2F7) — as far from the page as a card is, only warm.
- */
-private val ElsewhereDay = Color(0xFFFFEEF0)
+/** The wash's hue at full strength, for pages in a colour theme, where it is laid thinly over their card. */
+private val DustyCoral = Color(0xFFD9958A)

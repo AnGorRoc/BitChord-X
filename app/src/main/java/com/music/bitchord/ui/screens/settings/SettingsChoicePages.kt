@@ -68,7 +68,7 @@ internal fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
 }
 
 /** "Automix [BETA]" as just "Automix": a tag belongs on the row, not in a list of names. */
-internal fun String.withoutTag(): String = replace(BRACKET_TAG, "").trim()
+private fun String.withoutTag(): String = replace(BRACKET_TAG, "").trim()
 
 private val BRACKET_TAG = Regex("""\s*[\[(][^\])]*[\])]""")
 

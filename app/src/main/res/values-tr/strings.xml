@@ -907,7 +907,6 @@
 
     <string name="settings_search_empty">“%1$s” ile eşleşen ayar yok</string>
     <string name="settings_elsewhere_title">Başka bir şey mi arıyorsunuz?</string>
-    <string name="settings_elsewhere_subtitle">Bu sayfalardan birinde olabilir</string>
     <string name="settings_cluster_listening">Dinleme</string>
     <string name="settings_cluster_look">Görünüm ve oynatıcı</string>
     <string name="settings_cluster_library">Kitaplık ve veriler</string>

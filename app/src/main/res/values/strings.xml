@@ -92,7 +92,6 @@
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_empty">No settings match “%1$s”</string>
     <string name="settings_elsewhere_title">Looking for something else?</string>
-    <string name="settings_elsewhere_subtitle">It may be on one of these pages</string>
     <string name="settings_cluster_listening">Listening</string>
     <string name="settings_cluster_look">Look &amp; player</string>
     <string name="settings_cluster_library">Library &amp; data</string>

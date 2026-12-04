@@ -934,7 +934,6 @@
 
     <string name="settings_search_empty">没有与“%1$s”匹配的设置</string>
     <string name="settings_elsewhere_title">在找别的设置？</string>
-    <string name="settings_elsewhere_subtitle">可能在以下页面中</string>
     <string name="settings_cluster_listening">聆听</string>
     <string name="settings_cluster_look">外观与播放器</string>
     <string name="settings_cluster_library">资料库与数据</string>

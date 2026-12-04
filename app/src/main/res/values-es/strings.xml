@@ -1006,7 +1006,6 @@
 
     <string name="settings_search_empty">Ningún ajuste coincide con “%1$s”</string>
     <string name="settings_elsewhere_title">¿Buscabas otra cosa?</string>
-    <string name="settings_elsewhere_subtitle">Quizá esté en una de estas páginas</string>
     <string name="settings_cluster_listening">Escucha</string>
     <string name="settings_cluster_look">Aspecto y reproductor</string>
     <string name="settings_cluster_library">Biblioteca y datos</string>

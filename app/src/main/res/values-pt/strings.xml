@@ -958,7 +958,6 @@
 
     <string name="settings_search_empty">Nenhuma configuração corresponde a “%1$s”</string>
     <string name="settings_elsewhere_title">Procurava outra coisa?</string>
-    <string name="settings_elsewhere_subtitle">Talvez esteja numa destas páginas</string>
     <string name="settings_cluster_listening">Audição</string>
     <string name="settings_cluster_look">Aparência e player</string>
     <string name="settings_cluster_library">Biblioteca e dados</string>
