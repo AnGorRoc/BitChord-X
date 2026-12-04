@@ -39,10 +39,15 @@ class LyricLiftTest {
     private val pageWithoutIt = page.take(2)
 
     private var looked = 0
+
+    /** The lyrics LRCLIB would give for each video on the page; none by default. */
+    private val pageLyrics = mutableMapOf<String, String>()
+
     private val lift = LyricLift(
         findSong = { looked++; Song(videoId = "q9", title = "Bohemian Rhapsody", artist = "Queen", thumbnailUrl = null) },
         rememberedSong = { null },
         search = LyricSearch(fetch = { Result.success(answer) }),
+        page = PageLyrics(fetch = { pageLyrics[it.videoId] }),
         graceMs = 100,
         lateLimitMs = 600,
     )
@@ -117,6 +122,22 @@ class LyricLiftTest {
         assertEquals(1, looked)
         assertEquals(2, screen.shown.size)
         assertEquals("q9", screen.current!!.first().id())
+    }
+
+    @Test
+    fun `a song on the page whose lyrics hold the line is lifted when the lyrics site has nothing`() {
+        pageLyrics["q"] = "Is this the real life?\nIs this just fantasy?\nCaught in a landslide"
+        val screen = lift(page, null)
+        assertEquals(1, screen.shown.size)
+        assertEquals(listOf("q", "a", "b"), screen.shown.single().map { it.id() })
+        assertTrue((screen.shown.single().first() as SearchResult.Track).lyricMatch != null)
+    }
+
+    @Test
+    fun `a song on the page whose lyrics do not hold the line stays where it is`() {
+        pageLyrics["b"] = "Oh, when you walk by every night\nTalking sweet and looking fine"
+        val screen = lift(page, null)
+        assertEquals<List<List<SearchResult>>>(listOf(page), screen.shown)
     }
 
     @Test

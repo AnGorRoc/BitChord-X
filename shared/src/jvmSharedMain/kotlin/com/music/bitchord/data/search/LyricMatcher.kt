@@ -207,7 +207,7 @@ object LyricMatcher {
         if (words.size < MIN_QUERY_WORDS) return emptyList()
         if (isTitleQuery(words, answer)) return emptyList()
 
-        val scored = answer.lyricHits.asSequence()
+        val scored = (answer.lyricHits + answer.fallbackHits).asSequence()
             .filterNot(::isNotASong)
             .mapNotNull { hit -> score(words, hit)?.let { Accepted(hit, it) } }
             .toList()

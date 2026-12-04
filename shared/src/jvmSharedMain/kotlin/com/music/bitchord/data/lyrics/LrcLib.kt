@@ -42,6 +42,36 @@ object LrcLib {
             synced?.let(::parseLrc)?.takeIf { it.isNotEmpty() }
         }
 
+    /**
+     * The words of a song's lyrics, unsynced, line breaks kept: what a typed
+     * line is matched against. Null when LRCLIB has none or did not answer.
+     */
+    suspend fun plainLyrics(title: String, artist: String): String? = withContext(Dispatchers.IO) {
+        // The whole credit first; LRCLIB files a collaboration under any
+        // spelling of it, so the lead artist alone when that finds nothing.
+        val lead = artist.split(LEAD_ARTIST_END).first().trim()
+        listOf(artist, lead).distinct().firstNotNullOfOrNull { credit -> plainSearchHit(title, credit) }
+    }
+
+    private fun plainSearchHit(title: String, artist: String): String? =
+        runCatching {
+            val url = "$BASE/search".toHttpUrl().newBuilder()
+                .addQueryParameter("track_name", title.clean())
+                .addQueryParameter("artist_name", artist.clean())
+                .build()
+            val hits = get(url.toString())?.let { json.parseToJsonElement(it) as? JsonArray }
+                ?: return@runCatching null
+            hits.asSequence().mapNotNull { it as? JsonObject }.firstNotNullOfOrNull { hit ->
+                hit["plainLyrics"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    ?: hit["syncedLyrics"]?.jsonPrimitive?.contentOrNull
+                        ?.lines()?.joinToString("\n") { it.replace(LINE_STAMP, "").trim() }
+                        ?.takeIf { it.isNotBlank() }
+            }
+        }.getOrNull()
+
+    private val LINE_STAMP = Regex("""^\[[^\]]*]""")
+    private val LEAD_ARTIST_END = Regex("""\s*(?:,|&|•|\bfeat\.?|\bft\.?|\bx\b)\s*""", RegexOption.IGNORE_CASE)
+
     private fun exactMatch(title: String, artist: String, seconds: Int): String? {
         val url = "$BASE/get".toHttpUrl().newBuilder()
             .addQueryParameter("track_name", title)

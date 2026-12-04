@@ -1,7 +1,11 @@
 package com.music.bitchord.data.lyrics
 
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.model.LyricSearchHit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -38,6 +42,12 @@ object Musixmatch {
     // The key the web client signed with when last read (December 2026). Used
     // until Musixmatch refuses it; then the current one is read from the site.
     private const val KNOWN_SIGNING_SECRET = "f27d192cc41faa61080eed882c261089"
+
+    /** How many songs a lyrics search reads the lyrics of. */
+    private const val LYRIC_SEARCH_HITS = 5
+
+    /** The footer Musixmatch appends to a lyrics body. */
+    private const val COMMERCIAL_USE_MARK = "*******"
 
     private val tokenMutex = Mutex()
     private val cachedSecret = AtomicReference<String?>(null)
@@ -123,6 +133,68 @@ object Musixmatch {
             lyricsJson.decodeFromString<Envelope<TrackSearchBody>>(response)
         }.getOrNull() ?: return null
         return body.message.body?.trackList?.map { it.track }
+    }
+
+    /**
+     * Songs whose lyrics hold [query]'s words, Musixmatch's best first, each
+     * with its lyrics as the snippet so the caller judges the match on the
+     * words themselves. Null when the search failed; empty when it found
+     * nothing.
+     *
+     * A second lyrics site next to Genius: Genius misses songs whole ("La B
+     * Es de Bellaka" is not on it), and Musixmatch, fed by the labels, has
+     * most releases.
+     */
+    suspend fun searchByLyrics(query: String): List<LyricSearchHit>? = withContext(Dispatchers.IO) {
+        val response = signedGet { token ->
+            "$BASE/track.search".toHttpUrl().newBuilder()
+                .addQueryParameter("app_id", APP_ID)
+                .addQueryParameter("format", "json")
+                .addQueryParameter("q_lyrics", query)
+                .addQueryParameter("f_has_lyrics", "1")
+                .addQueryParameter("page_size", LYRIC_SEARCH_HITS.toString())
+                .addQueryParameter("page", "1")
+                .addQueryParameter("usertoken", token)
+                .build()
+        } ?: return@withContext null
+        val tracks = runCatching {
+            lyricsJson.decodeFromString<Envelope<TrackSearchBody>>(response)
+        }.getOrNull()?.message?.body?.trackList?.map { it.track } ?: return@withContext null
+        coroutineScope {
+            tracks.map { track ->
+                async {
+                    lyricsText(track)?.let { text ->
+                        LyricSearchHit(
+                            id = track.trackId,
+                            title = track.trackName,
+                            artist = track.artistName,
+                            snippet = text,
+                        )
+                    }
+                }
+            }.awaitAll().filterNotNull()
+        }
+    }
+
+    /** The words of [track]'s lyrics, line breaks kept; the timed lines when the plain text is withheld. */
+    private suspend fun lyricsText(track: Track): String? {
+        val plain = signedGet { token ->
+            "$BASE/track.lyrics.get".toHttpUrl().newBuilder()
+                .addQueryParameter("app_id", APP_ID)
+                .addQueryParameter("format", "json")
+                .addQueryParameter("track_id", track.trackId.toString())
+                .addQueryParameter("usertoken", token)
+                .build()
+        }?.let { response ->
+            runCatching { lyricsJson.decodeFromString<Envelope<LyricsBody>>(response) }
+                .getOrNull()?.message?.body?.lyrics?.lyricsBody
+                ?.substringBefore(COMMERCIAL_USE_MARK)?.trim()
+        }
+        if (!plain.isNullOrBlank()) return plain
+        if (track.hasSubtitles == 0) return null
+        val subtitle = fetchSubtitle(track.trackId) ?: return null
+        return runCatching { lyricsJson.decodeFromString<List<SubtitleLine>>(subtitle) }
+            .getOrNull()?.joinToString("\n") { it.text }?.takeIf { it.isNotBlank() }
     }
 
     private suspend fun fetchSubtitle(trackId: Long): String? {
@@ -344,6 +416,12 @@ object Musixmatch {
         @SerialName("has_subtitles") val hasSubtitles: Int? = null,
         @SerialName("has_richsync") val hasRichSync: Int? = null,
     )
+
+    @Serializable
+    private data class LyricsBody(val lyrics: Lyrics? = null)
+
+    @Serializable
+    private data class Lyrics(@SerialName("lyrics_body") val lyricsBody: String? = null)
 
     @Serializable
     private data class SubtitleBody(val subtitle: Subtitle? = null)

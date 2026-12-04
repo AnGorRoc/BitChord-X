@@ -31,11 +31,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  *  - When the best match is a song YouTube's page does not hold, it is looked
  *    up on its own once the page is up, and put at the very top under the
  *    same rule.
+ *
+ * Alongside the lyrics site, the lyrics of the page's own first songs are
+ * read ([PageLyrics]); those that hold the line join the site's answer, after
+ * its own hits, and are judged with them.
  */
 class LyricLift(
     private val findSong: suspend (LyricSearchHit) -> Song? = YtMusicRepository::songForLyric,
     private val rememberedSong: (LyricSearchHit) -> Song? = YtMusicRepository::rememberedSongForLyric,
     private val search: LyricSearch = LyricSearch.shared,
+    private val page: PageLyrics = PageLyrics(),
     private val graceMs: Long = GRACE_MS,
     private val lateLimitMs: Long = LATE_LIMIT_MS,
     private val now: () -> Long = System::currentTimeMillis,
@@ -54,6 +59,29 @@ class LyricLift(
      * [mayMove] whether rows may still move under the listener.
      */
     suspend fun run(
+        query: String,
+        rows: List<SearchResult>,
+        lyrics: Deferred<LyricSearchAnswer?>,
+        startedAt: Long,
+        showFirst: (List<SearchResult>) -> Unit,
+        current: () -> List<SearchResult>?,
+        mayMove: () -> Boolean,
+        showLifted: (List<SearchResult>) -> Unit,
+    ) = coroutineScope {
+        val pageHits = async { withTimeoutOrNull(remaining(startedAt)) { page.hits(query, rows) }.orEmpty() }
+        val answer = async {
+            val site = lyrics.await()
+            // The site's own songs hold the line: the page has nothing to add.
+            val held = site != null && LyricMatcher.accepted(query, site.copy(fallbackHits = emptyList())).isNotEmpty()
+            if (held) site else LyricSites.merged(site, pageHits.await())
+        }
+        lift(query, rows, answer, startedAt, showFirst, current, mayMove, showLifted)
+        // Done with, or given up on: what has not answered by now never will in time.
+        lyrics.cancel()
+        pageHits.cancel()
+    }
+
+    private suspend fun lift(
         query: String,
         rows: List<SearchResult>,
         lyrics: Deferred<LyricSearchAnswer?>,
@@ -121,7 +149,7 @@ class LyricLift(
         if (rows.any { (it as? SearchResult.Track)?.lyricMatch != null || (it as? SearchResult.TopTrack)?.lyricMatch != null }) {
             return rows
         }
-        val answer = search.cached(query) ?: return rows
+        val answer = LyricSites.merged(search.cached(query), page.cached(query)) ?: return rows
         val outcome = LyricMatcher.apply(query, answer, rows)
         val withFound = outcome.unpaired?.let { missing ->
             rememberedSong(missing.hit)?.let { LyricMatcher.withSong(outcome.rows, it, missing) }

@@ -83,7 +83,7 @@ class LyricSearch(
         const val PAUSE_MS = 10L * 60 * 1000
         private const val MAX_ENTRIES = 50
 
-        /** The app's one instance, asking Genius. */
-        val shared = LyricSearch(GeniusSearch::search)
+        /** The app's one instance, asking Genius and Musixmatch ([LyricSites]). */
+        val shared = LyricSearch(LyricSites.shared::search)
     }
 }
