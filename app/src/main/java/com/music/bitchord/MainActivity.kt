@@ -2868,10 +2868,20 @@ private fun BitChordApp(
     // Fades between the two, read only where it is drawn, so opening a page
     // doesn't snap the strips beside it in landscape from one colour to the other.
     val pageColorReport = remember { com.music.bitchord.ui.theme.PageColorReport() }
-    val pageHasColor by remember { derivedStateOf { pageColorReport.color != null } }
+    // A release page only stops reporting once it leaves composition, which is
+    // after its exit transition has run: going by the report alone, the page
+    // you land on sat in the release's colour for that long, and then faded out
+    // of it. The colour belongs to the release only while it is the page on top.
+    val releaseOnTop = androidx.compose.runtime.rememberUpdatedState(detail != null)
+    val pageHasColor by remember {
+        derivedStateOf { releaseOnTop.value && pageColorReport.color != null }
+    }
     val pageColorMix = androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (pageHasColor) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.tween(300),
+        // Warms in, but leaves at once: the page underneath is already showing,
+        // and a fade out of the release's colour is only that colour lingering on it.
+        animationSpec = if (pageHasColor) androidx.compose.animation.core.tween(300)
+        else androidx.compose.animation.core.snap(),
         label = "pageWashSource",
     )
     // The last colour reported, so the fade back out still has one to fade.
