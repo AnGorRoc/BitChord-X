@@ -1112,8 +1112,12 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="spotify_import_empty_playlist">Không có bài hát trong danh sách phát này</string>
     <string name="spotify_import_failed">Không thể nhập danh sách phát: %1$s</string>
     <string name="spotify_import_fetching">Đang đọc danh sách phát Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Đó không phải liên kết danh sách phát Spotify.</string>
+    <string name="spotify_import_hint">Liên kết Spotify hoặc Apple Music</string>
+    <string name="spotify_import_invalid">Đó không phải liên kết danh sách phát Spotify hoặc Apple Music.</string>
+    <string name="playlist_refresh">Cập nhật từ %1$s</string>
+    <string name="playlist_refresh_running">Đang cập nhật…</string>
+    <string name="playlist_refresh_done">%1$s đã được cập nhật</string>
+    <string name="playlist_refresh_failed">Không thể cập nhật từ %1$s</string>
     <string name="spotify_import_local_fallback">Không tạo được trên YouTube Music, nên ‘%1$s’ đã được lưu trên thiết bị này.</string>
     <string name="spotify_import_matching">Đang đối chiếu bài hát %1$d / %2$d</string>
     <string name="spotify_import_none">Không tìm thấy bài hát nào trong số đó trên YouTube Music.</string>
@@ -1410,8 +1414,8 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="spotify_sync_unmatched_title">Bài hát đã bỏ qua</string>
     <string name="spotify_sync_unmatched_hint">Không tìm thấy các bài hát này trên YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Nhập từ Spotify</string>
-    <string name="spotify_import_intro_desc">Chuyển danh sách phát và tự động khớp bài hát.</string>
+    <string name="spotify_import_intro_title">Nhập danh sách phát</string>
+    <string name="spotify_import_intro_desc">Mang danh sách phát từ:</string>
     <string name="spotify_import_target_local_title">Trên thiết bị này</string>
     <string name="spotify_import_target_local_desc">Cục bộ · Sẵn sàng ngoại tuyến</string>
     <string name="spotify_import_target_youtube_title">Trong YouTube Music</string>

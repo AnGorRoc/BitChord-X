@@ -1145,8 +1145,12 @@
     <string name="spotify_import_empty_playlist">Bu çalma listesinde şarkı yok</string>
     <string name="spotify_import_failed">Çalma listesi içe aktarılamadı: %1$s</string>
     <string name="spotify_import_fetching">Spotify çalma listesi okunuyor…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Bu bir Spotify çalma listesi bağlantısı değil.</string>
+    <string name="spotify_import_hint">Spotify veya Apple Music bağlantısı</string>
+    <string name="spotify_import_invalid">Bu bir Spotify veya Apple Music çalma listesi bağlantısı değil.</string>
+    <string name="playlist_refresh">%1$s üzerinden güncelle</string>
+    <string name="playlist_refresh_running">Güncelleniyor…</string>
+    <string name="playlist_refresh_done">%1$s güncel</string>
+    <string name="playlist_refresh_failed">%1$s üzerinden güncellenemedi</string>
     <string name="spotify_import_local_fallback">YouTube Music’de oluşturulamadı, bu yüzden ‘%1$s’ bu cihaza kaydedildi.</string>
     <string name="spotify_import_matching">Şarkılar eşleştiriliyor %1$d / %2$d</string>
     <string name="spotify_import_none">Bu şarkılardan hiçbiri YouTube Music’de bulunamadı.</string>
@@ -1443,8 +1447,8 @@
     <string name="spotify_sync_unmatched_title">Atlanan parçalar</string>
     <string name="spotify_sync_unmatched_hint">Bu şarkılar YouTube Music\'te bulunamadı:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Spotify\'dan içe aktar</string>
-    <string name="spotify_import_intro_desc">Çalma listelerini aktarın ve şarkıları otomatik olarak eşleştirin.</string>
+    <string name="spotify_import_intro_title">Çalma listesi içe aktar</string>
+    <string name="spotify_import_intro_desc">Şuradan bir çalma listesi getirin:</string>
     <string name="spotify_import_target_local_title">Bu cihazda</string>
     <string name="spotify_import_target_local_desc">Yerel · Çevrimdışı hazır</string>
     <string name="spotify_import_target_youtube_title">YouTube Music içinde</string>

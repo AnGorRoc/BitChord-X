@@ -399,6 +399,16 @@ object AppleMusicCanvas {
     private const val TOKEN_RETRY_MS = 30L * 60 * 1000
 
     /**
+     * A catalog read with the web player's token, for other Apple Music
+     * readers (see [com.music.bitchord.data.apple.ApplePlaylistImporter]).
+     * Null when there is no token or the read failed.
+     */
+    internal fun catalogGet(url: String): String? {
+        val bearer = token() ?: return null
+        return get(url, bearer)
+    }
+
+    /**
      * An authenticated catalog read. A 401 means the token we picked out of
      * the bundle isn't the one this endpoint honours, so it is struck off and
      * the next lookup re-scrapes and picks a different one — the alternative

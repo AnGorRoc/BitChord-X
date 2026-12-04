@@ -1172,8 +1172,12 @@
     <string name="spotify_import_empty_playlist">ไม่มีเพลงในเพลย์ลิสต์นี้</string>
     <string name="spotify_import_failed">นำเข้าเพลย์ลิสต์ไม่สำเร็จ: %1$s</string>
     <string name="spotify_import_fetching">กำลังอ่านเพลย์ลิสต์ Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">นี่ไม่ใช่ลิงก์เพลย์ลิสต์ของ Spotify</string>
+    <string name="spotify_import_hint">ลิงก์ Spotify หรือ Apple Music</string>
+    <string name="spotify_import_invalid">นี่ไม่ใช่ลิงก์เพลย์ลิสต์ของ Spotify หรือ Apple Music</string>
+    <string name="playlist_refresh">อัปเดตจาก %1$s</string>
+    <string name="playlist_refresh_running">กำลังอัปเดต…</string>
+    <string name="playlist_refresh_done">%1$s เป็นปัจจุบันแล้ว</string>
+    <string name="playlist_refresh_failed">อัปเดตจาก %1$s ไม่ได้</string>
     <string name="spotify_import_local_fallback">สร้างบน YouTube Music ไม่สำเร็จ จึงบันทึก ‘%1$s’ ไว้ในเครื่องนี้แทน</string>
     <string name="spotify_import_matching">กำลังจับคู่เพลง %1$d จาก %2$d</string>
     <string name="spotify_import_none">ไม่พบเพลงเหล่านั้นบน YouTube Music</string>
@@ -1470,8 +1474,8 @@
     <string name="spotify_sync_unmatched_title">แทร็กที่ข้าม</string>
     <string name="spotify_sync_unmatched_hint">ไม่พบเพลงเหล่านี้ใน YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">นำเข้าจาก Spotify</string>
-    <string name="spotify_import_intro_desc">ถ่ายโอนเพลย์ลิสต์และจับคู่เพลงโดยอัตโนมัติ</string>
+    <string name="spotify_import_intro_title">นำเข้าเพลย์ลิสต์</string>
+    <string name="spotify_import_intro_desc">นำเพลย์ลิสต์เข้ามาจาก:</string>
     <string name="spotify_import_target_local_title">ในอุปกรณ์นี้</string>
     <string name="spotify_import_target_local_desc">ในเครื่อง · พร้อมใช้งานออฟไลน์</string>
     <string name="spotify_import_target_youtube_title">ใน YouTube Music</string>

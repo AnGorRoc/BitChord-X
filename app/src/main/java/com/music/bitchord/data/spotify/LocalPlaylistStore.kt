@@ -3,6 +3,7 @@ package com.music.bitchord.data.spotify
 import android.content.Context
 import android.content.SharedPreferences
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.isUnresolvedSpotify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,10 +21,31 @@ data class LocalPlaylist(
     val songs: List<Song>,
     /** The Spotify playlist this one mirrors, or null for a playlist made here. */
     val spotifyId: String? = null,
-    /** Spotify track ids parallel to [songs]; the matches a re-sync does not need to look up again. */
+    /**
+     * Source track ids parallel to [songs]; the matches a re-sync does not need
+     * to look up again. Spotify's for a Spotify copy, Apple's (prefixed
+     * [com.music.bitchord.data.apple.ApplePlaylistImporter.TRACK_ID_PREFIX]) for an Apple one.
+     */
     val spotifyTrackIds: List<String> = emptyList(),
+    /**
+     * The Apple Music playlist this one was read from, as `{storefront}/{id}`, or
+     * null. Its rows start out unmatched and are found when the page is opened;
+     * it is never sent to the YouTube account.
+     */
+    val appleId: String? = null,
+    /** When this copy was last read from its source, in epoch millis; 0 for never. */
+    val refreshedAt: Long = 0L,
+    /**
+     * The cover the source playlist has on Apple Music or Spotify, shown in
+     * place of the collage of its songs. Null for a playlist made here.
+     */
+    val coverUrl: String? = null,
 ) {
     val browseId: String get() = "local:playlist:$id"
+
+    /** Where this copy can be read again from, or null for a playlist made here. */
+    val source: PlaylistSource?
+        get() = appleId?.let { PlaylistSource.Apple(it) } ?: spotifyId?.let { PlaylistSource.Spotify(it) }
 
     /**
      * The songs this playlist holds against the Spotify track each one matched,
@@ -36,6 +58,21 @@ data class LocalPlaylist(
     }
 
     fun matchedSongs(): Map<String, Song> = cachedMatches
+}
+
+/** The service a playlist copy was read from, and its id there. */
+sealed interface PlaylistSource {
+    val id: String
+    fun matches(playlist: LocalPlaylist): Boolean
+
+    /** [id] is `{storefront}/{playlist id}`. */
+    data class Apple(override val id: String) : PlaylistSource {
+        override fun matches(playlist: LocalPlaylist) = playlist.appleId == id
+    }
+
+    data class Spotify(override val id: String) : PlaylistSource {
+        override fun matches(playlist: LocalPlaylist) = playlist.spotifyId == id
+    }
 }
 
 object LocalPlaylistStore {
@@ -89,6 +126,9 @@ object LocalPlaylistStore {
                         songs = songs,
                         spotifyId = obj.optString("spotifyId", "").takeIf { it.isNotBlank() },
                         spotifyTrackIds = trackIds,
+                        appleId = obj.optString("appleId", "").takeIf { it.isNotBlank() },
+                        refreshedAt = obj.optLong("refreshedAt", 0L),
+                        coverUrl = obj.optString("coverUrl").takeIf { it.isNotBlank() && it != "null" },
                     ),
                 )
             }
@@ -128,6 +168,7 @@ object LocalPlaylistStore {
         title: String,
         songs: List<Song>,
         trackIds: List<String>,
+        coverUrl: String? = null,
     ): LocalPlaylist {
         var saved: LocalPlaylist? = null
         mutate { current ->
@@ -138,12 +179,71 @@ object LocalPlaylistStore {
                 songs = songs,
                 spotifyId = spotifyId,
                 spotifyTrackIds = trackIds,
+                refreshedAt = System.currentTimeMillis(),
+                coverUrl = coverUrl ?: existing?.coverUrl,
             )
             saved = playlist
             if (existing == null) listOf(playlist) + current
             else current.map { if (it.id == existing.id) playlist else it }
         }
         return saved!!
+    }
+
+    /**
+     * Writes the copy of an Apple Music or Spotify playlist read from its
+     * source, rows not yet matched included. Read again, it replaces the earlier
+     * copy in place, and every track that copy had already found keeps its song
+     * instead of being looked up again. A copy the user renamed keeps its name;
+     * a track that failed to match gets another try.
+     */
+    fun saveSourcePlaylist(
+        source: PlaylistSource,
+        title: String,
+        songs: List<Song>,
+        trackIds: List<String>,
+        coverUrl: String? = null,
+    ): LocalPlaylist {
+        var saved: LocalPlaylist? = null
+        mutate { current ->
+            val existing = current.firstOrNull { source.matches(it) }
+            val known = existing?.matchedSongs().orEmpty()
+            val playlist = LocalPlaylist(
+                id = existing?.id ?: newId(),
+                title = existing?.title ?: title,
+                refreshedAt = System.currentTimeMillis(),
+                songs = songs.mapIndexed { i, song ->
+                    trackIds.getOrNull(i)?.let { known[it] }?.takeIf { !it.isUnresolvedSpotify } ?: song
+                },
+                spotifyTrackIds = trackIds,
+                appleId = (source as? PlaylistSource.Apple)?.id,
+                spotifyId = (source as? PlaylistSource.Spotify)?.id,
+                // A source that stopped sending one keeps the cover it had.
+                coverUrl = coverUrl ?: existing?.coverUrl,
+            )
+            saved = playlist
+            if (existing == null) listOf(playlist) + current
+            else current.map { if (it.id == existing.id) playlist else it }
+        }
+        return saved!!
+    }
+
+    /**
+     * Swaps the row for source track [trackId] for [song], once its YouTube
+     * Music version is found. Looked up by track id, not position, so a row the
+     * user removed meanwhile can't send the song to its neighbour.
+     */
+    fun replaceTrack(id: String, trackId: String, song: Song) {
+        val cleanId = id.removePrefix("local:playlist:")
+        mutate { list ->
+            list.map { playlist ->
+                if (playlist.id != cleanId && playlist.id != id) return@map playlist
+                // Every row for it: a playlist can hold the same track twice.
+                val indices = playlist.spotifyTrackIds.indices
+                    .filter { playlist.spotifyTrackIds[it] == trackId && it in playlist.songs.indices }
+                if (indices.isEmpty()) return@map playlist
+                playlist.copy(songs = playlist.songs.toMutableList().also { rows -> indices.forEach { rows[it] = song } })
+            }
+        }
     }
 
     fun deletePlaylist(id: String) {
@@ -227,6 +327,9 @@ object LocalPlaylistStore {
                     }
                     pObj.put("songs", songsArray)
                     playlist.spotifyId?.let { pObj.put("spotifyId", it) }
+                    playlist.appleId?.let { pObj.put("appleId", it) }
+                    if (playlist.refreshedAt > 0L) pObj.put("refreshedAt", playlist.refreshedAt)
+                    playlist.coverUrl?.let { pObj.put("coverUrl", it) }
                     pObj.put("spotifyTrackIds", JSONArray(playlist.spotifyTrackIds))
                     jsonArray.put(pObj)
                 }

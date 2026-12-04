@@ -550,6 +550,33 @@ object BitChordIcons {
         }.build()
     }
 
+    /**
+     * A playlist's rows with an arrow coming down beside them — bringing a
+     * playlist in from another service, whichever it is.
+     */
+    val ImportPlaylist: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_import_playlist",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke,
+                strokeLineWidth = STROKE,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // The playlist's rows, the last one short of the arrow.
+                moveTo(4f, 6.5f); lineTo(14f, 6.5f)
+                moveTo(4f, 12f); lineTo(14f, 12f)
+                moveTo(4f, 17.5f); lineTo(10.5f, 17.5f)
+                // The arrow, landing beside the last row.
+                moveTo(18.5f, 9f); lineTo(18.5f, 19f)
+                moveTo(15.2f, 15.7f); lineTo(18.5f, 19f); lineTo(21.8f, 15.7f)
+            }
+        }.build()
+    }
+
     /** Arrow pointing down into a tray — offline download. */
     val Download: ImageVector by lazy {
         ImageVector.Builder(

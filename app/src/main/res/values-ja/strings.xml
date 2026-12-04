@@ -1167,8 +1167,12 @@
     <string name="spotify_import_empty_playlist">このプレイリストに曲はありません</string>
     <string name="spotify_import_failed">プレイリストをインポートできませんでした: %1$s</string>
     <string name="spotify_import_fetching">Spotify のプレイリストを読み込んでいます…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Spotify のプレイリストのリンクではありません。</string>
+    <string name="spotify_import_hint">Spotify または Apple Music のリンク</string>
+    <string name="spotify_import_invalid">Spotify または Apple Music のプレイリストのリンクではありません。</string>
+    <string name="playlist_refresh">%1$s から更新</string>
+    <string name="playlist_refresh_running">更新中…</string>
+    <string name="playlist_refresh_done">%1$s は最新です</string>
+    <string name="playlist_refresh_failed">%1$s から更新できませんでした</string>
     <string name="spotify_import_local_fallback">YouTube Music に作成できなかったため、「%1$s」をこの端末に保存しました。</string>
     <string name="spotify_import_matching">楽曲を照合中 %1$d / %2$d</string>
     <string name="spotify_import_none">それらの曲は YouTube Music で見つかりませんでした。</string>
@@ -1465,8 +1469,8 @@
     <string name="spotify_sync_unmatched_title">スキップされた曲</string>
     <string name="spotify_sync_unmatched_hint">これらの曲はYouTube Musicで見つかりませんでした:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Spotifyからインポート</string>
-    <string name="spotify_import_intro_desc">プレイリストを転送し、楽曲を自動でマッチングします。</string>
+    <string name="spotify_import_intro_title">プレイリストをインポート</string>
+    <string name="spotify_import_intro_desc">次のサービスからプレイリストを取り込めます:</string>
     <string name="spotify_import_target_local_title">このデバイス</string>
     <string name="spotify_import_target_local_desc">ローカル · オフライン利用可能</string>
     <string name="spotify_import_target_youtube_title">YouTube Music内</string>

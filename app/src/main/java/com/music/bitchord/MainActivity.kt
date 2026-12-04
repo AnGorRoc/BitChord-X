@@ -1149,7 +1149,8 @@ private fun BitChordApp(
         ShelfItem(
             title = playlist.title,
             subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
-            thumbnailUrl = playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+            thumbnailUrl = playlist.coverUrl
+                ?: playlist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             videoId = null,
             browseId = playlist.browseId,
         )
@@ -6091,6 +6092,10 @@ private fun BitChordApp(
                     }
                 },
                 onDismiss = { showSpotifyImportDialog = false },
+                onSavedToDevice = { browseId, pTitle, count ->
+                    showQueueNotice(context.getString(R.string.spotify_import_done, pTitle))
+                    viewModel.openDetail(browseId, pTitle, "$count songs", null, BrowseType.PLAYLIST)
+                },
             )
         }
 
@@ -6152,9 +6157,16 @@ private fun BitChordApp(
             // sent to the account — read from collected state, like the rest.
             val exportStates by com.music.bitchord.data.spotify.LocalPlaylistExporter.states
                 .collectAsStateWithLifecycle()
+            val sourceRefreshing by viewModel.sourceRefreshing.collectAsStateWithLifecycle()
             val exportable = target.browseId
                 ?.takeIf { it.startsWith("local:playlist:") }
                 ?.let { com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(it) }
+            // The service a copy follows, named on its refresh row.
+            val refreshFrom = when (exportable?.source) {
+                is com.music.bitchord.data.spotify.PlaylistSource.Apple -> "Apple Music"
+                is com.music.bitchord.data.spotify.PlaylistSource.Spotify -> "Spotify"
+                null -> ""
+            }
             val pinnedPlaylists by AppSettings.pinnedPlaylists.collectAsStateWithLifecycle()
             // Device playlists and directories have nowhere on the Library
             // page to be pinned to that would still mean anything off-device.
@@ -6385,6 +6397,20 @@ private fun BitChordApp(
                 },
                 exportState = exportable?.let { exportStates[it.id] },
                 exported = exportable?.let { com.music.bitchord.data.spotify.LocalPlaylistExporter.isExported(it) } == true,
+                onRefresh = exportable?.takeIf { it.source != null }?.let { p ->
+                    {
+                        browseActions = null
+                        viewModel.refreshSourcePlaylist(p.browseId) { result ->
+                            val title = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(p.browseId)?.title ?: p.title
+                            showQueueNotice(
+                                if (result.isSuccess) context.getString(R.string.playlist_refresh_done, title)
+                                else context.getString(R.string.playlist_refresh_failed, refreshFrom),
+                            )
+                        }
+                    }
+                },
+                refreshFrom = refreshFrom,
+                refreshing = exportable?.id?.let { it in sourceRefreshing } == true,
             )
         }
         // In a recompose scope of its own, as the track menu's is.

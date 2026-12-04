@@ -366,11 +366,10 @@ private fun PlaylistShelf(
             )
             if (onImportSpotifyPlaylist != null) {
                 NewShelfListRow(
-                    icon = BitChordIcons.Download,
+                    icon = BitChordIcons.ImportPlaylist,
                     label = stringResource(Res.string.import_spotify),
                     subtitle = stringResource(Res.string.import_spotify_subtitle),
                     onClick = onImportSpotifyPlaylist,
-                    logo = Res.drawable.spotify_logo,
                 )
             }
         },
@@ -385,11 +384,10 @@ private fun PlaylistShelf(
                 )
                 if (onImportSpotifyPlaylist != null) {
                     NewShelfCard(
-                        icon = BitChordIcons.Download,
+                        icon = BitChordIcons.ImportPlaylist,
                         label = stringResource(Res.string.import_spotify),
                         subtitle = stringResource(Res.string.import_spotify_subtitle),
                         onClick = onImportSpotifyPlaylist,
-                        logo = Res.drawable.spotify_logo,
                     )
                 }
             }

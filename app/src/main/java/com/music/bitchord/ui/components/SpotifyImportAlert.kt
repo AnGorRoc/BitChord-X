@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Tune
@@ -87,13 +88,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import com.music.bitchord.data.apple.ApplePlaylistImporter
 import com.music.bitchord.data.model.PlaylistPrivacy
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.spotify.SpotifyImportTrack
 import com.music.bitchord.data.spotify.SpotifyImporter
-import com.music.bitchord.sharedui.resources.Res
-import com.music.bitchord.sharedui.resources.spotify_logo
+import com.music.bitchord.ui.icons.BitChordIcons
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -102,7 +103,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import androidx.compose.ui.graphics.luminance
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 
 val DIALOG_DARK_GREY = Color(0xFF141416)
 val DIALOG_LIGHT_GREY = Color(0xFFF6F6F7)
@@ -200,6 +200,9 @@ private val IMPORT_LANGUAGES = listOf(
     "Manual / Other",
 )
 
+/** The services a playlist link can be pasted from. */
+private val IMPORT_SOURCES = listOf("Spotify", "Apple Music")
+
 enum class SpotifyImportStep {
     INTRO,
     INPUT,
@@ -225,6 +228,13 @@ fun SpotifyImportAlert(
     /** Called once the songs are matched; [saveLocally] reflects user destination preference. */
     onImported: (title: String, privacy: PlaylistPrivacy, songs: List<Song>, saveLocally: Boolean) -> Unit,
     onDismiss: () -> Unit,
+    /**
+     * A link was pasted with the device as destination, and its playlist is now
+     * kept here, rows still unmatched: they are found on its page, and the copy
+     * follows the original (see [com.music.bitchord.data.spotify.PlaylistRefresher]).
+     * With YouTube Music chosen it goes through [onImported] instead.
+     */
+    onSavedToDevice: (browseId: String, title: String, songCount: Int) -> Unit = { _, _, _ -> },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -257,12 +267,55 @@ fun SpotifyImportAlert(
         currentStep = SpotifyImportStep.INPUT
     }
 
+    fun startDeviceImport(read: suspend () -> com.music.bitchord.data.spotify.LocalPlaylist) {
+        errorMessage = null
+        working = true
+        progressCompleted = 0
+        progressTotal = 0
+        currentStep = SpotifyImportStep.MATCHING
+        statusText = context.getString(R.string.spotify_import_fetching)
+        importJob = scope.launch {
+            try {
+                val saved = read()
+                onSavedToDevice(saved.browseId, saved.title, saved.songs.size)
+                onDismiss()
+            } catch (e: CancellationException) {
+                // User cancelled import
+            } catch (e: Exception) {
+                errorMessage = context.getString(R.string.spotify_import_failed, e.message.orEmpty())
+                currentStep = SpotifyImportStep.INPUT
+            } finally {
+                working = false
+            }
+        }
+    }
+
     fun startImport() {
         val trimmed = link.trim()
-        val id = SpotifyImporter.extractPlaylistId(trimmed)
-        if (id == null) {
+        val toYouTube = destination == SpotifyImportDestination.YOUTUBE && signedIn
+        val appleRef = ApplePlaylistImporter.parseLink(trimmed)
+        val spotifyId = if (appleRef == null) SpotifyImporter.extractPlaylistId(trimmed) else null
+        if (appleRef == null && spotifyId == null) {
             errorMessage = context.getString(R.string.spotify_import_invalid)
             return
+        }
+        // Kept on the device, a playlist is saved at once, its songs are found
+        // on its page, and it keeps following the original. Sent to YouTube
+        // Music, every song has to be found first.
+        if (!toYouTube) {
+            startDeviceImport {
+                if (appleRef != null) ApplePlaylistImporter.importToDevice(appleRef)
+                else com.music.bitchord.data.spotify.PlaylistRefresher.importSpotify(spotifyId!!)
+            }
+            return
+        }
+        val fetchTracks: suspend () -> Pair<String, List<SpotifyImportTrack>> = if (appleRef != null) {
+            {
+                val playlist = ApplePlaylistImporter.fetch(appleRef)
+                playlist.title to playlist.tracks.map { SpotifyImportTrack(title = it.title, artist = it.artist) }
+            }
+        } else {
+            { SpotifyImporter.fetchPlaylistTracks(spotifyId!!) }
         }
         val effectiveLanguage = if (selectedLanguage == "Manual / Other") {
             customLanguageInput.trim().ifBlank { null }
@@ -281,7 +334,7 @@ fun SpotifyImportAlert(
 
         importJob = scope.launch {
             try {
-                val (name, tracks) = SpotifyImporter.fetchPlaylistTracks(id)
+                val (name, tracks) = fetchTracks()
                 if (tracks.isEmpty()) {
                     errorMessage = context.getString(R.string.spotify_import_empty_playlist)
                     currentStep = SpotifyImportStep.INPUT
@@ -470,7 +523,7 @@ private fun IntroStepView(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            painter = painterResource(Res.drawable.spotify_logo),
+            imageVector = BitChordIcons.ImportPlaylist,
             contentDescription = null,
             tint = dialogInk(),
             modifier = Modifier.size(42.dp),
@@ -496,8 +549,27 @@ private fun IntroStepView(
             ),
             color = dialogInk().copy(alpha = 0.70f),
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
+            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
         )
+
+        // Where a link can come from. Names only: they are brands, and the
+        // same in every language.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(bottom = 16.dp),
+        ) {
+            IMPORT_SOURCES.forEach { source ->
+                Text(
+                    text = source,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
+                    color = dialogInk(),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(dialogInk().copy(alpha = 0.10f))
+                        .padding(horizontal = 11.dp, vertical = 5.dp),
+                )
+            }
+        }
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -764,7 +836,7 @@ private fun InputStepView(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(Res.drawable.spotify_logo),
+                imageVector = Icons.Rounded.Link,
                 contentDescription = null,
                 tint = dialogInk(),
                 modifier = Modifier.size(20.dp),
@@ -1073,7 +1145,7 @@ private fun MatchingStepView(
                 strokeWidth = 2.5.dp,
             )
             Icon(
-                painter = painterResource(Res.drawable.spotify_logo),
+                imageVector = BitChordIcons.ImportPlaylist,
                 contentDescription = null,
                 tint = dialogInk(),
                 modifier = Modifier.size(26.dp),

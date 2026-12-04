@@ -1166,8 +1166,12 @@
     <string name="spotify_import_empty_playlist">此播放列表中沒有歌曲</string>
     <string name="spotify_import_failed">無法匯入播放列表：%1$s</string>
     <string name="spotify_import_fetching">正在讀取 Spotify 播放列表…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">這不是 Spotify 播放列表連結。</string>
+    <string name="spotify_import_hint">Spotify 或 Apple Music 連結</string>
+    <string name="spotify_import_invalid">這不是 Spotify 或 Apple Music 播放清單連結。</string>
+    <string name="playlist_refresh">從 %1$s 更新</string>
+    <string name="playlist_refresh_running">更新中…</string>
+    <string name="playlist_refresh_done">「%1$s」已是最新</string>
+    <string name="playlist_refresh_failed">無法從 %1$s 更新</string>
     <string name="spotify_import_local_fallback">無法在 YouTube Music 上建立，因此“%1$s”已儲存到本裝置。</string>
     <string name="spotify_import_matching">正在匹配歌曲 %1$d / %2$d</string>
     <string name="spotify_import_none">這些歌曲都未在 YouTube Music 上找到。</string>
@@ -1464,8 +1468,8 @@
     <string name="spotify_sync_unmatched_title">已略過曲目</string>
     <string name="spotify_sync_unmatched_hint">在 YouTube Music 上未找到以下曲目：</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">從 Spotify 匯入</string>
-    <string name="spotify_import_intro_desc">轉移播放清單並自動比對歌曲。</string>
+    <string name="spotify_import_intro_title">匯入播放清單</string>
+    <string name="spotify_import_intro_desc">可從以下來源匯入播放清單：</string>
     <string name="spotify_import_target_local_title">在此裝置上</string>
     <string name="spotify_import_target_local_desc">本機 · 支援離線</string>
     <string name="spotify_import_target_youtube_title">在 YouTube Music 中</string>

@@ -163,6 +163,14 @@ fun BrowseActionsMenu(
     exportState: ExportState? = null,
     exported: Boolean = false,
     /**
+     * Reads a playlist copied from Apple Music or Spotify again, picking up
+     * what was added or removed there. Set only for those, with [refreshFrom]
+     * naming the service; [refreshing] while it runs.
+     */
+    onRefresh: (() -> Unit)? = null,
+    refreshFrom: String = "",
+    refreshing: Boolean = false,
+    /**
      * Rename: a text field and its keyboard have no place on a menu floating
      * over the page, so the row hands the job to the host, which raises a
      * sheet holding only the form — this, composed again with [startRenaming].
@@ -275,6 +283,14 @@ fun BrowseActionsMenu(
                     },
                     tint = if (failed) MaterialTheme.colorScheme.error else null,
                     onClick = if (sending) onCancelExport ?: {} else onExport,
+                )
+            }
+            onRefresh?.let {
+                ActionRow(
+                    icon = if (refreshing) SfIcons.Clock else SfIcons.Refresh,
+                    label = stringResource(R.string.playlist_refresh, refreshFrom),
+                    value = if (refreshing) stringResource(R.string.playlist_refresh_running) else null,
+                    onClick = if (refreshing) ({}) else it,
                 )
             }
             onOpen?.let {

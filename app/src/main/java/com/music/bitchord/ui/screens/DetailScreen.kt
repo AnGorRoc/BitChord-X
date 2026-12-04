@@ -1141,14 +1141,17 @@ private fun ReleaseHeader(
     val isOfflineMusicPage = page.browseId == OFFLINE_MUSIC_BROWSE_ID
     // A playlist kept on this device, an imported one included, has no cover of its own: it gets
     // the same collage as the generated ones, and repeats what it has when it has fewer than four.
-    val isLocalStorePlaylist = remember(page.browseId) {
-        com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId) != null
+    val localStorePlaylist = remember(page.browseId) {
+        com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId)
     }
+    val isLocalStorePlaylist = localStorePlaylist != null
+    // A copy of an Apple Music / Spotify playlist shows that playlist's own cover.
+    val hasSourceCover = localStorePlaylist?.coverUrl != null
     val isOfflinePlaylist = remember(page.browseId) {
         OfflinePlaylists.isOfflinePlaylist(page.browseId) && !OfflinePlaylists.isLikedPage(page.browseId)
     }
     val isPlaylist = page.type == BrowseType.PLAYLIST || isLocalStorePlaylist || isOfflinePlaylist
-    val padsCollage = isOfflineMusicPage || isLocalStorePlaylist || isOfflinePlaylist
+    val padsCollage = isOfflineMusicPage || (isLocalStorePlaylist && !hasSourceCover) || isOfflinePlaylist
     val top4Artworks = remember(page.songs, padsCollage) {
         val list = (page.songs as? UiState.Success)?.data.orEmpty()
         val distinct = list.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().take(4)
