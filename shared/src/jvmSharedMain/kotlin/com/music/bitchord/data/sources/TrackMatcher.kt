@@ -520,7 +520,7 @@ object TrackMatcher {
                 classify(head, versions, context)
                 tail
             } else {
-                classify(tail, versions, context)
+                classify(withoutCredit(tail, artist), versions, context)
                 head
             }
         }
@@ -654,6 +654,31 @@ object TrackMatcher {
     }
 
     /** Whether [text] is nothing but (part of) [artist] — the "Artist - Title" upload shape. */
+    /**
+     * [segment] without the uploader's credit in it: the credited artists'
+     * names and any @handle. A dash tail is where an upload prints who made
+     * it — "LA B ES DE BELLAKA - PABLITO MIX ❌ @salonsandunga" — and an
+     * artist whose name holds a version word ("Pablito Mix") would otherwise
+     * file the song as a mix of itself, which no audio release matches.
+     */
+    private fun withoutCredit(segment: String, artist: String): String {
+        val words = segment.split(WORD_SPLIT)
+            .filterNot { it.startsWith("@") }
+            .map { foldLatinDiacritics(it.replace(NON_ALNUM, "")) }
+            .filter { it.isNotEmpty() }
+        if (artist.isBlank()) return words.joinToString(" ")
+        val names = artistNames(artist).sortedByDescending { it.size }
+        val kept = mutableListOf<String>()
+        var i = 0
+        while (i < words.size) {
+            val name = names.firstOrNull { name ->
+                i + name.size <= words.size && words.subList(i, i + name.size) == name
+            }
+            if (name != null) i += name.size else kept += words[i++]
+        }
+        return kept.joinToString(" ")
+    }
+
     private fun isArtistName(text: String, artist: String): Boolean {
         if (artist.isBlank()) return false
         val words =
