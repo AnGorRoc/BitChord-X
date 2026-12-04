@@ -1,4 +1,5 @@
 package com.music.bitchord
+import androidx.compose.ui.graphics.toArgb
 import com.music.bitchord.ui.theme.drawPageWash
 
 import android.Manifest
@@ -437,15 +438,13 @@ class MainActivity : AppCompatActivity() {
             ThemeMode.LIGHT -> false
             ThemeMode.DARK -> true
         }
-        val vice = AppSettings.viceTheme.value && AppSettings.viceUnlocked.value
+        val theme = com.music.bitchord.ui.theme.activeColorTheme(
+            vice = AppSettings.viceTheme.value && AppSettings.viceUnlocked.value,
+            id = AppSettings.colorThemeId.value,
+            custom = AppSettings.customColorThemes.value,
+        )
         window.setBackgroundDrawable(
-            android.graphics.drawable.ColorDrawable(
-                when {
-                    vice -> com.music.bitchord.ui.theme.viceBackground(dark).value.shr(32).toInt()
-                    dark -> android.graphics.Color.BLACK
-                    else -> android.graphics.Color.WHITE
-                },
-            ),
+            android.graphics.drawable.ColorDrawable(theme.palette(dark).background.toArgb()),
         )
     }
 
@@ -516,15 +515,19 @@ class MainActivity : AppCompatActivity() {
             }
             val viceTheme by AppSettings.viceTheme.collectAsStateWithLifecycle()
             val viceUnlocked by AppSettings.viceUnlocked.collectAsStateWithLifecycle()
-            // The easter egg follows Theme: its neon night when dark, the same
-            // bay by day when light.
-            val vice = viceTheme && viceUnlocked
+            val colorThemeId by AppSettings.colorThemeId.collectAsStateWithLifecycle()
+            val customColorThemes by AppSettings.customColorThemes.collectAsStateWithLifecycle()
+            // The colour theme follows Theme: each has a night and a day, and
+            // the easter egg, while on, is drawn over whichever one is chosen.
+            val colorTheme = remember(viceTheme, viceUnlocked, colorThemeId, customColorThemes) {
+                com.music.bitchord.ui.theme.activeColorTheme(viceTheme && viceUnlocked, colorThemeId, customColorThemes)
+            }
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            BitChordTheme(darkTheme = darkTheme, font = appFont, vice = vice) {
+            BitChordTheme(darkTheme = darkTheme, font = appFont, colorTheme = colorTheme) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -2782,7 +2785,10 @@ private fun BitChordApp(
     // Feedback is a page to write in: no mini player or tab bar over it, so its
     // fields and its send button are never under them, and only the system's
     // own bar to leave room for below.
-    val feedbackPage = route == AppRoute.Feedback || route == AppRoute.FeedbackNew || route is AppRoute.FeedbackThread
+    // The theme editor is the same: its colours and their pickers fill the
+    // page, and the screens it previews show a mini player of their own.
+    val feedbackPage = route == AppRoute.Feedback || route == AppRoute.FeedbackNew || route is AppRoute.FeedbackThread ||
+        route is AppRoute.ThemeEditor
     val feedbackPadding = PaddingValues(
         top = listPadding.calculateTopPadding(),
         bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp,
@@ -2843,12 +2849,13 @@ private fun BitChordApp(
     // background drawn in its draw phase, a bar's container — so only those
     // follow the fade.
     val tintSetting by AppSettings.tintWithNowPlaying.collectAsStateWithLifecycle()
-    val viceTheme by AppSettings.viceTheme.collectAsStateWithLifecycle()
-    val viceUnlocked by AppSettings.viceUnlocked.collectAsStateWithLifecycle()
-    // Under the easter egg's neon the pages keep their violet: a record's colour
-    // washed over them would hide the theme the listener went looking for.
-    val vice = viceTheme && viceUnlocked
-    val tintWithPlaying = tintSetting && !vice
+    // A theme that washes its pages in a gradient (Vice among them) keeps it:
+    // a record's colour washed over them would hide the theme the listener
+    // went looking for. A flat theme's page takes the record's colour as the
+    // plain black and white one does.
+    val activeTheme = com.music.bitchord.ui.theme.LocalActiveColorTheme.current
+    val themeGradient = activeTheme.palette.gradient
+    val tintWithPlaying = tintSetting && themeGradient == null
     // Asked for the artwork rather than handed it, so a new track's artwork —
     // and the colours read off it a moment later — reach only what paints them.
     val playingPalette = com.music.bitchord.ui.theme.rememberArtworkPaletteState(
@@ -2896,17 +2903,18 @@ private fun BitChordApp(
             else androidx.compose.ui.graphics.lerp(playingPalette.background, page, pageColorMix.value)
         }
     }
-    val cardTint: () -> Color? = remember(pageTint, darkTheme, vice) {
-        if (vice) {
-            // Over the easter egg's gradient the cards are frosted panes the
-            // neon shows through, as Discord's themed lists are, not slabs of violet.
-            { com.music.bitchord.ui.theme.viceCard(darkTheme) }
+    val themeCard = activeTheme.palette.card
+    val cardTint: () -> Color? = remember(pageTint, darkTheme, themeGradient, themeCard) {
+        if (themeGradient != null) {
+            // Over a gradient the cards are frosted panes the wash shows
+            // through, as Discord's themed lists are, not slabs of one colour.
+            { themeCard }
         } else {
             { pageTint()?.let { com.music.bitchord.ui.theme.cardShadeOf(it, darkTheme) } }
         }
     }
-    // The easter egg's page wash, by night or by day; null on a plain page.
-    val viceGradient = if (vice) com.music.bitchord.ui.theme.viceGradient(darkTheme) else null
+    // The theme's page wash when it is a gradient (by night or by day); null on a plain page.
+    val viceGradient = themeGradient
     // Under every page: the playing record's wash (or Vice's gradient), and the
     // page's own colour over it while the page on top paints one. The page
     // paints that colour too, but only in its own column: in landscape the
@@ -3359,7 +3367,9 @@ private fun BitChordApp(
     // so they can never disagree about what is on top.
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
         selectedMoodGenre != null || selectedTab != TAB_HOME
-    val goBack: () -> Unit = {
+    val goBack: () -> Unit = goBack@{
+        // A theme with unsaved changes asks before it is left.
+        if (com.music.bitchord.ui.screens.ThemeEditorExitGuard.interceptBack()) return@goBack
         if (!navigator.pop() && !viewModel.closeMoodGenre()) {
             if (selectedTab == TAB_SEARCH) {
                 selectedTab = lastNonSearchTab
@@ -3921,6 +3931,18 @@ private fun BitChordApp(
                                 contentPadding = feedbackPadding,
                                 onDeleted = { navigator.pop() },
                             )
+                        } else if (pageRoute == AppRoute.ThemeGallery) {
+                            com.music.bitchord.ui.screens.ColorThemeGalleryPage(
+                                contentPadding = listPadding,
+                                onEdit = { id, asCopy -> navigator.push(AppRoute.ThemeEditor(id, asCopy)) },
+                            )
+                        } else if (pageRoute is AppRoute.ThemeEditor) {
+                            com.music.bitchord.ui.screens.ColorThemeEditorPage(
+                                sourceId = pageRoute.sourceId,
+                                asCopy = pageRoute.asCopy,
+                                contentPadding = feedbackPadding,
+                                onDone = { navigator.pop() },
+                            )
                         } else if (pageRoute is AppRoute.SettingsChoice) {
                             SettingsChoicePage(
                                 choice = pageRoute.choice,
@@ -3935,6 +3957,7 @@ private fun BitChordApp(
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
+                                onColorThemes = { navigator.push(AppRoute.ThemeGallery) },
                                 windowWidth = windowWidth,
                                 signedIn = signedIn,
                                 account = account,

@@ -1399,6 +1399,8 @@ object AppSettings {
         tintWithNowPlaying.value = prefs.getBoolean(KEY_TINT_WITH_NOW_PLAYING, false)
         viceUnlocked.value = prefs.getBoolean(KEY_VICE_UNLOCKED, false)
         viceTheme.value = prefs.getBoolean(KEY_VICE_THEME, false)
+        customColorThemes.value = com.music.bitchord.ui.theme.ColorThemes.decodeCustom(prefs.getString(KEY_CUSTOM_COLOR_THEMES, null))
+        colorThemeId.value = prefs.getString(KEY_COLOR_THEME, null) ?: com.music.bitchord.ui.theme.ColorThemes.DEFAULT_ID
         quickSettings.value = prefs.getString(KEY_QUICK_SETTINGS, null)
             ?.split(',')?.filter { it.isNotBlank() }?.take(MAX_QUICK_SETTINGS)
             ?: DEFAULT_QUICK_SETTINGS
@@ -2186,6 +2188,46 @@ object AppSettings {
 
     /** The easter egg's colours: neon night over the whole app. Only honoured once [viceUnlocked]. */
     val viceTheme = MutableStateFlow(false)
+
+    /**
+     * The colour theme in force, by id: a built-in one or one of
+     * [customColorThemes]. One that has since been deleted reads as Default —
+     * see [com.music.bitchord.ui.theme.ColorThemes.resolve]. Vice, while on,
+     * is drawn over whatever this names.
+     */
+    val colorThemeId = MutableStateFlow(com.music.bitchord.ui.theme.ColorThemes.DEFAULT_ID)
+
+    /** The person's own themes, newest last. */
+    val customColorThemes = MutableStateFlow<List<com.music.bitchord.ui.theme.ColorTheme>>(emptyList())
+
+    fun setColorTheme(id: String) {
+        colorThemeId.value = id
+        prefs.edit().putString(KEY_COLOR_THEME, id).apply()
+    }
+
+    /** Saves [theme] over the one with its id, or adds it at the end. */
+    fun saveCustomColorTheme(theme: com.music.bitchord.ui.theme.ColorTheme) {
+        val current = customColorThemes.value
+        val updated = if (current.any { it.id == theme.id }) {
+            current.map { if (it.id == theme.id) theme else it }
+        } else {
+            current + theme
+        }
+        writeCustomColorThemes(updated)
+    }
+
+    /** Deletes the theme; were it in force, the app goes back to Default. */
+    fun deleteCustomColorTheme(id: String) {
+        writeCustomColorThemes(customColorThemes.value.filterNot { it.id == id })
+        if (colorThemeId.value == id) setColorTheme(com.music.bitchord.ui.theme.ColorThemes.DEFAULT_ID)
+    }
+
+    private fun writeCustomColorThemes(themes: List<com.music.bitchord.ui.theme.ColorTheme>) {
+        customColorThemes.value = themes
+        prefs.edit()
+            .putString(KEY_CUSTOM_COLOR_THEMES, com.music.bitchord.ui.theme.ColorThemes.encodeCustom(themes))
+            .apply()
+    }
 
     fun setViceTheme(value: Boolean) {
         viceTheme.value = value
@@ -3125,6 +3167,8 @@ object AppSettings {
     private const val KEY_QUICK_SETTINGS = "quick_settings"
     private const val KEY_VICE_UNLOCKED = "vice_unlocked"
     private const val KEY_VICE_THEME = "vice_theme"
+    private const val KEY_COLOR_THEME = "color_theme"
+    private const val KEY_CUSTOM_COLOR_THEMES = "custom_color_themes"
     private const val KEY_VICE_PREVIOUS_ICON = "vice_previous_icon"
     private const val KEY_DATA_SAVER_PREVIOUS_QUALITY = "data_saver_previous_quality"
     private const val KEY_DATA_SAVER_PREVIOUS_CANVAS = "data_saver_previous_canvas"

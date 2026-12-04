@@ -6,7 +6,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -22,7 +24,7 @@ import com.music.bitchord.data.settings.AppFont
 // spots (Replay's rank badge) that want that specific red regardless of theme.
 val AccentRed = Color(0xFFFA2D48)
 
-private val DarkColors = darkColorScheme(
+internal val DarkColors = darkColorScheme(
     primary = Color.White,
     onPrimary = Color.Black,
     background = Color.Black,
@@ -125,7 +127,7 @@ class PageColorReport {
 }
 
 val LocalPageColorReport = androidx.compose.runtime.staticCompositionLocalOf { PageColorReport() }
-private val ViceColors = darkColorScheme(
+internal val ViceColors = darkColorScheme(
     primary = Color(0xFFFF5DB8),
     onPrimary = Color(0xFF14002A),
     secondary = Color(0xFF35E0F0),
@@ -144,7 +146,7 @@ private val ViceColors = darkColorScheme(
  * The easter egg by day: deep violet ink on the morning pastels, a hot pink
  * deep enough to read on them, and a sea teal beside it.
  */
-private val ViceDayColors = lightColorScheme(
+internal val ViceDayColors = lightColorScheme(
     primary = Color(0xFFD6287F),
     onPrimary = Color.White,
     secondary = Color(0xFF0E8FA3),
@@ -159,7 +161,7 @@ private val ViceDayColors = lightColorScheme(
     outline = Color(0xFFD9C6EE),
 )
 
-private val LightColors = lightColorScheme(
+internal val LightColors = lightColorScheme(
     primary = Color.Black,
     onPrimary = Color.White,
     background = Color.White,
@@ -266,22 +268,51 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.DEFAULT,
-    /** The easter egg's colours in place of the plain scheme: its night when dark, its day when light. */
-    vice: Boolean = false,
+    /**
+     * The colours: [ColorThemes.Default] is the app's own black and white.
+     * Each theme has a night and a day, and [darkTheme] picks which shows.
+     */
+    colorTheme: ColorTheme = ColorThemes.Default,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = when {
-            vice -> if (darkTheme) ViceColors else ViceDayColors
-            darkTheme -> DarkColors
-            else -> LightColors
-        },
-        typography = when (font) {
-            AppFont.DEFAULT -> BitChordTypography
-            AppFont.LEGACY -> LegacyTypography
-        },
-        content = content,
-    )
+    val scheme = remember(colorTheme, darkTheme) { colorTheme.scheme(darkTheme) }
+    val active = remember(colorTheme, darkTheme) { ActiveColorTheme(colorTheme, darkTheme) }
+    CompositionLocalProvider(LocalActiveColorTheme provides active) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = when (font) {
+                AppFont.DEFAULT -> BitChordTypography
+                AppFont.LEGACY -> LegacyTypography
+            },
+            content = content,
+        )
+    }
+}
+
+/**
+ * Draws [content] in [colorTheme] as though it were the app's — its scheme,
+ * its page wash and its cards — without touching the theme in force. What the
+ * theme gallery's previews are drawn in.
+ */
+@Composable
+fun PreviewColorTheme(
+    colorTheme: ColorTheme,
+    darkTheme: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val scheme = remember(colorTheme, darkTheme) { colorTheme.scheme(darkTheme) }
+    val palette = colorTheme.palette(darkTheme)
+    val card: () -> Color? = remember(palette) {
+        if (palette.gradient != null) ({ palette.card }) else ({ null })
+    }
+    CompositionLocalProvider(
+        LocalActiveColorTheme provides ActiveColorTheme(colorTheme, darkTheme),
+        LocalPageBackground provides { null },
+        LocalPageGradient provides palette.gradient,
+        LocalCardSurface provides card,
+    ) {
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, content = content)
+    }
 }
 
 /**

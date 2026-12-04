@@ -56,6 +56,15 @@ sealed interface AppRoute {
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute
 
+    /** Settings → Appearance → Theme: the colour themes, tried on before one is put on. */
+    data object ThemeGallery : AppRoute
+
+    /**
+     * A colour theme being made or changed, starting from [sourceId]; [asCopy]
+     * makes a new theme of the person's own from it rather than changing it.
+     */
+    data class ThemeEditor(val sourceId: String, val asCopy: Boolean) : AppRoute
+
     /** Settings → Feedback: the person's reports, and a way to send a new one. */
     data object Feedback : AppRoute
 

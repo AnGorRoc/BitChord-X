@@ -151,8 +151,11 @@ internal fun SettingsContentPreferencesSection(search: SettingsSearch) {
 internal fun SettingsAppearanceSection(
     search: SettingsSearch,
     onOpenChoice: (SettingsChoiceKind) -> Unit,
+    onColorThemes: () -> Unit = {},
 ) {
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+    // The theme's name rides on the row, so what is on is said before the page is opened.
+    val colorTheme = com.music.bitchord.ui.theme.LocalActiveColorTheme.current.theme
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val navLabels by AppSettings.showNavLabels.collectAsStateWithLifecycle()
     val collapseBarsOnScroll by AppSettings.collapseBarsOnScroll.collectAsStateWithLifecycle()
@@ -164,8 +167,18 @@ internal fun SettingsAppearanceSection(
 
     SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
         val themeTitle = stringResource(R.string.theme)
-        row(themeTitle, "dark mode", "light mode") {
-            SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
+        row(
+            themeTitle, "dark mode", "light mode", "colour", "color", "colours", "colors", "palette",
+            "accent", "custom", "preset", "background",
+        ) {
+            // The whole row opens the theme gallery — the chevron at its right
+            // edge says so — while the switch under it stays Light, Dark or System.
+            SettingsRow(
+                icon = Icons.Rounded.Brightness4,
+                title = themeTitle,
+                value = colorTheme.displayName(),
+                onClick = onColorThemes,
+            )
             SegmentedControl(
                 options = ThemeMode.entries.map { it.localizedLabel() },
                 selectedIndex = ThemeMode.entries.indexOf(theme),

@@ -76,6 +76,8 @@ fun SettingsScreen(
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     /** Opens the person's feedback: their reports and the developer's answers. */
     onFeedback: () -> Unit = {},
+    /** Opens Appearance's theme gallery. */
+    onColorThemes: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -193,7 +195,11 @@ fun SettingsScreen(
                         onOpenChoice = onOpenChoice,
                         onConfirmFixedVolume = onConfirmFixedVolume,
                     )
-                    SettingsCategory.APPEARANCE -> SettingsAppearanceSection(search = search, onOpenChoice = onOpenChoice)
+                    SettingsCategory.APPEARANCE -> SettingsAppearanceSection(
+                        search = search,
+                        onOpenChoice = onOpenChoice,
+                        onColorThemes = onColorThemes,
+                    )
                     SettingsCategory.PLAYER -> SettingsPlayerSection(
                         search = search,
                         windowWidth = windowWidth,
