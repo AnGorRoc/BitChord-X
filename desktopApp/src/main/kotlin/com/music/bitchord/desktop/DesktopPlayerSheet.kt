@@ -107,6 +107,8 @@ internal fun DesktopPlayerSheet(
                 LocalOverPlayer provides true,
                 LocalDesktopHaze provides DesktopPlayerHaze,
                 LocalDesktopDark provides true,
+                // And in its own colours: a colour theme dresses the pages, not the player.
+                com.music.bitchord.ui.theme.LocalDesktopTheme provides null,
                 androidx.compose.material3.LocalContentColor provides Color.White,
             ) {
                 androidx.compose.material3.MaterialTheme(
@@ -130,7 +132,10 @@ internal fun DesktopPlayerSheet(
                     ),
             )
             val fullScreen by DesktopWindowMode.fullScreen.collectAsState()
-            androidx.compose.runtime.CompositionLocalProvider(LocalDesktopDark provides true) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalDesktopDark provides true,
+                com.music.bitchord.ui.theme.LocalDesktopTheme provides null,
+            ) {
             Row(
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

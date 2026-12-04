@@ -138,4 +138,8 @@ internal enum class DesktopSettingsPage {
     LICENSES,
     /** Bug reports and ideas, and the developer's answers. */
     FEEDBACK,
+    /** Appearance → Theme: every colour theme, tried on before it is put on. */
+    COLOR_THEMES,
+    /** Making or changing a theme of one's own; which one is [DesktopThemeEditorRequest]'s. */
+    COLOR_THEME_EDITOR,
 }

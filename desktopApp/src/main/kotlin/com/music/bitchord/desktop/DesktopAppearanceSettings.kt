@@ -1,5 +1,7 @@
 package com.music.bitchord.desktop
 
+import com.music.bitchord.ui.theme.ColorTheme
+import com.music.bitchord.ui.theme.ColorThemes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -44,6 +46,49 @@ internal object DesktopAppearanceSettings {
     fun setThemeMode(value: DesktopThemeMode) {
         DesktopPersistence().saveString(KEY_THEME_MODE, value.name)
         _themeMode.value = value
+    }
+
+    private val _customColorThemes = MutableStateFlow(
+        runCatching {
+            ColorThemes.decodeCustom(DesktopPreferenceChunks.read(DesktopPersistence().preferences, KEY_CUSTOM_COLOR_THEMES))
+        }.getOrDefault(emptyList()),
+    )
+
+    private val _colorThemeId = MutableStateFlow(
+        DesktopPersistence().string(KEY_COLOR_THEME, ColorThemes.DEFAULT_ID).ifBlank { ColorThemes.DEFAULT_ID },
+    )
+
+    /** The themes made on this PC (or pasted in from a share code), newest last. */
+    val customColorThemes: StateFlow<List<ColorTheme>> = _customColorThemes
+
+    /** The colour theme the pages are drawn in; the Original one by default. */
+    val colorThemeId: StateFlow<String> = _colorThemeId
+
+    fun setColorTheme(id: String) {
+        DesktopPersistence().saveString(KEY_COLOR_THEME, id)
+        _colorThemeId.value = id
+    }
+
+    /** Adds [theme], or replaces the one with its id. */
+    fun saveCustomColorTheme(theme: ColorTheme) {
+        val current = _customColorThemes.value
+        val next = if (current.any { it.id == theme.id }) {
+            current.map { if (it.id == theme.id) theme else it }
+        } else {
+            current + theme
+        }
+        writeCustomColorThemes(next)
+    }
+
+    /** Removes a custom theme; if it was the one in use, the pages go back to the Original. */
+    fun deleteCustomColorTheme(id: String) {
+        writeCustomColorThemes(_customColorThemes.value.filterNot { it.id == id })
+        if (_colorThemeId.value == id) setColorTheme(ColorThemes.DEFAULT_ID)
+    }
+
+    private fun writeCustomColorThemes(themes: List<ColorTheme>) {
+        DesktopPreferenceChunks.write(DesktopPersistence().preferences, KEY_CUSTOM_COLOR_THEMES, ColorThemes.encodeCustom(themes))
+        _customColorThemes.value = themes
     }
 
     /** Freezes the main player's gradient instead of drifting. */
@@ -97,4 +142,6 @@ internal object DesktopAppearanceSettings {
     internal const val KEY_LYRIC_ABOVE_SCRUBBER = "lyric_above_scrubber"
     internal const val KEY_APP_FONT = "app_font"
     internal const val KEY_THEME_MODE = "theme_mode"
+    internal const val KEY_COLOR_THEME = "color_theme"
+    internal const val KEY_CUSTOM_COLOR_THEMES = "custom_color_themes"
 }

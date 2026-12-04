@@ -216,6 +216,10 @@ import com.music.bitchord.ui.theme.LocalDesktopDark
 import androidx.compose.runtime.ReadOnlyComposable
 import com.music.bitchord.ui.theme.Ink
 import com.music.bitchord.ui.theme.InkInverse
+import com.music.bitchord.ui.theme.InkGround
+import com.music.bitchord.ui.theme.LocalDesktopTheme
+import com.music.bitchord.ui.theme.DesktopThemeColors
+import com.music.bitchord.ui.theme.ColorThemes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -359,15 +363,24 @@ import org.jetbrains.compose.resources.painterResource
 internal val DesktopPageGutter = PAGE_GUTTER
 
 // Each colour below has a dark and a light value, picked by DesktopUiTheme as the
-// theme setting says; the light ones are the phone's light theme.
-internal val DesktopBackground: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0xFF202020) else Color(0xFFF5F5F7)
-internal val DesktopSurface: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0xFF0D0D0F) else Color.White
-private val DesktopSurfaceRaised: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-internal val DesktopGlass: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0x661C1C1E) else Color(0x99FFFFFF)
-internal val DesktopGlassStrong: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0xCC0D0D0F) else Color(0xE6FFFFFF)
+// theme setting says; the light ones are the phone's light theme. A colour theme in force
+// (LocalDesktopTheme) stands in for both: its half for the mode on screen.
+internal val DesktopBackground: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.background ?: if (LocalDesktopDark.current) Color(0xFF202020) else Color(0xFFF5F5F7)
+internal val DesktopSurface: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.surface ?: if (LocalDesktopDark.current) Color(0xFF0D0D0F) else Color.White
+private val DesktopSurfaceRaised: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.raised ?: if (LocalDesktopDark.current) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+internal val DesktopGlass: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.glass(if (LocalDesktopDark.current) 0.4f else 0.6f)
+        ?: if (LocalDesktopDark.current) Color(0x661C1C1E) else Color(0x99FFFFFF)
+internal val DesktopGlassStrong: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.let { it.surface.copy(alpha = if (LocalDesktopDark.current) 0.8f else 0.9f) }
+        ?: if (LocalDesktopDark.current) Color(0xCC0D0D0F) else Color(0xE6FFFFFF)
 
 /** The floating bars in the narrow layout. */
-private val DesktopBarGlass: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0xB324242A) else Color(0xB3F2F2F5)
+private val DesktopBarGlass: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.glass(0.7f) ?: if (LocalDesktopDark.current) Color(0xB324242A) else Color(0xB3F2F2F5)
 
 /** The backdrop the floating bars blur. */
 internal val LocalDesktopHaze = staticCompositionLocalOf<HazeState?> { null }
@@ -380,7 +393,7 @@ private val LocalDesktopBottomInset = staticCompositionLocalOf { 0.dp }
 
 /** Android's own edge on these bars: `Color.White.copy(alpha = 0.10f)`. */
 private val DesktopBarEdge: Color @Composable @ReadOnlyComposable get() = Ink.copy(alpha = 0.10f)
-internal val DesktopAccent: Color @Composable @ReadOnlyComposable get() = Ink
+internal val DesktopAccent: Color @Composable @ReadOnlyComposable get() = LocalDesktopTheme.current?.accent ?: Ink
 
 /** Deleting, signing out, and anything that failed — the one place a colour survives, as on Android. */
 internal val DesktopDestructive = Color(0xFFFF453A)
@@ -390,22 +403,24 @@ internal val DesktopDestructive = Color(0xFFFF453A)
 internal fun desktopChipColors() = FilterChipDefaults.filterChipColors(
     containerColor = Color.Transparent,
     labelColor = DesktopSecondary,
-    selectedContainerColor = Ink,
+    selectedContainerColor = DesktopAccent,
     selectedLabelColor = InkInverse,
 )
 
 /** Android's switch: a white track with a black knob on, a faint wash off (inverted when light). */
 @Composable
 internal fun desktopSwitchColors() = SwitchDefaults.colors(
-    checkedTrackColor = Ink,
+    checkedTrackColor = DesktopAccent,
     checkedThumbColor = InkInverse,
     checkedBorderColor = Color.Transparent,
     uncheckedTrackColor = Ink.copy(alpha = 0.10f),
     uncheckedThumbColor = Ink.copy(alpha = 0.35f),
     uncheckedBorderColor = Color.Transparent,
 )
-internal val DesktopSecondary: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0xFF8E8E93) else Color(0xFF6E6E73)
-internal val DesktopDivider: Color @Composable @ReadOnlyComposable get() = if (LocalDesktopDark.current) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+internal val DesktopSecondary: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.secondary ?: if (LocalDesktopDark.current) Color(0xFF8E8E93) else Color(0xFF6E6E73)
+internal val DesktopDivider: Color @Composable @ReadOnlyComposable get() =
+    LocalDesktopTheme.current?.divider ?: if (LocalDesktopDark.current) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
 private const val STATS_SAMPLE_MS = 5_000L
 
 /** How often the playhead is offered to the history tracker. */
@@ -449,7 +464,8 @@ private const val PARTY_AUTOPLAY_ECHO_TIMEOUT_MS = 5_000L
 
 /** The phone's scheme, dark or light as [DesktopUiTheme] says, which the shared pages are drawn against. */
 @Composable
-internal fun desktopColorScheme() = if (LocalDesktopDark.current) desktopDarkScheme() else desktopLightScheme()
+internal fun desktopColorScheme() = LocalDesktopTheme.current?.scheme
+    ?: if (LocalDesktopDark.current) desktopDarkScheme() else desktopLightScheme()
 
 /** The player's own scheme: always dark, as it is drawn over the artwork. */
 internal fun desktopDarkScheme() = darkColorScheme(
@@ -3848,6 +3864,8 @@ fun BitChordDesktopApp() {
 
     /** Back to the place before this one — the top bar's arrow, the mouse's back button, Alt+Left. */
     fun goBack() {
+        // A theme with changes not saved asks first.
+        if (overlays.settingsPage == DesktopSettingsPage.COLOR_THEME_EDITOR && DesktopThemeEditorGuard.interceptBack()) return
         val entry = navHistory.removeLastOrNull() ?: return
         if (entry.key == here().key) return
         navRestoring[0] = true
@@ -4091,7 +4109,17 @@ fun BitChordDesktopApp() {
         }
     }
 
-    CompositionLocalProvider(LocalDesktopDark provides DesktopUiTheme.dark) {
+    val colorThemeId by DesktopAppearanceSettings.colorThemeId.collectAsState()
+    val customColorThemes by DesktopAppearanceSettings.customColorThemes.collectAsState()
+    val colorTheme = remember(colorThemeId, customColorThemes) { ColorThemes.resolve(colorThemeId, customColorThemes) }
+    val themeColors = remember(colorTheme, DesktopUiTheme.dark) {
+        if (colorTheme.isOriginal) null else DesktopThemeColors(colorTheme.palette(DesktopUiTheme.dark))
+    }
+
+    CompositionLocalProvider(
+        LocalDesktopDark provides DesktopUiTheme.dark,
+        LocalDesktopTheme provides themeColors,
+    ) {
     MaterialTheme(
         colorScheme = desktopColorScheme(),
         typography = desktopTypography(),
@@ -4102,9 +4130,12 @@ fun BitChordDesktopApp() {
             ?: selectedSong?.thumbnailUrl.takeIf { ambientBackdrop }
         val windowScope = LocalDesktopWindowScope.current
         val dark = DesktopUiTheme.dark
-        LaunchedEffect(windowScope?.window, dark) {
+        // The title bar takes on the top of the page: the theme's own, when one is on.
+        val titleBarColor = themeColors?.palette?.gradient?.firstOrNull() ?: themeColors?.background
+            ?: DesktopWindowsTheme.backgroundFor(dark)
+        LaunchedEffect(windowScope?.window, titleBarColor) {
             val window = windowScope?.window ?: return@LaunchedEffect
-            DesktopWindowsTheme.updateTitleBar(window, DesktopWindowsTheme.backgroundFor(dark))
+            DesktopWindowsTheme.updateTitleBar(window, titleBarColor)
         }
         val windowActions = LocalDesktopWindowActions.current
         CompositionLocalProvider(
@@ -5201,6 +5232,7 @@ fun BitChordDesktopApp() {
                                     },
                                     onOpenIntegrations = { overlays.settingsPage = DesktopSettingsPage.INTEGRATIONS },
                                     onOpenLicenses = { overlays.settingsPage = DesktopSettingsPage.LICENSES },
+                                    onOpenColorThemes = { overlays.settingsPage = DesktopSettingsPage.COLOR_THEMES },
                                     onOpenReplay = {
                                         overlays.replay = true
                                         overlays.settingsPage = null
@@ -5270,6 +5302,14 @@ fun BitChordDesktopApp() {
                                 )
                                 DesktopSettingsPage.LICENSES -> DesktopLicensesPage(onDismiss = ::goBack)
                                 DesktopSettingsPage.FEEDBACK -> DesktopFeedbackPanel(onDismiss = ::goBack)
+                                DesktopSettingsPage.COLOR_THEMES -> DesktopColorThemesPage(
+                                    onEdit = { id, asCopy ->
+                                        DesktopThemeEditorRequest.open(id, asCopy)
+                                        overlays.settingsPage = DesktopSettingsPage.COLOR_THEME_EDITOR
+                                    },
+                                    onDismiss = ::goBack,
+                                )
+                                DesktopSettingsPage.COLOR_THEME_EDITOR -> DesktopColorThemeEditorPage(onDone = ::goBack)
                             }
                             }
                         }
@@ -7176,15 +7216,19 @@ private fun DesktopPageBackdrop(artworkUrl: String?, transparentBase: Boolean) {
             .then(if (transparentBase) Modifier else Modifier.background(DesktopBackground)),
     ) {
         if (artworkUrl == null) {
-            if (transparentBase) {
-                Box(Modifier.fillMaxSize().background(DesktopBackground))
+            val gradient = LocalDesktopTheme.current?.gradient
+            when {
+                // A theme with a gradient washes the page with it, top to bottom.
+                gradient != null && gradient.size >= 2 ->
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(gradient)))
+                transparentBase -> Box(Modifier.fillMaxSize().background(DesktopBackground))
             }
             return@Box
         }
         DesktopMesh(artworkUrl)
         // Under black when dark and white when light, so the page's ink reads either way.
         // A light page needs more of it: dark artwork shows through white far more than through black.
-        val veil = InkInverse
+        val veil = InkGround
         val light = !LocalDesktopDark.current
         Box(
             Modifier.fillMaxSize().background(
@@ -8067,6 +8111,7 @@ private fun DesktopSettingsScreen(
     onTestSource: (DesktopSourceConfig) -> Unit,
     onOpenIntegrations: () -> Unit,
     onOpenLicenses: () -> Unit,
+    onOpenColorThemes: () -> Unit,
     onOpenReplay: () -> Unit,
     onConfigureWebDav: () -> Unit = {},
     onConfigureSmb: () -> Unit = {},
@@ -8336,10 +8381,38 @@ private fun DesktopSettingsScreen(
                                 DesktopThemeMode.DARK -> DesktopStrings["dark", "Dark"]
                             }
                         }
-                        if (settingsRowVisible(themeTitle, themeLabel(themeMode))) {
+                        val colorThemeId by DesktopAppearanceSettings.colorThemeId.collectAsState()
+                        val customColorThemes by DesktopAppearanceSettings.customColorThemes.collectAsState()
+                        val colorTheme = remember(colorThemeId, customColorThemes) {
+                            ColorThemes.resolve(colorThemeId, customColorThemes)
+                        }
+                        val themeSummary = "${colorTheme.displayName()} · ${themeLabel(themeMode)}"
+                        if (settingsRowVisible(themeTitle, themeSummary)) {
                             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                                Text(themeTitle, fontWeight = FontWeight.Medium)
-                                Text(themeLabel(themeMode), color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
+                                // The colour themes open from the row; the mode stays one click away below it.
+                                Row(
+                                    Modifier.fillMaxWidth().desktopRowClickable(onClick = onOpenColorThemes),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(themeTitle, fontWeight = FontWeight.Medium)
+                                        Text(themeSummary, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    ThemeSwatch(
+                                        colorTheme.palette(LocalDesktopDark.current),
+                                        Modifier
+                                            .size(width = 30.dp, height = 36.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .border(0.5.dp, Ink.copy(alpha = 0.15f), RoundedCornerShape(7.dp)),
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Icon(
+                                        BitChordIcons.ChevronRight,
+                                        null,
+                                        tint = DesktopSecondary.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                }
                                 Spacer(Modifier.height(10.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     DesktopThemeMode.entries.forEach { option ->
@@ -10187,7 +10260,7 @@ internal fun Modifier.desktopWindowGlass(
     return if (backdrop == DesktopBackdrop.OFF) {
         desktopChromeGlass(edge, fade)
     } else {
-        val base = background(InkInverse.copy(alpha = WINDOW_GLASS_TINT))
+        val base = background(InkGround.copy(alpha = WINDOW_GLASS_TINT))
         if (DesktopPlatform.isMac && edge == DesktopChromeEdge.BOTTOM) {
             base.drawBehind {
                 // Subtle liquid glass specular highlight along the top edge
@@ -10234,7 +10307,7 @@ private fun Modifier.desktopFrosted(
     if (haze == null || reduceDynamicBlur) {
         return this.background(edge.dissolve(opaque, fade) ?: SolidColor(opaque))
     }
-    val dissolve = edge.dissolve(InkInverse, fade)
+    val dissolve = edge.dissolve(InkGround, fade)
     val surface = DesktopSurface
     return this.hazeEffect(state = haze) {
         // Spelled out rather than taken from a preset.
