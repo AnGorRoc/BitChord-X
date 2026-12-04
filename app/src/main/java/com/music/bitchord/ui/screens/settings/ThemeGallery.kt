@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.easteregg.ViceEasterEgg
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.theme.ColorTheme
@@ -106,8 +107,13 @@ internal fun nextCustomName(context: Context, base: String?, existing: List<Colo
     }
 }
 
-/** Puts [theme] on: the easter egg goes on or off with it, since it is drawn over every other. */
-internal fun applyColorTheme(context: Context, theme: ColorTheme) {
+/**
+ * Puts [theme] on, in the look that was being looked at: [dark] sets Theme to
+ * Dark, otherwise Light, so the app shows what the preview showed. The easter
+ * egg goes on or off with it, since it is drawn over every other.
+ */
+internal fun applyColorTheme(context: Context, theme: ColorTheme, dark: Boolean) {
+    AppSettings.setThemeMode(if (dark) ThemeMode.DARK else ThemeMode.LIGHT)
     if (theme.id == ColorThemes.VICE_ID) {
         ViceEasterEgg.turnOn(context)
         return
@@ -169,7 +175,8 @@ fun ColorThemeGalleryPage(
             .sortedBy { it.group.ordinal }
     }
     val candidate = all.firstOrNull { it.id == candidateId } ?: applied
-    val isApplied = candidate.id == applied.id
+    // In use only as previewed: the same theme in its other look can still be applied.
+    val isApplied = candidate.id == applied.id && previewDark == appDark
 
     fun importFromClipboard() {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -235,7 +242,7 @@ fun ColorThemeGalleryPage(
                 applied = isApplied,
                 onApply = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    applyColorTheme(context, candidate)
+                    applyColorTheme(context, candidate, previewDark)
                 },
                 onCustomize = { onEdit(candidate.id, true) },
                 onEdit = { onEdit(candidate.id, false) },

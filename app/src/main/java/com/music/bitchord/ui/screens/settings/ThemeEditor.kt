@@ -222,7 +222,7 @@ fun ColorThemeEditorPage(
         val name = draft.name.trim().ifEmpty { nextCustomName(context, null, custom.filterNot { it.id == draft.id }) }
         val saved = draft.copy(name = name)
         AppSettings.saveCustomColorTheme(saved)
-        applyColorTheme(context, saved)
+        applyColorTheme(context, saved, editingDark)
         original = saved
         draft = saved
         ThemeEditorExitGuard.dirty = false

@@ -1888,7 +1888,7 @@
     <string name="color_theme_import">Paste code</string>
     <string name="color_theme_import_none">No theme code on the clipboard. Copy the message a theme was shared in, then try again.</string>
     <string name="color_theme_imported">Added “%1$s” to your themes</string>
-    <string name="color_theme_note_modes">Every theme has a light look and a dark one. The Light, Dark and System switch on the Appearance page picks which one you see.</string>
+    <string name="color_theme_note_modes">Every theme has a light look and a dark one. Applying a theme puts the app in the look you were previewing; the Light, Dark and System switch on the Appearance page changes it later.</string>
     <string name="color_theme_note_vice">Vice is on. Applying another theme turns it off.</string>
     <string name="color_theme_note_tint">Colours from what’s playing is on: while music plays, pages take the record\'s colour instead of this background. The accent, cards and text stay.</string>
     <string name="color_theme_turn_off_tint">Turn off Colours from what’s playing</string>

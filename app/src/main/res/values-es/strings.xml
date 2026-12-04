@@ -2017,7 +2017,7 @@
     <string name="color_theme_import">Pegar código</string>
     <string name="color_theme_import_none">No hay ningún código de tema en el portapapeles. Copia el mensaje con el que te compartieron el tema y vuelve a intentarlo.</string>
     <string name="color_theme_imported">«%1$s» se añadió a tus temas</string>
-    <string name="color_theme_note_modes">Cada tema tiene un aspecto claro y otro oscuro. El selector Claro, Oscuro y Sistema de la página Apariencia elige cuál ves.</string>
+    <string name="color_theme_note_modes">Cada tema tiene un aspecto claro y otro oscuro. Al aplicar un tema, la app queda en el aspecto que estabas viendo; el selector Claro, Oscuro y Sistema de la página Apariencia lo cambia después.</string>
     <string name="color_theme_note_vice">Vice está activado. Aplicar otro tema lo desactiva.</string>
     <string name="color_theme_note_tint">Colores de lo que suena está activado: mientras suena música, las páginas toman el color del disco en lugar de este fondo. El acento, las tarjetas y el texto se mantienen.</string>
     <string name="color_theme_turn_off_tint">Desactivar Colores de lo que suena</string>
