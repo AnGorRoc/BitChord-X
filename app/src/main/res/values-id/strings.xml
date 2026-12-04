@@ -1167,8 +1167,12 @@
     <string name="spotify_import_empty_playlist">Tidak ada lagu di playlist ini</string>
     <string name="spotify_import_failed">Gagal mengimpor playlist: %1$s</string>
     <string name="spotify_import_fetching">Membaca playlist Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Itu bukan tautan playlist Spotify.</string>
+    <string name="spotify_import_hint">Tautan Spotify atau Apple Music</string>
+    <string name="spotify_import_invalid">Itu bukan tautan playlist Spotify atau Apple Music.</string>
+    <string name="playlist_refresh">Perbarui dari %1$s</string>
+    <string name="playlist_refresh_running">Memperbarui…</string>
+    <string name="playlist_refresh_done">%1$s sudah terbaru</string>
+    <string name="playlist_refresh_failed">Tidak dapat memperbarui dari %1$s</string>
     <string name="spotify_import_local_fallback">Tidak bisa dibuat di YouTube Music, jadi ‘%1$s’ disimpan di perangkat ini.</string>
     <string name="spotify_import_matching">Mencocokkan lagu %1$d dari %2$d</string>
     <string name="spotify_import_none">Tidak ada lagu itu yang ditemukan di YouTube Music.</string>
@@ -1465,8 +1469,8 @@
     <string name="spotify_sync_unmatched_title">Lagu dilewati</string>
     <string name="spotify_sync_unmatched_hint">Lagu-lagu ini tidak ditemukan di YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Impor dari Spotify</string>
-    <string name="spotify_import_intro_desc">Transfer playlist dan cocokkan lagu secara otomatis.</string>
+    <string name="spotify_import_intro_title">Impor playlist</string>
+    <string name="spotify_import_intro_desc">Bawa playlist dari:</string>
     <string name="spotify_import_target_local_title">Di perangkat ini</string>
     <string name="spotify_import_target_local_desc">Lokal · Siap offline</string>
     <string name="spotify_import_target_youtube_title">Di YouTube Music</string>

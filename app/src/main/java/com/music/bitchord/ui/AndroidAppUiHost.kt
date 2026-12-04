@@ -96,6 +96,9 @@ object AndroidAppUiHost : AppUiHost {
                     .take(4)
             }
             playlists.firstOrNull { it.browseId == browseId }
+                // A copy of an Apple Music / Spotify playlist wears that playlist's
+                // own cover (its card's thumbnail), not a collage of its songs.
+                ?.takeIf { it.coverUrl == null }
                 ?.songs
                 ?.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }
                 ?.distinct()

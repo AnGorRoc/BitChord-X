@@ -1189,8 +1189,12 @@
     <string name="spotify_import_empty_playlist">इस प्लेलिस्ट में कोई गाना नहीं</string>
     <string name="spotify_import_failed">प्लेलिस्ट आयात नहीं हो सकी: %1$s</string>
     <string name="spotify_import_fetching">Spotify प्लेलिस्ट पढ़ी जा रही है…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">यह Spotify प्लेलिस्ट लिंक नहीं है.</string>
+    <string name="spotify_import_hint">Spotify या Apple Music लिंक</string>
+    <string name="spotify_import_invalid">यह Spotify या Apple Music प्लेलिस्ट लिंक नहीं है.</string>
+    <string name="playlist_refresh">%1$s से अपडेट करें</string>
+    <string name="playlist_refresh_running">अपडेट हो रहा है…</string>
+    <string name="playlist_refresh_done">%1$s अप-टू-डेट है</string>
+    <string name="playlist_refresh_failed">%1$s से अपडेट नहीं हो सका</string>
     <string name="spotify_import_local_fallback">इसे YouTube Music पर नहीं बनाया जा सका, इसलिए ‘%1$s’ इस डिवाइस पर सहेज ली गई.</string>
     <string name="spotify_import_matching">गाने मिलाए जा रहे हैं %1$d / %2$d</string>
     <string name="spotify_import_none">वे गाने YouTube Music पर नहीं मिले.</string>
@@ -1487,8 +1491,8 @@
     <string name="spotify_sync_unmatched_title">छूटे हुए गाने</string>
     <string name="spotify_sync_unmatched_hint">ये गाने YouTube Music पर नहीं मिले:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Spotify से आयात करें</string>
-    <string name="spotify_import_intro_desc">प्लेलिस्ट स्थानांतरित करें और गाने स्वचालित रूप से मिलान करें।</string>
+    <string name="spotify_import_intro_title">प्लेलिस्ट आयात करें</string>
+    <string name="spotify_import_intro_desc">इनसे प्लेलिस्ट लाएं:</string>
     <string name="spotify_import_target_local_title">इस डिवाइस पर</string>
     <string name="spotify_import_target_local_desc">स्थानीय · ऑफ़लाइन तैयार</string>
     <string name="spotify_import_target_youtube_title">YouTube Music में</string>

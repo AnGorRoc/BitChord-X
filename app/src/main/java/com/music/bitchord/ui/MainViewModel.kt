@@ -3564,6 +3564,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         /** How many Spotify songs are found between two saves of the playlist being matched. */
         private const val SPOTIFY_SAVE_EVERY = 20
 
+        /** Apple rows looked up at once: gentler than a Spotify import, it runs on every visit. */
+        private const val APPLE_MATCH_PARALLELISM = 3
+        private const val APPLE_REFRESH_LAUNCH_DELAY_MS = 20_000L
+
         /**
          * How long a keystroke waits before the typeahead is asked about it.
          *
@@ -3719,6 +3723,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             songs = UiState.Loading,
             type = resolved,
         )
+        matchApplePlaylist(cleanBrowseId)
+        com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(cleanBrowseId)
+            ?.takeIf { com.music.bitchord.data.spotify.PlaylistRefresher.isStale(it) }
+            ?.let { refreshSourcePlaylist(it.browseId) }
         viewModelScope.launch {
             var sections = emptyList<HomeShelf>()
             // Callers that open an artist from a track — the player, the
@@ -3768,7 +3776,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (localPlaylist != null) {
                 name = localPlaylist.title
                 credit = getApplication<Application>().getString(R.string.local_playlist_subtitle, localPlaylist.songs.size)
-                artwork = localPlaylist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                artwork = localPlaylist.coverUrl
+                    ?: localPlaylist.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
             }
             // Named by the store rather than by whatever opened it, which
             // may be a "Playing from" label from before a rename.
@@ -4290,6 +4299,120 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
             save()
         }
+    }
+
+    /** Apple Music / Spotify copies whose page is finding their songs right now. */
+    private val appleMatching = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /**
+     * Finds the YouTube Music version of every row of an Apple Music or Spotify
+     * copy that is still without one, while its page is open.
+     *
+     * Only searches: nothing is written to the YouTube account. Each find is
+     * filed in the playlist's store as it lands, so leaving halfway keeps what
+     * was found and the next visit carries on from there. A row with no match,
+     * or whose lookup failed, shows as missing and is asked about again on the
+     * next visit.
+     */
+    private fun matchApplePlaylist(browseId: String) {
+        val playlist = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(browseId) ?: return
+        val source = playlist.source ?: return
+        val todo = playlist.songs.mapNotNull { com.music.bitchord.data.apple.ApplePlaylistImporter.trackOf(it) }
+            .distinctBy { it.id }
+        if (todo.isEmpty() || !appleMatching.add(playlist.id)) return
+        val todoIds = todo.mapTo(HashSet()) { it.id }
+
+        fun open() = _detailStack.value.any { it.browseId == browseId }
+        fun showStore() {
+            val songs = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(browseId)?.songs ?: return
+            _detailStack.update { stack ->
+                stack.map { page ->
+                    if (page.browseId == browseId && page.songs is UiState.Success) page.copy(songs = UiState.Success(songs)) else page
+                }
+            }
+        }
+        viewModelScope.launch {
+            try {
+                val matcher = SpotifyTrackMatcher(SpotifyImporter::lookUp, parallelism = APPLE_MATCH_PARALLELISM)
+                coroutineScope {
+                    todo.forEach { track ->
+                        launch {
+                            if (!open()) return@launch
+                            // A Spotify track another import already found needs no search.
+                            val cached = if (source is com.music.bitchord.data.spotify.PlaylistSource.Spotify) {
+                                SpotifyCache.getMatch(track.id)
+                            } else {
+                                null
+                            }
+                            val found = cached ?: when (val outcome = matcher.match(track)) {
+                                is TrackMatch.Found -> outcome.song.also {
+                                    if (source is com.music.bitchord.data.spotify.PlaylistSource.Spotify && !it.isUnresolvedSpotify) {
+                                        SpotifyCache.putMatch(track.id, it)
+                                    }
+                                }
+                                else -> track.asPendingSong().copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
+                            }
+                            com.music.bitchord.data.spotify.LocalPlaylistStore.replaceTrack(playlist.id, track.id, found)
+                            if (open()) showStore()
+                        }
+                    }
+                }
+            } finally {
+                appleMatching.remove(playlist.id)
+            }
+            // A refresh while this ran can have brought in rows it never saw.
+            val newPending = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(browseId)
+                ?.songs?.any { song ->
+                    song.videoId.startsWith(SPOTIFY_PENDING_PREFIX) &&
+                        song.videoId.removePrefix(SPOTIFY_PENDING_PREFIX) !in todoIds
+                } == true
+            if (newPending && open()) matchApplePlaylist(browseId)
+        }
+    }
+
+    private val _sourceRefreshing = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Apple Music / Spotify copies being read again from their source right now, by local id. */
+    val sourceRefreshing: StateFlow<Set<String>> = _sourceRefreshing.asStateFlow()
+
+    /**
+     * Reads an Apple Music or Spotify copy again, so songs added to or removed
+     * from the original show up here. What was already found is kept; new rows
+     * are looked up as usual if its page is open. [onDone] gets the new song
+     * count, or the failure.
+     */
+    fun refreshSourcePlaylist(browseId: String, onDone: (Result<Int>) -> Unit = {}) {
+        val playlist = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(browseId)
+            ?.takeIf { com.music.bitchord.data.spotify.PlaylistRefresher.canRefresh(it) } ?: return
+        if (playlist.id in _sourceRefreshing.value) return
+        _sourceRefreshing.update { it + playlist.id }
+        viewModelScope.launch {
+            val result = runCatching { com.music.bitchord.data.spotify.PlaylistRefresher.refresh(playlist) }
+            _sourceRefreshing.update { it - playlist.id }
+            result.onSuccess { fresh ->
+                _detailStack.update { stack ->
+                    stack.map { page ->
+                        if (page.browseId == fresh.browseId && page.songs is UiState.Success) {
+                            page.copy(songs = UiState.Success(fresh.songs))
+                        } else {
+                            page
+                        }
+                    }
+                }
+                if (_detailStack.value.any { it.browseId == fresh.browseId }) matchApplePlaylist(fresh.browseId)
+            }.onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                com.music.bitchord.data.TrackLog.w("PlaylistRefresh", "Refresh of ${playlist.source} failed: ${it.message}")
+            }
+            onDone(result.map { it.songs.size })
+        }
+    }
+
+    /** Reads again every Apple Music / Spotify copy not refreshed in the last day. */
+    fun refreshStaleSourcePlaylists() {
+        com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.value
+            .filter { com.music.bitchord.data.spotify.PlaylistRefresher.isStale(it) }
+            .forEach { refreshSourcePlaylist(it.browseId) }
     }
 
     private fun SpotifyTrack.asPendingSong() = Song(
@@ -5160,6 +5283,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             loadLibrary()
             loadAccount()
             loadPlaylists()
+        }
+        viewModelScope.launch {
+            // Apple Music and Spotify copies are read again once a day; after
+            // launch has settled, so it doesn't compete with the first page.
+            kotlinx.coroutines.delay(APPLE_REFRESH_LAUNCH_DELAY_MS)
+            refreshStaleSourcePlaylists()
         }
         viewModelScope.launch {
             // drop(1): the current value is just the count so far, not a play.

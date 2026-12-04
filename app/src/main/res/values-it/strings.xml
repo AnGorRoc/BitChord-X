@@ -1128,8 +1128,12 @@
     <string name="spotify_import_empty_playlist">Nessun brano in questa playlist</string>
     <string name="spotify_import_failed">Impossibile importare la playlist: %1$s</string>
     <string name="spotify_import_fetching">Lettura della playlist Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Non è un collegamento a una playlist Spotify.</string>
+    <string name="spotify_import_hint">Link di Spotify o Apple Music</string>
+    <string name="spotify_import_invalid">Non è un collegamento a una playlist Spotify o Apple Music.</string>
+    <string name="playlist_refresh">Aggiorna da %1$s</string>
+    <string name="playlist_refresh_running">Aggiornamento…</string>
+    <string name="playlist_refresh_done">%1$s è aggiornata</string>
+    <string name="playlist_refresh_failed">Impossibile aggiornare da %1$s</string>
     <string name="spotify_import_local_fallback">Impossibile crearla su YouTube Music, quindi «%1$s» è stata salvata su questo dispositivo.</string>
     <string name="spotify_import_matching">Abbinamento brani %1$d di %2$d</string>
     <string name="spotify_import_none">Nessuno di quei brani è stato trovato su YouTube Music.</string>
@@ -1426,8 +1430,8 @@
     <string name="spotify_sync_unmatched_title">Brani ignorati</string>
     <string name="spotify_sync_unmatched_hint">Questi brani non sono stati trovati su YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Importa da Spotify</string>
-    <string name="spotify_import_intro_desc">Trasferisci playlist e trova i brani corrispondenti automaticamente.</string>
+    <string name="spotify_import_intro_title">Importa playlist</string>
+    <string name="spotify_import_intro_desc">Porta una playlist da:</string>
     <string name="spotify_import_target_local_title">Su questo dispositivo</string>
     <string name="spotify_import_target_local_desc">Locale · Pronto per l\'offline</string>
     <string name="spotify_import_target_youtube_title">In YouTube Music</string>

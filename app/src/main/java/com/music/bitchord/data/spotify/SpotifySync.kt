@@ -404,6 +404,7 @@ object SpotifySync {
                     title = playlist.name,
                     songs = songs,
                     trackIds = kept.map { tracks[it].id },
+                    coverUrl = playlist.imageUrl?.takeIf { it.isNotBlank() },
                 )
                 added = kept.count { tracks[it].id !in known }
             }

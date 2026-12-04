@@ -1220,8 +1220,12 @@
     <string name="spotify_import_empty_playlist">В этом плейлисте нет треков</string>
     <string name="spotify_import_failed">Не удалось импортировать плейлист: %1$s</string>
     <string name="spotify_import_fetching">Читаем плейлист Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Это не ссылка на плейлист Spotify.</string>
+    <string name="spotify_import_hint">Ссылка Spotify или Apple Music</string>
+    <string name="spotify_import_invalid">Это не ссылка на плейлист Spotify или Apple Music.</string>
+    <string name="playlist_refresh">Обновить из %1$s</string>
+    <string name="playlist_refresh_running">Обновление…</string>
+    <string name="playlist_refresh_done">%1$s обновлён</string>
+    <string name="playlist_refresh_failed">Не удалось обновить из %1$s</string>
     <string name="spotify_import_local_fallback">Не удалось создать её на YouTube Music, поэтому «%1$s» сохранена на этом устройстве.</string>
     <string name="spotify_import_matching">Сопоставление треков %1$d из %2$d</string>
     <string name="spotify_import_none">Ни один из этих треков не найден на YouTube Music.</string>
@@ -1518,8 +1522,8 @@
     <string name="spotify_sync_unmatched_title">Пропущенные треки</string>
     <string name="spotify_sync_unmatched_hint">Эти треки не удалось найти в YouTube Music:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Импортировать из Spotify</string>
-    <string name="spotify_import_intro_desc">Переносите плейлисты с автоматическим сопоставлением треков.</string>
+    <string name="spotify_import_intro_title">Импорт плейлиста</string>
+    <string name="spotify_import_intro_desc">Перенесите плейлист из:</string>
     <string name="spotify_import_target_local_title">На этом устройстве</string>
     <string name="spotify_import_target_local_desc">Локально · Доступно офлайн</string>
     <string name="spotify_import_target_youtube_title">В YouTube Music</string>

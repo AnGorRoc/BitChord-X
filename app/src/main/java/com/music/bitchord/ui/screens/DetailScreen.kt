@@ -501,14 +501,17 @@ fun DetailScreen(
     // the colour of the sleeve's own foot and the text follows it.
     // Only where the sleeve really bleeds: collages and custom covers stay
     // framed (see ReleaseHeader), and their page keeps its usual tint.
-    val footContext = LocalPlatformContext.current
-    val sleeveBleeds = remember(page.browseId, fullBleedArtwork, isArtist) {
+    val context = LocalPlatformContext.current
+    val customArtUpdates by CustomArtworkStore.updates.collectAsStateWithLifecycle()
+    val sleeveBleeds = remember(page.browseId, fullBleedArtwork, isArtist, customArtUpdates) {
         fullBleedArtwork && !isArtist &&
             page.browseId != OFFLINE_MUSIC_BROWSE_ID &&
             !page.browseId.startsWith("charts:trending") &&
-            com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId) == null &&
+            com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId).let {
+                it == null || it.coverUrl != null
+            } &&
             !(OfflinePlaylists.isOfflinePlaylist(page.browseId) && !OfflinePlaylists.isLikedPage(page.browseId)) &&
-            CustomArtworkStore.getCoverPath(footContext, page.browseId) == null
+            CustomArtworkStore.getCoverPath(context, page.browseId) == null
     }
     val sleeveFoot = rememberSleeveFootColor(
         url = page.thumbnailUrl.artworkAt(HEADER_ART_PX).takeIf { sleeveBleeds },
@@ -587,9 +590,6 @@ fun DetailScreen(
         // pass comes back empty.
         canvas = CanvasRepository.canvasForAlbum(page.title, credit) ?: canvas
     }
-
-    val context = LocalPlatformContext.current
-    val customArtUpdates by CustomArtworkStore.updates.collectAsStateWithLifecycle()
 
     val customAlbumLogoPath = remember(page.browseId, page.title, credit, customArtUpdates) {
         CustomArtworkStore.getLogoPath(context, page.browseId, page.title, credit)
@@ -1148,14 +1148,17 @@ private fun ReleaseHeader(
     val isOfflineMusicPage = page.browseId == OFFLINE_MUSIC_BROWSE_ID
     // A playlist kept on this device, an imported one included, has no cover of its own: it gets
     // the same collage as the generated ones, and repeats what it has when it has fewer than four.
-    val isLocalStorePlaylist = remember(page.browseId) {
-        com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId) != null
+    val localStorePlaylist = remember(page.browseId) {
+        com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId)
     }
+    val isLocalStorePlaylist = localStorePlaylist != null
+    // A copy of an Apple Music / Spotify playlist shows that playlist's own cover.
+    val hasSourceCover = localStorePlaylist?.coverUrl != null
     val isOfflinePlaylist = remember(page.browseId) {
         OfflinePlaylists.isOfflinePlaylist(page.browseId) && !OfflinePlaylists.isLikedPage(page.browseId)
     }
     val isPlaylist = page.type == BrowseType.PLAYLIST || isLocalStorePlaylist || isOfflinePlaylist
-    val padsCollage = isOfflineMusicPage || isLocalStorePlaylist || isOfflinePlaylist
+    val padsCollage = isOfflineMusicPage || (isLocalStorePlaylist && !hasSourceCover) || isOfflinePlaylist
     val top4Artworks = remember(page.songs, padsCollage) {
         val list = (page.songs as? UiState.Success)?.data.orEmpty()
         val distinct = list.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }.distinct().take(4)

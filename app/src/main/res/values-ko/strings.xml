@@ -1043,8 +1043,12 @@
     <string name="spotify_import_title">Spotify 플레이리스트 가져오기</string>
     <string name="spotify_import_description">공개 플레이리스트 링크를 붙여넣으세요. 곡은 YouTube Music에 매칭합니다.</string>
     <string name="spotify_import_description_local">공개 플레이리스트 링크를 붙여넣으세요. 곡은 YouTube Music 또는 이 기기에 저장된 곡에 매칭합니다.</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
-    <string name="spotify_import_invalid">Spotify 플레이리스트 링크가 아닙니다.</string>
+    <string name="spotify_import_hint">Spotify 또는 Apple Music 링크</string>
+    <string name="spotify_import_invalid">Spotify 또는 Apple Music 플레이리스트 링크가 아닙니다.</string>
+    <string name="playlist_refresh">%1$s에서 업데이트</string>
+    <string name="playlist_refresh_running">업데이트 중…</string>
+    <string name="playlist_refresh_done">%1$s 최신 상태입니다</string>
+    <string name="playlist_refresh_failed">%1$s에서 업데이트할 수 없습니다</string>
     <string name="spotify_import_fetching">Spotify 플레이리스트 읽는 중…</string>
     <string name="spotify_import_matching">곡 %1$d / %2$d 매칭 중</string>
     <string name="spotify_import_none">이 곡들은 YouTube Music에서 찾을 수 없습니다.</string>
@@ -1321,8 +1325,8 @@
     <string name="spotify_sync_unmatched_title">건너뛴 트랙</string>
     <string name="spotify_sync_unmatched_hint">이 곡들을 YouTube Music에서 찾을 수 없습니다:</string>
     <!-- Spotify Import & Sing Mode -->
-    <string name="spotify_import_intro_title">Spotify에서 가져오기</string>
-    <string name="spotify_import_intro_desc">재생목록을 전송하고 곡을 자동으로 매칭합니다.</string>
+    <string name="spotify_import_intro_title">플레이리스트 가져오기</string>
+    <string name="spotify_import_intro_desc">다음 서비스에서 플레이리스트를 가져옵니다:</string>
     <string name="spotify_import_target_local_title">이 기기</string>
     <string name="spotify_import_target_local_desc">로컬 · 오프라인 사용 가능</string>
     <string name="spotify_import_target_youtube_title">YouTube Music에</string>

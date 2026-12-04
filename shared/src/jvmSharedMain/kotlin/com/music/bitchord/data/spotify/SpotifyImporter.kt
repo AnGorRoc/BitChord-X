@@ -27,7 +27,14 @@ import java.util.concurrent.atomic.AtomicInteger
 data class SpotifyImportTrack(
     val title: String,
     val artist: String,
+    /** Spotify's track id, when the page gave one; what a later refresh recognises the track by. */
+    val id: String? = null,
+    val durationMs: Int = 0,
 )
+
+/** The id in a `spotify:track:{id}` uri, or null for anything else (a local file, an episode). */
+internal fun spotifyTrackId(uri: String?): String? =
+    uri?.takeIf { it.startsWith("spotify:track:") }?.removePrefix("spotify:track:")?.takeIf { it.isNotBlank() }
 
 object SpotifyImporter {
 
@@ -68,6 +75,13 @@ object SpotifyImporter {
      * Fetches public Spotify playlist details from Spotify's embed endpoint.
      */
     suspend fun fetchPlaylistTracks(playlistId: String): Pair<String, List<SpotifyImportTrack>> =
+        fetchPlaylist(playlistId).let { it.title to it.tracks }
+
+    /** A public playlist as its embed page gives it: name, cover and tracks. */
+    data class EmbedPlaylist(val title: String, val coverUrl: String?, val tracks: List<SpotifyImportTrack>)
+
+    /** As [fetchPlaylistTracks], with the playlist's cover as well. */
+    suspend fun fetchPlaylist(playlistId: String): EmbedPlaylist =
         withContext(Dispatchers.IO) {
             val url = "https://open.spotify.com/embed/playlist/$playlistId"
             val request = Request.Builder()
@@ -119,7 +133,14 @@ object SpotifyImporter {
                     }
                     ?: ""
                 if (title.isNotBlank()) {
-                    tracks.add(SpotifyImportTrack(title = title.trim(), artist = subtitle.trim()))
+                    tracks.add(
+                        SpotifyImportTrack(
+                            title = title.trim(),
+                            artist = subtitle.trim(),
+                            id = spotifyTrackId(obj["uri"]?.jsonPrimitive?.content),
+                            durationMs = obj["duration"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                        ),
+                    )
                 }
             }
 
@@ -142,7 +163,20 @@ object SpotifyImporter {
                 }
             }
 
-            Pair(playlistTitle, tracks)
+            // Largest of the sizes offered; the embed usually sends one, unsized.
+            val cover = runCatching {
+                stateData["coverArt"]?.jsonObject?.get("sources")?.jsonArray
+                    ?.mapNotNull { source ->
+                        val obj = source.jsonObject
+                        val url = obj["url"]?.jsonPrimitive?.content?.takeIf { it.startsWith("http") }
+                            ?: return@mapNotNull null
+                        url to (obj["width"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0)
+                    }
+                    ?.maxByOrNull { it.second }
+                    ?.first
+            }.getOrNull()
+
+            EmbedPlaylist(playlistTitle, cover, tracks)
         }
 
     /**
@@ -281,7 +315,15 @@ object SpotifyImporter {
                     ?.mapNotNull { it.jsonObject["profile"]?.jsonObject?.get("name")?.jsonPrimitive?.content }
                     ?.joinToString(", ")
                     .orEmpty()
-                out.add(SpotifyImportTrack(title = title, artist = artist))
+                out.add(
+                    SpotifyImportTrack(
+                        title = title,
+                        artist = artist,
+                        id = spotifyTrackId(data["uri"]?.jsonPrimitive?.content),
+                        durationMs = data["trackDuration"]?.jsonObject?.get("totalMilliseconds")
+                            ?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                    ),
+                )
             }
             val total = content["totalCount"]?.jsonPrimitive?.content?.toIntOrNull() ?: break
             offset += items.size
