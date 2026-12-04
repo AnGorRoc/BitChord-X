@@ -56,7 +56,7 @@ internal val SettingsCategory.neighbours: List<SettingsCategory>
 /**
  * "Looking for something else?" at the foot of a settings page, then
  * [current]'s three [neighbours] — the question first, since it says what the
- * card is for, then the pages, each just its glyph and name. A warm wash sets
+ * card is for, then the pages, each just its glyph and name. A blue wash sets
  * it apart from the settings above without raising its voice.
  */
 @Composable
@@ -66,8 +66,8 @@ internal fun SettingsElsewhereCard(current: SettingsCategory, onOpen: (SettingsC
     val wash = when {
         plainPage && page == Color.Black -> ElsewhereNight
         plainPage && page == Color.White -> ElsewhereDay
-        // Any other page: the same warmth, laid lightly over that page's own card.
-        else -> DustyCoral.copy(alpha = if (page.luminance() < 0.5f) 0.10f else 0.14f).compositeOver(cardSurface())
+        // Any other page: the same blue, laid lightly over that page's own card.
+        else -> WashBlue.copy(alpha = if (page.luminance() < 0.5f) 0.10f else 0.14f).compositeOver(cardSurface())
     }
 
     Spacer(Modifier.height(34.dp))
@@ -118,19 +118,11 @@ internal fun SettingsElsewhereCard(current: SettingsCategory, onOpen: (SettingsC
     Spacer(Modifier.height(8.dp))
 }
 
-/**
- * The night wash, picked by hand: a coral-rose (hue 6°) greyed to 18%
- * saturation at 13% lightness — the logo's red turned toward orange and left
- * mostly grey. Relative luminance 0.0134 against the card grey's 0.0117
- * (#1C1C1E), so it sits at the same energy as the cards around it, only warm.
- */
-private val ElsewhereNight = Color(0xFF271C1B)
+/** The night wash, #081327: a deep navy set apart from the black page and the grey cards. */
+private val ElsewhereNight = Color(0xFF081327)
 
-/**
- * The day wash: the same coral (hue 10°) at 45% saturation, 95.5% lightness —
- * luminance 0.886 against the card's 0.891 (#F2F2F7).
- */
-private val ElsewhereDay = Color(0xFFF9F0EE)
+/** The day wash, #E4EAF6: the same blue (hue 219°) made pale. */
+private val ElsewhereDay = Color(0xFFE4EAF6)
 
 /** The wash's hue at full strength, for pages in a colour theme, where it is laid thinly over their card. */
-private val DustyCoral = Color(0xFFD9958A)
+private val WashBlue = Color(0xFF4C6DB0)
