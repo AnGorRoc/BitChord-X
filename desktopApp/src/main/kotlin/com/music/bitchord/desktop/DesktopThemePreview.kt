@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -442,8 +443,12 @@ private fun PreviewHome() {
             SAMPLE_PICKS.forEach { PreviewTopPickCard(it) }
         }
         PreviewSectionHeader(DesktopStrings["recently_played", "Recently played"])
+        // A shelf runs on past the window's edge, as the real one does, rather than squeezing its last card.
         Row(
-            Modifier.padding(horizontal = PAGE_GUTTER_PREVIEW),
+            Modifier
+                .fillMaxWidth()
+                .wrapContentWidth(Alignment.Start, unbounded = true)
+                .padding(horizontal = PAGE_GUTTER_PREVIEW),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SAMPLE_RELEASES.forEach { PreviewShelfCard(it) }
