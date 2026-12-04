@@ -11,11 +11,6 @@ data class LyricSearchAnswer(
      * song titled like the query says the listener typed a title, not a line.
      */
     val titleHits: List<LyricSearchHit> = emptyList(),
-    /**
-     * Songs a second, weaker search found by their lyrics (Musixmatch's),
-     * judged after [lyricHits] and after the songs on YouTube's own page.
-     */
-    val fallbackHits: List<LyricSearchHit> = emptyList(),
 )
 
 /**

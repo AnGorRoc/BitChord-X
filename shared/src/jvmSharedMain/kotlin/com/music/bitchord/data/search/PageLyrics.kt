@@ -2,6 +2,7 @@ package com.music.bitchord.data.search
 
 import com.music.bitchord.data.DebugLog
 import com.music.bitchord.data.lyrics.LrcLib
+import com.music.bitchord.data.model.LyricSearchAnswer
 import com.music.bitchord.data.model.LyricSearchHit
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
@@ -87,5 +88,23 @@ class PageLyrics(
 
         private const val MAX_SONGS = 300
         private const val MAX_QUERIES = 50
+
+        /**
+         * [answer] with [pageHits] after the lyrics site's own hits, less the
+         * songs it already has (the same title and a shared artist); an
+         * answer of their own when the site gave none.
+         */
+        fun merged(answer: LyricSearchAnswer?, pageHits: List<LyricSearchHit>): LyricSearchAnswer? {
+            if (pageHits.isEmpty()) return answer
+            val site = answer?.lyricHits.orEmpty()
+            val extra = pageHits.filterNot { hit ->
+                val core = TrackMatcher.parseTitle(hit.title, hit.artist).core
+                site.any {
+                    TrackMatcher.parseTitle(it.title, it.artist).core == core &&
+                        TrackMatcher.sharesArtist(it.artist, hit.artist)
+                }
+            }
+            return LyricSearchAnswer(site + extra, answer?.titleHits.orEmpty())
+        }
     }
 }

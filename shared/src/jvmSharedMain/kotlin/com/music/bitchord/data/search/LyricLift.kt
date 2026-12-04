@@ -72,8 +72,8 @@ class LyricLift(
         val answer = async {
             val site = lyrics.await()
             // The site's own songs hold the line: the page has nothing to add.
-            val held = site != null && LyricMatcher.accepted(query, site.copy(fallbackHits = emptyList())).isNotEmpty()
-            if (held) site else LyricSites.merged(site, pageHits.await())
+            val held = site != null && LyricMatcher.accepted(query, site).isNotEmpty()
+            if (held) site else PageLyrics.merged(site, pageHits.await())
         }
         lift(query, rows, answer, startedAt, showFirst, current, mayMove, showLifted)
         // Done with, or given up on: what has not answered by now never will in time.
@@ -149,7 +149,7 @@ class LyricLift(
         if (rows.any { (it as? SearchResult.Track)?.lyricMatch != null || (it as? SearchResult.TopTrack)?.lyricMatch != null }) {
             return rows
         }
-        val answer = LyricSites.merged(search.cached(query), page.cached(query)) ?: return rows
+        val answer = PageLyrics.merged(search.cached(query), page.cached(query)) ?: return rows
         val outcome = LyricMatcher.apply(query, answer, rows)
         val withFound = outcome.unpaired?.let { missing ->
             rememberedSong(missing.hit)?.let { LyricMatcher.withSong(outcome.rows, it, missing) }
