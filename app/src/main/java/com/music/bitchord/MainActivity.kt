@@ -3053,6 +3053,7 @@ private fun BitChordApp(
         NowPlayingScreen(
             song = displayedSong,
             playedBy = playedBy,
+            convertedFromAudio = convertedFromAudio?.takeIf { convertedVideoId == displayedSong.videoId },
             accountName = resolvedUserName,
             windowWidth = windowWidth,
             windowHeight = windowHeight,
