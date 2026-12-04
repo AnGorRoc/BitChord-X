@@ -47,7 +47,7 @@ class LyricLiftTest {
         findSong = { looked++; Song(videoId = "q9", title = "Bohemian Rhapsody", artist = "Queen", thumbnailUrl = null) },
         rememberedSong = { null },
         search = LyricSearch(fetch = { Result.success(answer) }),
-        page = PageLyrics(fetch = { pageLyrics[it.videoId] }),
+        page = PageLyrics(fetch = { Result.success(pageLyrics[it.videoId]) }),
         graceMs = 100,
         lateLimitMs = 600,
     )

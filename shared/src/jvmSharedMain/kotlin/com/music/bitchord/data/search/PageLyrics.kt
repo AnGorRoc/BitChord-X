@@ -26,7 +26,7 @@ import kotlinx.coroutines.coroutineScope
  * the answer adds no noise: a song that merely ranks for the words is not one.
  */
 class PageLyrics(
-    private val fetch: suspend (Song) -> String? = { LrcLib.plainLyrics(it.title, it.artist) },
+    private val fetch: suspend (Song) -> Result<String?> = { LrcLib.plainLyrics(it.title, it.artist) },
 ) {
     /** Lyrics by video id, "none" included, so a query typed again asks nothing. */
     private val lyrics = object : LinkedHashMap<String, String>(64, 0.75f, true) {
@@ -62,7 +62,9 @@ class PageLyrics(
 
     private suspend fun lyricsOf(song: Song): String? {
         synchronized(lyrics) { lyrics[song.videoId] }?.let { return it.ifEmpty { null } }
-        val text = fetch(song)
+        // Not reached, or turned away: asked again next time rather than
+        // remembered as a song without lyrics.
+        val text = fetch(song).getOrElse { return null }
         synchronized(lyrics) { lyrics[song.videoId] = text.orEmpty() }
         return text
     }
