@@ -14,9 +14,9 @@ import com.music.bitchord.data.sources.TrackMatcher
  * follow the listener's taste, the audio release was nowhere else on the page.
  *
  * So a video row keeps the place YouTube gave it and holds the song it
- * promotes instead: the audio release on the same page when there is one, or
- * the one YouTube pairs with the video. A video with no audio release stays a
- * video; playback plays its sound.
+ * promotes instead when that is known without asking: the audio release on
+ * the same page, or one remembered from playing the video. Any other video
+ * stays a video; playback turns it into its song.
  */
 object VideoRows {
 

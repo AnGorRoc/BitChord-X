@@ -44,7 +44,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -62,11 +61,6 @@ object YtMusicRepository {
 
     private const val TAG = "BitChord"
 
-    /** How long a search page waits for YouTube to pair its videos with their songs. */
-    private const val VIDEO_PAIR_WAIT_MS = 1_500L
-
-    /** How many unpaired official videos a search page also looks for by a Songs search. */
-    private const val VIDEOS_SEARCHED_PER_PAGE = 3
     private val moodGenreShelfCache = ConcurrentHashMap<String, List<HomeShelf>>()
     // Includes unchanged video fallbacks as well as successful matches. The
     // queue prefetcher asks before a track becomes current; remembering its
@@ -637,14 +631,13 @@ object YtMusicRepository {
     }
 
     /**
-     * [rows] with every video shown as its song — see [VideoRows]. The audio
-     * release already on the page is found without asking anyone; the rest
-     * are asked of YouTube's own video/song pairing, together, signed in only
-     * (signed out it pairs nothing), and waited for at most
-     * [VIDEO_PAIR_WAIT_MS]. A pairing that answers later is still remembered,
-     * so playing the video turns it into the song without asking again.
+     * [rows] with each video shown as its song where that is known without
+     * asking anyone — see [VideoRows]: the audio release on the same page, or
+     * one remembered from playing it. Nothing is looked up: searching for the
+     * rest made a signed-in search take two seconds instead of half of one,
+     * and a video plays as its song anyway (see MusicOnlyPlayback).
      */
-    private suspend fun withAudioVersions(rows: List<SearchResult>): List<SearchResult> {
+    private fun withAudioVersions(rows: List<SearchResult>): List<SearchResult> {
         val known = HashMap<String, Song>()
         VideoRows.unpaired(rows, known).forEach { video ->
             audioVersionCache[video.videoId]?.let { known[video.videoId] = it }
@@ -655,32 +648,6 @@ object YtMusicRepository {
                 audioVersionCache[videoId] = audio
                 pairVersions(listOf(videoId, audio.videoId))
             }
-        }
-        val missing = VideoRows.unpaired(rows, known).distinctBy { it.videoId }
-        // The first official videos YouTube does not pair are looked for the
-        // way the player's audio switch does it, by a Songs search as well:
-        // YouTube links "La B Es de Bellaka"'s official video to nothing.
-        val searched = missing
-            .filter { it.musicVideoType == TrackFilter.MUSIC_VIDEO_TYPE_OMV }
-            .take(VIDEOS_SEARCHED_PER_PAGE)
-            .mapTo(HashSet()) { it.videoId }
-        if (missing.isNotEmpty() && (Innertube.cookie != null || searched.isNotEmpty())) {
-            val found = ConcurrentHashMap<String, Song>()
-            val lookups = missing.map { video ->
-                artistScope.async {
-                    val audio = if (video.videoId in searched) {
-                        resolveAudio(video).takeIf { it.videoId != video.videoId }
-                    } else {
-                        officialVersion(video, wantAudio = true)?.also { audioVersionCache[video.videoId] = it }
-                    }
-                    audio?.also { found[video.videoId] = it }
-                }
-            }
-            withTimeoutOrNull(VIDEO_PAIR_WAIT_MS) { lookups.forEach { it.await() } }
-            known += found
-            // Two uploads of one song share whatever either of them found.
-            known += VideoRows.pagePairs(rows, extraAudio = found.values.toList())
-                .filterKeys { it !in known }
         }
         return if (known.isEmpty()) rows else VideoRows.withAudio(rows, known)
     }
