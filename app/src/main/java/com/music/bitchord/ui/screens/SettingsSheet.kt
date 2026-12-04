@@ -136,6 +136,7 @@ fun SettingsScreen(
         // About is its own page, with BitChord X itself as its heading.
         if (section == SettingsCategory.ABOUT) {
             SettingsAboutPage(version)
+            SettingsElsewhereCard(current = SettingsCategory.ABOUT, onOpen = onOpenSection)
             return@Column
         }
         SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
@@ -222,6 +223,12 @@ fun SettingsScreen(
                     SettingsCategory.ABOUT -> Unit
                 }
             }
+        }
+
+        // A category page ends by pointing at its neighbours, for when what
+        // was wanted turned out not to be here.
+        if (section != null) {
+            SettingsElsewhereCard(current = section, onOpen = onOpenSection)
         }
 
         // These live on the Listen Together page and the watch row; here only

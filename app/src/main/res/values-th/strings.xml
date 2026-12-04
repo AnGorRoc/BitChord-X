@@ -786,6 +786,8 @@
     <string name="settings_search_hint">ค้นหาการตั้งค่า</string>
 
     <string name="settings_search_empty">ไม่มีการตั้งค่าที่ตรงกับ “%1$s”</string>
+    <string name="settings_elsewhere_title">กำลังหาอย่างอื่นอยู่ใช่ไหม</string>
+    <string name="settings_elsewhere_subtitle">อาจอยู่ในหน้าใดหน้าหนึ่งเหล่านี้</string>
     <string name="settings_cluster_listening">การฟัง</string>
     <string name="settings_cluster_look">รูปลักษณ์และเครื่องเล่น</string>
     <string name="settings_cluster_library">คลังเพลงและข้อมูล</string>

@@ -890,6 +890,8 @@
     <string name="settings_search_hint">Cerca impostazioni</string>
 
     <string name="settings_search_empty">Nessuna impostazione corrisponde a “%1$s”</string>
+    <string name="settings_elsewhere_title">Cercavi qualcos’altro?</string>
+    <string name="settings_elsewhere_subtitle">Forse è in una di queste pagine</string>
     <string name="settings_cluster_listening">Ascolto</string>
     <string name="settings_cluster_look">Aspetto e player</string>
     <string name="settings_cluster_library">Libreria e dati</string>

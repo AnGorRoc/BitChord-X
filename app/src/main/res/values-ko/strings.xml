@@ -84,6 +84,8 @@
     <string name="search_hint">아티스트, 음악, 가사 등</string>
     <string name="settings_search_hint">설정 검색</string>
     <string name="settings_search_empty">“%1$s”와(과) 일치하는 설정이 없습니다</string>
+    <string name="settings_elsewhere_title">다른 설정을 찾고 계신가요?</string>
+    <string name="settings_elsewhere_subtitle">이 페이지 중 하나에 있을 수 있어요</string>
     <string name="settings_cluster_listening">듣기</string>
     <string name="settings_cluster_look">모양 및 플레이어</string>
     <string name="settings_cluster_library">보관함 및 데이터</string>

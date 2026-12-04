@@ -951,6 +951,8 @@
     <string name="settings_search_hint">सेटिंग्स खोजें</string>
 
     <string name="settings_search_empty">“%1$s” से मेल खाने वाली कोई सेटिंग नहीं है</string>
+    <string name="settings_elsewhere_title">कुछ और ढूँढ रहे हैं?</string>
+    <string name="settings_elsewhere_subtitle">शायद यह इनमें से किसी पेज पर हो</string>
     <string name="settings_cluster_listening">सुनना</string>
     <string name="settings_cluster_look">रूप और प्लेयर</string>
     <string name="settings_cluster_library">लाइब्रेरी और डेटा</string>

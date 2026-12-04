@@ -956,6 +956,8 @@
     <string name="settings_search_hint">חיפוש בהגדרות</string>
 
     <string name="settings_search_empty">אין הגדרות התואמות ל-\'%1$s\'</string>
+    <string name="settings_elsewhere_title">מחפשים משהו אחר?</string>
+    <string name="settings_elsewhere_subtitle">אולי זה באחד מהדפים האלה</string>
     <string name="settings_cluster_listening">האזנה</string>
     <string name="settings_cluster_look">מראה ונגן</string>
     <string name="settings_cluster_library">ספרייה ונתונים</string>

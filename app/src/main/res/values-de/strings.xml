@@ -951,6 +951,8 @@
     <string name="settings_search_hint">Einstellungen durchsuchen</string>
 
     <string name="settings_search_empty">Keine Einstellungen passen zu „%1$s“</string>
+    <string name="settings_elsewhere_title">Suchst du etwas anderes?</string>
+    <string name="settings_elsewhere_subtitle">Vielleicht ist es auf einer dieser Seiten</string>
     <string name="settings_cluster_listening">Hören</string>
     <string name="settings_cluster_look">Aussehen &amp; Player</string>
     <string name="settings_cluster_library">Mediathek &amp; Daten</string>

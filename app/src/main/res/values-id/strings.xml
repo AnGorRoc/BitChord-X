@@ -933,6 +933,8 @@
     <string name="settings_search_hint">Cari pengaturan</string>
 
     <string name="settings_search_empty">Tidak ada pengaturan yang cocok dengan “%1$s”</string>
+    <string name="settings_elsewhere_title">Mencari yang lain?</string>
+    <string name="settings_elsewhere_subtitle">Mungkin ada di salah satu halaman ini</string>
     <string name="settings_cluster_listening">Mendengarkan</string>
     <string name="settings_cluster_look">Tampilan &amp; pemutar</string>
     <string name="settings_cluster_library">Pustaka &amp; data</string>
