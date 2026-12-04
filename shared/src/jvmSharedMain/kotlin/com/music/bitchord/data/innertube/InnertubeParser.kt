@@ -76,6 +76,7 @@ object InnertubeParser {
         response: JsonObject,
         includeVideos: Boolean = false,
         includeMatchingSetVideos: Boolean = false,
+        includeMixedVideos: Boolean = false,
     ): SearchPage {
         // The "All" tab spreads results across several shelf types (card shelf
         // for the top result, then one shelf per category). Its promoted top
@@ -106,10 +107,10 @@ object InnertubeParser {
             topResults.forEach { result ->
                 when (result) {
                     is SearchResult.TopTrack -> {
-                        // The mixed All page stays music-only unless the user explicitly
-                        // searched for a DJ set/enganchado/mix, in which case matching
-                        // continuous sets stay directly in All.
-                        val keep = !result.song.isVideo ||
+                        // Without [includeMixedVideos] the page stays music-only unless
+                        // the user explicitly searched for a DJ set/enganchado/mix, in
+                        // which case matching continuous sets stay directly in All.
+                        val keep = !result.song.isVideo || includeMixedVideos ||
                             (includeMatchingSetVideos && TrackFilter.isDjSetOrEnganchado(result.song))
                         if (keep && seen.add("v:${result.song.videoId}")) add(result)
                     }
@@ -129,10 +130,10 @@ object InnertubeParser {
                 } else {
                     val fallback = cardCredits.firstOrNull { it.first === renderer }?.second
                     parseResponsiveListItem(renderer, fallback ?: Credits())?.let { song ->
-                        // The mixed All page stays music-only; music-video uploads
-                        // belong to the Videos tab, except continuous DJ sets/enganchados
-                        // when the user explicitly queried for sets/mixes.
-                        val keep = song.isVideo == includeVideos ||
+                        // Without [includeMixedVideos] music-video uploads belong to the
+                        // Videos tab, except continuous DJ sets/enganchados when the
+                        // user explicitly queried for sets/mixes.
+                        val keep = song.isVideo == includeVideos || includeMixedVideos ||
                             (includeMatchingSetVideos && song.isVideo && TrackFilter.isDjSetOrEnganchado(song))
                         if (keep && seen.add("v:${song.videoId}")) {
                             add(SearchResult.Track(song))
