@@ -78,6 +78,8 @@ kotlin {
         jvmTest.dependencies {
             implementation(kotlin("test"))
             implementation("junit:junit:4.13.2")
+            // Skia's native library, for the tests that draw or decode a picture.
+            implementation(compose.desktop.currentOs)
         }
     }
 }
