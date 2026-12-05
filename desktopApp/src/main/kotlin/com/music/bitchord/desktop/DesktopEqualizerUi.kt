@@ -270,7 +270,7 @@ private fun ModeTabs(mode: DesktopEqualizerMode, onSelect: (DesktopEqualizerMode
                     .weight(1f)
                     // Concentric with the track: its corner less the tab's inset.
                     .clip(RoundedCornerShape(MODE_TRACK_CORNER - MODE_TRACK_INSET))
-                    .background(if (selected) Ink.copy(alpha = 0.92f) else Color.Transparent)
+                    .background(if (selected) DesktopAccent.copy(alpha = 0.92f) else Color.Transparent)
                     .clickable { onSelect(option) }
                     .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,

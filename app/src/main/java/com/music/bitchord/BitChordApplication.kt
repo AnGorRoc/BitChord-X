@@ -229,6 +229,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             com.music.bitchord.data.settings.AppSettings.lyricsInSearch.value
         }
         ArtistFacts.userAgentProvider = { "BitChord/${BuildConfig.VERSION_NAME}" }
+        com.music.bitchord.data.lyrics.LrcLib.clientVersion = BuildConfig.VERSION_NAME
         ArtistFacts.init(this)
         // Which kinds of Explore's daily cards the listener opens, so the row leans their way.
         com.music.bitchord.data.DailyDiscovery.init(java.io.File(filesDir, "daily_discovery"))

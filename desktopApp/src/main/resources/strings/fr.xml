@@ -963,4 +963,8 @@
     <string name="feedback_hours_ago">il y a %d h</string>
     <string name="feedback_days_ago">il y a %d j</string>
     <string name="feedback_name_hint_pc">Les réponses vous salueront avec ce nom. Il reste sur cet ordinateur et n\'est jamais transmis. Laissez vide pour utiliser le prénom de votre compte.</string>
+    <plurals name="track_count_plural">
+        <item quantity="one">%1$d piste</item>
+        <item quantity="other">%1$d pistes</item>
+    </plurals>
 </resources>

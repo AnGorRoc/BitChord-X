@@ -174,6 +174,21 @@ fun rememberPlayerTint(imageUrl: String?, artPx: Int = CARD_ART_PX): Color? {
     return remember(seed) { seed?.playerTint() }
 }
 
+/**
+ * The colour a card is washed in behind this artwork: the sleeve's most common
+ * colour, or null until it has been read. Its lightness is held to a band white
+ * text stays legible on, so a white sleeve gives a mid tone rather than a pale
+ * card, and a black one a dark tone rather than nothing at all.
+ */
+@Composable
+fun rememberArtworkCardColor(imageUrl: String?, artPx: Int = CARD_ART_PX): Color? {
+    val seed = rememberArtworkSeed(imageUrl, artPx)
+    return remember(seed) { seed?.dominant?.withHsl(lightness = { it.coerceIn(CARD_MIN_LIGHTNESS, CARD_MAX_LIGHTNESS) }) }
+}
+
+private const val CARD_MIN_LIGHTNESS = 0.22f
+private const val CARD_MAX_LIGHTNESS = 0.46f
+
 private fun Seed.playerTint(): Color? {
     val source = listOf(dominant, vibrant).firstOrNull { it.chroma() >= TINT_MIN_CHROMA } ?: return null
     // Much nearer white than an album page's secondary line: the player's

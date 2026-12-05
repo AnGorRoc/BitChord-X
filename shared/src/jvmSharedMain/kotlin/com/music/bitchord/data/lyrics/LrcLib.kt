@@ -11,7 +11,9 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
+import java.io.IOException
 import kotlin.math.abs
+import kotlin.random.Random
 
 /**
  * Lyrics from LRCLIB — a free, key-less, community lyrics database.
@@ -25,7 +27,23 @@ import kotlin.math.abs
 object LrcLib {
 
     private const val BASE = "https://lrclib.net/api"
-    private const val AGENT = "BitChord (https://github.com/bitchord)"
+
+    /**
+     * The app's version, for the User-Agent; each app sets it at start.
+     *
+     * LRCLIB gives every client name one shared allowance on top of each IP's
+     * own (`"scope": "family"` on a 429). The upstream "BitChord" name, used
+     * by every install of every build of it, runs that allowance dry and gets
+     * a 429 on nearly every request; this fork goes by its own name, with a
+     * version and a link, as LRCLIB asks.
+     */
+    @Volatile
+    var clientVersion: String = "dev"
+
+    private val agent get() = "BitChord-X $clientVersion (https://github.com/AnGorRoc/BitChord-X)"
+
+    /** LRCLIB turned the request away (rate limit, overload) or was not reached: not the same as "no lyrics". */
+    class Unavailable(message: String) : IOException(message)
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -41,6 +59,39 @@ object LrcLib {
                 .getOrNull()
             synced?.let(::parseLrc)?.takeIf { it.isNotEmpty() }
         }
+
+    /**
+     * The words of a song's lyrics, unsynced, line breaks kept: what a typed
+     * line is matched against. Null when LRCLIB has none; a failure when it
+     * could not be asked, so that is not taken for "none".
+     */
+    suspend fun plainLyrics(title: String, artist: String): Result<String?> = withContext(Dispatchers.IO) {
+        runCatching {
+            // The whole credit first; LRCLIB files a collaboration under any
+            // spelling of it, so the lead artist alone when that finds nothing.
+            val lead = artist.split(LEAD_ARTIST_END).first().trim()
+            listOf(artist, lead).distinct().firstNotNullOfOrNull { credit -> plainSearchHit(title, credit) }
+        }
+    }
+
+    private fun plainSearchHit(title: String, artist: String): String? =
+        run {
+            val url = "$BASE/search".toHttpUrl().newBuilder()
+                .addQueryParameter("track_name", title.clean())
+                .addQueryParameter("artist_name", artist.clean())
+                .build()
+            val hits = get(url.toString())?.let { json.parseToJsonElement(it) as? JsonArray }
+                ?: return@run null
+            hits.asSequence().mapNotNull { it as? JsonObject }.firstNotNullOfOrNull { hit ->
+                hit["plainLyrics"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    ?: hit["syncedLyrics"]?.jsonPrimitive?.contentOrNull
+                        ?.lines()?.joinToString("\n") { it.replace(LINE_STAMP, "").trim() }
+                        ?.takeIf { it.isNotBlank() }
+            }
+        }
+
+    private val LINE_STAMP = Regex("""^\[[^\]]*]""")
+    private val LEAD_ARTIST_END = Regex("""\s*(?:,|&|•|\bfeat\.?|\bft\.?|\bx\b)\s*""", RegexOption.IGNORE_CASE)
 
     private fun exactMatch(title: String, artist: String, seconds: Int): String? {
         val url = "$BASE/get".toHttpUrl().newBuilder()
@@ -73,13 +124,25 @@ object LrcLib {
             ?.get("syncedLyrics")?.jsonPrimitive?.contentOrNull
     }
 
+    /**
+     * The body, or null for a miss (404 and the like). A 429 or 503 is waited
+     * out once, as long as its `Retry-After` says (capped, with the jitter
+     * LRCLIB asks for); a second one is [Unavailable].
+     */
     private fun get(url: String): String? {
-        val request = Request.Builder().url(url).header("User-Agent", AGENT).build()
-        Http.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return null
-            return response.body.string()
+        repeat(2) { attempt ->
+            val request = Request.Builder().url(url).header("User-Agent", agent).build()
+            val waitSeconds = Http.client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) return response.body.string()
+                if (response.code != 429 && response.code != 503) return null
+                response.header("Retry-After")?.toLongOrNull()?.coerceIn(1L, MAX_RETRY_WAIT_S) ?: 1L
+            }
+            if (attempt == 0) Thread.sleep((waitSeconds * 1000 * (1.0 + Random.nextDouble(0.3))).toLong())
         }
+        throw Unavailable("LRCLIB is turning requests away")
     }
+
+    private const val MAX_RETRY_WAIT_S = 3L
 
     /**
      * `[mm:ss.xx] words`. Metadata tags carry no timestamp and fall out on

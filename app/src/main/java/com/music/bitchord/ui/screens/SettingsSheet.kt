@@ -76,6 +76,8 @@ fun SettingsScreen(
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     /** Opens the person's feedback: their reports and the developer's answers. */
     onFeedback: () -> Unit = {},
+    /** Opens Appearance's theme gallery. */
+    onColorThemes: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -136,6 +138,7 @@ fun SettingsScreen(
         // About is its own page, with BitChord X itself as its heading.
         if (section == SettingsCategory.ABOUT) {
             SettingsAboutPage(version)
+            SettingsElsewhereCard(current = SettingsCategory.ABOUT, onOpen = onOpenSection)
             return@Column
         }
         SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
@@ -192,7 +195,11 @@ fun SettingsScreen(
                         onOpenChoice = onOpenChoice,
                         onConfirmFixedVolume = onConfirmFixedVolume,
                     )
-                    SettingsCategory.APPEARANCE -> SettingsAppearanceSection(search = search, onOpenChoice = onOpenChoice)
+                    SettingsCategory.APPEARANCE -> SettingsAppearanceSection(
+                        search = search,
+                        onOpenChoice = onOpenChoice,
+                        onColorThemes = onColorThemes,
+                    )
                     SettingsCategory.PLAYER -> SettingsPlayerSection(
                         search = search,
                         windowWidth = windowWidth,
@@ -222,6 +229,12 @@ fun SettingsScreen(
                     SettingsCategory.ABOUT -> Unit
                 }
             }
+        }
+
+        // A category page ends by pointing at its neighbours, for when what
+        // was wanted turned out not to be here.
+        if (section != null) {
+            SettingsElsewhereCard(current = section, onOpen = onOpenSection)
         }
 
         // These live on the Listen Together page and the watch row; here only

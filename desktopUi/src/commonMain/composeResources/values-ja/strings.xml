@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">続きを聴く</string>
     <string name="shelf_because_you_listened">%1$sを聴いたあなたに</string>
     <string name="shelf_new_from_your_artists">お気に入りアーティストの新作</string>
+  <string name="lyric_match_description">歌詞に一致：%1$s</string>
+  <string name="daily_discovery_title">今日の発見</string>
+  <string name="daily_moment_monday">新しい音楽で一週間をスタート</string>
+  <string name="daily_moment_weekday_morning">朝のために、ちょっとしたサプライズも</string>
+  <string name="daily_moment_weekday_afternoon">午後のために、ちょっとしたサプライズも</string>
+  <string name="daily_moment_evening">夜のために、ちょっとしたサプライズも</string>
+  <string name="daily_moment_friday_night">週末の夜：出かける前からその先まで</string>
+  <string name="daily_moment_weekend">探検する週末</string>
+  <string name="daily_moment_sunday">ゆったり日曜日、耳を開いて</string>
+  <string name="daily_moment_late_night">深夜のために</string>
+  <string name="daily_moment_holidays">休暇シーズン、いつもとは違う音楽を</string>
+  <string name="daily_reason_moment">今にぴったり</string>
+  <string name="daily_reason_home_ground">あなたの定番</string>
+  <string name="daily_reason_next_door">あなたの好みのすぐ隣</string>
+  <string name="daily_reason_fans_also">%1$s が好きなら</string>
+  <string name="daily_reason_new_territory">新しい何か</string>
+  <string name="daily_reason_around_the_world">今週あの場所で流れている曲</string>
 </resources>

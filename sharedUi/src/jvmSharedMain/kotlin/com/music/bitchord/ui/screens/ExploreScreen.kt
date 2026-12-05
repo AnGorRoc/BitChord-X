@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import com.music.bitchord.ui.AppUi
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -233,6 +234,14 @@ private val BENTO_AND_SPLIT_REGEX = Regex("""\s*&\s*""")
 
 private val EXPLORE_CARD_SHAPE = RoundedCornerShape(16.dp)
 private val DAILY_COVER_SHAPE = RoundedCornerShape(8.dp)
+
+// The tilted sleeve's lowest-left corner reaches about 62dp left of its centre;
+// with these sizes it stops just short of where the text column ends.
+private val DAILY_CARD_WIDTH = 236.dp
+private val DAILY_CARD_HEIGHT = 112.dp
+private val DAILY_COVER_SIZE = 96.dp
+private val DAILY_ARTIST_SIZE = 76.dp
+private const val DAILY_TEXT_FRACTION = 0.56f
 private val DAILY_CARD_BORDER = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.16f))
 private val DAILY_COVER_BORDER = BorderStroke(0.75.dp, Color.Black.copy(alpha = 0.35f))
 private val BENTO_CARD_BORDER = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f))
@@ -1022,18 +1031,14 @@ fun DailyDiscoveryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val color = card.color?.let { Color(it.toInt()) } ?: dailyKindColor(card.kind)
-    val backgroundBrush = remember(color) {
-        Brush.linearGradient(
-            colors = listOf(
-                color.copy(alpha = 0.88f),
-                color.copy(alpha = 0.52f),
-                Color(0xFF0F1218),
-            ),
-            start = Offset(0f, 0f),
-            end = Offset(420f, 210f),
-        )
-    }
+    // The wash comes out of the cover itself once it has been read; until then
+    // (and for a card with no cover) the card's own colour stands in.
+    val coverColor = com.music.bitchord.ui.theme.rememberArtworkCardColor(card.artworkUrl)
+    val color by androidx.compose.animation.animateColorAsState(
+        targetValue = coverColor ?: card.color?.let { Color(it.toInt()) } ?: dailyKindColor(card.kind),
+        animationSpec = tween(durationMillis = 260),
+        label = "dailyCardColor",
+    )
     // Every door opens onto YouTube.
     val offlineBlocked = AppUi.host.isOffline()
     val dimAlpha by animateFloatAsState(
@@ -1043,10 +1048,22 @@ fun DailyDiscoveryCard(
     )
     Box(
         modifier = modifier
-            .width(210.dp)
-            .height(96.dp)
+            .width(DAILY_CARD_WIDTH)
+            .height(DAILY_CARD_HEIGHT)
             .clip(EXPLORE_CARD_SHAPE)
-            .background(backgroundBrush)
+            .drawWithCache {
+                // Measured off the card rather than in fixed pixels, so the colour
+                // runs the same way at every density: strong under the text, still
+                // there where the cover starts, gone only in the corner behind it.
+                val brush = Brush.linearGradient(
+                    0f to color.copy(alpha = 0.92f),
+                    0.55f to color.copy(alpha = 0.62f),
+                    1f to Color(0xFF0F1218),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
+                )
+                onDrawBehind { drawRect(brush) }
+            }
             .border(DAILY_CARD_BORDER, EXPLORE_CARD_SHAPE)
             .alpha(dimAlpha)
             .then(if (offlineBlocked) Modifier else Modifier.clickable(onClick = onClick)),
@@ -1054,7 +1071,8 @@ fun DailyDiscoveryCard(
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .fillMaxWidth(0.62f)
+                .fillMaxHeight()
+                .fillMaxWidth(DAILY_TEXT_FRACTION)
                 .padding(start = 14.dp, top = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -1069,9 +1087,11 @@ fun DailyDiscoveryCard(
             Text(
                 text = dailyReason(card),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.70f),
+                color = Color.White.copy(alpha = 0.78f),
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                // "If you like …" carries a whole name and almost never fits one line.
+                maxLines = 2,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1084,7 +1104,7 @@ fun DailyDiscoveryCard(
                 modifier = Modifier
                     .align(if (artist) Alignment.CenterEnd else Alignment.BottomEnd)
                     .then(if (artist) Modifier.padding(end = 12.dp) else Modifier.offset(x = 12.dp, y = 10.dp))
-                    .size(if (artist) 62.dp else 68.dp)
+                    .size(if (artist) DAILY_ARTIST_SIZE else DAILY_COVER_SIZE)
                     .graphicsLayer {
                         rotationZ = if (artist) 0f else 22f
                         this.shape = shape

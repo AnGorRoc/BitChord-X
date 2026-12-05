@@ -549,7 +549,7 @@ private fun Modifier.logoRefresh(
  * after [startInset] the way GlassLogo draws it, each grown a little so the
  * clip never shaves the mark's own anti-aliased edge.
  */
-internal fun logoWavePaths(size: androidx.compose.ui.geometry.Size, startInset: Float): List<Path> {
+private fun logoWavePaths(size: androidx.compose.ui.geometry.Size, startInset: Float): List<Path> {
     val box = androidx.compose.ui.geometry.Size(size.width - startInset, size.height)
     val scale = minOf(box.width / LOGO_VIEWPORT_W, box.height / LOGO_VIEWPORT_H)
     val left = startInset + (box.width - LOGO_VIEWPORT_W * scale) / 2f
@@ -581,7 +581,7 @@ private const val LOGO_VIEWPORT_H = 484f
 private const val LOGO_WAVE_GROW = 1.08f
 
 /** BitChord red: the original icon's. */
-internal val LOGO_RED = Color(0xFFFA233B)
+private val LOGO_RED = Color(0xFFFA233B)
 private const val LOGO_RED_GLASS_ALPHA = 0.65f
 
 /** The red every wave keeps while a refresh runs, between its own pulses. */

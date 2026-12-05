@@ -963,4 +963,8 @@
     <string name="feedback_hours_ago">vor %d Std.</string>
     <string name="feedback_days_ago">vor %d T.</string>
     <string name="feedback_name_hint_pc">Antworten begrüßen dich mit diesem Namen. Er bleibt auf diesem PC und wird nie übertragen. Wenn leer, wird der Vorname deines Kontos verwendet.</string>
+    <plurals name="track_count_plural">
+        <item quantity="one">%1$d Titel</item>
+        <item quantity="other">%1$d Titel</item>
+    </plurals>
 </resources>

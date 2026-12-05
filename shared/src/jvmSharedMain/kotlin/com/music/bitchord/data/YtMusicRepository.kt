@@ -29,6 +29,7 @@ import com.music.bitchord.data.model.ShelfLayout
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.SongMenu
 import com.music.bitchord.data.model.TrackFilter
+import com.music.bitchord.data.search.VideoRows
 import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.VersionTimeMap
 import com.music.bitchord.data.model.WatchTarget
@@ -59,6 +60,7 @@ import java.util.concurrent.ConcurrentHashMap
 object YtMusicRepository {
 
     private const val TAG = "BitChord"
+
     private val moodGenreShelfCache = ConcurrentHashMap<String, List<HomeShelf>>()
     // Includes unchanged video fallbacks as well as successful matches. The
     // queue prefetcher asks before a track becomes current; remembering its
@@ -572,6 +574,7 @@ object YtMusicRepository {
                 Innertube.search(effectiveQuery, filter.params, anonymous),
                 includeVideos = includeVideos,
                 includeMatchingSetVideos = includeMatchingSetVideos,
+                includeMixedVideos = filter == SearchFilter.ALL,
             ).let { page ->
                 val deduped = page.rows.distinctBy { it.identityKey() }
                 val refined = when (filter) {
@@ -592,7 +595,7 @@ object YtMusicRepository {
                         query,
                     )
                 } ?: refined
-                SearchPage(merged, page.continuation)
+                SearchPage(if (filter == SearchFilter.ALL) withAudioVersions(merged) else merged, page.continuation)
             }
         } }
 
@@ -609,6 +612,7 @@ object YtMusicRepository {
             Innertube.searchContinuation(token, anonymous),
             includeVideos = includeVideos,
             includeMatchingSetVideos = includeMatchingSetVideos,
+            includeMixedVideos = filter == SearchFilter.ALL,
         ).let { page ->
             val deduped = page.rows.distinctBy { it.identityKey() }
             val refined = when (filter) {
@@ -622,8 +626,30 @@ object YtMusicRepository {
                 }
                 else -> TrackFilter.filterSearchResults(deduped, query, filter)
             }
-            SearchPage(refined, page.continuation)
+            SearchPage(if (filter == SearchFilter.ALL) withAudioVersions(refined) else refined, page.continuation)
         }
+    }
+
+    /**
+     * [rows] with each video shown as its song where that is known without
+     * asking anyone — see [VideoRows]: the audio release on the same page, or
+     * one remembered from playing it. Nothing is looked up: searching for the
+     * rest made a signed-in search take two seconds instead of half of one,
+     * and a video plays as its song anyway (see MusicOnlyPlayback).
+     */
+    private fun withAudioVersions(rows: List<SearchResult>): List<SearchResult> {
+        val known = HashMap<String, Song>()
+        VideoRows.unpaired(rows, known).forEach { video ->
+            audioVersionCache[video.videoId]?.let { known[video.videoId] = it }
+        }
+        VideoRows.pagePairs(rows).forEach { (videoId, audio) ->
+            if (videoId !in known) {
+                known[videoId] = audio
+                audioVersionCache[videoId] = audio
+                pairVersions(listOf(videoId, audio.videoId))
+            }
+        }
+        return if (known.isEmpty()) rows else VideoRows.withAudio(rows, known)
     }
 
     /**

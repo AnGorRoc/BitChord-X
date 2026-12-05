@@ -472,50 +472,6 @@ class SearchPagingTest {
         assertEquals("tumhiho", (page.rows.first() as SearchResult.Track).song.videoId)
     }
 
-    /**
-     * A line of lyrics often promotes the official video. All still leaves it
-     * out of the rows, but the page keeps it so the search can put that
-     * song's own audio first.
-     */
-    @Test
-    fun `a video top card is left out of the rows but kept aside`() {
-        val json = """
-        {
-          "contents": [
-            {
-              "musicCardShelfRenderer": {
-                "title": { "runs": [{ "text": "Bohemian Rhapsody (Digital Remaster)" }] },
-                "subtitle": { "runs": [
-                  { "text": "Video" }, { "text": " • " }, { "text": "Queen" },
-                  { "text": " • " }, { "text": "6:00" }
-                ] },
-                "onTap": { "watchEndpoint": { "videoId": "omv" } }
-              }
-            },
-            {
-              "musicResponsiveListItemRenderer": {
-                "playlistItemData": { "videoId": "atv" },
-                "flexColumns": [
-                  { "musicResponsiveListItemFlexColumnRenderer": {
-                    "text": { "runs": [{ "text": "Bohemian Rhapsody" }] }
-                  } },
-                  { "musicResponsiveListItemFlexColumnRenderer": {
-                    "text": { "runs": [{ "text": "Song" }, { "text": " • " }, { "text": "Queen" }] }
-                  } }
-                ]
-              }
-            }
-          ]
-        }
-        """.trimIndent()
-
-        val page = InnertubeParser.parseSearchPage(Json.parseToJsonElement(json).jsonObject)
-
-        assertEquals(listOf("atv"), page.rows.map { (it as SearchResult.Track).song.videoId })
-        assertEquals("omv", page.topVideo?.videoId)
-        assertEquals("Queen", page.topVideo?.artist)
-    }
-
     @Test
     fun `search page keeps rows and next continuation`() {
         val json = """

@@ -16,6 +16,7 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -25,17 +26,22 @@ import kotlin.math.abs
 object Musixmatch {
 
     private const val BASE = "https://apic.musixmatch.com/ws/1.1"
-    private const val APP_ID = "mobile-app-v1.0"
+    // The web client's own id. "mobile-app-v1.0" is refused a token since
+    // December 2026; this one is not granted the synced tiers (subtitle and
+    // rich sync answer 403), only search and plain lyrics.
+    private const val APP_ID = "community-app-v1.0"
     private const val SEARCH_PAGE = "https://www.musixmatch.com/search"
     private const val BROWSER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-    // Used only if the public page serving the rotating key is briefly unavailable.
-    private const val FALLBACK_SIGNING_SECRET = "f09016176ba43a1cfd1031fbd6b3d26c"
+    // The key the web client signed with when last read (December 2026). Used
+    // until Musixmatch refuses it; then the current one is read from the site.
+    private const val KNOWN_SIGNING_SECRET = "f27d192cc41faa61080eed882c261089"
 
     private val tokenMutex = Mutex()
     private val cachedSecret = AtomicReference<String?>(null)
+    private val secretRead = AtomicBoolean(false)
     private val cachedToken = AtomicReference<String?>(null)
     private val processGuid = UUID.randomUUID().toString()
 
@@ -213,13 +219,16 @@ object Musixmatch {
     /** Signs and issues [buildUrl]; an auth failure refreshes both moving credentials once. */
     private suspend fun signedGet(buildUrl: (token: String) -> okhttp3.HttpUrl): String? {
         val secret = getSecret()
-        val token = getToken(secret) ?: return null
-        val first = apiGet(sign(buildUrl(token).toString(), secret))
-        if (first != null && !looksUnauthorized(first)) return first
+        val token = getToken(secret)
+        if (token != null) {
+            val first = apiGet(sign(buildUrl(token).toString(), secret))
+            if (first != null && !looksUnauthorized(first)) return first
+        }
 
+        // A refused token request may mean the key has moved on: read the
+        // current one, once per process. A refused call, a stale token.
         cachedToken.set(null)
-        cachedSecret.set(null)
-        val freshSecret = getSecret()
+        val freshSecret = refreshSecret() ?: if (token == null) return null else secret
         val freshToken = getToken(freshSecret) ?: return null
         return apiGet(sign(buildUrl(freshToken).toString(), freshSecret))
     }
@@ -245,21 +254,35 @@ object Musixmatch {
         }.getOrNull()?.message?.body?.userToken
     }
 
-    /** Reads the rotating signing key from the JavaScript linked by the current web client. */
-    private fun getSecret(): String = cachedSecret.get() ?: runCatching {
+    /** The key in use: the one read from the site, or the last one known. */
+    private fun getSecret(): String = cachedSecret.get() ?: KNOWN_SIGNING_SECRET
+
+    /** The site's current key, read once per process; null when already read or unreadable. */
+    private fun refreshSecret(): String? =
+        if (secretRead.compareAndSet(false, true)) readSecret()?.also(cachedSecret::set) else null
+
+    /**
+     * Reads the rotating signing key from the JavaScript the current web
+     * client loads. It used to sit in `pages/_app-*.js`; since the site's
+     * build gives its chunks hashed names (December 2026) it is in one of
+     * them, so the scripts the page links are read until one holds the key —
+     * from the last, where it was found, as the whole set is some 3 MB.
+     */
+    private fun readSecret(): String? = runCatching {
         val page = browserGet(SEARCH_PAGE, "text/html,application/xhtml+xml")
             ?: error("search page unavailable")
-        val script = APP_SCRIPT.find(page)?.groupValues?.get(1)
-            ?: error("application script not found")
-        val scriptUrl = SEARCH_PAGE.toHttpUrl().resolve(script)?.toString()
-            ?: error("invalid application script URL")
-        val javascript = browserGet(scriptUrl, "*/*") ?: error("application script unavailable")
-        val encoded = ENCODED_SECRET.find(javascript)?.groupValues?.get(1)
+        val scripts = (APP_SCRIPT.findAll(page).toList() + PAGE_SCRIPT.findAll(page).toList().asReversed())
+            .map { it.groupValues[1] }
+            .distinct()
+            .mapNotNull { SEARCH_PAGE.toHttpUrl().resolve(it)?.toString() }
+        val encoded = scripts.asSequence()
+            .mapNotNull { url -> browserGet(url, "*/*")?.let { ENCODED_SECRET.find(it)?.groupValues?.get(1) } }
+            .firstOrNull()
             ?: error("signing key not found")
         String(Base64.getDecoder().decode(encoded.reversed()), Charsets.UTF_8)
             .takeIf { it.isNotBlank() }
             ?: error("empty signing key")
-    }.getOrElse { FALLBACK_SIGNING_SECRET }.also(cachedSecret::set)
+    }.getOrNull()
 
     /** Signs `<url><UTC yyyyMMdd>` with HMAC-SHA256, matching the current web client. */
     private fun sign(url: String, secret: String): String {
@@ -356,6 +379,10 @@ object Musixmatch {
 
     private val APP_SCRIPT = Regex(
         """src=["']([^"']*/_next/static/chunks/pages/_app-[^"']+\.js)["']""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val PAGE_SCRIPT = Regex(
+        """src=["']([^"']*/_next/static/chunks/[^"']+\.js)["']""",
         RegexOption.IGNORE_CASE,
     )
     private val ENCODED_SECRET = Regex("""from\(\s*["']([^"']+)["']\s*\.split""")

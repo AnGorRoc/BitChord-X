@@ -62,18 +62,8 @@ object InnertubeParser {
             .mapNotNull { parseResponsiveListItem(it, allowLive = true)?.takeIf(Song::isLive) }
             .distinctBy { it.videoId }
 
-    /**
-     * One page of search rows, plus the token for the next page if YouTube offers one.
-     *
-     * [topVideo] is the promoted top result when it was a music video and so
-     * was left out of [rows]. For a line of lyrics it is often the right song,
-     * so the search can still put that song's own audio first.
-     */
-    data class SearchPage(
-        val rows: List<SearchResult>,
-        val continuation: String?,
-        val topVideo: Song? = null,
-    )
+    /** One page of search rows, plus the token for the next page if YouTube offers one. */
+    data class SearchPage(val rows: List<SearchResult>, val continuation: String?)
 
     /**
      * Search results are heterogeneous: songs carry a videoId, while albums,
@@ -86,6 +76,7 @@ object InnertubeParser {
         response: JsonObject,
         includeVideos: Boolean = false,
         includeMatchingSetVideos: Boolean = false,
+        includeMixedVideos: Boolean = false,
     ): SearchPage {
         // The "All" tab spreads results across several shelf types (card shelf
         // for the top result, then one shelf per category). Its promoted top
@@ -112,18 +103,16 @@ object InnertubeParser {
         }
 
         val seen = HashSet<String>()
-        var droppedTopVideo: Song? = null
         val parsed = buildList {
             topResults.forEach { result ->
                 when (result) {
                     is SearchResult.TopTrack -> {
-                        // The mixed All page stays music-only unless the user explicitly
-                        // searched for a DJ set/enganchado/mix, in which case matching
-                        // continuous sets stay directly in All.
-                        val keep = !result.song.isVideo ||
+                        // Without [includeMixedVideos] the page stays music-only unless
+                        // the user explicitly searched for a DJ set/enganchado/mix, in
+                        // which case matching continuous sets stay directly in All.
+                        val keep = !result.song.isVideo || includeMixedVideos ||
                             (includeMatchingSetVideos && TrackFilter.isDjSetOrEnganchado(result.song))
                         if (keep && seen.add("v:${result.song.videoId}")) add(result)
-                        if (!keep && droppedTopVideo == null) droppedTopVideo = result.song
                     }
                     is SearchResult.Browse -> {
                         if (seen.add("b:${result.item.browseId}")) add(result)
@@ -141,10 +130,10 @@ object InnertubeParser {
                 } else {
                     val fallback = cardCredits.firstOrNull { it.first === renderer }?.second
                     parseResponsiveListItem(renderer, fallback ?: Credits())?.let { song ->
-                        // The mixed All page stays music-only; music-video uploads
-                        // belong to the Videos tab, except continuous DJ sets/enganchados
-                        // when the user explicitly queried for sets/mixes.
-                        val keep = song.isVideo == includeVideos ||
+                        // Without [includeMixedVideos] music-video uploads belong to the
+                        // Videos tab, except continuous DJ sets/enganchados when the
+                        // user explicitly queried for sets/mixes.
+                        val keep = song.isVideo == includeVideos || includeMixedVideos ||
                             (includeMatchingSetVideos && song.isVideo && TrackFilter.isDjSetOrEnganchado(song))
                         if (keep && seen.add("v:${song.videoId}")) {
                             add(SearchResult.Track(song))
@@ -153,7 +142,7 @@ object InnertubeParser {
                 }
             }
         }
-        return SearchPage(parsed, continuationToken(response), droppedTopVideo)
+        return SearchPage(parsed, continuationToken(response))
     }
 
     /**

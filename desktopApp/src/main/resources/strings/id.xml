@@ -945,4 +945,7 @@
     <string name="feedback_hours_ago">%d jam lalu</string>
     <string name="feedback_days_ago">%d hr lalu</string>
     <string name="feedback_name_hint_pc">Balasan akan menyapa Anda dengan nama ini. Nama ini tersimpan di komputer ini dan tidak pernah dikirim. Kosongkan untuk menggunakan nama depan akun Anda.</string>
+    <plurals name="track_count_plural">
+        <item quantity="other">%1$d lagu</item>
+    </plurals>
 </resources>

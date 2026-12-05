@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">Продолжить слушать</string>
     <string name="shelf_because_you_listened">Потому что вы слушали %1$s</string>
     <string name="shelf_new_from_your_artists">Новое от ваших исполнителей</string>
+  <string name="lyric_match_description">Совпадает с текстом: %1$s</string>
+  <string name="daily_discovery_title">Открытия дня</string>
+  <string name="daily_moment_monday">Начните неделю с чего-то нового</string>
+  <string name="daily_moment_weekday_morning">Для утра, и немного сюрпризов</string>
+  <string name="daily_moment_weekday_afternoon">Для дня, и немного сюрпризов</string>
+  <string name="daily_moment_evening">Для вечера, и немного сюрпризов</string>
+  <string name="daily_moment_friday_night">Ночь выходных: для разогрева и дальше</string>
+  <string name="daily_moment_weekend">Выходные для открытий</string>
+  <string name="daily_moment_sunday">Неспешное воскресенье, открытые уши</string>
+  <string name="daily_moment_late_night">Для поздних часов</string>
+  <string name="daily_moment_holidays">Праздники и выход за рамки привычного</string>
+  <string name="daily_reason_moment">Под настроение</string>
+  <string name="daily_reason_home_ground">Ваше родное</string>
+  <string name="daily_reason_next_door">Рядом с вашим вкусом</string>
+  <string name="daily_reason_fans_also">Если вам нравится %1$s</string>
+  <string name="daily_reason_new_territory">Что-то новое</string>
+  <string name="daily_reason_around_the_world">Звучит там на этой неделе</string>
 </resources>

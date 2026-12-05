@@ -963,4 +963,8 @@
     <string name="feedback_hours_ago">%d घंटे पहले</string>
     <string name="feedback_days_ago">%d दिन पहले</string>
     <string name="feedback_name_hint_pc">उत्तर आपको इस नाम से संबोधित करेंगे। यह इस कंप्यूटर पर रहता है और कभी भेजा नहीं जाता है। खाली रहने पर आपके खाते के पहले नाम का उपयोग होता है।</string>
+    <plurals name="track_count_plural">
+        <item quantity="one">%1$d ट्रैक</item>
+        <item quantity="other">%1$d ट्रैक</item>
+    </plurals>
 </resources>

@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.dp
 
 /** The card fill. */
 internal val DesktopCardFill: Color
-    @Composable get() = com.music.bitchord.ui.theme.themed(Color(0xFA1A1A1D), Color(0xFAFFFFFF))
+    @Composable get() = com.music.bitchord.ui.theme.LocalDesktopTheme.current?.raised?.copy(alpha = 0.98f)
+        ?: com.music.bitchord.ui.theme.themed(Color(0xFA1A1A1D), Color(0xFAFFFFFF))
 
 /** A block inside a card — a settings group — lifted just off the fill. */
 internal val DesktopCardInsetFill: Color

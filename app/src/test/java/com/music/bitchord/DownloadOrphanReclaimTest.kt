@@ -126,4 +126,28 @@ class DownloadOrphanReclaimTest {
 
         assertEquals(0L, temp.root.walkTopDown().filter { it.isFile }.sumOf { it.length() })
     }
+
+    @Test
+    fun `content open classification distinguishes missing files from access errors`() {
+        assertEquals(
+            DownloadStore.FilePresence.EXISTS,
+            DownloadStore.classifyContentOpenResult { true },
+        )
+        assertEquals(
+            DownloadStore.FilePresence.MISSING,
+            DownloadStore.classifyContentOpenResult { false },
+        )
+        assertEquals(
+            DownloadStore.FilePresence.MISSING,
+            DownloadStore.classifyContentOpenResult { throw java.io.FileNotFoundException("deleted") },
+        )
+        assertEquals(
+            DownloadStore.FilePresence.UNVERIFIED,
+            DownloadStore.classifyContentOpenResult { throw SecurityException("permission denied") },
+        )
+        assertEquals(
+            DownloadStore.FilePresence.UNVERIFIED,
+            DownloadStore.classifyContentOpenResult { throw IllegalStateException("provider busy") },
+        )
+    }
 }

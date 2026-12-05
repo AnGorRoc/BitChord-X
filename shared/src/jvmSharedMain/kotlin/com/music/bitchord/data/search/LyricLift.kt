@@ -8,6 +8,8 @@ import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -26,16 +28,21 @@ import kotlinx.coroutines.withTimeoutOrNull
  *  - Later than that, YouTube's page goes up as it is, and the matches are
  *    lifted into it only while [mayMove] says the listener has neither
  *    scrolled nor acted on the results, and only up to [lateLimitMs] after
- *    the search began. Past either, the answer is only remembered (see
+ *    YouTube's page was ready. Past either, the answer is only remembered (see
  *    [LyricSearch]) for the next time this query is shown ([remembered]).
  *  - When the best match is a song YouTube's page does not hold, it is looked
  *    up on its own once the page is up, and put at the very top under the
  *    same rule.
+ *
+ * Alongside the lyrics site, the lyrics of the page's own first songs are
+ * read ([PageLyrics]); those that hold the line join the site's answer, after
+ * its own hits, and are judged with them.
  */
 class LyricLift(
     private val findSong: suspend (LyricSearchHit) -> Song? = YtMusicRepository::songForLyric,
     private val rememberedSong: (LyricSearchHit) -> Song? = YtMusicRepository::rememberedSongForLyric,
     private val search: LyricSearch = LyricSearch.shared,
+    private val page: PageLyrics = PageLyrics(),
     private val graceMs: Long = GRACE_MS,
     private val lateLimitMs: Long = LATE_LIMIT_MS,
     private val now: () -> Long = System::currentTimeMillis,
@@ -62,6 +69,36 @@ class LyricLift(
         current: () -> List<SearchResult>?,
         mayMove: () -> Boolean,
         showLifted: (List<SearchResult>) -> Unit,
+    ) = coroutineScope {
+        val readyAt = now()
+        // Left to finish even when it is too late to show: what it finds is
+        // remembered, and shown when the query is searched again.
+        val pageHits = background.async { page.hits(query, rows) }
+        val answer = async {
+            val site = lyrics.await()
+            // The site's own songs hold the line: the page has nothing to add.
+            val held = site != null && LyricMatcher.accepted(query, site).isNotEmpty()
+            if (held) {
+                site
+            } else {
+                PageLyrics.merged(site, withTimeoutOrNull(remaining(readyAt)) { pageHits.await() }.orEmpty())
+            }
+        }
+        lift(query, rows, answer, startedAt, readyAt, showFirst, current, mayMove, showLifted)
+        // Done with, or given up on: what has not answered by now never will in time.
+        lyrics.cancel()
+    }
+
+    private suspend fun lift(
+        query: String,
+        rows: List<SearchResult>,
+        lyrics: Deferred<LyricSearchAnswer?>,
+        startedAt: Long,
+        readyAt: Long,
+        showFirst: (List<SearchResult>) -> Unit,
+        current: () -> List<SearchResult>?,
+        mayMove: () -> Boolean,
+        showLifted: (List<SearchResult>) -> Unit,
     ) {
         // Wrapped, so "no answer" and "not yet" stay apart.
         class Answer(val answer: LyricSearchAnswer?)
@@ -76,7 +113,7 @@ class LyricLift(
             outcome = inTime ?: return
         } else {
             showFirst(rows)
-            val late = withTimeoutOrNull(remaining(startedAt)) { lyrics.await() }
+            val late = withTimeoutOrNull(remaining(readyAt)) { lyrics.await() }
             if (late == null) {
                 log("no answer after ${elapsed(startedAt)}ms")
                 lyrics.cancel()
@@ -97,7 +134,7 @@ class LyricLift(
         // it is never wasted: let it finish.
         val found = coroutineScope {
             val lookup = async { findSong(missing.hit) }
-            withTimeoutOrNull(remaining(startedAt)) { lookup.await() }
+            withTimeoutOrNull(remaining(readyAt)) { lookup.await() }
         }
         val label = "${missing.hit.title} - ${missing.hit.artist}"
         when {
@@ -121,7 +158,7 @@ class LyricLift(
         if (rows.any { (it as? SearchResult.Track)?.lyricMatch != null || (it as? SearchResult.TopTrack)?.lyricMatch != null }) {
             return rows
         }
-        val answer = search.cached(query) ?: return rows
+        val answer = PageLyrics.merged(search.cached(query), page.cached(query)) ?: return rows
         val outcome = LyricMatcher.apply(query, answer, rows)
         val withFound = outcome.unpaired?.let { missing ->
             rememberedSong(missing.hit)?.let { LyricMatcher.withSong(outcome.rows, it, missing) }
@@ -131,7 +168,10 @@ class LyricLift(
 
     private fun elapsed(startedAt: Long) = now() - startedAt
 
-    private fun remaining(startedAt: Long) = (startedAt + lateLimitMs - now()).coerceAtLeast(0L)
+    private fun remaining(readyAt: Long) = (readyAt + lateLimitMs - now()).coerceAtLeast(0L)
+
+    /** Where page checks run, so that one still going when its search is over can finish. */
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private fun describe(outcome: LyricMatcher.Outcome?, answer: LyricSearchAnswer?): String = when {
         answer == null -> "no answer"
@@ -147,7 +187,12 @@ class LyricLift(
         /** How long YouTube's page waits for the lyrics site once it has its own answer. */
         const val GRACE_MS = 600L
 
-        /** After this long from the search, a lyrics answer or a looked-up song is only remembered. */
+        /**
+         * After this long from YouTube's page being ready, a lyrics answer or
+         * a looked-up song is only remembered. From the page, not the search:
+         * a signed-in search can take two seconds, and the page's own songs
+         * can only be checked once it is there.
+         */
         const val LATE_LIMIT_MS = 4_000L
 
         const val TAG = "LyricMatch"

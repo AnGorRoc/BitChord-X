@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">सुनना जारी रखें</string>
     <string name="shelf_because_you_listened">क्योंकि आपने %1$s सुना</string>
     <string name="shelf_new_from_your_artists">आपके कलाकारों से नया</string>
+  <string name="lyric_match_description">बोलों से मेल खाता है: %1$s</string>
+  <string name="daily_discovery_title">आज खोजें</string>
+  <string name="daily_moment_monday">हफ़्ते की शुरुआत कुछ नए से करें</string>
+  <string name="daily_moment_weekday_morning">सुबह के लिए, कुछ सरप्राइज़ के साथ</string>
+  <string name="daily_moment_weekday_afternoon">दोपहर के लिए, कुछ सरप्राइज़ के साथ</string>
+  <string name="daily_moment_evening">शाम के लिए, कुछ सरप्राइज़ के साथ</string>
+  <string name="daily_moment_friday_night">वीकेंड की रात: पार्टी से पहले और उसके बाद</string>
+  <string name="daily_moment_weekend">खोजने के लिए एक वीकेंड</string>
+  <string name="daily_moment_sunday">आराम का रविवार, खुले कान</string>
+  <string name="daily_moment_late_night">देर रात के लिए</string>
+  <string name="daily_moment_holidays">छुट्टियां, और रोज़मर्रा से कुछ अलग</string>
+  <string name="daily_reason_moment">अभी के लिए सही</string>
+  <string name="daily_reason_home_ground">आपकी पसंद</string>
+  <string name="daily_reason_next_door">आपकी पसंद के करीब</string>
+  <string name="daily_reason_fans_also">अगर आपको %1$s पसंद है</string>
+  <string name="daily_reason_new_territory">कुछ नया</string>
+  <string name="daily_reason_around_the_world">इस हफ़्ते वहां बज रहा है</string>
 </resources>
