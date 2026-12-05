@@ -113,8 +113,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.liveSection(
                 onAction = onRetry,
             )
             is UiState.Success -> LazyRow(
-                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - LIVE_HOVER_PADDING).coerceAtLeast(0.dp)),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 items(state.data, key = { it.videoId }) { broadcast ->
                     BroadcastCard(broadcast, onClick = { onBroadcastClick(broadcast) })
@@ -127,6 +127,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.liveSection(
 private val LIVE_CARD_WIDTH = 264.dp
 private val LIVE_CARD_CORNER = 16.dp
 private val LIVE_BADGE_INSET = 10.dp
+private val LIVE_HOVER_PADDING = 7.dp
 
 @Composable
 private fun LiveHeader() {
@@ -155,7 +156,7 @@ private fun LiveTuner(selected: LiveStation, onSelect: (LiveStation) -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(bottom = 14.dp),
+        modifier = Modifier.padding(bottom = (14.dp - LIVE_HOVER_PADDING).coerceAtLeast(0.dp)),
     ) {
         items(LiveStation.entries, key = { it.id }) { station ->
             val tuned = station == selected
@@ -191,14 +192,20 @@ private fun LiveTuner(selected: LiveStation, onSelect: (LiveStation) -> Unit) {
 @Composable
 private fun BroadcastCard(broadcast: Song, onClick: () -> Unit) {
     val shape = RoundedCornerShape(LIVE_CARD_CORNER)
-    Column(modifier = Modifier.width(LIVE_CARD_WIDTH)) {
+    val hoverShape = RoundedCornerShape(LIVE_CARD_CORNER + LIVE_HOVER_PADDING)
+    Column(
+        modifier = Modifier
+            .width(LIVE_CARD_WIDTH + LIVE_HOVER_PADDING * 2)
+            .clip(hoverShape)
+            .clickable(onClick = onClick)
+            .padding(LIVE_HOVER_PADDING),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClick = onClick),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             broadcast.thumbnailUrl?.let { art ->
                 AsyncImage(

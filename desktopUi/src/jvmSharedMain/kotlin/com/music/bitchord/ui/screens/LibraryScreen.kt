@@ -49,8 +49,10 @@ import androidx.compose.runtime.remember
 import coil3.compose.LocalPlatformContext
 import com.music.bitchord.ui.components.PrefetchVerticalArtworkAhead
 import com.music.bitchord.ui.components.prefetchArtwork
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -271,6 +273,9 @@ data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: Dra
  * way a music app's library has always opened, rather than as cards that all
  * look alike because none of them has artwork.
  */
+private val LINK_HOVER_PADDING = 8.dp
+private val LINK_HOVER_CORNER = 12.dp
+
 @Composable
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
     Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
@@ -279,9 +284,11 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = (PAGE_GUTTER - LINK_HOVER_PADDING).coerceAtLeast(0.dp))
                     .heightIn(min = 54.dp)
+                    .clip(RoundedCornerShape(LINK_HOVER_CORNER))
                     .clickable { onClick(link.item) }
-                    .padding(horizontal = PAGE_GUTTER),
+                    .padding(horizontal = LINK_HOVER_PADDING),
             ) {
                 if (link.logo != null) {
                     // A mark, not a glyph: white on dark, black on light, with
@@ -370,12 +377,13 @@ private fun PlaylistShelf(
         },
         leadingRowCount = if (onImportSpotifyPlaylist != null) 2 else 1,
         leadingCard = {
-            Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                 NewShelfCard(
                     icon = BitChordIcons.Plus,
                     label = stringResource(Res.string.new_playlist),
                     subtitle = stringResource(Res.string.saved_to_youtube_music),
                     onClick = onNewPlaylist,
+                    hoverPadding = LIBRARY_HOVER_PADDING,
                 )
                 if (onImportSpotifyPlaylist != null) {
                     NewShelfCard(
@@ -383,6 +391,7 @@ private fun PlaylistShelf(
                         label = stringResource(Res.string.import_spotify),
                         subtitle = stringResource(Res.string.import_spotify_subtitle),
                         onClick = onImportSpotifyPlaylist,
+                        hoverPadding = LIBRARY_HOVER_PADDING,
                         logo = Res.drawable.spotify_logo,
                     )
                 }
@@ -390,6 +399,9 @@ private fun PlaylistShelf(
         },
     )
 }
+
+/** Half of [LIBRARY_GRID_SPACING], so adjacent Library card hovers meet cleanly. */
+private val LIBRARY_HOVER_PADDING = LIBRARY_GRID_SPACING / 2
 
 /** A Library shelf's preview row never swipes past this many cards. */
 private const val LIBRARY_ROW_MAX_ITEMS = 5
@@ -422,11 +434,13 @@ internal fun LibraryGridShelf(
         else -> if (leadingCard != null) 1 else 0
     }
     val visibleItems = shelf.items.take((LIBRARY_ROW_MAX_ITEMS - leadingCount).coerceAtLeast(0))
-    Column(Modifier.padding(bottom = 26.dp)) {
+    val bottomGap = if (list) 26.dp else (26.dp - LIBRARY_HOVER_PADDING).coerceAtLeast(0.dp)
+    Column(Modifier.padding(bottom = bottomGap)) {
         SectionHeader(
             title = shelf.title,
             subtitle = shelf.subtitle,
             onShowAll = onShowAll.takeIf { shelf.items.size + leadingCount > LIBRARY_ROW_MAX_ITEMS },
+            bottomPadding = if (list) 10.dp else (10.dp - LIBRARY_HOVER_PADDING).coerceAtLeast(0.dp),
         )
         if (list) {
             leadingRows?.invoke()
@@ -442,8 +456,8 @@ internal fun LibraryGridShelf(
         }
         val keys = uniqueShelfKeys(visibleItems)
         ShelfRow(
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
+            contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - LIBRARY_HOVER_PADDING).coerceAtLeast(0.dp)),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             artwork = List(leadingCount) { null } + visibleItems.map { it.thumbnailUrl.artworkAt(CARD_ART_PX) },
         ) {
             leadingCard?.let { card -> item(key = "leading") { card() } }
@@ -453,7 +467,10 @@ internal fun LibraryGridShelf(
                     item = item,
                     onClick = { onItemClick(item) },
                     onLongPress = { onItemLongPress(item) },
-                    modifier = Modifier.width(SHELF_CARD_WIDTH).animateItem(fadeInSpec = null, fadeOutSpec = null),
+                    hoverPadding = LIBRARY_HOVER_PADDING,
+                    modifier = Modifier
+                        .width(SHELF_CARD_WIDTH + LIBRARY_HOVER_PADDING * 2)
+                        .animateItem(fadeInSpec = null, fadeOutSpec = null),
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }
@@ -534,10 +551,20 @@ fun LibraryGridPage(
             // The list style is one column of full-width rows, each with its own gutter.
             columns = GridCells.Fixed(if (list) 1 else grid.columns),
             state = gridState,
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(if (list) 0.dp else 20.dp),
-            modifier = if (list) Modifier else Modifier.padding(horizontal = PAGE_GUTTER),
+            contentPadding = if (list) {
+                contentPadding
+            } else {
+                PaddingValues(
+                    start = (PAGE_GUTTER - LIBRARY_HOVER_PADDING).coerceAtLeast(0.dp),
+                    end = (PAGE_GUTTER - LIBRARY_HOVER_PADDING).coerceAtLeast(0.dp),
+                    top = contentPadding.calculateTopPadding(),
+                    bottom = contentPadding.calculateBottomPadding(),
+                )
+            },
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy(
+                if (list) 0.dp else (20.dp - LIBRARY_HOVER_PADDING * 2).coerceAtLeast(0.dp),
+            ),
         ) {
             if (onNewPlaylist != null) {
                 item(key = "leading") {
@@ -554,6 +581,7 @@ fun LibraryGridPage(
                             label = stringResource(Res.string.new_playlist),
                             subtitle = stringResource(Res.string.saved_to_youtube_music),
                             onClick = onNewPlaylist,
+                            hoverPadding = LIBRARY_HOVER_PADDING,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -574,6 +602,7 @@ fun LibraryGridPage(
                         item = item,
                         onClick = { onItemClick(item) },
                         onLongPress = { onItemLongPress(item) },
+                        hoverPadding = LIBRARY_HOVER_PADDING,
                         modifier = Modifier.fillMaxWidth().animateItem(fadeInSpec = null, fadeOutSpec = null),
                         isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                     )

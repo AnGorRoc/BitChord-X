@@ -7343,13 +7343,16 @@ private fun DesktopArtistPage(
                                     SectionTitle(DesktopStrings["top_songs", "Top songs"])
                                     Spacer(Modifier.height(8.dp))
                                     BoxWithConstraints {
+                                        val hoverPad = 6.dp
                                         val columnWidth = trackColumnWidth(maxWidth)
                                         ShelfRow(
-                                            contentPadding = PaddingValues(horizontal = DesktopPageGutter),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            contentPadding = PaddingValues(
+                                                horizontal = (DesktopPageGutter - hoverPad).coerceAtLeast(0.dp),
+                                            ),
+                                            horizontalArrangement = Arrangement.spacedBy(0.dp),
                                         ) {
                                             items(top.withIndex().chunked(ARTIST_SONGS_PER_COLUMN)) { column ->
-                                                Column(Modifier.width(columnWidth)) {
+                                                Column(Modifier.width(columnWidth + hoverPad * 2)) {
                                                     column.forEach { (index, song) ->
                                                         CompactTrackRow(
                                                             title = song.title,
@@ -7759,10 +7762,11 @@ private fun DesktopLocalMusicPage(
         }
     }
     DesktopPageScaffold(contentPadding) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = DesktopPageGutter),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.padding(horizontal = DesktopPageGutter),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 DesktopSearchField(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
@@ -7800,7 +7804,11 @@ private fun DesktopLocalMusicPage(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            PrimaryTabRow(selectedTabIndex = selectedTab.coerceIn(0, tabs.lastIndex), containerColor = Color.Transparent) {
+            PrimaryTabRow(
+                selectedTabIndex = selectedTab.coerceIn(0, tabs.lastIndex),
+                containerColor = Color.Transparent,
+                modifier = Modifier.padding(horizontal = DesktopPageGutter),
+            ) {
                 tabs.forEachIndexed { index, label ->
                     Tab(
                         selected = selectedTab == index,
@@ -7820,7 +7828,10 @@ private fun DesktopLocalMusicPage(
                 val groupSongs = remember(activeGroup, selectedTab) {
                     if (selectedTab == 1) activeGroup.songs.sortedForAlbum() else activeGroup.songs
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = DesktopPageGutter),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconButton(onClick = { drillDown = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, DesktopStrings["back", "Back"]) }
                     Column(Modifier.weight(1f)) {
                         Text(activeGroup.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -7918,16 +7929,28 @@ private fun DesktopLibrarySongContent(
     if (songs.isEmpty()) {
         DesktopEmptyPage(BitChordIcons.Search, "No matching music", "Try a different search.")
     } else if (view == DesktopLibraryView.GRID) {
+        val hoverPad = 6.dp
+        val coverCorner = 12.dp
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 150.dp),
+            columns = GridCells.Adaptive(minSize = 150.dp + hoverPad * 2),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = pagePadding(bottom = 32.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = pagePadding(
+                start = (DesktopPageGutter - hoverPad).coerceAtLeast(0.dp),
+                end = (DesktopPageGutter - hoverPad).coerceAtLeast(0.dp),
+                bottom = 32.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy((14.dp - hoverPad * 2).coerceAtLeast(0.dp)),
         ) {
             gridItems(songs, key = Song::videoId) { song ->
-                Column(Modifier.fillMaxWidth().clickable { onSongClick(song) }) {
-                    DesktopArtwork(song.thumbnailUrl, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(coverCorner + hoverPad))
+                        .clickable { onSongClick(song) }
+                        .padding(hoverPad),
+                ) {
+                    DesktopArtwork(song.thumbnailUrl, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(coverCorner)))
                     Spacer(Modifier.height(7.dp))
                     Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                     Text(song.artist, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -7938,7 +7961,7 @@ private fun DesktopLibrarySongContent(
         val isCurrentRow = rememberPlayingRowMatcher(songs)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = pagePadding(bottom = 32.dp),
+            contentPadding = pagePadding(start = DesktopPageGutter, end = DesktopPageGutter, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(songs, key = Song::videoId) { song ->
@@ -7963,19 +7986,31 @@ private fun DesktopLibraryGroupingContent(
     circleArtwork: Boolean = false,
     onGroupClick: (LocalGroup) -> Unit,
 ) {
-    val artShape = if (circleArtwork) CircleShape else RoundedCornerShape(12.dp)
+    val coverCorner = 12.dp
+    val artShape = if (circleArtwork) CircleShape else RoundedCornerShape(coverCorner)
     if (groups.isEmpty()) {
         DesktopEmptyPage(BitChordIcons.Search, "Nothing here yet", "Music will be grouped as it is added.")
     } else if (view == DesktopLibraryView.GRID) {
+        val hoverPad = 6.dp
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 150.dp),
+            columns = GridCells.Adaptive(minSize = 150.dp + hoverPad * 2),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = pagePadding(bottom = 32.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = pagePadding(
+                start = (DesktopPageGutter - hoverPad).coerceAtLeast(0.dp),
+                end = (DesktopPageGutter - hoverPad).coerceAtLeast(0.dp),
+                bottom = 32.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy((14.dp - hoverPad * 2).coerceAtLeast(0.dp)),
         ) {
             gridItems(groups, key = { it.browseId }) { group ->
-                Column(Modifier.fillMaxWidth().clickable { onGroupClick(group) }) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(coverCorner + hoverPad))
+                        .clickable { onGroupClick(group) }
+                        .padding(hoverPad),
+                ) {
                     DesktopArtwork(group.thumbnailUrl, Modifier.fillMaxWidth().height(150.dp).clip(artShape))
                     Spacer(Modifier.height(7.dp))
                     Text(group.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
@@ -7984,14 +8019,23 @@ private fun DesktopLibraryGroupingContent(
             }
         }
     } else {
+        val hoverPad = 8.dp
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = pagePadding(bottom = 32.dp),
+            contentPadding = pagePadding(
+                start = (DesktopPageGutter - hoverPad).coerceAtLeast(0.dp),
+                end = (DesktopPageGutter - hoverPad).coerceAtLeast(0.dp),
+                bottom = 32.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(groups, key = { it.browseId }) { group ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { onGroupClick(group) }.padding(vertical = 8.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(coverCorner + hoverPad))
+                        .clickable { onGroupClick(group) }
+                        .padding(hoverPad),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     DesktopArtwork(group.thumbnailUrl, Modifier.size(54.dp).clip(artShape))
@@ -10042,16 +10086,19 @@ private fun DesktopCollectionSongRow(
     // nothing yet to play, like, save or remove.
     val unresolved = song.isUnresolvedSpotify
     val openContextMenu = LocalDesktopContextMenu.current
+    val coverCorner = 6.dp
+    val rowPadding = 6.dp
+    val rowCorner = coverCorner + rowPadding
     Row(
         Modifier
             .fillMaxWidth()
             .alpha(if (song.isMatchMissing) 0.45f else 1f)
             .contextClick(if (unresolved) null else ({ openContextMenu(song) }))
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(rowCorner))
             .background(if (striped) Ink.copy(alpha = 0.04f) else Color.Transparent)
-            .desktopHoverFill(corner = 6.dp)
+            .desktopHoverFill(corner = rowCorner)
             .clickable(enabled = !unresolved) { onClick(song) }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = rowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val nowPlaying = isCurrent ?: song.isNowPlaying()
@@ -10379,11 +10426,12 @@ private fun DesktopShelf(
     onItemClick: (ShelfItem, String?) -> Unit,
     gutter: Dp = DesktopPageGutter,
 ) {
+    val hoverPadding = 7.dp
     Column {
         SectionTitle(shelf.title, shelf.subtitle, gutter)
-        DesktopScrollableRow(gutter = gutter) {
+        DesktopScrollableRow(gutter = (gutter - hoverPadding).coerceAtLeast(0.dp), spacing = 0.dp) {
             items(shelf.items, key = { it.videoId ?: it.browseId ?: it.title }) { item ->
-                DesktopShelfCard(item) { onItemClick(it, shelf.title) }
+                DesktopShelfCard(item, hoverPadding = hoverPadding) { onItemClick(it, shelf.title) }
             }
         }
     }
@@ -10504,17 +10552,22 @@ internal fun BoxScope.DesktopShelfArrow(
 }
 
 @Composable
-private fun DesktopShelfCard(item: ShelfItem, onClick: (ShelfItem) -> Unit) {
+private fun DesktopShelfCard(
+    item: ShelfItem,
+    hoverPadding: Dp = 7.dp,
+    onClick: (ShelfItem) -> Unit,
+) {
     val width = 158.dp
+    val coverCorner = 10.dp
     val isArtist = item.browseId?.removePrefix("MPLA")?.startsWith("UC") == true
-    val shape = if (isArtist) CircleShape else RoundedCornerShape(10.dp)
+    val shape = if (isArtist) CircleShape else RoundedCornerShape(coverCorner)
+    val hoverShape = RoundedCornerShape(coverCorner + hoverPadding)
     Column(
         Modifier
-            .width(width)
-            // The whole card answers the pointer, artwork and captions together, so the two do not
-            // move independently of each other.
-            .desktopHoverLift(shape)
-            .clickable { onClick(item) },
+            .width(width + hoverPadding * 2)
+            .clip(hoverShape)
+            .clickable { onClick(item) }
+            .padding(hoverPadding),
         horizontalAlignment = if (isArtist) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box(
@@ -10564,15 +10617,18 @@ private fun DesktopSongRow(
     menu: (@Composable (Song) -> Unit)? = null,
 ) {
     val openContextMenu = LocalDesktopContextMenu.current
+    val coverCorner = 8.dp
+    val rowPadding = 7.dp
+    val rowCorner = coverCorner + rowPadding
     Row(
         Modifier
             .fillMaxWidth()
             .contextClick { openContextMenu(song) }
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(rowCorner))
             .background(DesktopGlass.copy(alpha = 0.38f))
-            .desktopHoverFill(corner = 10.dp)
+            .desktopHoverFill(corner = rowCorner)
             .clickable { onClick(song) }
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(rowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (number != null) {

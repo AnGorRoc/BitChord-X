@@ -1564,15 +1564,24 @@ private fun spiral(path: Path, f: Frame) {
 @Composable
 internal fun FindYourMoodShelf(onClick: (TopPickMood, String) -> Unit, onShowAll: () -> Unit) {
     val rowState = rememberLazyListState()
-    Column(Modifier.padding(bottom = 26.dp)) {
-        SectionHeader(stringResource(Res.string.find_your_mood), onShowAll = onShowAll)
+    Column(Modifier.padding(bottom = (26.dp - SHELF_HOVER_PADDING).coerceAtLeast(0.dp))) {
+        SectionHeader(
+            title = stringResource(Res.string.find_your_mood),
+            onShowAll = onShowAll,
+            bottomPadding = (10.dp - SHELF_HOVER_PADDING).coerceAtLeast(0.dp),
+        )
         ShelfRow(
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - SHELF_HOVER_PADDING).coerceAtLeast(0.dp)),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             state = rowState,
         ) {
             items(TopPickMood.entries.filter { it.isCoreMood }, key = { it.name }) { mood ->
-                MoodTile(mood, onClick, Modifier.width(SHELF_CARD_WIDTH))
+                MoodTile(
+                    mood = mood,
+                    onClick = onClick,
+                    hoverPadding = SHELF_HOVER_PADDING,
+                    modifier = Modifier.width(SHELF_CARD_WIDTH + SHELF_HOVER_PADDING * 2),
+                )
             }
         }
     }
@@ -1589,34 +1598,58 @@ fun MoodGridPage(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    val hoverPadding = LIBRARY_GRID_SPACING / 2
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
         LazyVerticalGrid(
             columns = GridCells.Fixed(grid.columns),
             state = gridState,
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+            contentPadding = PaddingValues(
+                start = (PAGE_GUTTER - hoverPadding).coerceAtLeast(0.dp),
+                end = (PAGE_GUTTER - hoverPadding).coerceAtLeast(0.dp),
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalArrangement = Arrangement.spacedBy((20.dp - hoverPadding * 2).coerceAtLeast(0.dp)),
         ) {
             gridItems(TopPickMood.entries, key = { it.name }) { mood ->
-                MoodTile(mood, onClick, Modifier.fillMaxWidth())
+                MoodTile(
+                    mood = mood,
+                    onClick = onClick,
+                    hoverPadding = hoverPadding,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
 }
 
+private val MOOD_TILE_CORNER = 12.dp
+
 /** A mood's square tile and its name under it, sized like a [ShelfCard]. */
 @Composable
-private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, modifier: Modifier) {
+private fun MoodTile(
+    mood: TopPickMood,
+    onClick: (TopPickMood, String) -> Unit,
+    modifier: Modifier,
+    hoverPadding: Dp = SHELF_HOVER_PADDING,
+) {
     val title = stringResource(mood.titleRes())
-    Column(modifier.clickable { onClick(mood, title) }) {
+    val coverShape = RoundedCornerShape(MOOD_TILE_CORNER)
+    val hoverShape = RoundedCornerShape(MOOD_TILE_CORNER + hoverPadding)
+    Column(
+        modifier
+            .clip(hoverShape)
+            .clickable { onClick(mood, title) }
+            .padding(hoverPadding),
+    ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp)),
+                .clip(coverShape)
+                .thumbnailBorder(coverShape),
         ) {
             // Still. A shelf of tiles each breathing on its own loop kept the
             // page under the glass bars redrawing — and the bars' blur with
