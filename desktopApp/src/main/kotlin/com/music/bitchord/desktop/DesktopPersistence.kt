@@ -35,6 +35,8 @@ class DesktopPersistence {
     private fun openStoresOnce() = synchronized(storeLock) {
         if (storesOpened) return
         storesOpened = true
+        // PaxSenix is gone; the key it was given has no use left and would ride along in an export.
+        runCatching { preferences.remove("paxsenix_api_key") }
         try {
             val baseDir = DesktopMediaCache.directory.parent
             com.music.bitchord.data.stats.ListeningStats.init(baseDir.resolve("listening").toFile())

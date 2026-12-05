@@ -19,14 +19,14 @@ import java.util.concurrent.ConcurrentHashMap
  *
  *  - [LrcRed] — Apple Music TTML filed by ISRC, and the catalogue
  *    [BiniLyrics] itself answers from.
- *  - [BetterLyrics], [PaxSenix] and [BiniLyrics] — Apple Music TTML,
- *    per-syllable, from three independent hosts so one having a bad day
+ *  - [BetterLyrics] and [BiniLyrics] — Apple Music TTML, per-syllable,
+ *    from two independent hosts so one having a bad day
  *    doesn't cost the timing.
  *  - [LyricsPlus] — the YouLy+ backend; finest timing of the lot, flakiest hosting.
  *  - [SimpMusicLyrics] — keyed on the video id, so it can't fetch the wrong edit.
  *  - [Unison] — contributed rather than licensed; thin, and occasionally the
  *    only place a track exists.
- *  - [LrcLib], [Musixmatch], [KuGou] — line-synced only, but between them
+ *  - [LrcLib], [KuGou] — line-synced only, but between them
  *    almost always up, and [KuGou] carries a lot that the others don't.
  *
  * Every enabled source is asked *at the same time*, but their answers are

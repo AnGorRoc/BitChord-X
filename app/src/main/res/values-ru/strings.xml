@@ -1167,12 +1167,6 @@
     </plurals>
     <string name="party_queue_full">Очередь заполнена (максимум %d песен на вечеринке)</string>
 
-    <string name="paxsenix_api_key">Ключ API PaxSenix</string>
-
-    <string name="paxsenix_api_key_configured">Ключ API PaxSenix — настроен</string>
-
-    <string name="paxsenix_api_key_missing">Ключ API PaxSenix — необязательно, не настроен</string>
-
 
 
 

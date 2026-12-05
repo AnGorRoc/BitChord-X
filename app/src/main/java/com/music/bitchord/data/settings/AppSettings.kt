@@ -1261,6 +1261,12 @@ object AppSettings {
      * already in the encrypted store wins: it is the one written since.
      */
     private fun moveSecretsOutOfSettings() {
+        // Credentials for providers that are gone: dropped from both stores, so a plain copy left
+        // by an old version or an Auto Backup restore never reaches an export.
+        RETIRED_SECRETS.forEach { key ->
+            if (prefs.contains(key)) prefs.edit().remove(key).apply()
+            if (authStore.hasSettingSecret(key)) authStore.setSettingSecret(key, null)
+        }
         val stale = SECRETS.filter { prefs.contains(it) }
         if (stale.isEmpty()) return
         stale.forEach { key ->
@@ -3002,6 +3008,9 @@ object AppSettings {
         KEY_LISTENBRAINZ_TOKEN,
         KEY_SPOTIFY_SPDC_TOKEN,
     )
+
+    /** Credentials of providers the app no longer has: PaxSenix's API key. */
+    private val RETIRED_SECRETS = setOf("paxsenix_api_key")
 
     /**
      * Preferences that describe *this device* rather than this configuration,
