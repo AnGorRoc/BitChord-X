@@ -195,6 +195,7 @@ internal fun DesktopCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
     val bottomFadeEndPx = spec.bottomFadeEndPx
     Canvas(
         modifier = modifier.graphicsLayer {
+            clip = true
             val presAlpha = presentationAlpha()
             val effectiveCover = (if (rendered) alpha else 0f) * presAlpha
             reportCover(effectiveCover)
