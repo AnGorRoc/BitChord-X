@@ -2074,4 +2074,6 @@
     <string name="color_theme_sample_more">เพิ่มเติม</string>
     <string name="color_theme_sample_footer">เชิงอรรถใต้กลุ่มจะมีลักษณะแบบนี้</string>
     <string name="color_theme_sample_row">อีควอไลเซอร์</string>
+    <string name="full_screen_detail_cover">ปกอัลบั้ม/เพลย์ลิสต์เต็มจอ</string>
+    <string name="full_screen_detail_cover_subtitle">ขยายปกอัลบั้มและเพลย์ลิสต์จนสุดขอบหน้าแทนกรอบสี่เหลี่ยมจัตุรัส</string>
 </resources>

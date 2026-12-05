@@ -2031,4 +2031,6 @@
     <string name="color_theme_sample_more">Altro</string>
     <string name="color_theme_sample_footer">Le note sotto un gruppo appaiono così.</string>
     <string name="color_theme_sample_row">Equalizzatore</string>
+    <string name="full_screen_detail_cover">Copertina a tutto schermo per album/playlist</string>
+    <string name="full_screen_detail_cover_subtitle">Estende le copertine di album e playlist fino ai bordi della pagina invece di un riquadro</string>
 </resources>

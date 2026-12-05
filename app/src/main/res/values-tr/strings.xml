@@ -2049,4 +2049,6 @@
     <string name="color_theme_sample_more">Daha fazla</string>
     <string name="color_theme_sample_footer">Bir grubun altındaki notlar böyle görünür.</string>
     <string name="color_theme_sample_row">Ekolayzır</string>
+    <string name="full_screen_detail_cover">Tam ekran albüm/çalma listesi kapağı</string>
+    <string name="full_screen_detail_cover_subtitle">Albüm ve çalma listesi kapaklarını kare çerçeve yerine sayfanın kenarlarına kadar uzatır</string>
 </resources>

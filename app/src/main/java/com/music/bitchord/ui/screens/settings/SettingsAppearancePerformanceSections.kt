@@ -162,6 +162,7 @@ internal fun SettingsAppearanceSection(
     val showExploreTab by AppSettings.showExploreTab.collectAsStateWithLifecycle()
     val tintWithPlaying by AppSettings.tintWithNowPlaying.collectAsStateWithLifecycle()
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
+    val fullBleedDetailArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val viceUnlocked by AppSettings.viceUnlocked.collectAsStateWithLifecycle()
     val viceTheme by AppSettings.viceTheme.collectAsStateWithLifecycle()
 
@@ -292,6 +293,21 @@ internal fun SettingsAppearanceSection(
                     )
                 },
                 onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
+            )
+        }
+        val fullScreenDetailCoverTitle = stringResource(R.string.full_screen_detail_cover)
+        row(fullScreenDetailCoverTitle, "artwork", "album", "playlist", "detail", "cover", "full screen", "bleed") {
+            SettingsRow(
+                icon = SfIcons.Fullscreen,
+                title = fullScreenDetailCoverTitle,
+                subtitle = stringResource(R.string.full_screen_detail_cover_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = fullBleedDetailArtwork,
+                        onCheckedChange = AppSettings::setFullBleedDetailArtwork,
+                    )
+                },
+                onClick = { AppSettings.setFullBleedDetailArtwork(!fullBleedDetailArtwork) },
             )
         }
     }

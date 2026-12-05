@@ -2138,4 +2138,6 @@
     <string name="color_theme_sample_more">Więcej</string>
     <string name="color_theme_sample_footer">Tak wyglądają przypisy pod grupą.</string>
     <string name="color_theme_sample_row">Equalizer</string>
+    <string name="full_screen_detail_cover">Pełnoekranowa okładka albumu/playlisty</string>
+    <string name="full_screen_detail_cover_subtitle">Rozciąga okładki albumów i playlist do krawędzi strony zamiast kwadratowej ramki</string>
 </resources>

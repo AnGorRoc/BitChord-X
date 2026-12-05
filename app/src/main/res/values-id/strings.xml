@@ -2068,4 +2068,6 @@
     <string name="color_theme_sample_more">Lainnya</string>
     <string name="color_theme_sample_footer">Catatan di bawah grup terlihat seperti ini.</string>
     <string name="color_theme_sample_row">Equalizer</string>
+    <string name="full_screen_detail_cover">Sampul layar penuh untuk album/playlist</string>
+    <string name="full_screen_detail_cover_subtitle">Memperluas sampul album dan playlist hingga tepi halaman alih-alih bingkai persegi</string>
 </resources>

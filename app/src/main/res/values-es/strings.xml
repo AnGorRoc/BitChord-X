@@ -960,6 +960,8 @@
     <string name="hide_home_moods">Ocultar Encuentra tu estado de ánimo</string>
     <string name="square_video_thumbnails">Miniaturas de video cuadradas</string>
     <string name="square_video_thumbnails_subtitle">Muestra los videos musicales en formato cuadrado en todas partes, incluido el reproductor</string>
+    <string name="full_screen_detail_cover">Portada a pantalla completa en álbum/playlist</string>
+    <string name="full_screen_detail_cover_subtitle">Extiende las portadas de álbumes y playlists hasta los bordes con un desvanecimiento suave</string>
     <string name="prefer_music_only">Preferir versión solo música</string>
     <string name="prefer_music_only_subtitle">Los videos musicales se reproducen como versión de audio, y el siguiente tema de la cola se convierte con anticipación para que Automix y crossfade funcionen</string>
     <string name="glass_performance">Mejor rendimiento para cristal</string>

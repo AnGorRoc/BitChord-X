@@ -313,6 +313,8 @@
     <string name="hide_home_moods" translatable="false">Hide Find Your Mood</string>
     <string name="square_video_thumbnails" translatable="false">Square video thumbnails</string>
     <string name="square_video_thumbnails_subtitle" translatable="false">Show music videos as squares everywhere, including the player</string>
+    <string name="full_screen_detail_cover">Full-screen album/playlist cover</string>
+    <string name="full_screen_detail_cover_subtitle">Runs album and playlist covers to the edges of the page instead of a framed sleeve</string>
     <string name="prefer_music_only" translatable="false">Prefer music-only version</string>
     <string name="prefer_music_only_subtitle" translatable="false">Music videos play as their audio version, and the next track in the queue is converted ahead of time so Automix and crossfade work</string>
     <string name="glass_performance" translatable="false">Better Performance for Glass</string>

@@ -2093,4 +2093,6 @@
     <string name="color_theme_sample_more">Plus</string>
     <string name="color_theme_sample_footer">Les notes sous un groupe ressemblent à ceci.</string>
     <string name="color_theme_sample_row">Égaliseur</string>
+    <string name="full_screen_detail_cover">Pochette plein écran sur album/playlist</string>
+    <string name="full_screen_detail_cover_subtitle">Étend les pochettes d\'albums et de playlists jusqu\'aux bords de la page au lieu d\'un cadre carré</string>
 </resources>

@@ -2068,4 +2068,6 @@
     <string name="color_theme_sample_more">更多</string>
     <string name="color_theme_sample_footer">群組下方的註腳看起來像這樣。</string>
     <string name="color_theme_sample_row">均衡器</string>
+    <string name="full_screen_detail_cover">專輯/播放列表全螢幕封面</string>
+    <string name="full_screen_detail_cover_subtitle">將專輯和播放列表封面延伸至頁面邊緣，而非方形邊框</string>
 </resources>

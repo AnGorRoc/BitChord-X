@@ -2014,4 +2014,6 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="color_theme_sample_more">Thêm</string>
     <string name="color_theme_sample_footer">Chú thích dưới một nhóm trông như thế này.</string>
     <string name="color_theme_sample_row">Bộ chỉnh âm</string>
+    <string name="full_screen_detail_cover">Ảnh bìa toàn màn hình cho album/danh sách phát</string>
+    <string name="full_screen_detail_cover_subtitle">Mở rộng ảnh bìa album và danh sách phát ra các cạnh của trang thay vì khung vuông</string>
 </resources>

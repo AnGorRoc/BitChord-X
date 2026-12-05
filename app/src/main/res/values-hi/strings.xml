@@ -2092,4 +2092,6 @@
     <string name="color_theme_sample_more">और</string>
     <string name="color_theme_sample_footer">ग्रुप के नीचे के नोट ऐसे दिखते हैं।</string>
     <string name="color_theme_sample_row">इक्वलाइज़र</string>
+    <string name="full_screen_detail_cover">फ़ुल-स्क्रीन एल्बम/प्लेलिस्ट कवर</string>
+    <string name="full_screen_detail_cover_subtitle">चौकोर फ़्रेम के बजाय एल्बम और प्लेलिस्ट कवर को पेज के किनारों तक ले जाता है</string>
 </resources>
