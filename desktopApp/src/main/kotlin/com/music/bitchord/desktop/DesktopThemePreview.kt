@@ -417,24 +417,12 @@ private fun CapsuleIcon(icon: ImageVector, tint: Color, box: Dp, glyph: Dp) {
 }
 
 /*
- * Home: the shared HomeScreen as the PC draws it — the greeting as its heading, Top Picks, then a
- * shelf of cards.
+ * Home: the shared HomeScreen as the PC draws it — Top Picks, then a shelf of cards.
  */
 
 @Composable
 private fun PreviewHome() {
     Column(Modifier.fillMaxSize().padding(top = WINDOW_CAPTION_HEIGHT)) {
-        // HomeGreetingLine.
-        Text(
-            text = DesktopStrings["greeting_evening", "Good evening"],
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = 30.sp,
-                lineHeight = 36.sp,
-                letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = PAGE_GUTTER_PREVIEW, end = PAGE_GUTTER_PREVIEW, top = 4.dp, bottom = 16.dp),
-        )
         PreviewSectionHeader(DesktopStrings["top_picks_for_you", "Top Picks for You"])
         Row(
             Modifier.padding(horizontal = PAGE_GUTTER_PREVIEW).padding(bottom = 26.dp),
