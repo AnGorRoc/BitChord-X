@@ -410,6 +410,13 @@ fun DetailScreen(
      * Null hides the delete button.
      */
     onDelete: (() -> Unit)? = null,
+    /**
+     * Reads this album or playlist again — a pull at the top of the page,
+     * drawn as BitChord's mark. Null leaves the pull to the list.
+     */
+    onRefresh: (() -> Unit)? = null,
+    /** Whether the reload [onRefresh] started is still running. */
+    refreshing: Boolean = false,
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
@@ -736,10 +743,11 @@ fun DetailScreen(
                     },
                 )
 
-                // A full-bleed sleeve stays put under a pull from the top; the
-                // pull forms BitChord's mark under the camera instead.
-                val pullLogo = rememberPullLogoState()
-                val sleevePull = fullBleedSleeve && !isArtist
+                // A pull from the top of an album or playlist reloads it, drawn
+                // as BitChord's mark forming under the camera; the page itself
+                // stays put, so a full-bleed sleeve doesn't drag down with it.
+                val pullLogo = rememberPullLogoState(refreshing = refreshing, onRefresh = { onRefresh?.invoke() })
+                val sleevePull = onRefresh != null && !isArtist && folder == null
                 if (reorder != null) {
                     reorder(palette)
                 } else LazyColumn(
@@ -1062,7 +1070,21 @@ fun DetailScreen(
             aboutItem()
         }
 
-                if (sleevePull) PullLogo(pullLogo, Modifier.align(Alignment.TopCenter))
+                if (sleevePull) {
+                    // Over a sleeve the mark is white and lifted; over a plain
+                    // page it takes the page's own ink.
+                    val overSleeve = fullBleedSleeve && sleeveBleeds
+                    PullLogo(
+                        pullLogo,
+                        Modifier.align(Alignment.TopCenter),
+                        tint = when {
+                            overSleeve -> Color.White
+                            pageColor.luminance() < PAGE_DARK_LUMINANCE -> Color.White
+                            else -> Color(0xFF1C1C1E)
+                        },
+                        shadow = overSleeve,
+                    )
+                }
 
                 val isAlphabeticalSort = if (folderSort != null) {
                     (folderSort == LocalMusicSort.TITLE_ASC || folderSort == LocalMusicSort.TITLE_DESC) &&

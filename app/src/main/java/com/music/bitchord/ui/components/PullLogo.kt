@@ -14,9 +14,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.AppSettings
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -46,7 +50,8 @@ private val PULL_THRESHOLD = 90.dp
 /** Drag given to the pull, so the finger travels further than the mark grows. */
 private const val PULL_RESISTANCE = 0.5f
 
-private const val PULSES = 3
+/** Beats the mark plays at the least, however quickly the reload is over. */
+private const val MIN_BEATS = 2
 private const val PULSE_MS = 220
 private const val SETTLE_MS = 140
 private const val EXIT_MS = 220
@@ -58,16 +63,28 @@ private const val WAVE_STAGGER = 0.15f
  * A page's pull at the top, drawn as BitChord's mark instead of the list
  * moving: the pull is taken off the list (so a full-bleed sleeve stays put),
  * the three waves sweep out of the camera as it grows, and letting go past
- * [PULL_THRESHOLD] pulses the mark and sends it back up.
+ * [PULL_THRESHOLD] reloads the page: the mark beats in BitChord red while the
+ * reload runs and goes back up once it is done.
  */
 @Stable
-class PullLogoState internal constructor(private val scope: CoroutineScope, private val thresholdPx: Float) {
+class PullLogoState internal constructor(
+    private val scope: CoroutineScope,
+    private val thresholdPx: Float,
+    private val refreshing: State<Boolean>,
+    private val onRefresh: State<() -> Unit>,
+) {
     /** 0 to 1: how far the mark has formed. */
     internal var formed by mutableFloatStateOf(0f)
         private set
     private var pullPx = 0f
     private var playing by mutableStateOf(false)
+
+    /** Beats played so far, counting up; each wave follows a little behind the one above. */
     internal val pulse = Animatable(0f)
+
+    /** Where the beats stop: the waves still behind finish theirs, and none starts another. */
+    internal var pulseEnd by mutableFloatStateOf(Float.MAX_VALUE)
+        private set
     internal val exit = Animatable(0f)
 
     private fun setPull(px: Float) {
@@ -101,15 +118,28 @@ class PullLogoState internal constructor(private val scope: CoroutineScope, priv
 
     private fun play() {
         playing = true
+        onRefresh.value()
         scope.launch {
-            Animatable(formed).animateTo(1f, tween(SETTLE_MS)) { setPull(value * thresholdPx) }
-            pulse.snapTo(0f)
-            pulse.animateTo(PULSES.toFloat(), tween(PULSES * PULSE_MS, easing = LinearEasing))
-            exit.animateTo(1f, tween(EXIT_MS, easing = FastOutSlowInEasing))
-            setPull(0f)
-            pulse.snapTo(0f)
-            exit.snapTo(0f)
-            playing = false
+            try {
+                Animatable(formed).animateTo(1f, tween(SETTLE_MS)) { setPull(value * thresholdPx) }
+                pulseEnd = Float.MAX_VALUE
+                pulse.snapTo(0f)
+                var beats = 0
+                // Read after each beat: the reload's flag reaches here a frame
+                // after it starts, well inside the first one.
+                while (beats < MIN_BEATS || refreshing.value) {
+                    beats++
+                    pulse.animateTo(beats.toFloat(), tween(PULSE_MS, easing = LinearEasing))
+                }
+                pulseEnd = beats.toFloat()
+                pulse.animateTo(beats + (WAVES - 1) * BEAT_STAGGER, tween((PULSE_MS * (WAVES - 1) * BEAT_STAGGER).toInt(), easing = LinearEasing))
+                exit.animateTo(1f, tween(EXIT_MS, easing = FastOutSlowInEasing))
+            } finally {
+                setPull(0f)
+                pulse.snapTo(0f)
+                exit.snapTo(0f)
+                playing = false
+            }
         }
     }
 
@@ -120,21 +150,41 @@ class PullLogoState internal constructor(private val scope: CoroutineScope, priv
     }
 }
 
+/** The mark's three waves. */
+private const val WAVES = 3
+
+/** How far behind the wave above each wave beats, in beats. */
+private const val BEAT_STAGGER = 0.15f
+
+/**
+ * [refreshing] is whether the reload [onRefresh] started is still running; the
+ * mark keeps beating until it is not.
+ */
 @Composable
-fun rememberPullLogoState(): PullLogoState {
+fun rememberPullLogoState(refreshing: Boolean, onRefresh: () -> Unit): PullLogoState {
     val scope = rememberCoroutineScope()
     val threshold = with(LocalDensity.current) { PULL_THRESHOLD.toPx() }
-    return remember(scope, threshold) { PullLogoState(scope, threshold) }
+    val currentRefreshing = rememberUpdatedState(refreshing)
+    val currentOnRefresh = rememberUpdatedState(onRefresh)
+    return remember(scope, threshold) { PullLogoState(scope, threshold, currentRefreshing, currentOnRefresh) }
 }
 
 /** The mark itself, centred under the camera at the top of [modifier]'s box. */
 @Composable
-fun PullLogo(state: PullLogoState, modifier: Modifier = Modifier) {
+fun PullLogo(
+    state: PullLogoState,
+    modifier: Modifier = Modifier,
+    /** The mark's colour at rest; white over a sleeve, the page's ink over a plain page. */
+    tint: Color = Color.White,
+    /** Off over a plain page, where the mark sits on flat colour and needs no lift. */
+    shadow: Boolean = true,
+) {
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current)
     Box(
         modifier.size(LOGO_W, LOGO_H).drawWithCache {
             val waves = logoWavePaths(size, startInset = 0f)
-            val shadow = Color.Black.copy(alpha = 0.35f)
+            val shadowColor = Color.Black.copy(alpha = 0.35f)
             onDrawBehind {
                 val formed = state.formed
                 if (formed <= 0f) return@onDrawBehind
@@ -148,14 +198,15 @@ fun PullLogo(state: PullLogoState, modifier: Modifier = Modifier) {
                         val grow = ((formed - i * WAVE_STAGGER) / (1f - 2 * WAVE_STAGGER)).coerceIn(0f, 1f)
                         if (grow <= 0f) return@forEachIndexed
                         // A beat per pulse, each wave a little after the one above it.
-                        val beat = (state.pulse.value - i * 0.15f).let { p ->
-                            if (p <= 0f || p >= PULSES) 0f else sin((p % 1f) * PI).toFloat()
+                        val beat = (state.pulse.value - i * BEAT_STAGGER).let { p ->
+                            if (p <= 0f || p >= state.pulseEnd) 0f else sin((p % 1f) * PI).toFloat()
                         }
                         val half = size.width / 2f * grow
-                        scale(1f + 0.14f * beat, pivot = center) {
+                        // Reduce animation keeps the red and drops the swell.
+                        scale(if (reduceAnimation) 1f else 1f + 0.14f * beat, pivot = center) {
                             clipRect(left = center.x - half, right = center.x + half) {
-                                translate(top = 1.dp.toPx()) { drawPath(wave, shadow, alpha = alpha) }
-                                drawPath(wave, lerp(Color.White, LOGO_RED, beat), alpha = alpha)
+                                if (shadow) translate(top = 1.dp.toPx()) { drawPath(wave, shadowColor, alpha = alpha) }
+                                drawPath(wave, lerp(tint, LOGO_RED, beat), alpha = alpha)
                             }
                         }
                     }

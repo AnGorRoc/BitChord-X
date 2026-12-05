@@ -4121,6 +4121,7 @@ private fun BitChordApp(
                                     continuationToken = latestPage?.continuation ?: page.continuation,
                                 )
                             }
+                            val detailReloading by viewModel.detailReloading.collectAsStateWithLifecycle()
                             val ownedPlaylists by viewModel.playlistOwned.collectAsStateWithLifecycle()
                             LaunchedEffect(page.browseId) {
                                 if (page.browseId !in ownedPlaylists && (page.browseId.startsWith("VL") || page.browseId.startsWith("PL"))) {
@@ -4289,6 +4290,16 @@ private fun BitChordApp(
                                     null
                                 },
                                 onDelete = onDeleteDetail,
+                                // Radio stations and Spotify's own pages are built
+                                // another way, and have nothing to read again.
+                                onRefresh = if (page.browseId.startsWith("radio:") ||
+                                    page.browseId.startsWith(com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX)
+                                ) {
+                                    null
+                                } else {
+                                    { viewModel.reloadDetail(page.browseId) }
+                                },
+                                refreshing = page.browseId in detailReloading,
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeTabHost(
