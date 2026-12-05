@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -251,9 +253,13 @@ fun FrostedTopBar(
         label = "topBarDivider",
     )
 
+    // The puck comes down from the very top of the screen, so it needs to know
+    // how far above its own anchor, the bar's bottom edge, that is.
+    var barHeightPx by remember { mutableIntStateOf(0) }
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .onSizeChanged { barHeightPx = it.height }
             .then(
                 if (reduceDynamicBlur && !transparentBackdrop) {
                     Modifier.background(MaterialTheme.colorScheme.surface)
@@ -448,7 +454,7 @@ fun FrostedTopBar(
             }
         }
         HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
-        RefreshPuck(refreshing = refreshing, pullFraction = pullFraction)
+        RefreshPuck(refreshing = refreshing, pullFraction = pullFraction, barHeight = { barHeightPx })
     }
 }
 
@@ -1021,27 +1027,33 @@ fun TopBarAccountButton(
 }
 
 /**
- * The refresh indicator: a round puck that slides out from under the bar's
- * bottom edge as the list is pulled, Chrome-style.
+ * The refresh indicator: a round puck that comes down from the top edge of the
+ * screen as the list is pulled, small and faint at first, and reaches its full
+ * size and colour where it comes to rest under the bar, the point at which
+ * letting go refreshes.
  *
  * It is drawn by the bar rather than by the pull-to-refresh box, so it lands on
- * top of the glass instead of behind it, and it is clipped to the band just
- * below the bar so it emerges from the edge instead of appearing over the
- * status bar. Its position is the pull state's own distance fraction — which
- * the pull box holds at 1 while refreshing and animates back to 0 when done —
- * so the slide down, the rest while loading and the slide back up are all one
- * value. The arc fills with the drag, then spins once the refresh is away.
+ * top of the glass instead of behind it. Its position is the pull state's own
+ * distance fraction — which the pull box holds at 1 while refreshing and
+ * animates back to 0 when done — so the way down, the rest while loading and
+ * the way back up, shrinking and fading, are all one value. The arc fills with
+ * the drag, then spins once the refresh is away.
  *
- * Laid out at zero height, so the bar keeps its size and the puck overhangs
- * the content without taking any touches from it.
+ * Laid out at zero height at the bar's bottom edge, so the bar keeps its size
+ * and the puck overhangs the content without taking any touches from it;
+ * [barHeight] is how far above that edge the screen's top is.
  */
 @Composable
-private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier: Modifier = Modifier) {
+private fun RefreshPuck(
+    refreshing: Boolean,
+    pullFraction: () -> Float,
+    barHeight: () -> Int,
+    modifier: Modifier = Modifier,
+) {
     val currentFraction by rememberUpdatedState(pullFraction)
     val pulling by remember { derivedStateOf { currentFraction() > 0f } }
     if (!refreshing && !pulling) return
 
-    val travel = with(LocalDensity.current) { (PUCK_REST + PUCK_SIZE).toPx() }
     Box(
         modifier = modifier
             .layout { measurable, constraints ->
@@ -1049,19 +1061,25 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
                 layout(placeable.width, 0) { placeable.place(0, 0) }
             }
             .fillMaxWidth()
-            .height(PUCK_REST + PUCK_SIZE + PUCK_OVERSHOOT + 12.dp)
-            .clipToBounds(),
+            .height(PUCK_REST + PUCK_SIZE + PUCK_OVERSHOOT + 12.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(
             modifier = Modifier
                 .graphicsLayer {
                     val f = currentFraction().coerceIn(0f, 2f)
+                    val grown = f.coerceAtMost(1f)
+                    // From just above the screen's top edge to its rest under the bar.
+                    val start = -barHeight() - PUCK_SIZE.toPx()
+                    val rest = PUCK_REST.toPx()
                     // Past the threshold the puck keeps following, but
                     // reluctantly, like the list under it.
-                    val eased = if (f <= 1f) f else 1f + (f - 1f) * 0.35f
-                    translationY = travel * eased - PUCK_SIZE.toPx()
-                    alpha = (f * 3f).coerceAtMost(1f)
+                    val past = (f - 1f).coerceAtLeast(0f) * 0.35f * (rest - start)
+                    translationY = start + (rest - start) * grown + past
+                    val size = PUCK_MIN_SCALE + (1f - PUCK_MIN_SCALE) * grown
+                    scaleX = size
+                    scaleY = size
+                    alpha = grown
                 }
                 .shadow(6.dp, CircleShape)
                 .size(PUCK_SIZE)
@@ -1092,6 +1110,9 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
         }
     }
 }
+
+/** How small the puck starts out at the top of the screen, as a part of its full size. */
+private const val PUCK_MIN_SCALE = 0.3f
 
 private val PUCK_SIZE = 40.dp
 
