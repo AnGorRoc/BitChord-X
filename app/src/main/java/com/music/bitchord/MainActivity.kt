@@ -993,6 +993,10 @@ private fun BitChordApp(
         if (reorderTarget?.browseId != detail?.browseId) reorderTarget = null
     }
 
+    SystemBarIcons(
+        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
+    )
+
     // The top bar's icon is the quiet, always-there nudge; this is the
     // once-per-launch popup version of the same news. `updateDialogShown`
     // rides out configuration changes on rememberSaveable so a rotation
@@ -2893,15 +2897,6 @@ private fun BitChordApp(
     val reportedPageColor: () -> Color? = {
         pageColorReport.color?.also { lastPageColor[0] = it } ?: lastPageColor[0]
     }
-    // Whether the page on top is dark, which a sleeve-coloured release decides for
-    // itself: the glass bars and status icons over it follow it, not the theme.
-    val pageChromeDark = pageColorReport.color
-        ?.takeIf { pageHasColor }
-        ?.let { it.luminance() < com.music.bitchord.ui.screens.PAGE_DARK_LUMINANCE }
-    SystemBarIcons(
-        dark = !(pageChromeDark ?: darkTheme) && !showNowPlaying && route != AppRoute.Replay &&
-            replayStory == null && !onboardingVisible,
-    )
     val chromePageColor: () -> Color = remember(playingPalette, pageColorMix) {
         {
             val page = reportedPageColor()
@@ -4429,15 +4424,8 @@ private fun BitChordApp(
                 // HOME_TITLE_LIFT, and at rest the fade washed it out. It is held
                 // off the same way, from the first pixel of scroll rather than
                 // partway through, since the wordmark is the top of its heading.
-                // A full-bleed release sleeve runs up under the bar the same way.
-                val fullBleedRelease by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
                 val artistListState = detail
-                    ?.takeIf {
-                        isDetailVisible && (
-                            it.type == BrowseType.ARTIST ||
-                                (fullBleedRelease && (it.type == BrowseType.ALBUM || it.type == BrowseType.PLAYLIST))
-                            )
-                    }
+                    ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }
@@ -5019,7 +5007,6 @@ private fun BitChordApp(
                         )
                         }
                     }
-                    com.music.bitchord.ui.theme.PageTheme(dark = pageChromeDark) {
                     FrostedTopBar(
                         // Every page, in either material, uses separated floating
                         // circles over the shared gradient — no full-width pane.
@@ -5085,8 +5072,7 @@ private fun BitChordApp(
                             )
                         },
                     )
-                    }
-
+    
                     // Drawn before the bars so their own glass reads on top of it.
                     if (!feedbackPage) {
                     WithColor(chromePageColor) { pageColor ->
@@ -5113,9 +5099,6 @@ private fun BitChordApp(
                             .onSizeChanged { floatingBarsHeight.intValue = it.height },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        // Glass over a page darker or lighter than the theme (a
-                        // sleeve-coloured release) takes the scheme that reads on it.
-                        com.music.bitchord.ui.theme.PageTheme(dark = pageChromeDark) {
                         QueueActionNoticeHost(queueNotice)
                         val showTopMiniPlayer = player.song != null && !effectiveInline
                         val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
@@ -5212,7 +5195,6 @@ private fun BitChordApp(
                             autoMixArtwork = miniArtwork,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        }
                     }
                     }
                 }
