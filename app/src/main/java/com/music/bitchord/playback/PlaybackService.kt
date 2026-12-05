@@ -4693,7 +4693,12 @@ class PlaybackService : MediaLibraryService() {
     )
 
     private fun registerCurrentPlay() {
-        player?.currentMediaItem?.mediaId?.let(PlaybackTracker::onPlaying)
+        val item = player?.currentMediaItem ?: return
+        PlaybackTracker.onPlaying(item.mediaId)
+        // Heard the moment it sounds, even if skipped a second later: a quick
+        // skip is the last thing shuffle or AutoPlay should bring back. See
+        // [RecentlyHeard]. A broadcast is not a song to keep out.
+        item.toSong().takeUnless { it.isLive }?.let(RecentlyHeard::noteAudible)
     }
 
     /**

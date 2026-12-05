@@ -152,9 +152,10 @@ object ListeningStats {
         if (!ready) return
         if (playedMs <= 0 && !countsAsPlay) return
         if (song.videoId.isBlank()) return
-        // Every platform's sampler ends up here, so this is the one place that
-        // can tell shuffle and AutoPlay what has just been heard.
-        RecentlyHeard.noteListening(song, playedMs)
+        // Every platform's sampler ends up here: a backstop for the players'
+        // own "started sounding" calls, so shuffle and AutoPlay always learn
+        // what has just been heard.
+        if (playedMs > 0) RecentlyHeard.noteAudible(song)
         val now = System.currentTimeMillis()
         val at = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         val dayKey = "${at.year}-${"%02d".format(at.monthValue)}-${"%02d".format(at.dayOfMonth)}"

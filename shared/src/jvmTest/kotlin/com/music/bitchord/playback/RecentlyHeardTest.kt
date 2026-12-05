@@ -31,28 +31,33 @@ class RecentlyHeardTest {
     }
 
     @Test
-    fun aSongCountsAsHeardOnlyAfterHalfAMinuteOfSound() {
+    fun aSongSkippedRightAwayStillCountsAsHeard() {
+        val skipped = song("a")
+        assertFalse(RecentlyHeard.view().wasHeard(skipped))
+        RecentlyHeard.noteAudible(skipped)
+        RecentlyHeard.noteAudible(song("b"))
+        assertTrue(RecentlyHeard.view().wasHeard(skipped))
+        assertTrue(RecentlyHeard.view().wasHeard(song("b")))
+    }
+
+    @Test
+    fun resumingTheSameSongKeepsWhenItFirstSounded() {
         val track = song("a")
-        RecentlyHeard.noteListening(track, 10_000)
-        RecentlyHeard.noteListening(track, 10_000)
-        assertFalse(RecentlyHeard.view().wasHeard(track))
-        RecentlyHeard.noteListening(track, 10_000)
-        assertTrue(RecentlyHeard.view().wasHeard(track))
+        RecentlyHeard.noteAudible(track)
+        val first = RecentlyHeard.view().heardAt(track)
+        now += hour
+        RecentlyHeard.noteAudible(track)
+        assertEquals(first, RecentlyHeard.view().heardAt(track))
     }
 
     @Test
-    fun aShortTrackCountsAfterHalfItsLength() {
-        val jingle = song("j", duration = "0:20")
-        RecentlyHeard.noteListening(jingle, 11_000)
-        assertTrue(RecentlyHeard.view().wasHeard(jingle))
-    }
-
-    @Test
-    fun skippingToAnotherSongStartsTheCountAgain() {
-        RecentlyHeard.noteListening(song("a"), 20_000)
-        RecentlyHeard.noteListening(song("b"), 5_000)
-        RecentlyHeard.noteListening(song("a"), 20_000)
-        assertFalse(RecentlyHeard.view().wasHeard(song("a")))
+    fun aSongComingBackLaterIsHeardAgainFromThen() {
+        val track = song("a")
+        RecentlyHeard.noteAudible(track)
+        now += hour
+        RecentlyHeard.noteAudible(song("b"))
+        RecentlyHeard.noteAudible(track)
+        assertEquals(now, RecentlyHeard.view().heardAt(track))
     }
 
     @Test

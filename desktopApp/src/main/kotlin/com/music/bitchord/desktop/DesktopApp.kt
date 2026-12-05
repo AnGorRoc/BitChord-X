@@ -2631,6 +2631,8 @@ fun BitChordDesktopApp() {
         val songId = playback.song?.videoId ?: return@LaunchedEffect
         if (!playback.isPlaying) return@LaunchedEffect
         DesktopPlaybackTracker.onPlaying(songId)
+        // Heard the moment it sounds, even if skipped a second later: see RecentlyHeard.
+        playback.song?.takeUnless { it.isLive }?.let(RecentlyHeard::noteAudible)
         while (currentCoroutineContext().isActive) {
             delay(HISTORY_SAMPLE_MS)
             val snapshot = playbackEngine.state.value

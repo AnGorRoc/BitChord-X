@@ -1,7 +1,6 @@
 package com.music.bitchord.playback
 
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.data.model.durationMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,20 +43,22 @@ import kotlin.random.Random
  *
  * ## What counts as heard
  *
- * Half a minute of sound (or half the track, for anything shorter than a
- * minute), fed from the same sampler that keeps [com.music.bitchord.data.stats.ListeningStats],
- * so pauses and seeks cannot fake it. A song skipped after a couple of seconds
- * was not heard and may turn up again. Matched on id and, so that the music
- * video of a song counts as the song, on its normalised title and any of its
- * artists — the same reading [QueueBuilder] uses to de-duplicate a station.
+ * Any song that made a sound, however briefly. A song skipped after two
+ * seconds is the clearest thing a listener can say about it — not this — so
+ * it is the last one that should come straight back; counting only songs
+ * played through would let exactly the rejected ones return. The players call
+ * [noteAudible] the moment a track starts sounding, and the listening sampler
+ * behind [com.music.bitchord.data.stats.ListeningStats] does too, as a
+ * backstop. A queue restored at start-up and never played is not heard.
+ *
+ * Matched on id and, so that the music video of a song counts as the song, on
+ * its normalised title and any of its artists — the same reading
+ * [QueueBuilder] uses to de-duplicate a station.
  */
 object RecentlyHeard {
 
     /** How far back "recently" reaches. */
     const val WINDOW_MS: Long = 12L * 60 * 60 * 1000
-
-    /** Sound a track has to make before it counts as heard. */
-    const val HEARD_AFTER_MS: Long = 30_000L
 
     /**
      * Recent songs are ordered in bands of this width, oldest band first, and
@@ -77,9 +78,8 @@ object RecentlyHeard {
     private val lock = Any()
     private val entries = LinkedHashMap<String, Entry>()
     private var file: File? = null
-    private var listeningId: String? = null
-    private var listenedMs = 0L
-    private var markedCurrent = false
+    /** The track last marked, so a pause and resume, or every sampler tick, is not a disk write. */
+    private var audibleId: String? = null
 
     private val json = Json { ignoreUnknownKeys = true }
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -106,28 +106,20 @@ object RecentlyHeard {
     }
 
     /**
-     * One sample of listening: [playedMs] more of [song] came out of the
-     * speaker. Marks the song heard once it has played long enough.
+     * [song] has started sounding: it counts as heard from now, skipped or not.
+     * Repeated calls for the track that is already sounding change nothing.
      */
-    fun noteListening(song: Song, playedMs: Long) {
-        if (song.videoId.isBlank() || playedMs <= 0L) return
-        val crossed = synchronized(lock) {
-            if (song.videoId != listeningId) {
-                listeningId = song.videoId
-                listenedMs = 0L
-                markedCurrent = false
-            }
-            listenedMs += playedMs
-            val length = song.durationMillis()
-            val threshold = if (length > 0) minOf(HEARD_AFTER_MS, length / 2) else HEARD_AFTER_MS
-            if (!markedCurrent && listenedMs >= threshold) {
-                markedCurrent = true
-                true
-            } else {
+    fun noteAudible(song: Song) {
+        if (song.videoId.isBlank()) return
+        val fresh = synchronized(lock) {
+            if (song.videoId == audibleId) {
                 false
+            } else {
+                audibleId = song.videoId
+                true
             }
         }
-        if (crossed) markHeard(song)
+        if (fresh) markHeard(song)
     }
 
     /** Records [song] as heard at [at]. */
@@ -145,9 +137,7 @@ object RecentlyHeard {
     fun clear() {
         synchronized(lock) {
             entries.clear()
-            listeningId = null
-            listenedMs = 0L
-            markedCurrent = false
+            audibleId = null
         }
         persist()
     }
