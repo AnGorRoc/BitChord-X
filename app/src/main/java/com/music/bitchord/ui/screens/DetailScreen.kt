@@ -184,6 +184,7 @@ import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.isArtistShelf
 import com.music.bitchord.data.model.ShelfItem
+import com.music.bitchord.data.settings.LocalMusicSort
 import com.music.bitchord.data.settings.SongSort
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.SubscriptionState
@@ -1025,7 +1026,13 @@ fun DetailScreen(
             aboutItem()
         }
 
-                if (matches.size > 20) {
+                val isAlphabeticalSort = if (folderSort != null) {
+                    (folderSort == LocalMusicSort.TITLE_ASC || folderSort == LocalMusicSort.TITLE_DESC) &&
+                        (folderState == null || folderState.tab == LocalFolderTab.SONGS)
+                } else {
+                    !isArtist && (songSort == SongSort.TITLE_ASC || songSort == SongSort.TITLE_DESC)
+                }
+                if (isAlphabeticalSort && matches.size > 20) {
                     FastScroller(
                         listState = listState,
                         itemCount = matches.size,
