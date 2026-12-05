@@ -2,9 +2,10 @@ package com.music.bitchord.desktop
 
 import com.music.bitchord.ui.theme.Ink
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,7 +17,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.music.bitchord.data.telemetry.TelemetryLevel
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -118,14 +118,8 @@ internal fun DesktopTelemetryDialogHost() {
                 }
             }
             DesktopCardRule()
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                androidx.compose.material3.TextButton(onClick = close) {
-                    Text(DesktopStrings["cancel", "Cancel"], color = DesktopSecondary)
-                }
-            }
+            Spacer(Modifier.height(6.dp))
+            DesktopAlertAction(DesktopStrings["cancel", "Cancel"], emphasised = false, onClick = close)
         }
 
         is DesktopTelemetryPrompt.Plea -> TelemetryAlert(
@@ -156,8 +150,10 @@ internal fun DesktopTelemetryDialogHost() {
     }
 }
 
-/** The shared heading, then the actions at the right, as the Spotify import's dialog has them. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/**
+ * The shared heading, then the actions stacked under it in the phone's alert shape: the main one a
+ * full-width pill at the top, the others as plain text below, in the order given.
+ */
 @Composable
 private fun TelemetryAlert(
     title: String,
@@ -167,20 +163,9 @@ private fun TelemetryAlert(
 ) {
     DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 400, popup = true) {
         DialogHeading(title = title, message = description)
-        androidx.compose.foundation.layout.FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            // The main action is last, at the right edge, in the accent colour.
-            actions.sortedBy { it.emphasised }.forEach { action ->
-                androidx.compose.material3.TextButton(onClick = action.onClick) {
-                    Text(
-                        action.label,
-                        color = if (action.emphasised) DesktopAccent else DesktopSecondary,
-                        fontWeight = if (action.emphasised) FontWeight.SemiBold else FontWeight.Normal,
-                    )
-                }
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            actions.sortedByDescending { it.emphasised }.forEach { action ->
+                DesktopAlertAction(action.label, action.emphasised, action.onClick)
             }
         }
     }
