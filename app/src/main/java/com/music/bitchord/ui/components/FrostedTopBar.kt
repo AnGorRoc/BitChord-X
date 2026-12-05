@@ -227,12 +227,6 @@ fun FrostedTopBar(
      */
     actionsVisible: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
-    /**
-     * [leading] is the BitChord mark and stands in for the refresh puck: its
-     * waves dip and turn red in a cascade as the page is pulled and while the
-     * refresh runs. See [logoRefresh].
-     */
-    logoRefresh: Boolean = false,
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -408,16 +402,7 @@ fun FrostedTopBar(
                         }
                     }
                     TopBarLeadingSlot.LEADING -> {
-                        Box(
-                            contentAlignment = Alignment.CenterStart,
-                            modifier = if (logoRefresh) {
-                                Modifier.logoRefresh(
-                                    refreshing = refreshing,
-                                    pullFraction = pullFraction,
-                                    reduceAnimation = reduceAnimation,
-                                )
-                            } else Modifier,
-                        ) {
+                        Box(contentAlignment = Alignment.CenterStart) {
                             retainedLeading?.invoke()
                         }
                     }
@@ -463,90 +448,13 @@ fun FrostedTopBar(
             }
         }
         HorizontalDivider(thickness = 0.5.dp, color = dividerColor)
-        if (!logoRefresh) RefreshPuck(refreshing = refreshing, pullFraction = pullFraction)
+        RefreshPuck(refreshing = refreshing, pullFraction = pullFraction)
     }
-}
-
-/**
- * The BitChord mark as the refresh indicator, in place. Its three waves are
- * moved one at a time: each dips a couple of dp and comes back, top first,
- * handing the push down to the next, turning BitChord red as it moves (over
- * glass, a red-tinted glass). Pulled, the cascade follows the finger; while
- * the refresh runs it repeats, quickly, since a refresh is often over in well
- * under a second. Reduce animation keeps the red and drops the movement.
- */
-@Composable
-private fun Modifier.logoRefresh(
-    refreshing: Boolean,
-    pullFraction: () -> Float,
-    reduceAnimation: Boolean,
-): Modifier {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val glass = LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceDynamicBlur
-    val peak = if (glass) LOGO_RED_GLASS_ALPHA else 1f
-    // One cascade per cycle, 0 to 1, while refreshing.
-    val cycle = remember { Animatable(0f) }
-    // What the pull left the waves at, let go of gently as the refresh starts.
-    // Held at 1 while idle, so the frame the refresh starts on, before the
-    // effect below runs, still shows the waves where the pull left them.
-    val carry = remember { Animatable(1f) }
-    // Read live, not from the effect: the effect starts a frame late, and
-    // that frame showed the waves dropping back.
-    val running by rememberUpdatedState(refreshing)
-    LaunchedEffect(refreshing) {
-        if (!refreshing) {
-            carry.snapTo(1f)
-            return@LaunchedEffect
-        }
-        cycle.snapTo(0f)
-        launch { carry.animateTo(0f, tween(LOGO_CARRY_MS)) }
-        while (true) {
-            cycle.snapTo(0f)
-            cycle.animateTo(1f, tween(LOGO_CASCADE_MS, easing = LinearEasing))
-        }
-    }
-    val dipPx = with(LocalDensity.current) { LOGO_WAVE_DIP.toPx() }
-    return this
-        .graphicsLayer {
-            compositingStrategy = CompositingStrategy.Offscreen
-        }
-        .drawWithCache {
-            // shortcut: assumes Home's logo sits 4dp in from the box's start (MainActivity's padding);
-            // read it from the leading content if another mark ever uses this.
-            val waves = logoWavePaths(size, startInset = 4.dp.toPx())
-            onDrawWithContent {
-                val amounts = FloatArray(waves.size) { i ->
-                    if (running) {
-                        // A pulse per wave, each starting a little after the one above.
-                        val x = (cycle.value - i * LOGO_WAVE_STAGGER) / LOGO_WAVE_PULSE
-                        maxOf(if (x in 0f..1f) kotlin.math.sin(x * Math.PI.toFloat()) else 0f, carry.value)
-                    } else {
-                        // Pulled: the top wave goes first, the others follow the finger in turn.
-                        ((pullFraction().coerceAtMost(1f) - i * LOGO_WAVE_STAGGER) / (1f - 2 * LOGO_WAVE_STAGGER)).coerceIn(0f, 1f)
-                    }
-                }
-                if (amounts.all { it == 0f } && !running) {
-                    drawContent()
-                    return@onDrawWithContent
-                }
-                waves.forEachIndexed { i, wave ->
-                    val a = amounts[i]
-                    translate(top = if (reduceAnimation) 0f else a * dipPx) {
-                        clipPath(wave) {
-                            this@onDrawWithContent.drawContent()
-                            // While refreshing every wave keeps some red, so the mark reads red throughout.
-                            val red = if (running) maxOf(a, LOGO_RED_FLOOR) else a
-                            if (red > 0f) drawRect(LOGO_RED.copy(alpha = peak * red), blendMode = BlendMode.SrcAtop)
-                        }
-                    }
-                }
-            }
-        }
 }
 
 /**
  * The mark's three waves as separate outlines, fitted and centred in [size]
- * after [startInset] the way GlassLogo draws it, each grown a little so the
+ * after [startInset] the way GlassLogo draws it, for [PullLogo], each grown a little so the
  * clip never shaves the mark's own anti-aliased edge.
  */
 internal fun logoWavePaths(size: androidx.compose.ui.geometry.Size, startInset: Float): List<Path> {
@@ -582,23 +490,6 @@ private const val LOGO_WAVE_GROW = 1.08f
 
 /** BitChord red: the original icon's. */
 internal val LOGO_RED = Color(0xFFFA233B)
-private const val LOGO_RED_GLASS_ALPHA = 0.65f
-
-/** The red every wave keeps while a refresh runs, between its own pulses. */
-private const val LOGO_RED_FLOOR = 0.35f
-
-/** How far a wave dips. Small: the mark moves in place. */
-private val LOGO_WAVE_DIP = 2.5.dp
-
-/** One top-to-bottom cascade. */
-private const val LOGO_CASCADE_MS = 560
-
-/** How long the waves take to let go of where the pull left them. */
-private const val LOGO_CARRY_MS = 220
-
-/** How long one wave's dip lasts, and how far behind the one above it starts, as parts of a cascade. */
-private const val LOGO_WAVE_PULSE = 0.5f
-private const val LOGO_WAVE_STAGGER = 0.25f
 
 /** Circular floating back affordance, material-matched to the navbar. */
 @OptIn(ExperimentalHazeMaterialsApi::class)

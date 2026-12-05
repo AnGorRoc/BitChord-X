@@ -5076,8 +5076,6 @@ private fun BitChordApp(
                                 )
                             }
                         } else null,
-                        // On Home the logo is the refresh indicator.
-                        logoRefresh = selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null,
                         accessory = if (isSearchActive) {
                             {
                                 SearchSourceSwitcher(
