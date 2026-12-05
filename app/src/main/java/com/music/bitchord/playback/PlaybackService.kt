@@ -4705,7 +4705,28 @@ class PlaybackService : MediaLibraryService() {
         // Heard the moment it sounds, even if skipped a second later: a quick
         // skip is the last thing shuffle or AutoPlay should bring back. See
         // [RecentlyHeard]. A broadcast is not a song to keep out.
-        item.toSong().takeUnless { it.isLive }?.let(RecentlyHeard::noteAudible)
+        val song = item.toSong().takeUnless { it.isLive } ?: return
+        RecentlyHeard.noteAudible(song)
+        dropAutoplayCopiesOf(song)
+    }
+
+    /**
+     * Takes out the AutoPlay suggestions that are this song again, now that it
+     * has been heard — see [upcomingAutoplayCopies] — from the queue and from
+     * the reserve, so AutoPlay refills with something else. Not in a party,
+     * where the server's queue is the one that changes.
+     */
+    private fun dropAutoplayCopiesOf(song: Song) {
+        if (ListenTogether.state.value.inParty) return
+        autoplayReserve = autoplayReserve.filterNot { QueueBuilder.isSameRecording(it, song) }
+        val exoPlayer = player ?: return
+        val current = exoPlayer.currentMediaItemIndex
+        if (current !in 0 until exoPlayer.mediaItemCount) return
+        val queue = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
+        val copies = upcomingAutoplayCopies(queue, current, keepNext = QueueShuffle.isNextItemImminent(exoPlayer))
+        if (copies.isEmpty()) return
+        copies.forEach(exoPlayer::removeMediaItem)
+        TrackLog.d("BitChord", "dropped ${copies.size} AutoPlay copy of the song now playing", about = song.videoId)
     }
 
     /**

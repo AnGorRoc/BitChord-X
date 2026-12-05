@@ -1,5 +1,6 @@
 package com.music.bitchord.playback
 
+import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -304,4 +305,25 @@ fun extendWithoutRecent(
     if (picked.isNotEmpty() || !allowHeard || fresh.size == candidates.size) return picked
     val heard = recent.deprioritize(candidates.filter(recent::wasHeard)) { it }
     return QueueBuilder.extend(existing, heard, limit, preferVideos, allowVideoFallback)
+}
+
+/**
+ * Positions in [queue] after [currentIndex] holding an AutoPlay copy of the
+ * song now playing — the same recording, the music video included — that
+ * should go now it has been heard. AutoPlay picked them before the song was
+ * heard by some other way: queued by hand with "Play next", say, while the
+ * station already had it waiting. Only AutoPlay's own rows: what the listener
+ * queued or the album they started is theirs to hear twice.
+ *
+ * [keepNext] spares the row right after the current one, for when the player
+ * is already blending into it. Returned highest first, so removing them one by
+ * one never shifts a position still to be removed.
+ */
+fun upcomingAutoplayCopies(queue: List<Song>, currentIndex: Int, keepNext: Boolean = false): List<Int> {
+    val playing = queue.getOrNull(currentIndex) ?: return emptyList()
+    val from = currentIndex + if (keepNext) 2 else 1
+    return (queue.lastIndex downTo from).filter { at ->
+        queue[at].queueTier == QueueTier.AUTOPLAY &&
+            QueueBuilder.isSameRecording(queue[at], playing)
+    }
 }

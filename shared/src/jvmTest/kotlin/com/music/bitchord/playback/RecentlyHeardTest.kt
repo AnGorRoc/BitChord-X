@@ -1,5 +1,6 @@
 package com.music.bitchord.playback
 
+import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -165,5 +166,21 @@ class RecentlyHeardTest {
         val order = QueueTimeline.shuffledStartingOrder(songs, 5)
         assertEquals(songs[5], order.first())
         assertEquals(setOf(songs[2]), order.takeLast(1).toSet())
+    }
+
+    @Test
+    fun autoplayCopiesOfThePlayingSongAreFoundButNotTheListenersOwn() {
+        val playing = song("x", title = "Kesariya", artist = "Arijit Singh").copy(queueTier = QueueTier.USER_QUEUE)
+        val queue = listOf(
+            song("h"),
+            playing,
+            song("x2", title = "Kesariya (Official Video)", artist = "Arijit Singh").copy(queueTier = QueueTier.AUTOPLAY),
+            song("a").copy(queueTier = QueueTier.AUTOPLAY),
+            song("x").copy(queueTier = QueueTier.CONTEXT),
+            song("x").copy(queueTier = QueueTier.AUTOPLAY),
+        )
+        assertEquals(listOf(5, 2), upcomingAutoplayCopies(queue, 1))
+        assertEquals(listOf(5), upcomingAutoplayCopies(queue, 1, keepNext = true))
+        assertTrue(upcomingAutoplayCopies(queue, 5).isEmpty())
     }
 }

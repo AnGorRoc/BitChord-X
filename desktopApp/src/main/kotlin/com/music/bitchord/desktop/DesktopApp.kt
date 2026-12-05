@@ -62,6 +62,8 @@ import com.music.bitchord.playback.QueueSource
 import com.music.bitchord.playback.QueueTimeline
 import com.music.bitchord.playback.QueueTimeline.asQueueEntry
 import com.music.bitchord.playback.RecentlyHeard
+import com.music.bitchord.playback.QueueBuilder
+import com.music.bitchord.playback.upcomingAutoplayCopies
 import com.music.bitchord.playback.SharedLinkOutcome
 import com.music.bitchord.playback.SharedLinkResolver
 import com.music.bitchord.sharedui.resources.vazirmatn_regular
@@ -2632,7 +2634,20 @@ fun BitChordDesktopApp() {
         if (!playback.isPlaying) return@LaunchedEffect
         DesktopPlaybackTracker.onPlaying(songId)
         // Heard the moment it sounds, even if skipped a second later: see RecentlyHeard.
-        playback.song?.takeUnless { it.isLive }?.let(RecentlyHeard::noteAudible)
+        playback.song?.takeUnless { it.isLive }?.let { heard ->
+            RecentlyHeard.noteAudible(heard)
+            // AutoPlay suggestions that are this song again go, from the queue and the reserve,
+            // so AutoPlay refills with something else. Not in a party: the server's queue rules.
+            if (!DesktopListenTogether.state.value.inParty) {
+                autoplayReserve = autoplayReserve.filterNot { QueueBuilder.isSameRecording(it, heard) }
+                val copies = upcomingAutoplayCopies(liveQueue.songs, liveQueue.index)
+                if (copies.isNotEmpty()) {
+                    val drop = copies.toHashSet()
+                    liveQueue = liveQueue.copy(songs = liveQueue.songs.filterIndexed { at, _ -> at !in drop })
+                    saveQueue()
+                }
+            }
+        }
         while (currentCoroutineContext().isActive) {
             delay(HISTORY_SAMPLE_MS)
             val snapshot = playbackEngine.state.value
