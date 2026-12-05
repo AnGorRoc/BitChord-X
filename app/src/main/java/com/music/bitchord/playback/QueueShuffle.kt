@@ -31,6 +31,10 @@ import java.util.UUID
  *
  * The rearranging is applied in-place to the player's queue via [Player.replaceMediaItems]
  * so that currently playing playback is completely uninterrupted.
+ *
+ * Every shuffle here plays what was not heard in the last hours first and moves what was to the
+ * back — see [RecentlyHeard]. Nothing is removed: these are songs the listener asked for. Not
+ * while repeat-all is looping the queue, where hearing them again is the point.
  */
 object QueueShuffle {
 
@@ -206,14 +210,15 @@ object QueueShuffle {
                 withQueueMetadata(s.toMediaItem(), newEntryId = entryId, newCanonicalIndex = idx)
             })
         }
+        val recent = RecentlyHeard.view()
         val rest = songs.filterIndexed { i, _ -> i != startIndex }
         val userQueue = rest.filter { it.queueTier == QueueTier.USER_QUEUE }
         val context = rest.filter { it.queueTier == QueueTier.CONTEXT }
         val shuffledContext = if (context.size > 1) {
             val s = context.shuffled()
-            if (s == context) s.drop(1) + s.first() else s
+            recent.deprioritize(if (s == context) s.drop(1) + s.first() else s) { it }
         } else context
-        val autoplay = rest.filter { it.queueTier == QueueTier.AUTOPLAY }.shuffled()
+        val autoplay = recent.shuffled(rest.filter { it.queueTier == QueueTier.AUTOPLAY }) { it }
         return listOf(songs[startIndex]) + userQueue + shuffledContext + autoplay
     }
 
@@ -259,13 +264,25 @@ object QueueShuffle {
         val contextIndices = upcoming.indices.filter { upcoming[it].queueTier == QueueTier.CONTEXT }
         val autoplayIndices = upcoming.indices.filter { upcoming[it].queueTier == QueueTier.AUTOPLAY }
 
+        // A loop is the listener asking to hear these again: no recency there.
+        val looping = runCatching { player.repeatMode }.getOrNull() == Player.REPEAT_MODE_ALL
+        val recent = if (looping) {
+            RecentlyHeard.Recent.EMPTY
+        } else {
+            RecentlyHeard.view()
+        }
+        val songAt = { index: Int -> upcoming[index].toSong() }
         val shuffledContext = if (contextIndices.size > 1) {
-            avoidIdentityShuffle(contextIndices, contextIndices.shuffled())
+            recent.deprioritizeIndices(
+                avoidIdentityShuffle(contextIndices, contextIndices.shuffled()),
+                songAt,
+            )
         } else {
             contextIndices
         }
+        val shuffledAutoplay = recent.deprioritizeIndices(autoplayIndices, songAt)
 
-        val order = userQueueIndices + shuffledContext + autoplayIndices
+        val order = userQueueIndices + shuffledContext + shuffledAutoplay
         val ok = reorder(player, from, order.toIntArray())
         if (ok) {
             _enabled.value = true

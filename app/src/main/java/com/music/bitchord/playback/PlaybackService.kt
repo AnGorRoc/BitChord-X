@@ -3584,6 +3584,18 @@ class PlaybackService : MediaLibraryService() {
         refreshCustomLayouts()
     }
 
+    /**
+     * How recently each track of the bounded context was heard, for a shuffled
+     * [QueueWindow] to put the ones heard in the last hours at the back. Read
+     * once per order it shapes; see [RecentlyHeard].
+     */
+    private fun boundedRecencyRank(): (Int) -> Int {
+        val recent = RecentlyHeard.view()
+        if (recent.isEmpty) return { 0 }
+        val songs = boundedContextRegistry.snapshot()?.songs.orEmpty()
+        return { index -> songs.getOrNull(index)?.let(recent::rank) ?: 0 }
+    }
+
     /** Replace only the bounded upcoming tail, retaining current/history and tiers. */
     private fun replaceBoundedUpcoming(exoPlayer: ExoPlayer, window: QueueWindow) {
         val snapshot = boundedContextRegistry.snapshot() ?: return
@@ -3669,6 +3681,7 @@ class PlaybackService : MediaLibraryService() {
         // A fresh seed per start: the default one is fixed, which gave the
         // same album the same "shuffled" order every time it was played.
         val window = QueueWindow(registered.songs.size, shuffleSeed = Random.nextLong())
+            .apply { recencyRank = ::boundedRecencyRank }
             .startAt(selectedIndex, shuffle)
 
         boundedContinuationJob?.cancel()
@@ -4039,8 +4052,11 @@ class PlaybackService : MediaLibraryService() {
                 val queuedIds = (0 until exoPlayer.mediaItemCount)
                     .mapTo(HashSet()) { exoPlayer.getMediaItemAt(it).mediaId }
                 // Offline, a held-back suggestion that is not saved on the phone stays held back.
+                // One heard since it was fetched is dropped: see [RecentlyHeard].
+                val recent = RecentlyHeard.view()
                 val usable = autoplayReserve.filter {
-                    it.videoId !in queuedIds && com.music.bitchord.data.offline.OfflineLibrary.isPlayable(it)
+                    it.videoId !in queuedIds && !recent.wasHeard(it) &&
+                        com.music.bitchord.data.offline.OfflineLibrary.isPlayable(it)
                 }
                 val take = usable.take(room)
                 autoplayReserve = usable.drop(take.size)
@@ -4154,7 +4170,14 @@ class PlaybackService : MediaLibraryService() {
                 } else {
                     activePlayer.getMediaItemAt(seedAt).toSong()
                 }
-                val result = loadAutoplayTracks(existing, seedSong, remaining)
+                // Songs heard in the last hours stay out; only once a whole pass
+                // of seeds has found nothing else may a batch fall back on them.
+                val result = loadAutoplayTracks(
+                    existing,
+                    seedSong,
+                    remaining,
+                    allowHeardFallback = attempt >= AutoplayRefill.SEEDS_PER_PASS,
+                )
                 val resolved = result.getOrElse {
                     TrackLog.w(
                         "BitChord",
@@ -8667,6 +8690,7 @@ class PlaybackService : MediaLibraryService() {
         }
         if (items.size != projected.entries.size) return false
 
+        restoredWindow.recencyRank = ::boundedRecencyRank
         boundedContextWindow = restoredWindow
         boundedContextToken = contextToken
         boundedContextSource = persisted.source

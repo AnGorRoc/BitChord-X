@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.innertube.InnertubeParser
 import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.playback.RecentlyHeard
 import com.music.bitchord.data.model.EntityType
 import com.music.bitchord.data.model.MoodGenre
 import com.music.bitchord.data.model.PlaybackSourceType
@@ -271,7 +272,7 @@ internal fun ExploreTabHost(
                             thumbnailUrl = item.thumbnailUrl,
                         )
                     }
-                }.shuffled()
+                }.let { RecentlyHeard.view().shuffled(it) { song -> song } }
                 if (songs.isNotEmpty()) {
                     onPlayFrom(songs, 0, QueueSource("Top Charts", PlaybackSourceType.BROWSE, "FEmusic_charts"))
                 }

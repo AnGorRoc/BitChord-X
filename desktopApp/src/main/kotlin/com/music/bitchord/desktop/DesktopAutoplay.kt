@@ -4,7 +4,7 @@ import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.playback.QueueBuilder
+import com.music.bitchord.playback.extendWithoutRecent
 
 /** Most Autoplay-suggested tracks kept queued ahead of the current one at once. */
 const val MAX_QUEUED_AUTOPLAY = 10
@@ -91,11 +91,16 @@ internal object DesktopAutoplay {
             ?.videoId
     }
 
-    /** One batch of station tracks to append after [existing]. */
+    /**
+     * One batch of station tracks to append after [existing], leaving out what was heard in the
+     * last hours (see [extendWithoutRecent]); [allowHeardFallback] lets it fall back to those when
+     * the station has nothing else.
+     */
     suspend fun tracksFor(
         existing: List<Song>,
         seedSong: Song,
         limit: Int = MAX_QUEUED_AUTOPLAY,
+        allowHeardFallback: Boolean = true,
     ): Result<List<Song>> {
         val seed = youtubeSeedFor(seedSong)
         if (seed == null) {
@@ -104,7 +109,7 @@ internal object DesktopAutoplay {
         }
         val related = DesktopSearchClient.radio(seed).getOrElse { return Result.failure(it) }
         DesktopTrackLog.log("autoplay: station for '${seedSong.title}' offered ${related.size} tracks")
-        val extra = QueueBuilder.extend(existing, related, limit)
+        val extra = extendWithoutRecent(existing, related, limit, allowHeard = allowHeardFallback)
         if (extra.isEmpty()) return Result.success(emptyList())
         return Result.success(extra.map { it.copy(queueTier = QueueTier.AUTOPLAY, radioName = seedSong.radioName) })
     }

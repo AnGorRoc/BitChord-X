@@ -61,6 +61,7 @@ import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.playback.QueueSource
 import com.music.bitchord.playback.QueueTimeline
 import com.music.bitchord.playback.QueueTimeline.asQueueEntry
+import com.music.bitchord.playback.RecentlyHeard
 import com.music.bitchord.playback.SharedLinkOutcome
 import com.music.bitchord.playback.SharedLinkResolver
 import com.music.bitchord.sharedui.resources.vazirmatn_regular
@@ -1585,7 +1586,9 @@ fun BitChordDesktopApp() {
             val room = MAX_QUEUED_AUTOPLAY - autoplayAhead()
             if (room > 0 && autoplayReserve.isNotEmpty()) {
                 val queuedIds = liveQueue.songs.mapTo(HashSet()) { it.videoId }
-                val usable = autoplayReserve.filter { it.videoId !in queuedIds }
+                // One heard since it was fetched is dropped: see RecentlyHeard.
+                val recent = RecentlyHeard.view()
+                val usable = autoplayReserve.filter { it.videoId !in queuedIds && !recent.wasHeard(it) }
                 val (take, rest) = DesktopAutoplay.split(usable, room)
                 autoplayReserve = rest
                 if (take.isNotEmpty()) {
@@ -1641,6 +1644,9 @@ fun BitChordDesktopApp() {
                             ?.takeIf { attempt > 0 } ?: current
                     },
                     limit = remaining,
+                    // Songs heard in the last hours stay out; only once a whole pass of seeds has
+                    // found nothing else may a batch fall back on them.
+                    allowHeardFallback = attempt >= AutoplayRefill.SEEDS_PER_PASS,
                 ).getOrElse { failure ->
                     DesktopTrackLog.log("autoplay: could not build a station: ${failure.message}")
                     emptyList()
@@ -1815,7 +1821,7 @@ fun BitChordDesktopApp() {
         persistence.saveBoolean("shuffle", enabled)
         liveQueue = if (enabled) {
             preShuffleOrder = liveQueue.orderKeys()
-            liveQueue.shuffledAhead()
+            liveQueue.shuffledAhead(looping = repeatMode == DesktopRepeatMode.ALL)
         } else {
             liveQueue.inOrderOf(preShuffleOrder).also { preShuffleOrder = emptyList() }
         }
@@ -5380,7 +5386,7 @@ fun BitChordDesktopApp() {
                                     playSongs(songs, index, openedCollection?.let { collectionSource(it) })
                                 },
                                 onShuffle = { songs ->
-                                    playSongs(songs.shuffled(), 0, openedCollection?.let { collectionSource(it) })
+                                    playSongs(RecentlyHeard.view().shuffled(songs) { it }, 0, openedCollection?.let { collectionSource(it) })
                                 },
                                 onDownloadAll = ::downloadAll,
                                 animatedCanvas = animatedCanvas,
@@ -5481,7 +5487,7 @@ fun BitChordDesktopApp() {
                             onShufflePlay = { songs ->
                                 val playable = songs.filter { it.videoId != null }.map { it.toSong() }
                                 if (playable.isNotEmpty()) {
-                                    playSongs(playable.shuffled(), 0, DesktopQueueSource("Charts", PlaybackSourceType.BROWSE))
+                                    playSongs(RecentlyHeard.view().shuffled(playable) { it }, 0, DesktopQueueSource("Charts", PlaybackSourceType.BROWSE))
                                 }
                             },
                             onAddToQueue = { songs ->

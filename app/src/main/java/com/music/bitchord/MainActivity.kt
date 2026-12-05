@@ -218,6 +218,7 @@ import com.music.bitchord.playback.PlayerDeepLink
 import com.music.bitchord.playback.QueueCoordinator
 import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
 import com.music.bitchord.playback.QueueShuffle
+import com.music.bitchord.playback.RecentlyHeard
 import com.music.bitchord.playback.QueueSource
 import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.data.model.QueueTier
@@ -4211,9 +4212,9 @@ private fun BitChordApp(
                                     if (songs.isNotEmpty()) {
                                         // Shuffle goes on first so the queue is built shuffled
                                         // as it is set — the random pick here only decides
-                                        // which track leads it.
+                                        // which track leads it, never one heard in the last hours.
                                         QueueShuffle.enableForNextQueue()
-                                        playDetailSongs(songs, songs.indices.random())
+                                        playDetailSongs(songs, RecentlyHeard.view().pickLead(songs) { it })
                                     }
                                 },
                                 onSectionItemClick = { item ->
@@ -6269,7 +6270,7 @@ private fun BitChordApp(
                     // is built, so it is built shuffled rather than played
                     // out of order.
                     QueueShuffle.enableForNextQueue()
-                    play(songs, songs.indices.random())
+                    play(songs, RecentlyHeard.view().pickLead(songs) { it })
                 }.takeIf { target.fromCard },
                 onOpen = target.browseId
                     ?.takeIf { target.fromCard }
