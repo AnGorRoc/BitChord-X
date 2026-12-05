@@ -15,9 +15,8 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import coil3.request.CachePolicy
 import com.music.bitchord.ui.components.touchTarget
-import com.music.bitchord.ui.components.PullLogo
-import com.music.bitchord.ui.components.rememberPullLogoState
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.music.bitchord.ui.components.PullToRefresh
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import java.io.File
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -232,6 +231,22 @@ import com.music.bitchord.ui.graphics.smootherStep
 import kotlin.math.roundToInt
 import java.util.Locale
 
+/** The page's list under the tabs' pull-to-refresh, or bare where the page has none. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailPull(
+    state: PullToRefreshState?,
+    refreshing: Boolean,
+    onRefresh: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    if (state == null || onRefresh == null) {
+        content()
+    } else {
+        PullToRefresh(refreshing = refreshing, onRefresh = onRefresh, state = state, content = content)
+    }
+}
+
 private const val FULL_BLEED_MAX_HEIGHT = 0.62f
 private const val FULL_BLEED_FADE_FRACTION = 0.42f
 
@@ -332,6 +347,7 @@ private fun String.looksLikeCredit() = CREDIT_SEPARATOR.containsMatchIn(this)
  * the tint — since that picture runs edge to edge up under the bar. Nothing in
  * either is re-blurred while the page scrolls.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
     page: DetailPage,
@@ -411,12 +427,17 @@ fun DetailScreen(
      */
     onDelete: (() -> Unit)? = null,
     /**
-     * Reads this album or playlist again — a pull at the top of the page,
-     * drawn as BitChord's mark. Null leaves the pull to the list.
+     * Reads this album, playlist or artist again — a pull at the top of the
+     * page, the same as the tabs'. Null leaves the pull to the list.
      */
     onRefresh: (() -> Unit)? = null,
     /** Whether the reload [onRefresh] started is still running. */
     refreshing: Boolean = false,
+    /**
+     * This page's pull, hoisted like the tabs': the top bar draws the puck,
+     * so it has to follow the same drag. Null leaves the pull to the list.
+     */
+    pullState: PullToRefreshState? = null,
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
@@ -743,18 +764,17 @@ fun DetailScreen(
                     },
                 )
 
-                // A pull from the top of an album or playlist reloads it, drawn
-                // as BitChord's mark forming under the camera; the page itself
-                // stays put, so a full-bleed sleeve doesn't drag down with it.
-                val pullLogo = rememberPullLogoState(refreshing = refreshing, onRefresh = { onRefresh?.invoke() })
-                val sleevePull = onRefresh != null && !isArtist && folder == null
+                // A pull from the top reloads the page, as on the tabs. The pull
+                // takes the drag, so a full-bleed sleeve doesn't stretch with it.
                 if (reorder != null) {
                     reorder(palette)
-                } else LazyColumn(
+                } else DetailPull(
+                    state = pullState,
+                    refreshing = refreshing,
+                    onRefresh = onRefresh.takeIf { folder == null },
+                ) { LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(if (sleevePull) Modifier.nestedScroll(pullLogo.connection) else Modifier),
+                    modifier = Modifier.fillMaxSize(),
                     // The artist photo runs edge-to-edge up under the glass bar;
                     // a release header clears the bar itself, see [ReleaseHeader].
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
@@ -1069,21 +1089,6 @@ fun DetailScreen(
             }
             aboutItem()
         }
-
-                if (sleevePull) {
-                    // Over a sleeve the mark is white and lifted; over a plain
-                    // page it takes the page's own ink.
-                    val overSleeve = fullBleedSleeve && sleeveBleeds
-                    PullLogo(
-                        pullLogo,
-                        Modifier.align(Alignment.TopCenter),
-                        tint = when {
-                            overSleeve -> Color.White
-                            pageColor.luminance() < PAGE_DARK_LUMINANCE -> Color.White
-                            else -> Color(0xFF1C1C1E)
-                        },
-                        shadow = overSleeve,
-                    )
                 }
 
                 val isAlphabeticalSort = if (folderSort != null) {

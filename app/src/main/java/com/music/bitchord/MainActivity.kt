@@ -95,6 +95,7 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1419,12 +1420,20 @@ private fun BitChordApp(
         if (currentFeed == MainViewModel.Feed.LIBRARY) viewModel.onLibraryShown()
     }
 
+    // An album, playlist or artist page pulls to reload like a tab. Each open
+    // page has its own pull, so a page on its way out can't move the next one's.
+    val detailReloading by viewModel.detailReloading.collectAsStateWithLifecycle()
+    val detailPulls = remember { mutableMapOf<String, PullToRefreshState>() }
+    fun detailPullOf(browseId: String): PullToRefreshState = detailPulls.getOrPut(browseId) { PullToRefreshState() }
+    val pulledDetail = detail?.takeIf { route == null }
     val currentPull = when (currentFeed) {
         MainViewModel.Feed.HOME -> homePull
         MainViewModel.Feed.EXPLORE -> explorePull
         MainViewModel.Feed.LIBRARY -> libraryPull
-        null -> null
+        null -> pulledDetail?.let { detailPullOf(it.browseId) }
     }
+    val currentRefreshing = (currentFeed != null && currentFeed in refreshing) ||
+        (pulledDetail != null && pulledDetail.browseId in detailReloading)
     val scrolled by remember(currentListState) {
         derivedStateOf {
             currentListState.firstVisibleItemIndex > 0 ||
@@ -4121,7 +4130,6 @@ private fun BitChordApp(
                                     continuationToken = latestPage?.continuation ?: page.continuation,
                                 )
                             }
-                            val detailReloading by viewModel.detailReloading.collectAsStateWithLifecycle()
                             val ownedPlaylists by viewModel.playlistOwned.collectAsStateWithLifecycle()
                             LaunchedEffect(page.browseId) {
                                 if (page.browseId !in ownedPlaylists && (page.browseId.startsWith("VL") || page.browseId.startsWith("PL"))) {
@@ -4300,6 +4308,7 @@ private fun BitChordApp(
                                     { viewModel.reloadDetail(page.browseId) }
                                 },
                                 refreshing = page.browseId in detailReloading,
+                                pullState = detailPullOf(page.browseId),
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeTabHost(
@@ -5052,7 +5061,7 @@ private fun BitChordApp(
                                 else -> scrolled || isSearchActive
                             }
                         },
-                        refreshing = currentFeed != null && currentFeed in refreshing,
+                        refreshing = currentRefreshing,
                         pullFraction = { currentPull?.distanceFraction ?: 0f },
                         // The same step the back gesture takes — see [goBack] —
                         // offered on anything pushed over a tab.

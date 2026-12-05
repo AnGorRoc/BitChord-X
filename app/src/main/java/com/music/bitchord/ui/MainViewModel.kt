@@ -4564,14 +4564,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _detailReloading = MutableStateFlow<Set<String>>(emptySet())
 
-    /** Album and playlist pages being read again right now, by browse id — see [reloadDetail]. */
+    /** Album, playlist and artist pages being read again right now, by browse id — see [reloadDetail]. */
     val detailReloading: StateFlow<Set<String>> = _detailReloading.asStateFlow()
 
     /**
-     * Reads an open album or playlist page again, the pull at its top: a copy
-     * of an Apple Music or Spotify playlist from its source, a page off this
-     * device from the device, anything else from YouTube whole. What is on
-     * screen stays up until the new listing is in, and stays if it fails.
+     * Reads an open album, playlist or artist page again, the pull at its top:
+     * a copy of an Apple Music or Spotify playlist from its source, a page off
+     * this device from the device, an artist past what was kept of it, anything
+     * else from YouTube whole. What is on screen stays up until the new listing
+     * is in, and stays if it fails.
      */
     fun reloadDetail(browseId: String) {
         if (browseId in _detailReloading.value) return
@@ -4592,6 +4593,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 if (browseId.startsWith(SPOTIFY_PAGE_PREFIX) || browseId.startsWith("radio:")) return@launch
+                val open = _detailStack.value.lastOrNull { it.browseId == browseId }
+                if (open?.type == BrowseType.ARTIST) {
+                    YtMusicRepository.artistPage(browseId, forceRefresh = true)
+                        .onSuccess { applyArtistPage(browseId, open.thumbnailUrl, it, whole = true) }
+                        .onFailure {
+                            if (it is kotlinx.coroutines.CancellationException) throw it
+                            com.music.bitchord.data.TrackLog.w("DetailReload", "Reload of $browseId failed: ${it.message}")
+                        }
+                    return@launch
+                }
                 val fresh = YtMusicRepository.collectionFull(browseId).getOrElse {
                     com.music.bitchord.data.TrackLog.w("DetailReload", "Reload of $browseId failed: ${it.message}")
                     return@launch
