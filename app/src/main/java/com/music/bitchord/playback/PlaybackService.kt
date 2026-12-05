@@ -452,6 +452,12 @@ class PlaybackService : MediaLibraryService() {
         val page: YtMusicRepository.SongPage,
         val cookie: String?,
         val source: QueueSource,
+        /**
+         * A row tapped here plays alone, with the queue going on after it,
+         * instead of queueing the folder around it. Recents: the rest of that
+         * folder is exactly what was just heard, one after another.
+         */
+        val playsAlone: Boolean = false,
     )
 
     // Each browse response retains its own order, even if another client browses later.
@@ -462,9 +468,10 @@ class PlaybackService : MediaLibraryService() {
         source: QueueSource,
         continuation: String? = null,
         cookie: String? = com.music.bitchord.data.innertube.Innertube.cookie,
+        playsAlone: Boolean = false,
     ): List<MediaItem> {
         if (songs.isEmpty()) return emptyList()
-        val context = AutoBrowseContext(YtMusicRepository.SongPage(songs, continuation), cookie, source)
+        val context = AutoBrowseContext(YtMusicRepository.SongPage(songs, continuation), cookie, source, playsAlone)
         val token = synchronized(autoBrowseContexts) {
             val existing = autoBrowseContexts.entries.firstOrNull { it.value == context }
             if (existing != null) {
@@ -11802,7 +11809,13 @@ class PlaybackService : MediaLibraryService() {
                         cachedRecentsSongs()
                     }
                     songs.forEach { songCache[it.videoId] = it }
-                    if (songs.isNotEmpty()) autoBrowseItems(songs, QueueSource(getString(R.string.auto_recents), PlaybackSourceType.BROWSE, parentId)) else listOf(
+                    if (songs.isNotEmpty()) {
+                        autoBrowseItems(
+                            songs,
+                            QueueSource(getString(R.string.auto_recents), PlaybackSourceType.BROWSE, parentId),
+                            playsAlone = true,
+                        )
+                    } else listOf(
                         createInfoItem(
                             "msg:empty_recents",
                             getString(R.string.auto_empty_recents_title),
@@ -12141,7 +12154,7 @@ class PlaybackService : MediaLibraryService() {
                 ?: mediaItems.singleOrNull()
                 ?: mediaItems.firstOrNull { it.mediaId.startsWith("auto-browse:") }
             if (selected?.mediaId?.startsWith("auto-browse:") == true) {
-                val (context, index) = try {
+                val (browsed, browsedIndex) = try {
                     autoBrowseSelection(selected.mediaId)
                 } catch (expired: ExpiredBrowseContextException) {
                     // Report the stale row to the requesting controller. Failing the
@@ -12153,6 +12166,15 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     throw expired
+                }
+                // A folder whose rows play alone becomes a context of just the tapped song;
+                // AutoPlay carries on after it.
+                val (context, index) = if (browsed.playsAlone) {
+                    browsed.copy(
+                        page = YtMusicRepository.SongPage(listOf(browsed.page.songs[browsedIndex]), null),
+                    ) to 0
+                } else {
+                    browsed to browsedIndex
                 }
                 val bounded = withContext(Dispatchers.Main) {
                     if (context.cookie != null) {

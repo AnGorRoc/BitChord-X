@@ -2807,9 +2807,13 @@ fun BitChordDesktopApp() {
 
     /** The shelf of [shelves] that holds [item], so a tap can queue its neighbours. */
     fun shelfOf(item: ShelfItem, shelves: UiState<List<HomeShelf>>): List<ShelfItem>? =
-        (shelves as? UiState.Success)?.data?.firstOrNull { shelf -> item in shelf.items }?.items
+        ((shelves as? UiState.Success)?.data?.firstOrNull { shelf -> item in shelf.items }
             // Home's own shelves live beside the feed, not in it.
-            ?: personalShelves.firstOrNull { shelf -> item in shelf.items }?.items
+            ?: personalShelves.firstOrNull { shelf -> item in shelf.items })
+            // A song from Recents plays alone and the queue goes on from there, rather than
+            // replaying everything just heard.
+            ?.takeUnless(YtMusicRepository::isRecentsShelf)
+            ?.items
 
     fun openShelfItem(item: ShelfItem, shelfTitle: String? = null, siblings: List<ShelfItem>? = null) {
         val videoId = item.videoId

@@ -342,6 +342,13 @@ object YtMusicRepository {
     private const val HISTORY = "FEmusic_history"
     const val RECENT_TITLE = "Recents"
 
+    /**
+     * Whether [shelf] is the listener's own Recents. A song tapped there plays on
+     * its own instead of queueing the shelf around it: the rest of that shelf is
+     * exactly what was just heard, one after another.
+     */
+    fun isRecentsShelf(shelf: HomeShelf): Boolean = shelf.title.equals(RECENT_TITLE, ignoreCase = true)
+
     /** Enough to scroll through, short of turning the shelf into the history page. */
     private const val RECENT_LIMIT = 20
 

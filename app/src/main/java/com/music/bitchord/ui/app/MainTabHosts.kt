@@ -103,7 +103,11 @@ internal fun HomeTabHost(
                 song != null -> onPlayFromShelf(
                     item,
                     ((visibleHomeState as? UiState.Success)?.data.orEmpty() + personalShelves)
-                        .firstOrNull { shelf -> item in shelf.items }?.items,
+                        .firstOrNull { shelf -> item in shelf.items }
+                        // A song from Recents plays alone and the queue goes on from
+                        // there, rather than replaying everything just heard.
+                        ?.takeUnless(YtMusicRepository::isRecentsShelf)
+                        ?.items,
                     QueueSource(shelfTitle, PlaybackSourceType.HOME),
                 )
                 browseId != null -> viewModel.openDetail(

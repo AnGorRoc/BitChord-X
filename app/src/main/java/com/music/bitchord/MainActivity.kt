@@ -3747,8 +3747,12 @@ private fun BitChordApp(
                                     listState = historyListState,
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
+                                    // One song, then whatever comes next — not the rest of
+                                    // the history, which is everything just heard in a row.
                                     onSongClick = { songs, index ->
-                                        playFrom(songs, index, QueueSource(historyLabel, PlaybackSourceType.HISTORY))
+                                        songs.getOrNull(index)?.let {
+                                            playRadio(it, QueueSource(historyLabel, PlaybackSourceType.HISTORY))
+                                        }
                                     },
                                     onSongLongPress = { song ->
                                         menuFromHistory = true
