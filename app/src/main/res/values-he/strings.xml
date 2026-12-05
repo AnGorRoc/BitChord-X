@@ -2098,4 +2098,6 @@
     <string name="color_theme_sample_more">עוד</string>
     <string name="color_theme_sample_footer">כך נראות הערות שוליים מתחת לקבוצה.</string>
     <string name="color_theme_sample_row">אקולייזר</string>
+    <string name="full_screen_detail_cover">עטיפת אלבום/פלייליסט במסך מלא</string>
+    <string name="full_screen_detail_cover_subtitle">מותח את עטיפות האלבומים והפלייליסטים עד לקצוות העמוד במקום מסגרת מרובעת</string>
 </resources>

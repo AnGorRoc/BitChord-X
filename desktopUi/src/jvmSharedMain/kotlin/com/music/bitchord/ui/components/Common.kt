@@ -631,6 +631,10 @@ private fun QueueSwipeLabel(playNext: Boolean) {
     }
 }
 
+/** Half of the 8.dp vertical gap between 52.dp covers in a track list. */
+private val SONG_ROW_HOVER_PADDING = 4.dp
+private val SONG_ROW_COVER_CORNER = 8.dp
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SongRowContent(
@@ -663,18 +667,21 @@ private fun SongRowContent(
     // has no match: shown, but not something a tap or a menu can act on.
     val matching = song.isMatchPending
     val unavailable = song.isMatchMissing
+    val hoverShape = RoundedCornerShape(SONG_ROW_COVER_CORNER + SONG_ROW_HOVER_PADDING)
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = (PAGE_GUTTER - SONG_ROW_HOVER_PADDING).coerceAtLeast(0.dp))
             .alpha(if (unavailable) 0.45f else 1f)
+            .clip(hoverShape)
             .background(activeBackground)
             .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
-                liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                liftPadding = PaddingValues(horizontal = SONG_ROW_HOVER_PADDING),
             )
             .contextClick(onMore ?: onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            .padding(SONG_ROW_HOVER_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (trackNumber != null) {
@@ -801,7 +808,7 @@ private fun SongRowContent(
         }
         // Same sheet the long-press opens, for anyone who doesn't think to hold.
         if (onMore != null && !matching && !unavailable) {
-            RowMoreButton(onClick = onMore, tint = subtitleColor)
+            RowMoreButton(onClick = onMore, tint = subtitleColor, hangOutset = SONG_ROW_HOVER_PADDING)
         }
     }
 }

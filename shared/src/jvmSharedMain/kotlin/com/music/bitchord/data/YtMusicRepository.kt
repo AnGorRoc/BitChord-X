@@ -558,18 +558,9 @@ object YtMusicRepository {
             }
             val includeVideos = filter == SearchFilter.VIDEOS || filter == SearchFilter.DJ_SETS
             val includeMatchingSetVideos = filter == SearchFilter.ALL && TrackFilter.queryRequestsDjSet(query)
-            // The "All" page holds only a few songs; the Songs tab is asked
-            // alongside it so a song that tab ranks high is not left out.
-            // Its failure costs nothing: the page shows as YouTube gave it.
-            val songsTab = if (filter == SearchFilter.ALL) {
-                async {
-                    runCatching {
-                        InnertubeParser.parseSearchPage(Innertube.search(query, SearchFilter.SONGS.params, anonymous)).rows
-                    }.onFailure { if (it is CancellationException) throw it }.getOrNull().orEmpty()
-                }
-            } else {
-                null
-            }
+            // The "All" page is YouTube Music's own, in its own order: rows
+            // spliced in from the Songs tab put songs above the ones YouTube
+            // ranked first, which its own search box never does.
             InnertubeParser.parseSearchPage(
                 Innertube.search(effectiveQuery, filter.params, anonymous),
                 includeVideos = includeVideos,
@@ -588,14 +579,7 @@ object YtMusicRepository {
                     }
                     else -> TrackFilter.filterSearchResults(deduped, query, filter)
                 }
-                val merged = songsTab?.await()?.let { songs ->
-                    TrackFilter.mergeSongsIntoAll(
-                        refined,
-                        TrackFilter.filterSearchResults(songs, query, SearchFilter.SONGS),
-                        query,
-                    )
-                } ?: refined
-                SearchPage(if (filter == SearchFilter.ALL) withAudioVersions(merged) else merged, page.continuation)
+                SearchPage(if (filter == SearchFilter.ALL) withAudioVersions(refined) else refined, page.continuation)
             }
         } }
 

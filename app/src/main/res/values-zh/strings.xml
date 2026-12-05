@@ -2068,4 +2068,6 @@
     <string name="color_theme_sample_more">更多</string>
     <string name="color_theme_sample_footer">分组下方的脚注是这样的。</string>
     <string name="color_theme_sample_row">均衡器</string>
+    <string name="full_screen_detail_cover">专辑/播放列表全屏封面</string>
+    <string name="full_screen_detail_cover_subtitle">将专辑和播放列表封面延伸至页面边缘，而非方形边框</string>
 </resources>

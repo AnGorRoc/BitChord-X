@@ -148,6 +148,73 @@ class TrackFilterTest {
         assertEquals("atv1", (output[2] as SearchResult.Track).song.videoId)
     }
 
+    // "sencillamente bersuit", as YouTube answered it: the official video on
+    // top, then a fan's TV recording and other people's re-uploads with clean
+    // titles among the band's own rows.
+    private val bersuitId = "UCSNUrL6jflAXz7JxrK8to_g"
+
+    private fun bersuit(id: String, title: String, video: Boolean) = SearchResult.Track(
+        song(
+            id, title, "Bersuit Vergarabat", artistId = bersuitId, isVideo = video,
+            musicVideoType = if (video) TrackFilter.MUSIC_VIDEO_TYPE_OMV else TrackFilter.MUSIC_VIDEO_TYPE_ATV,
+        ).copy(artists = listOf(ArtistRef("Bersuit Vergarabat", bersuitId))),
+    )
+
+    private fun stranger(id: String, title: String, uploader: String) = SearchResult.Track(
+        song(id, title, uploader, artistId = null, isVideo = true, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC),
+    )
+
+    private val bersuitPage = listOf(
+        SearchResult.TopTrack(bersuit("omv", "Sencillamente", video = true).song),
+        stranger("tv", "Sencillamente (Bersuit) Luna llena en el Luna Park", "Maximiliano Costa"),
+        bersuit("atv", "Sencillamente", video = false),
+        stranger("upa", "La Soledad - Bersuit Vergarabat", "Upa la Vida"),
+        bersuit("soledad", "La Soledad", video = false),
+        SearchResult.Browse(BrowseItem(bersuitId, "Bersuit Vergarabat", "Artist", null, BrowseType.ARTIST, pageType = TrackFilter.PAGE_TYPE_ARTIST)),
+    )
+
+    private fun ids(rows: List<SearchResult>) = rows.map {
+        when (it) {
+            is SearchResult.TopTrack -> it.song.videoId
+            is SearchResult.Track -> it.song.videoId
+            is SearchResult.Browse -> it.item.browseId
+        }
+    }
+
+    @Test
+    fun `strangers' uploads of an artist the page shows officially leave the page`() {
+        val output = TrackFilter.filterSearchResults(bersuitPage, "sencillamente bersuit", SearchFilter.ALL)
+        assertEquals(listOf("omv", "atv", "soledad", bersuitId), ids(output))
+    }
+
+    @Test
+    fun `a stranger's upload stays when the query asks for a live take or names the uploader`() {
+        val live = TrackFilter.filterSearchResults(bersuitPage, "sencillamente bersuit en vivo", SearchFilter.ALL)
+        assertTrue("tv" in ids(live))
+        val uploader = TrackFilter.filterSearchResults(bersuitPage, "maximiliano costa sencillamente", SearchFilter.ALL)
+        assertTrue("tv" in ids(uploader))
+    }
+
+    @Test
+    fun `an independent artist's own upload that names nobody on the page stays`() {
+        val page = listOf(
+            bersuit("atv", "Sencillamente", video = false),
+            stranger("indie", "Sencillamente (Canción Propia)", "Juana Independiente"),
+        )
+        val output = TrackFilter.filterSearchResults(page, "sencillamente", SearchFilter.ALL)
+        assertEquals(listOf("atv", "indie"), ids(output))
+    }
+
+    @Test
+    fun `the artist's own UGC-filed channel upload is not a stranger's`() {
+        val page = listOf(
+            bersuit("atv", "Sencillamente", video = false),
+            stranger("vevo", "Bersuit Vergarabat - Sencillamente (Ensayo)", "BersuitVEVO"),
+        )
+        val output = TrackFilter.filterSearchResults(page, "sencillamente", SearchFilter.ALL)
+        assertEquals(listOf("atv", "vevo"), ids(output))
+    }
+
     @Test
     fun `safety fallback never returns empty when all tracks are UGC`() {
         val onlyLeak = SearchResult.Track(song("leak1", "Unreleased Track (Letra)", "Leaks Fan", artistId = null, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC))
@@ -569,63 +636,5 @@ class TrackFilterTest {
         val filtered = TrackFilter.filterSearchResults(parsed.rows, "Duki", SearchFilter.ARTISTS)
         assertEquals(1, filtered.size)
         assertEquals("UC_official", (filtered.single() as SearchResult.Browse).item.browseId)
-    }
-
-    // -------------------------------------------------------------------------
-    // Songs tab merged into the "All" page
-    // -------------------------------------------------------------------------
-
-    private fun album(id: String) = SearchResult.Browse(
-        BrowseItem(browseId = id, title = "Album $id", subtitle = "Album", thumbnailUrl = null, type = BrowseType.ALBUM),
-    )
-
-    private fun artistCard(name: String) = SearchResult.Browse(
-        BrowseItem(browseId = "UC_$name", title = name, subtitle = "Artist", thumbnailUrl = null, type = BrowseType.ARTIST),
-    )
-
-    private val remix = SearchResult.Track(song("r", "Like Water (Jacques Greene Remix)", "Flume"))
-
-    @Test
-    fun `a song by an artist the All page shows comes in after its songs`() {
-        val all = listOf(
-            album("ep"),
-            SearchResult.Track(song("a", "Like Water", "WENDY")),
-            SearchResult.Track(song("b", "Like Water (feat. Eli-Mac)", "The Grouch")),
-            album("single"),
-            artistCard("Flume"),
-        )
-        val songs = listOf(
-            SearchResult.Track(song("a", "Like Water", "WENDY")),
-            remix,
-            SearchResult.Track(song("p", "Like Water", "Paisley Pink")),
-            SearchResult.Track(song("x", "All Over You", "Live")),
-        )
-        val merged = TrackFilter.mergeSongsIntoAll(all, songs, "like water")
-        assertEquals(listOf("ep", "a", "b", "r", "single", "UC_Flume"), merged.map(::key))
-    }
-
-    @Test
-    fun `the last query word may be half typed and the artist counts`() {
-        val all = listOf(artistCard("Flume"))
-        assertEquals(listOf("UC_Flume", "r"), TrackFilter.mergeSongsIntoAll(all, listOf(remix), "like water jac").map(::key))
-        assertEquals(listOf("UC_Flume", "r"), TrackFilter.mergeSongsIntoAll(all, listOf(remix), "flume like water").map(::key))
-        assertEquals(all, TrackFilter.mergeSongsIntoAll(all, listOf(remix), "like wat remix x"))
-    }
-
-    @Test
-    fun `covers by artists the page does not show and an artist's other songs stay out`() {
-        val all = listOf(SearchResult.Track(song("c", "Creep", "Radiohead")), artistCard("Radiohead"))
-        val songs = listOf(
-            SearchResult.Track(song("k", "Creep - Radiohead (Piano Karaoke)", "KaraoKeysPH")),
-            SearchResult.Track(song("n", "No Surprises", "Radiohead")),
-        )
-        assertEquals(all, TrackFilter.mergeSongsIntoAll(all, songs, "creep radiohead"))
-        assertEquals(all, TrackFilter.mergeSongsIntoAll(all, songs, "radiohead"))
-    }
-
-    private fun key(row: SearchResult): String = when (row) {
-        is SearchResult.Track -> row.song.videoId
-        is SearchResult.TopTrack -> row.song.videoId
-        is SearchResult.Browse -> row.item.browseId
     }
 }

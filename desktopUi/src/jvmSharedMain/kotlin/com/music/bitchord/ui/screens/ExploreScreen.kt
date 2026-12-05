@@ -555,8 +555,8 @@ fun ExploreScreen(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = PAGE_GUTTER),
-                                            horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                                .padding(horizontal = (PAGE_GUTTER - TRENDING_WIDE_HOVER_PADDING).coerceAtLeast(0.dp)),
+                                            horizontalArrangement = Arrangement.spacedBy(0.dp),
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 leftCol.forEachIndexed { index, item ->
@@ -565,10 +565,14 @@ fun ExploreScreen(
                                                         item = item,
                                                         onClick = { onSongClick?.invoke(item, allTopSongs) },
                                                         onOptionsClick = { onSongOptionsClick?.invoke(item) },
+                                                        horizontalPadding = TRENDING_WIDE_HOVER_PADDING,
                                                     )
                                                     if (index < leftCol.lastIndex) {
                                                         HorizontalDivider(
-                                                            modifier = Modifier.padding(start = 48.dp),
+                                                            modifier = Modifier.padding(
+                                                                start = 48.dp + TRENDING_WIDE_HOVER_PADDING,
+                                                                end = TRENDING_WIDE_HOVER_PADDING,
+                                                            ),
                                                             thickness = 0.5.dp,
                                                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
                                                         )
@@ -582,10 +586,14 @@ fun ExploreScreen(
                                                         item = item,
                                                         onClick = { onSongClick?.invoke(item, allTopSongs) },
                                                         onOptionsClick = { onSongOptionsClick?.invoke(item) },
+                                                        horizontalPadding = TRENDING_WIDE_HOVER_PADDING,
                                                     )
                                                     if (index < rightCol.lastIndex) {
                                                         HorizontalDivider(
-                                                            modifier = Modifier.padding(start = 48.dp),
+                                                            modifier = Modifier.padding(
+                                                                start = 48.dp + TRENDING_WIDE_HOVER_PADDING,
+                                                                end = TRENDING_WIDE_HOVER_PADDING,
+                                                            ),
                                                             thickness = 0.5.dp,
                                                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
                                                         )
@@ -605,7 +613,10 @@ fun ExploreScreen(
                                                     item = item,
                                                     onClick = { onSongClick?.invoke(item, allTopSongs) },
                                                     onOptionsClick = { onSongOptionsClick?.invoke(item) },
-                                                    modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+                                                    horizontalPadding = TRENDING_NARROW_HOVER_PADDING,
+                                                    modifier = Modifier.padding(
+                                                        horizontal = (PAGE_GUTTER - TRENDING_NARROW_HOVER_PADDING).coerceAtLeast(0.dp),
+                                                    ),
                                                 )
                                                 if (index < previewTopSongs.lastIndex) {
                                                     HorizontalDivider(
@@ -689,7 +700,7 @@ fun ExploreScreen(
                                     start = PAGE_GUTTER,
                                     end = PAGE_GUTTER,
                                     top = 20.dp,
-                                    bottom = 8.dp,
+                                    bottom = (8.dp - NEW_RELEASE_HOVER_PADDING).coerceAtLeast(0.dp),
                                 ),
                         ) {
                             Row(
@@ -719,8 +730,8 @@ fun ExploreScreen(
 
                     item(key = "new-releases-row") {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - NEW_RELEASE_HOVER_PADDING).coerceAtLeast(0.dp)),
+                            horizontalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             items(freshReleases.take(12), key = { it.browseId ?: it.title }) { item ->
                                 NewReleaseCard(
@@ -871,12 +882,22 @@ fun ExploreScreen(
     }
 }
 
+/** Half of the 24.dp gap between wide-screen Trending columns. */
+private val TRENDING_WIDE_HOVER_PADDING = 12.dp
+
+/** Matches the 10.dp vertical inset around the 46.dp cover inside the 66.dp row. */
+private val TRENDING_NARROW_HOVER_PADDING = 10.dp
+
+private val TRENDING_COVER_CORNER = 8.dp
+private val TRENDING_VERTICAL_INSET = 10.dp
+
 @Composable
 private fun TopTrendingRow(
     rank: Int,
     item: ShelfItem,
     onClick: () -> Unit,
     onOptionsClick: (() -> Unit)? = null,
+    horizontalPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val rankColor = when (rank) {
@@ -890,7 +911,9 @@ private fun TopTrendingRow(
         modifier = modifier
             .fillMaxWidth()
             .requiredHeight(66.dp)
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(TRENDING_COVER_CORNER + TRENDING_VERTICAL_INSET))
+            .clickable(onClick = onClick)
+            .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Numeración sin fondo y más chica
@@ -963,20 +986,28 @@ private fun TopTrendingRow(
     }
 }
 
+/** Half of the 14.dp gap between New Release cards. */
+private val NEW_RELEASE_HOVER_PADDING = 7.dp
+private val NEW_RELEASE_COVER_CORNER = 14.dp
+
 @Composable
 private fun NewReleaseCard(
     item: ShelfItem,
     onClick: () -> Unit,
 ) {
+    val coverShape = RoundedCornerShape(NEW_RELEASE_COVER_CORNER)
+    val hoverShape = RoundedCornerShape(NEW_RELEASE_COVER_CORNER + NEW_RELEASE_HOVER_PADDING)
     Column(
         modifier = Modifier
-            .width(152.dp)
-            .clickable(onClick = onClick),
+            .width(152.dp + NEW_RELEASE_HOVER_PADDING * 2)
+            .clip(hoverShape)
+            .clickable(onClick = onClick)
+            .padding(NEW_RELEASE_HOVER_PADDING),
     ) {
         Box(
             modifier = Modifier
                 .size(152.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(coverShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             item.thumbnailUrl?.let { art ->

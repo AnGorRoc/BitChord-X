@@ -15,6 +15,8 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import coil3.request.CachePolicy
 import com.music.bitchord.ui.components.touchTarget
+import com.music.bitchord.ui.components.PullToRefresh
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import java.io.File
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -218,6 +220,7 @@ import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.player.CanvasArtworkPlayer
 import com.music.bitchord.ui.theme.ArtworkPalette
+import com.music.bitchord.ui.theme.PageTheme
 import com.music.bitchord.ui.theme.rememberArtworkPalette
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.luminance
@@ -228,8 +231,27 @@ import com.music.bitchord.ui.graphics.smootherStep
 import kotlin.math.roundToInt
 import java.util.Locale
 
+/** The page's list under the tabs' pull-to-refresh, or bare where the page has none. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailPull(
+    state: PullToRefreshState?,
+    refreshing: Boolean,
+    onRefresh: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    if (state == null || onRefresh == null) {
+        content()
+    } else {
+        PullToRefresh(refreshing = refreshing, onRefresh = onRefresh, state = state, content = content)
+    }
+}
+
 private const val FULL_BLEED_MAX_HEIGHT = 0.62f
 private const val FULL_BLEED_FADE_FRACTION = 0.42f
+
+// Taller than the square sleeve, cropped at the sides.
+private const val FULL_BLEED_HEIGHT_RATIO = 1.12f
 private val FULL_BLEED_TITLE_OVERLAP = 44.dp
 
 private const val MAX_ARTIST_SONGS = 20
@@ -325,6 +347,7 @@ private fun String.looksLikeCredit() = CREDIT_SEPARATOR.containsMatchIn(this)
  * the tint — since that picture runs edge to edge up under the bar. Nothing in
  * either is re-blurred while the page scrolls.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
     page: DetailPage,
@@ -403,6 +426,18 @@ fun DetailScreen(
      * Null hides the delete button.
      */
     onDelete: (() -> Unit)? = null,
+    /**
+     * Reads this album, playlist or artist again — a pull at the top of the
+     * page, the same as the tabs'. Null leaves the pull to the list.
+     */
+    onRefresh: (() -> Unit)? = null,
+    /** Whether the reload [onRefresh] started is still running. */
+    refreshing: Boolean = false,
+    /**
+     * This page's pull, hoisted like the tabs': the top bar draws the puck,
+     * so it has to follow the same drag. Null leaves the pull to the list.
+     */
+    pullState: PullToRefreshState? = null,
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
@@ -484,10 +519,33 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
-    val palette = rememberArtworkPalette(
+    // Optional full-bleed header for album and playlist detail pages (off by default).
+    val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
+    val artPalette = rememberArtworkPalette(
         imageUrl = appleArt?.heroUrl ?: page.thumbnailUrl,
         keyColors = appleArt?.keyColors(),
     )
+    // A full-bleed sleeve dissolves straight into the page, so the page takes
+    // the colour of the sleeve's own foot and the text follows it.
+    // Only where the sleeve really bleeds: collages and custom covers stay
+    // framed (see ReleaseHeader), and their page keeps its usual tint.
+    val context = LocalPlatformContext.current
+    val customArtUpdates by CustomArtworkStore.updates.collectAsStateWithLifecycle()
+    val sleeveBleeds = remember(page.browseId, fullBleedArtwork, isArtist, customArtUpdates) {
+        fullBleedArtwork && !isArtist &&
+            page.browseId != OFFLINE_MUSIC_BROWSE_ID &&
+            !page.browseId.startsWith("charts:trending") &&
+            com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId).let {
+                it == null || it.coverUrl != null
+            } &&
+            !(OfflinePlaylists.isOfflinePlaylist(page.browseId) && !OfflinePlaylists.isLikedPage(page.browseId)) &&
+            CustomArtworkStore.getCoverPath(context, page.browseId) == null
+    }
+    val sleeveFoot = rememberSleeveFootColor(
+        url = page.thumbnailUrl.artworkAt(HEADER_ART_PX).takeIf { sleeveBleeds },
+        visibleWidth = 1f / FULL_BLEED_HEIGHT_RATIO,
+    )
+    val palette = remember(artPalette, sleeveFoot) { sleeveFoot?.let(artPalette::onPage) ?: artPalette }
 
     // Narrowing the running order in place — the release equivalent of the
     // filter box on the Local Music tab, and the one thing a long track list
@@ -541,7 +599,6 @@ fun DetailScreen(
     // Albums only: a playlist's artwork is a collage and an artist page's is a
     // photograph, and neither is something a label publishes a canvas for.
     val canvasEnabled by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
-    val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val prioritizeSpotifyCanvas by AppSettings.effectivePrioritizeSpotifyCanvas.collectAsStateWithLifecycle()
     val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
     // The credit line the header shows is the artist as far as the catalogue
@@ -561,9 +618,6 @@ fun DetailScreen(
         // pass comes back empty.
         canvas = CanvasRepository.canvasForAlbum(page.title, credit) ?: canvas
     }
-
-    val context = LocalPlatformContext.current
-    val customArtUpdates by CustomArtworkStore.updates.collectAsStateWithLifecycle()
 
     val customAlbumLogoPath = remember(page.browseId, page.title, credit, customArtUpdates) {
         CustomArtworkStore.getLogoPath(context, page.browseId, page.title, credit)
@@ -646,6 +700,7 @@ fun DetailScreen(
                 val tunedSaturation = hsl[1].coerceIn(0.12f, 0.38f)
                 Color(ColorUtils.HSLToColor(floatArrayOf(hsl[0], tunedSaturation, tunedLightness)))
             }
+            // A full-bleed sleeve's page is its foot's colour; see [onPage].
             val pageColor = if (isArtist) harmonyBase else palette.background
             // The app washes the rest of the screen in it too: see PageColorReport.
             val colorReport = com.music.bitchord.ui.theme.LocalPageColorReport.current
@@ -653,6 +708,8 @@ fun DetailScreen(
             // Only when it changes: a page on its way out must not take the report back.
             androidx.compose.runtime.LaunchedEffect(colorReport, pageColor) { colorReport.report(reportKey, pageColor) }
             androidx.compose.runtime.DisposableEffect(colorReport) { onDispose { colorReport.clear(reportKey) } }
+            // ...while the page's own controls and rows take the scheme its colour needs.
+            PageTheme(dark = if (sleeveFoot != null && !isArtist) pageColor.luminance() < PAGE_DARK_LUMINANCE else null) {
             BoxWithConstraints(Modifier.fillMaxSize().background(pageColor)) {
                 // Measured rather than read off the window. The player runs
                 // full-screen at every window size, so this page's own width in
@@ -707,9 +764,15 @@ fun DetailScreen(
                     },
                 )
 
+                // A pull from the top reloads the page, as on the tabs. The pull
+                // takes the drag, so a full-bleed sleeve doesn't stretch with it.
                 if (reorder != null) {
                     reorder(palette)
-                } else LazyColumn(
+                } else DetailPull(
+                    state = pullState,
+                    refreshing = refreshing,
+                    onRefresh = onRefresh.takeIf { folder == null },
+                ) { LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     // The artist photo runs edge-to-edge up under the glass bar;
@@ -1026,6 +1089,7 @@ fun DetailScreen(
             }
             aboutItem()
         }
+                }
 
                 val isAlphabeticalSort = if (folderSort != null) {
                     (folderSort == LocalMusicSort.TITLE_ASC || folderSort == LocalMusicSort.TITLE_DESC) &&
@@ -1061,6 +1125,7 @@ fun DetailScreen(
                 }
 
     }
+            }
 } else {
     ArtistShelfGridPage(
         shelf = targetShelf,
@@ -1273,7 +1338,7 @@ private fun ReleaseHeader(
                         val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
-                    .aspectRatio(1f)
+                    .aspectRatio(1f / FULL_BLEED_HEIGHT_RATIO)
                     .then(
                         if (canEditCover) {
                             Modifier.clickable {

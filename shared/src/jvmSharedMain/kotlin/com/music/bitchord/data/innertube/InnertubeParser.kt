@@ -102,6 +102,16 @@ object InnertubeParser {
             }
         }
 
+        // A song or video card's own rows are YouTube's "More from YouTube"
+        // aside — other people's uploads beside the promoted one, such as a
+        // fan's TV recording of "Sencillamente" — which YouTube Music sets
+        // apart from the results. Read as rows, they landed second, above the
+        // song itself. An artist card's rows are the artist's songs and stay.
+        val asides: MutableSet<JsonObject> = java.util.Collections.newSetFromMap(java.util.IdentityHashMap())
+        cardShelves.filter { cardShelfCredit(it) == null }.forEach { card ->
+            asides += collectRenderers(card, "musicResponsiveListItemRenderer")
+        }
+
         val seen = HashSet<String>()
         val parsed = buildList {
             topResults.forEach { result ->
@@ -121,6 +131,7 @@ object InnertubeParser {
                 }
             }
             rows.forEach { renderer ->
+                if (renderer in asides) return@forEach
             // Browse rows are tested first: an album row also carries a
             // "play album" videoId in its overlay, so checking for a track
             // first would misread every album as a single song.

@@ -1924,4 +1924,6 @@
     <string name="color_theme_sample_more">더보기</string>
     <string name="color_theme_sample_footer">그룹 아래 각주는 이렇게 보입니다.</string>
     <string name="color_theme_sample_row">이퀄라이저</string>
+    <string name="full_screen_detail_cover">앨범/플레이리스트 전체화면 커버</string>
+    <string name="full_screen_detail_cover_subtitle">정사각형 액자 대신 페이지 가장자리까지 커버를 확장합니다</string>
 </resources>

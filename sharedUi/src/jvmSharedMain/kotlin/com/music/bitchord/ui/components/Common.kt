@@ -1291,8 +1291,6 @@ fun PullToRefresh(
     onRefresh: () -> Unit,
     state: PullToRefreshState,
     modifier: Modifier = Modifier,
-    /** The page itself stretches a little under the pull, and eases back once let go. */
-    stretch: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (!LocalPullToRefreshEnabled.current) {
@@ -1306,48 +1304,9 @@ fun PullToRefresh(
         modifier = modifier.fillMaxSize(),
         indicator = {},
     ) {
-        if (stretch) {
-            // The list's own overscroll would stretch the page a second time under
-            // a pull that is already stretching it: none while pulled.
-            val pulled by remember(state) { derivedStateOf { state.distanceFraction > 0f } }
-            val overscroll = androidx.compose.foundation.LocalOverscrollFactory.current
-            // The page stretches down from its top under the pull and eases back once
-            // let go, refresh or not: it never slides past the top and comes back.
-            // Material holds its pull at the threshold for the whole refresh and only
-            // lets it go after, so from the moment the refresh starts until the pull
-            // is gone again the page follows this instead of the pull.
-            val release = remember { Animatable(0f) }
-            var released by remember { mutableStateOf(false) }
-            LaunchedEffect(refreshing) {
-                if (!refreshing) return@LaunchedEffect
-                released = true
-                release.snapTo(state.distanceFraction.coerceIn(0f, 1f))
-                release.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-            }
-            LaunchedEffect(state, refreshing) {
-                if (refreshing) return@LaunchedEffect
-                androidx.compose.runtime.snapshotFlow { state.distanceFraction }.collect { if (it == 0f) released = false }
-            }
-            Box(
-                Modifier.graphicsLayer {
-                    val f = if (released) release.value else state.distanceFraction.coerceIn(0f, 1f)
-                    scaleY = 1f + f * PULL_STRETCH
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
-                },
-            ) {
-                CompositionLocalProvider(
-                    androidx.compose.foundation.LocalOverscrollFactory provides if (pulled || refreshing) null else overscroll,
-                    content = content,
-                )
-            }
-        } else {
-            content()
-        }
+        content()
     }
 }
-
-/** How much a [PullToRefresh] page with `stretch` grows at the refresh threshold, as a fraction of its height. */
-private const val PULL_STRETCH = 0.05f
 
 /**
  * The prompt atop Home while signed out: a card in the welcome pages' living

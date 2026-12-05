@@ -251,7 +251,6 @@ fun HomeScreen(
         onRefresh = onRefresh,
         state = pullState,
         modifier = modifier,
-        stretch = true,
     ) {
         // A feed opened at the top stays there until the listener scrolls it: the skeleton gives
         // way to the real shelves (and Recents and Top Picks land above them) and the list may

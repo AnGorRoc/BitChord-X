@@ -9,8 +9,9 @@ import androidx.compose.runtime.Composable
  *
  * The blur is done once, on a bitmap a few dozen pixels across, when the
  * image loads — never per frame — and the image cache keeps the result, so a
- * card scrolling past costs one draw of a finished picture. Where the
- * platform has no image transformations the cover comes back as it is.
+ * card scrolling past costs one draw of a finished picture. Null until the
+ * blur is ready: never the cover itself, which stretched into the strip read
+ * as the cover twice.
  */
 @Composable
 expect fun rememberBlurredBackdrop(url: String?): Any?

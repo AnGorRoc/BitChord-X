@@ -2092,4 +2092,6 @@
     <string name="color_theme_sample_more">Mehr</string>
     <string name="color_theme_sample_footer">Fußnoten unter einer Gruppe sehen so aus.</string>
     <string name="color_theme_sample_row">Equalizer</string>
+    <string name="full_screen_detail_cover">Vollbild-Cover bei Alben/Playlists</string>
+    <string name="full_screen_detail_cover_subtitle">Zieht Album- und Playlist-Cover bis an die Seitenränder statt sie gerahmt darzustellen</string>
 </resources>

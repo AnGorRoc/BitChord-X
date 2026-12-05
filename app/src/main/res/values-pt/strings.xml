@@ -2097,4 +2097,6 @@
     <string name="color_theme_sample_more">Mais</string>
     <string name="color_theme_sample_footer">Notas abaixo de um grupo ficam assim.</string>
     <string name="color_theme_sample_row">Equalizador</string>
+    <string name="full_screen_detail_cover">Capa em tela cheia em álbum/playlist</string>
+    <string name="full_screen_detail_cover_subtitle">Estende as capas de álbuns e playlists até as bordas da página em vez de uma moldura quadrada</string>
 </resources>

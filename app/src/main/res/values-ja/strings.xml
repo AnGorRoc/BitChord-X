@@ -2069,4 +2069,6 @@
     <string name="color_theme_sample_more">もっと見る</string>
     <string name="color_theme_sample_footer">グループの下の注記はこのように表示されます。</string>
     <string name="color_theme_sample_row">イコライザー</string>
+    <string name="full_screen_detail_cover">アルバム／プレイリストの全画面カバー</string>
+    <string name="full_screen_detail_cover_subtitle">正方形の枠ではなくページの端までカバーアートを広げます</string>
 </resources>

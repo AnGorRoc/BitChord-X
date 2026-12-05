@@ -95,6 +95,7 @@ import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -993,10 +994,6 @@ private fun BitChordApp(
         if (reorderTarget?.browseId != detail?.browseId) reorderTarget = null
     }
 
-    SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
-    )
-
     // The top bar's icon is the quiet, always-there nudge; this is the
     // once-per-launch popup version of the same news. `updateDialogShown`
     // rides out configuration changes on rememberSaveable so a rotation
@@ -1423,12 +1420,20 @@ private fun BitChordApp(
         if (currentFeed == MainViewModel.Feed.LIBRARY) viewModel.onLibraryShown()
     }
 
+    // An album, playlist or artist page pulls to reload like a tab. Each open
+    // page has its own pull, so a page on its way out can't move the next one's.
+    val detailReloading by viewModel.detailReloading.collectAsStateWithLifecycle()
+    val detailPulls = remember { mutableMapOf<String, PullToRefreshState>() }
+    fun detailPullOf(browseId: String): PullToRefreshState = detailPulls.getOrPut(browseId) { PullToRefreshState() }
+    val pulledDetail = detail?.takeIf { route == null }
     val currentPull = when (currentFeed) {
         MainViewModel.Feed.HOME -> homePull
         MainViewModel.Feed.EXPLORE -> explorePull
         MainViewModel.Feed.LIBRARY -> libraryPull
-        null -> null
+        null -> pulledDetail?.let { detailPullOf(it.browseId) }
     }
+    val currentRefreshing = (currentFeed != null && currentFeed in refreshing) ||
+        (pulledDetail != null && pulledDetail.browseId in detailReloading)
     val scrolled by remember(currentListState) {
         derivedStateOf {
             currentListState.firstVisibleItemIndex > 0 ||
@@ -2897,6 +2902,15 @@ private fun BitChordApp(
     val reportedPageColor: () -> Color? = {
         pageColorReport.color?.also { lastPageColor[0] = it } ?: lastPageColor[0]
     }
+    // Whether the page on top is dark, which a sleeve-coloured release decides for
+    // itself: the glass bars and status icons over it follow it, not the theme.
+    val pageChromeDark = pageColorReport.color
+        ?.takeIf { pageHasColor }
+        ?.let { it.luminance() < com.music.bitchord.ui.screens.PAGE_DARK_LUMINANCE }
+    SystemBarIcons(
+        dark = !(pageChromeDark ?: darkTheme) && !showNowPlaying && route != AppRoute.Replay &&
+            replayStory == null && !onboardingVisible,
+    )
     val chromePageColor: () -> Color = remember(playingPalette, pageColorMix) {
         {
             val page = reportedPageColor()
@@ -4284,6 +4298,17 @@ private fun BitChordApp(
                                     null
                                 },
                                 onDelete = onDeleteDetail,
+                                // Radio stations and Spotify's own pages are built
+                                // another way, and have nothing to read again.
+                                onRefresh = if (page.browseId.startsWith("radio:") ||
+                                    page.browseId.startsWith(com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX)
+                                ) {
+                                    null
+                                } else {
+                                    { viewModel.reloadDetail(page.browseId) }
+                                },
+                                refreshing = page.browseId in detailReloading,
+                                pullState = detailPullOf(page.browseId),
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> HomeTabHost(
@@ -4424,8 +4449,15 @@ private fun BitChordApp(
                 // HOME_TITLE_LIFT, and at rest the fade washed it out. It is held
                 // off the same way, from the first pixel of scroll rather than
                 // partway through, since the wordmark is the top of its heading.
+                // A full-bleed release sleeve runs up under the bar the same way.
+                val fullBleedRelease by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
                 val artistListState = detail
-                    ?.takeIf { isDetailVisible && it.type == BrowseType.ARTIST }
+                    ?.takeIf {
+                        isDetailVisible && (
+                            it.type == BrowseType.ARTIST ||
+                                (fullBleedRelease && (it.type == BrowseType.ALBUM || it.type == BrowseType.PLAYLIST))
+                            )
+                    }
                     ?.let { detailListStates.getOrPut(it.browseId) { LazyListState() } }
                 val homeHeadingVisible = route == null && detail == null && selectedTab == TAB_HOME
                 val headerListState = artistListState ?: homeListState.takeIf { homeHeadingVisible }
@@ -5007,6 +5039,7 @@ private fun BitChordApp(
                         )
                         }
                     }
+                    com.music.bitchord.ui.theme.PageTheme(dark = pageChromeDark) {
                     FrostedTopBar(
                         // Every page, in either material, uses separated floating
                         // circles over the shared gradient — no full-width pane.
@@ -5028,7 +5061,7 @@ private fun BitChordApp(
                                 else -> scrolled || isSearchActive
                             }
                         },
-                        refreshing = currentFeed != null && currentFeed in refreshing,
+                        refreshing = currentRefreshing,
                         pullFraction = { currentPull?.distanceFraction ?: 0f },
                         // The same step the back gesture takes — see [goBack] —
                         // offered on anything pushed over a tab.
@@ -5052,8 +5085,6 @@ private fun BitChordApp(
                                 )
                             }
                         } else null,
-                        // On Home the logo is the refresh indicator.
-                        logoRefresh = selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null,
                         accessory = if (isSearchActive) {
                             {
                                 SearchSourceSwitcher(
@@ -5072,7 +5103,8 @@ private fun BitChordApp(
                             )
                         },
                     )
-    
+                    }
+
                     // Drawn before the bars so their own glass reads on top of it.
                     if (!feedbackPage) {
                     WithColor(chromePageColor) { pageColor ->
@@ -5099,6 +5131,9 @@ private fun BitChordApp(
                             .onSizeChanged { floatingBarsHeight.intValue = it.height },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        // Glass over a page darker or lighter than the theme (a
+                        // sleeve-coloured release) takes the scheme that reads on it.
+                        com.music.bitchord.ui.theme.PageTheme(dark = pageChromeDark) {
                         QueueActionNoticeHost(queueNotice)
                         val showTopMiniPlayer = player.song != null && !effectiveInline
                         val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
@@ -5195,6 +5230,7 @@ private fun BitChordApp(
                             autoMixArtwork = miniArtwork,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        }
                     }
                     }
                 }

@@ -552,6 +552,12 @@ private fun LazyListScope.searchSuggestions(
  * keyboard's own suggestion strip use, and the reason a longer completion
  * isn't a dead end when it's only nearly right.
  */
+private val SUGGESTION_HOVER_PADDING = 6.dp
+private val SUGGESTION_HOVER_CORNER = 12.dp
+private val SEARCH_MEDIA_COVER_CORNER = 8.dp
+private val TYPEAHEAD_HOVER_PADDING = 6.dp
+private val BROWSE_ROW_HOVER_PADDING = 8.dp
+
 @Composable
 private fun SuggestionRow(
     term: String,
@@ -562,13 +568,13 @@ private fun SuggestionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .padding(
-                start = PAGE_GUTTER,
-                end = 8.dp,
-                top = 6.dp,
-                bottom = 6.dp,
-            ),
+                start = (PAGE_GUTTER - SUGGESTION_HOVER_PADDING).coerceAtLeast(0.dp),
+                end = (8.dp - SUGGESTION_HOVER_PADDING).coerceAtLeast(0.dp),
+            )
+            .clip(RoundedCornerShape(SUGGESTION_HOVER_CORNER))
+            .clickable(onClick = onClick)
+            .padding(SUGGESTION_HOVER_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -680,16 +686,19 @@ private fun TypeaheadSongRow(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
+    val hoverShape = RoundedCornerShape(SEARCH_MEDIA_COVER_CORNER + TYPEAHEAD_HOVER_PADDING)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = (PAGE_GUTTER - TYPEAHEAD_HOVER_PADDING).coerceAtLeast(0.dp))
+            .clip(hoverShape)
             .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
-                liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                liftPadding = PaddingValues(horizontal = TYPEAHEAD_HOVER_PADDING),
             )
             .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+            .padding(TYPEAHEAD_HOVER_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
@@ -817,8 +826,13 @@ private fun LazyListScope.recentAddonSearches(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(
+                    start = (PAGE_GUTTER - SUGGESTION_HOVER_PADDING).coerceAtLeast(0.dp),
+                    end = (8.dp - SUGGESTION_HOVER_PADDING).coerceAtLeast(0.dp),
+                )
+                .clip(RoundedCornerShape(SUGGESTION_HOVER_CORNER))
                 .clickable { onClick(term) }
-                .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(SUGGESTION_HOVER_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -874,17 +888,23 @@ private fun RecentSearchEntityRow(
         onSwipeToQueue = onSwipeToQueue,
         modifier = Modifier.fillMaxWidth(),
     ) {
+        val hoverShape = RoundedCornerShape(SEARCH_MEDIA_COVER_CORNER + TYPEAHEAD_HOVER_PADDING)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
+                .padding(
+                    start = (PAGE_GUTTER - TYPEAHEAD_HOVER_PADDING).coerceAtLeast(0.dp),
+                    end = (8.dp - TYPEAHEAD_HOVER_PADDING).coerceAtLeast(0.dp),
+                )
+                .clip(hoverShape)
                 .longPressMenuClickable(
                     onClick = onClick,
                     onLongClick = onLongPress,
-                    liftPadding = PaddingValues(start = PAGE_GUTTER, end = 8.dp),
+                    liftPadding = PaddingValues(horizontal = TYPEAHEAD_HOVER_PADDING),
                 )
                 .contextClick(onLongPress)
-                .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(TYPEAHEAD_HOVER_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(52.dp)) {
@@ -940,16 +960,19 @@ private fun RecentSearchEntityRow(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() -> Unit)? = null) {
+    val hoverShape = RoundedCornerShape(SEARCH_MEDIA_COVER_CORNER + BROWSE_ROW_HOVER_PADDING)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = (PAGE_GUTTER - BROWSE_ROW_HOVER_PADDING).coerceAtLeast(0.dp))
+            .clip(hoverShape)
             .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
-                liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                liftPadding = PaddingValues(horizontal = BROWSE_ROW_HOVER_PADDING),
             )
             .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            .padding(BROWSE_ROW_HOVER_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(

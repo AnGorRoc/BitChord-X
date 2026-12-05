@@ -4562,6 +4562,69 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _detailStack.value = _detailStack.value.map { if (it.browseId == browseId) it.copy(title = title) else it }
     }
 
+    private val _detailReloading = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Album, playlist and artist pages being read again right now, by browse id — see [reloadDetail]. */
+    val detailReloading: StateFlow<Set<String>> = _detailReloading.asStateFlow()
+
+    /**
+     * Reads an open album, playlist or artist page again, the pull at its top:
+     * a copy of an Apple Music or Spotify playlist from its source, a page off
+     * this device from the device, an artist past what was kept of it, anything
+     * else from YouTube whole. What is on screen stays up until the new listing
+     * is in, and stays if it fails.
+     */
+    fun reloadDetail(browseId: String) {
+        if (browseId in _detailReloading.value) return
+        val local = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(browseId)
+        if (local != null && com.music.bitchord.data.spotify.PlaylistRefresher.canRefresh(local)) {
+            _detailReloading.update { it + browseId }
+            refreshSourcePlaylist(browseId) { _detailReloading.update { it - browseId } }
+            return
+        }
+        _detailReloading.update { it + browseId }
+        viewModelScope.launch {
+            try {
+                val state = localPageState(browseId)
+                if (state != null) {
+                    _detailStack.update { stack ->
+                        stack.map { if (it.browseId == browseId) it.copy(songs = state) else it }
+                    }
+                    return@launch
+                }
+                if (browseId.startsWith(SPOTIFY_PAGE_PREFIX) || browseId.startsWith("radio:")) return@launch
+                val open = _detailStack.value.lastOrNull { it.browseId == browseId }
+                if (open?.type == BrowseType.ARTIST) {
+                    YtMusicRepository.artistPage(browseId, forceRefresh = true)
+                        .onSuccess { applyArtistPage(browseId, open.thumbnailUrl, it, whole = true) }
+                        .onFailure {
+                            if (it is kotlinx.coroutines.CancellationException) throw it
+                            com.music.bitchord.data.TrackLog.w("DetailReload", "Reload of $browseId failed: ${it.message}")
+                        }
+                    return@launch
+                }
+                val fresh = YtMusicRepository.collectionFull(browseId).getOrElse {
+                    com.music.bitchord.data.TrackLog.w("DetailReload", "Reload of $browseId failed: ${it.message}")
+                    return@launch
+                }
+                if (fresh.songs.isEmpty()) return@launch
+                fresh.owned?.let { setPlaylistOwned(browseId, it) }
+                fillInJobs[browseId]?.cancel()
+                _detailStack.update { stack ->
+                    stack.map { current ->
+                        if (current.browseId != browseId) return@map current
+                        // The carousels stay as drawn, as on a reopen: the artist's
+                        // added on top of an album's own would be lost to the re-read.
+                        collectionPage(current, fresh, current.title, current.subtitle, current.thumbnailUrl, current.type)
+                            .copy(sections = current.sections)
+                    }
+                }
+            } finally {
+                _detailReloading.update { it - browseId }
+            }
+        }
+    }
+
     fun reloadLocalDetail(browseId: String) {
         viewModelScope.launch {
             val state = localPageState(browseId) ?: return@launch

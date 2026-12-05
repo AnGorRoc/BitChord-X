@@ -106,8 +106,8 @@ internal fun LazyListScope.djSetsSection(
                 onAction = onRetry,
             )
             is UiState.Success -> LazyRow(
-                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - DJ_SET_HOVER_PADDING).coerceAtLeast(0.dp)),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 items(state.data, key = { it.videoId }) { setSong ->
                     DjSetCard(setSong, onClick = { onSetClick(setSong) })
@@ -120,6 +120,7 @@ internal fun LazyListScope.djSetsSection(
 private val DJ_SET_CARD_WIDTH = 264.dp
 private val DJ_SET_CARD_CORNER = 16.dp
 private val DJ_SET_BADGE_INSET = 10.dp
+private val DJ_SET_HOVER_PADDING = 7.dp
 
 @Composable
 private fun DjSetsHeader() {
@@ -147,7 +148,7 @@ private fun DjSetsCategoryChips(selected: DjSetCategory, onSelect: (DjSetCategor
     LazyRow(
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(bottom = 14.dp),
+        modifier = Modifier.padding(bottom = (14.dp - DJ_SET_HOVER_PADDING).coerceAtLeast(0.dp)),
     ) {
         items(DjSetCategory.entries, key = { it.id }) { category ->
             val active = category == selected
@@ -182,14 +183,20 @@ private fun DjSetsCategoryChips(selected: DjSetCategory, onSelect: (DjSetCategor
 @Composable
 private fun DjSetCard(setSong: Song, onClick: () -> Unit) {
     val shape = RoundedCornerShape(DJ_SET_CARD_CORNER)
-    Column(modifier = Modifier.width(DJ_SET_CARD_WIDTH)) {
+    val hoverShape = RoundedCornerShape(DJ_SET_CARD_CORNER + DJ_SET_HOVER_PADDING)
+    Column(
+        modifier = Modifier
+            .width(DJ_SET_CARD_WIDTH + DJ_SET_HOVER_PADDING * 2)
+            .clip(hoverShape)
+            .clickable(onClick = onClick)
+            .padding(DJ_SET_HOVER_PADDING),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClick = onClick),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             setSong.thumbnailUrl?.let { art ->
                 AsyncImage(

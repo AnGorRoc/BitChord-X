@@ -50,18 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cached
@@ -106,9 +100,6 @@ import com.music.bitchord.ui.player.MeshPalette
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
-
-/** How far the greeting's blur runs past its own spacing, thinning out over the feed. */
-private val GREETING_FADE_ROOM = 12.dp
 
 private const val RECENTS_TITLE = "Recents"
 private const val RECENT_TRACKS_PER_COLUMN = 4
@@ -197,18 +188,9 @@ fun HomeScreen(
         state = pullState,
         modifier = modifier,
     ) {
-        // The greeting leads the PC's Home as its heading and stays pinned to
-        // the top while the feed scrolls under it, through a blur that is
-        // strongest at the top edge and gone at the greeting's foot — the
-        // phone's top edge — rather than on a solid band of the page colour.
-        val greetingHaze = remember { HazeState() }
-        var greetingHeightPx by remember { mutableIntStateOf(0) }
-        val density = LocalDensity.current
-        val pageTop = contentPadding.calculateTopPadding()
-        Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().hazeSource(greetingHaze),
+            modifier = Modifier.fillMaxSize(),
             // The heading sits higher than the other tabs' first row: pull the
             // whole feed up by [HOME_TITLE_LIFT] with it.
             contentPadding = if (title != null) {
@@ -217,17 +199,11 @@ fun HomeScreen(
                     bottom = contentPadding.calculateBottomPadding(),
                 )
             } else {
-                // The greeting overlay carries the page's top padding itself.
-                PaddingValues(bottom = contentPadding.calculateBottomPadding())
+                contentPadding
             },
         ) {
             if (title != null) {
                 item { HomeTitle() }
-            }
-            // Room for the greeting drawn over the top of the feed.
-            item(key = "home-greeting") {
-                // Less the fade under the words, which the first shelf may run into.
-                Spacer(Modifier.height(with(density) { greetingHeightPx.toDp() } - GREETING_FADE_ROOM))
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -306,46 +282,6 @@ fun HomeScreen(
                     if (loadingMore) feedMoreSkeleton()
                 }
             }
-        }
-        val pageColor = MaterialTheme.colorScheme.background
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .onSizeChanged { greetingHeightPx = it.height }
-                .hazeEffect(state = greetingHaze) {
-                    // Clear, not the page colour: the window's own backdrop lies
-                    // behind the feed, and a filled base would be a band again.
-                    backgroundColor = Color.Transparent
-                    blurRadius = 28.dp
-                    noiseFactor = 0f
-                    // Full blur at the top edge, none at the greeting's foot. A mask
-                    // over one blur rather than haze's progressive blur: that one's
-                    // variable-radius shader took Direct3D the best part of a
-                    // minute to compile, and the window sat frozen until it had.
-                    mask = Brush.verticalGradient(
-                        0f to Color.Black,
-                        0.45f to Color.Black,
-                        1f to Color.Transparent,
-                    )
-                    // A veil of the page colour that thins out the same way, so
-                    // the greeting reads over a busy card without a hard edge.
-                    tints = listOf(
-                        HazeTint(
-                            Brush.verticalGradient(
-                                0f to pageColor.copy(alpha = 0.78f),
-                                0.55f to pageColor.copy(alpha = 0.45f),
-                                1f to pageColor.copy(alpha = 0f),
-                            ),
-                        ),
-                    )
-                    fallbackTint = HazeTint(pageColor.copy(alpha = 0.85f))
-                },
-        ) {
-            HomeGreetingLine(
-                name = listenerName,
-                modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = pageTop + 4.dp, bottom = 16.dp + GREETING_FADE_ROOM),
-            )
-        }
         }
     }
 
@@ -485,15 +421,15 @@ private fun RecentShelf(
                     }
                 }
                 ShelfRow(
-                    contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - RECENTS_HOVER_H_PADDING).coerceAtLeast(0.dp)),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
                     artworkGroups = columnArtwork,
                 ) {
                     items(
                         chunkedColumns,
                         key = { col -> col.firstOrNull()?.let { it.videoId ?: it.browseId ?: it.title } ?: col.hashCode() },
                     ) { column ->
-                        Column(Modifier.width(columnWidth)) {
+                        Column(Modifier.width(columnWidth + RECENTS_HOVER_H_PADDING * 2)) {
                             column.forEach { item ->
                                 RecentTrackRow(
                                     item = item,
@@ -615,6 +551,14 @@ private fun RecentTrackRow(
     )
 }
 
+/** Half of the 12.dp horizontal gap between Recents / Top songs columns. */
+internal val RECENTS_HOVER_H_PADDING = 6.dp
+
+/** Half of the 8.dp vertical gap between 48.dp track covers in a column. */
+private val RECENTS_HOVER_V_PADDING = 4.dp
+
+private val COMPACT_ART_CORNER = 7.dp
+
 /**
  * One row of Recents' four-to-a-column pager. Public so the desktop artist page
  * can list its top songs the same way.
@@ -631,13 +575,20 @@ fun CompactTrackRow(
     isPlaying: Boolean = false,
     /** A music video: its thumbnail at 16:9 rather than squared off. */
     isVideo: Boolean = false,
+    horizontalPadding: Dp = RECENTS_HOVER_H_PADDING,
 ) {
+    val hoverCorner = COMPACT_ART_CORNER + (horizontalPadding + RECENTS_HOVER_V_PADDING) / 2
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .clip(RoundedCornerShape(hoverCorner))
+            .longPressMenuClickable(
+                onClick = onClick,
+                onLongClick = onLongPress,
+                liftPadding = PaddingValues(horizontal = horizontalPadding),
+            )
             .contextClick(onLongPress)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = horizontalPadding, vertical = RECENTS_HOVER_V_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(48.dp, isVideo)) {
@@ -647,8 +598,8 @@ fun CompactTrackRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(RoundedCornerShape(COMPACT_ART_CORNER))
+                    .thumbnailBorder(RoundedCornerShape(COMPACT_ART_CORNER))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -719,12 +670,17 @@ private const val LOGO_ASPECT = 730f / 484f
  * Home and Explore never pass it, so their heading is unchanged.
  */
 @Composable
-internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
+internal fun SectionHeader(
+    title: String,
+    subtitle: String = "",
+    onShowAll: (() -> Unit)? = null,
+    bottomPadding: Dp = 10.dp,
+) {
     val displayTitle = localizeShelfTitle(title)
     val displaySubtitle = localizeShelfSubtitle(subtitle)
     Row(
         modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 10.dp, bottom = bottomPadding)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -752,8 +708,9 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
+                    .clip(CircleShape)
                     .clickable(onClick = onShowAll)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
     }
@@ -1049,6 +1006,11 @@ private fun HeroCard(
  * playlist menu, and is null only where a card points at something with no
  * track list behind it to act on.
  */
+/** Half of the 14.dp gap between cards in a standard shelf. */
+internal val SHELF_HOVER_PADDING = 7.dp
+
+private val SHELF_COVER_CORNER = 12.dp
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Shelf(
@@ -1059,12 +1021,16 @@ internal fun Shelf(
     currentSong: Song? = null,
     isPlaying: Boolean = false,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
-        SectionHeader(shelf.title, shelf.subtitle)
+    Column(Modifier.padding(bottom = (26.dp - SHELF_HOVER_PADDING).coerceAtLeast(0.dp))) {
+        SectionHeader(
+            title = shelf.title,
+            subtitle = shelf.subtitle,
+            bottomPadding = (10.dp - SHELF_HOVER_PADDING).coerceAtLeast(0.dp),
+        )
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         ShelfRow(
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - SHELF_HOVER_PADDING).coerceAtLeast(0.dp)),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             artwork = remember(shelf.items, shelf.layout, leadingCard) {
                 List(if (leadingCard != null) 1 else 0) { null } + shelf.items.map { item ->
                     // Video cards load the raw thumbnail; the rest load it sized.
@@ -1107,24 +1073,29 @@ fun VideoShelfCard(
     item: ShelfItem,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
-    modifier: Modifier = Modifier.width(VIDEO_CARD_WIDTH),
+    hoverPadding: Dp = SHELF_HOVER_PADDING,
+    modifier: Modifier = Modifier.width(VIDEO_CARD_WIDTH + hoverPadding * 2),
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     titleColor: Color = MaterialTheme.colorScheme.onBackground,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
+    val coverShape = RoundedCornerShape(SHELF_COVER_CORNER)
+    val hoverShape = RoundedCornerShape(SHELF_COVER_CORNER + hoverPadding)
     Column(
         modifier = modifier
+            .clip(hoverShape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+            .contextClick(onLongPress)
+            .padding(hoverPadding),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp))
+                .clip(coverShape)
+                .thumbnailBorder(coverShape)
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1172,18 +1143,23 @@ internal fun NewShelfCard(
     label: String,
     subtitle: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
+    hoverPadding: Dp = SHELF_HOVER_PADDING,
+    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH + hoverPadding * 2),
     /** A full-colour mark drawn in place of [icon], for a card that stands for a brand. */
     logo: DrawableResource? = null,
 ) {
+    val hoverShape = RoundedCornerShape(SHELF_COVER_CORNER + hoverPadding)
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .clip(hoverShape)
+            .clickable(onClick = onClick)
+            .padding(hoverPadding),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(SHELF_COVER_CORNER))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -1259,19 +1235,23 @@ internal fun ShelfCard(
     item: ShelfItem,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
-    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH),
+    hoverPadding: Dp = SHELF_HOVER_PADDING,
+    modifier: Modifier = Modifier.width(SHELF_CARD_WIDTH + hoverPadding * 2),
     /** Set on a Library playlist card that's in [AppSettings.pinnedPlaylists][com.music.bitchord.data.settings.AppSettings.pinnedPlaylists]. */
     isPinned: Boolean = false,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
 ) {
     val isArtist = item.browseId?.removePrefix("MPLA")?.startsWith("UC") == true
-    val cardShape = if (isArtist) CircleShape else RoundedCornerShape(12.dp)
+    val cardShape = if (isArtist) CircleShape else RoundedCornerShape(SHELF_COVER_CORNER)
+    val hoverShape = RoundedCornerShape(SHELF_COVER_CORNER + hoverPadding)
     Column(
         horizontalAlignment = if (isArtist) Alignment.CenterHorizontally else Alignment.Start,
         modifier = modifier
+            .clip(hoverShape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+            .contextClick(onLongPress)
+            .padding(hoverPadding),
     ) {
         when (item.browseId) {
             "local:downloads" -> {
@@ -1374,6 +1354,9 @@ internal fun ShelfCard(
     }
 }
 
+/** Half of the 12.dp vertical gap between 64.dp covers in Library list view. */
+private val LIST_ROW_HOVER_PADDING = 6.dp
+
 /**
  * [ShelfCard] as a row: a small cover, the title and subtitle beside it. The
  * Library's list style — an artist's cover is a disc, as it is in search.
@@ -1388,12 +1371,19 @@ internal fun ShelfListRow(
     isPinned: Boolean = false,
 ) {
     val shape = if (item.browseId?.removePrefix("MPLA")?.startsWith("UC") == true) CircleShape else RoundedCornerShape(LIST_COVER_RADIUS)
+    val hoverShape = RoundedCornerShape(LIST_COVER_RADIUS + LIST_ROW_HOVER_PADDING)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .padding(horizontal = (PAGE_GUTTER - LIST_ROW_HOVER_PADDING).coerceAtLeast(0.dp))
+            .clip(hoverShape)
+            .longPressMenuClickable(
+                onClick = onClick,
+                onLongClick = onLongPress,
+                liftPadding = PaddingValues(horizontal = LIST_ROW_HOVER_PADDING),
+            )
             .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+            .padding(LIST_ROW_HOVER_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -1447,11 +1437,14 @@ internal fun NewShelfListRow(
     onClick: () -> Unit,
     logo: DrawableResource? = null,
 ) {
+    val hoverShape = RoundedCornerShape(LIST_COVER_RADIUS + LIST_ROW_HOVER_PADDING)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = (PAGE_GUTTER - LIST_ROW_HOVER_PADDING).coerceAtLeast(0.dp))
+            .clip(hoverShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+            .padding(LIST_ROW_HOVER_PADDING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
