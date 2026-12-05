@@ -20,7 +20,7 @@ val appVersion: String = providers.gradleProperty("bitchordVersionName").orNull
         ?.removePrefix("v")
         ?.takeIf { it.isNotBlank() }
     ?: run {
-        val name = rootProject.extra["bitchordVersionName"] as? String ?: "1.10.2"
+        val name = rootProject.extra["bitchordVersionName"] as? String ?: "1.10.3"
         val beta = rootProject.extra["bitchordBetaSuffix"] as? String ?: ""
         if (beta.isNotEmpty()) "$name-$beta" else name
     }
