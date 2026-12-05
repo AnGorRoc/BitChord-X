@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">繼續收聽</string>
     <string name="shelf_because_you_listened">因為你聽過 %1$s</string>
     <string name="shelf_new_from_your_artists">你喜愛的藝人新作</string>
+  <string name="lyric_match_description">與歌詞相符：%1$s</string>
+  <string name="daily_discovery_title">今日發現</string>
+  <string name="daily_moment_monday">用新鮮感開啟一週</string>
+  <string name="daily_moment_weekday_morning">適合早晨，還有一些驚喜</string>
+  <string name="daily_moment_weekday_afternoon">適合午後，還有一些驚喜</string>
+  <string name="daily_moment_evening">適合夜晚，還有一些驚喜</string>
+  <string name="daily_moment_friday_night">週末之夜：從暖身到盡興</string>
+  <string name="daily_moment_weekend">一個適合探索的週末</string>
+  <string name="daily_moment_sunday">慵懶週日，敞開耳朵</string>
+  <string name="daily_moment_late_night">獻給深夜</string>
+  <string name="daily_moment_holidays">假期時光，跳脫日常</string>
+  <string name="daily_reason_moment">正合此刻</string>
+  <string name="daily_reason_home_ground">你的主場</string>
+  <string name="daily_reason_next_door">貼近你的口味</string>
+  <string name="daily_reason_fans_also">如果你喜歡 %1$s</string>
+  <string name="daily_reason_new_territory">新鮮的東西</string>
+  <string name="daily_reason_around_the_world">本週那裡正在播的歌</string>
 </resources>

@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">Słuchaj dalej</string>
     <string name="shelf_because_you_listened">Bo słuchasz %1$s</string>
     <string name="shelf_new_from_your_artists">Nowości od Twoich artystów</string>
+  <string name="lyric_match_description">Pasuje do tekstu: %1$s</string>
+  <string name="daily_discovery_title">Do odkrycia dziś</string>
+  <string name="daily_moment_monday">Zacznij tydzień od czegoś nowego</string>
+  <string name="daily_moment_weekday_morning">Na poranek, z paroma niespodziankami</string>
+  <string name="daily_moment_weekday_afternoon">Na popołudnie, z paroma niespodziankami</string>
+  <string name="daily_moment_evening">Na wieczór, z paroma niespodziankami</string>
+  <string name="daily_moment_friday_night">Weekendowa noc: na rozgrzewkę i dalej</string>
+  <string name="daily_moment_weekend">Weekend do odkrywania</string>
+  <string name="daily_moment_sunday">Leniwa niedziela, otwarte uszy</string>
+  <string name="daily_moment_late_night">Na późne godziny</string>
+  <string name="daily_moment_holidays">Święta i ucieczka od codzienności</string>
+  <string name="daily_reason_moment">Na teraz</string>
+  <string name="daily_reason_home_ground">Twoje klimaty</string>
+  <string name="daily_reason_next_door">Blisko Twojego gustu</string>
+  <string name="daily_reason_fans_also">Jeśli lubisz %1$s</string>
+  <string name="daily_reason_new_territory">Coś nowego</string>
+  <string name="daily_reason_around_the_world">Grane tam w tym tygodniu</string>
 </resources>

@@ -381,4 +381,21 @@
     <string name="queue_download">下载</string>
     <string name="queue_selection_remove">移除</string>
     <string name="queue_add_all_to_playlist">全部添加到播放列表</string>
+    <string name="lyric_match_description">与歌词匹配：%1$s</string>
+    <string name="daily_discovery_title">今日发现</string>
+    <string name="daily_moment_monday">用新鲜感开启一周</string>
+    <string name="daily_moment_weekday_morning">适合早晨，还有一些惊喜</string>
+    <string name="daily_moment_weekday_afternoon">适合午后，还有一些惊喜</string>
+    <string name="daily_moment_evening">适合夜晚，还有一些惊喜</string>
+    <string name="daily_moment_friday_night">周末之夜：从热场到尽兴</string>
+    <string name="daily_moment_weekend">一个适合探索的周末</string>
+    <string name="daily_moment_sunday">慵懒周日，敞开耳朵</string>
+    <string name="daily_moment_late_night">献给深夜</string>
+    <string name="daily_moment_holidays">假期时光，跳出日常</string>
+    <string name="daily_reason_moment">正合此刻</string>
+    <string name="daily_reason_home_ground">你的主场</string>
+    <string name="daily_reason_next_door">贴近你的口味</string>
+    <string name="daily_reason_fans_also">如果你喜欢 %1$s</string>
+    <string name="daily_reason_new_territory">新鲜的东西</string>
+    <string name="daily_reason_around_the_world">本周那里在放的歌</string>
 </resources>

@@ -381,4 +381,21 @@
     <string name="queue_download">Unduh</string>
     <string name="queue_selection_remove">Hapus</string>
     <string name="queue_add_all_to_playlist">Tambahkan semua ke playlist</string>
+    <string name="lyric_match_description">Cocok dengan lirik: %1$s</string>
+    <string name="daily_discovery_title">Temukan hari ini</string>
+    <string name="daily_moment_monday">Mulai minggu dengan sesuatu yang baru</string>
+    <string name="daily_moment_weekday_morning">Untuk pagi hari, dengan beberapa kejutan</string>
+    <string name="daily_moment_weekday_afternoon">Untuk siang hari, dengan beberapa kejutan</string>
+    <string name="daily_moment_evening">Untuk malam hari, dengan beberapa kejutan</string>
+    <string name="daily_moment_friday_night">Malam akhir pekan: untuk pemanasan dan seterusnya</string>
+    <string name="daily_moment_weekend">Akhir pekan untuk menjelajah</string>
+    <string name="daily_moment_sunday">Minggu yang santai, telinga terbuka</string>
+    <string name="daily_moment_late_night">Untuk dini hari</string>
+    <string name="daily_moment_holidays">Musim liburan, dan jalan keluar dari yang biasa</string>
+    <string name="daily_reason_moment">Cocok untuk sekarang</string>
+    <string name="daily_reason_home_ground">Wilayah Anda</string>
+    <string name="daily_reason_next_door">Dekat dengan selera Anda</string>
+    <string name="daily_reason_fans_also">Jika Anda suka %1$s</string>
+    <string name="daily_reason_new_territory">Sesuatu yang baru</string>
+    <string name="daily_reason_around_the_world">Diputar di sana minggu ini</string>
 </resources>

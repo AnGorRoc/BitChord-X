@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">Nghe tiếp</string>
     <string name="shelf_because_you_listened">Vì bạn đã nghe %1$s</string>
     <string name="shelf_new_from_your_artists">Mới từ nghệ sĩ của bạn</string>
+  <string name="lyric_match_description">Khớp với lời bài hát: %1$s</string>
+  <string name="daily_discovery_title">Khám phá hôm nay</string>
+  <string name="daily_moment_monday">Bắt đầu tuần mới với điều mới mẻ</string>
+  <string name="daily_moment_weekday_morning">Cho buổi sáng, kèm vài bất ngờ</string>
+  <string name="daily_moment_weekday_afternoon">Cho buổi chiều, kèm vài bất ngờ</string>
+  <string name="daily_moment_evening">Cho buổi tối, kèm vài bất ngờ</string>
+  <string name="daily_moment_friday_night">Đêm cuối tuần: để khởi động và hơn thế nữa</string>
+  <string name="daily_moment_weekend">Một cuối tuần để khám phá</string>
+  <string name="daily_moment_sunday">Chủ nhật thong thả, đôi tai rộng mở</string>
+  <string name="daily_moment_late_night">Cho những giờ khuya</string>
+  <string name="daily_moment_holidays">Mùa lễ, và một lối thoát khỏi điều quen thuộc</string>
+  <string name="daily_reason_moment">Hợp với lúc này</string>
+  <string name="daily_reason_home_ground">Gu của bạn</string>
+  <string name="daily_reason_next_door">Gần với gu của bạn</string>
+  <string name="daily_reason_fans_also">Nếu bạn thích %1$s</string>
+  <string name="daily_reason_new_territory">Điều gì đó mới</string>
+  <string name="daily_reason_around_the_world">Đang phát ở đó tuần này</string>
 </resources>

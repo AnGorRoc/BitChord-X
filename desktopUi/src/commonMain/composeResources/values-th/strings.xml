@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">ฟังต่อ</string>
     <string name="shelf_because_you_listened">เพราะคุณฟัง %1$s</string>
     <string name="shelf_new_from_your_artists">ใหม่จากศิลปินของคุณ</string>
+  <string name="lyric_match_description">ตรงกับเนื้อเพลง: %1$s</string>
+  <string name="daily_discovery_title">ค้นพบวันนี้</string>
+  <string name="daily_moment_monday">เริ่มสัปดาห์ด้วยสิ่งใหม่</string>
+  <string name="daily_moment_weekday_morning">สำหรับยามเช้า พร้อมเซอร์ไพรส์เล็กน้อย</string>
+  <string name="daily_moment_weekday_afternoon">สำหรับยามบ่าย พร้อมเซอร์ไพรส์เล็กน้อย</string>
+  <string name="daily_moment_evening">สำหรับยามเย็น พร้อมเซอร์ไพรส์เล็กน้อย</string>
+  <string name="daily_moment_friday_night">คืนวันหยุด: ตั้งแต่อุ่นเครื่องจนสุดทาง</string>
+  <string name="daily_moment_weekend">สุดสัปดาห์แห่งการสำรวจ</string>
+  <string name="daily_moment_sunday">วันอาทิตย์สบายๆ หูที่เปิดกว้าง</string>
+  <string name="daily_moment_late_night">สำหรับยามดึก</string>
+  <string name="daily_moment_holidays">ช่วงวันหยุด และทางออกจากความเคยชิน</string>
+  <string name="daily_reason_moment">เหมาะกับตอนนี้</string>
+  <string name="daily_reason_home_ground">แนวของคุณ</string>
+  <string name="daily_reason_next_door">ใกล้รสนิยมของคุณ</string>
+  <string name="daily_reason_fans_also">ถ้าคุณชอบ %1$s</string>
+  <string name="daily_reason_new_territory">อะไรใหม่ๆ</string>
+  <string name="daily_reason_around_the_world">กำลังเล่นที่นั่นสัปดาห์นี้</string>
 </resources>

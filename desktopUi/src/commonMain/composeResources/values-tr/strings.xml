@@ -372,4 +372,21 @@
     <string name="shelf_continue_listening">Dinlemeye devam et</string>
     <string name="shelf_because_you_listened">%1$s dinlediğin için</string>
     <string name="shelf_new_from_your_artists">Sanatçılarından yeni</string>
+  <string name="lyric_match_description">Şarkı sözleriyle eşleşiyor: %1$s</string>
+  <string name="daily_discovery_title">Bugün keşfet</string>
+  <string name="daily_moment_monday">Haftaya yeni bir şeyle başla</string>
+  <string name="daily_moment_weekday_morning">Sabah için, birkaç sürprizle</string>
+  <string name="daily_moment_weekday_afternoon">Öğleden sonra için, birkaç sürprizle</string>
+  <string name="daily_moment_evening">Akşam için, birkaç sürprizle</string>
+  <string name="daily_moment_friday_night">Hafta sonu gecesi: ısınmak ve ötesi için</string>
+  <string name="daily_moment_weekend">Keşfedilecek bir hafta sonu</string>
+  <string name="daily_moment_sunday">Yavaş bir pazar, açık kulaklar</string>
+  <string name="daily_moment_late_night">Gecenin geç saatleri için</string>
+  <string name="daily_moment_holidays">Tatiller ve alışılmışın dışına bir kaçış</string>
+  <string name="daily_reason_moment">Tam şu ana göre</string>
+  <string name="daily_reason_home_ground">Senin alanın</string>
+  <string name="daily_reason_next_door">Zevkine yakın</string>
+  <string name="daily_reason_fans_also">%1$s seviyorsan</string>
+  <string name="daily_reason_new_territory">Yeni bir şey</string>
+  <string name="daily_reason_around_the_world">Bu hafta orada çalanlar</string>
 </resources>

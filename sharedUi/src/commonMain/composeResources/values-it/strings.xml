@@ -381,4 +381,21 @@
     <string name="queue_download">Download</string>
     <string name="queue_selection_remove">Rimuovi</string>
     <string name="queue_add_all_to_playlist">Aggiungi tutto alla playlist</string>
+    <string name="lyric_match_description">Corrisponde al testo: %1$s</string>
+    <string name="daily_discovery_title">Da scoprire oggi</string>
+    <string name="daily_moment_monday">Inizia la settimana con qualcosa di nuovo</string>
+    <string name="daily_moment_weekday_morning">Per la mattina, con qualche sorpresa</string>
+    <string name="daily_moment_weekday_afternoon">Per il pomeriggio, con qualche sorpresa</string>
+    <string name="daily_moment_evening">Per la sera, con qualche sorpresa</string>
+    <string name="daily_moment_friday_night">Notte del weekend: per il pre-serata e oltre</string>
+    <string name="daily_moment_weekend">Un weekend da esplorare</string>
+    <string name="daily_moment_sunday">Una domenica lenta, orecchie aperte</string>
+    <string name="daily_moment_late_night">Per le ore piccole</string>
+    <string name="daily_moment_holidays">Le feste, e una via d\'uscita dal solito</string>
+    <string name="daily_reason_moment">Giusto per adesso</string>
+    <string name="daily_reason_home_ground">Il tuo terreno</string>
+    <string name="daily_reason_next_door">Vicino ai tuoi gusti</string>
+    <string name="daily_reason_fans_also">Se ti piace %1$s</string>
+    <string name="daily_reason_new_territory">Qualcosa di nuovo</string>
+    <string name="daily_reason_around_the_world">Si ascolta lì questa settimana</string>
 </resources>

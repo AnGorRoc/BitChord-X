@@ -373,4 +373,21 @@
     <string name="shelf_continue_listening">이어서 듣기</string>
     <string name="shelf_because_you_listened">%1$s 음악을 들으셨기 때문에</string>
     <string name="shelf_new_from_your_artists">내 아티스트의 신곡</string>
+  <string name="lyric_match_description">가사와 일치: %1$s</string>
+  <string name="daily_discovery_title">오늘의 발견</string>
+  <string name="daily_moment_monday">새로운 음악으로 한 주를 시작하세요</string>
+  <string name="daily_moment_weekday_morning">아침을 위해, 약간의 놀라움과 함께</string>
+  <string name="daily_moment_weekday_afternoon">오후를 위해, 약간의 놀라움과 함께</string>
+  <string name="daily_moment_evening">저녁을 위해, 약간의 놀라움과 함께</string>
+  <string name="daily_moment_friday_night">주말 밤: 달아오를 때부터 그 이후까지</string>
+  <string name="daily_moment_weekend">탐험하기 좋은 주말</string>
+  <string name="daily_moment_sunday">느긋한 일요일, 열린 귀</string>
+  <string name="daily_moment_late_night">늦은 밤을 위해</string>
+  <string name="daily_moment_holidays">휴일, 그리고 일상에서 벗어나기</string>
+  <string name="daily_reason_moment">지금에 딱 맞게</string>
+  <string name="daily_reason_home_ground">나의 취향</string>
+  <string name="daily_reason_next_door">내 취향 가까이</string>
+  <string name="daily_reason_fans_also">%1$s을(를) 좋아한다면</string>
+  <string name="daily_reason_new_territory">새로운 무언가</string>
+  <string name="daily_reason_around_the_world">이번 주 그곳에서 재생 중</string>
 </resources>
