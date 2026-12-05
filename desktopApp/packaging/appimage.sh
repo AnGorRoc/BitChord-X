@@ -4,6 +4,11 @@
 # Gradle cannot make itself.
 #
 # Usage: desktopApp/packaging/appimage.sh <app-image-dir> <out.AppImage> [appimagetool]
+#
+# With APPIMAGE_UPDATE_INFO set (such as
+# "gh-releases-zsync|owner|repo|latest|BitChord-*-x86_64.AppImage.zsync"), the AppImage carries it
+# for AppImageUpdate and the matching <out.AppImage>.zsync is written next to it. That needs
+# zsyncmake on the PATH.
 set -euo pipefail
 
 APP_DIR_SRC=${1:?usage: appimage.sh <app-image-dir> <out.AppImage> [appimagetool]}
@@ -46,8 +51,20 @@ cp "$ROOT/desktopApp/packaging/icons/AppIcon.png" "$APPDIR/bitchord.png"
 cp "$ROOT/desktopApp/packaging/icons/AppIcon.png" "$APPDIR/.DirIcon"
 
 mkdir -p "$(dirname "$OUT")"
+OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+UPDATE_ARGS=()
+if [ -n "${APPIMAGE_UPDATE_INFO:-}" ]; then
+  command -v zsyncmake >/dev/null || { echo "APPIMAGE_UPDATE_INFO needs zsyncmake" >&2; exit 1; }
+  UPDATE_ARGS=(-u "$APPIMAGE_UPDATE_INFO")
+  rm -f "$OUT.zsync"
+fi
 # APPIMAGE_EXTRACT_AND_RUN rather than the flag of the same name: it is read by the AppImage
 # runtime, so it covers a CI runner with no FUSE, and a natively built appimagetool — which has
 # no such flag and would refuse to start — simply ignores it.
-ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$OUT"
+# Run from the output's folder: zsyncmake writes the .zsync into the current one.
+(cd "$(dirname "$OUT")" && ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" ${UPDATE_ARGS[@]+"${UPDATE_ARGS[@]}"} "$APPDIR" "$OUT")
 echo "appimage: $OUT"
+if [ -n "${APPIMAGE_UPDATE_INFO:-}" ]; then
+  [ -s "$OUT.zsync" ] || { echo "no $OUT.zsync was written" >&2; exit 1; }
+  echo "zsync: $OUT.zsync"
+fi

@@ -49,7 +49,8 @@ patterns, where `<v>` is the version from section 1:
 |---|---|
 | Windows | `BitChord-<v>-windows-x64-setup.exe` (what the update check downloads) |
 | Windows | `BitChord-<v>-windows-x64-portable.zip` |
-| Linux | `BitChord-<v>-linux-x86_64.AppImage` (preferred by the update check) |
+| Linux | `BitChord-<v>-x86_64.AppImage` (preferred by the update check) |
+| Linux | `BitChord-<v>-x86_64.AppImage.zsync` (for AppImageUpdate; the AppImage names it in its update information) |
 | Linux | `BitChord-<v>-linux-amd64.deb` (used if there is no AppImage) |
 | macOS | `BitChord-<v>-macos-arm64.dmg` (Apple Silicon) |
 

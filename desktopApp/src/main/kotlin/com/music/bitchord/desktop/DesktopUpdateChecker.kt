@@ -72,8 +72,8 @@ internal object DesktopUpdateChecker {
 
     /**
      * The release names its files `BitChord-<version>-windows-x64-setup.exe` and
-     * `BitChord-<version>-linux-x86_64.AppImage` (see .github/workflows/release.yml); match on the
-     * platform part so a version change does not matter.
+     * `BitChord-<version>-x86_64.AppImage` (see .github/workflows/release.yml); match on the
+     * platform part so a version change does not matter. The AppImage's `.zsync` ends otherwise.
      */
     private fun installerUrl(release: JsonObject): String? {
         val suffixes = when {

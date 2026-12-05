@@ -34,7 +34,7 @@ Nothing else has to be installed first — no JDK, no codec pack.
 | Platform | Download | Notes |
 |---|---|---|
 | macOS | `BitChord-<version>-macos-arm64.dmg` | For Apple Silicon Macs (M1/M2/M3/M4/later). Drag to Applications. |
-| Linux | `BitChord-<version>-linux-x86_64.AppImage` | `chmod +x` it and run. No install, works on any distribution. |
+| Linux | `BitChord-<version>-x86_64.AppImage` | `chmod +x` it and run. No install, works on any distribution. AppImageUpdate and AppImage managers can update it in place. |
 | Linux | `BitChord-<version>-linux-amd64.deb` | `sudo apt install ./BitChord-*.deb` on Debian, Ubuntu and derivatives. |
 | Windows | `BitChord-<version>-windows-x64-setup.exe` | The ordinary installer. Installs for the current user, so it never asks for an administrator. |
 | Windows | `BitChord-<version>-windows-x64-portable.zip` | Unzip anywhere and run `BitChord.exe`. Writes nothing outside the folder. |
@@ -101,7 +101,7 @@ bash ./gradlew :desktopApp:packageDeb
 bash ./gradlew :desktopApp:createDistributable
 desktopApp/packaging/appimage.sh \
   desktopApp/build/compose/binaries/main/app/BitChord \
-  dist/BitChord-linux-x86_64.AppImage
+  dist/BitChord-x86_64.AppImage
 ```
 
 On Windows — [WiX Toolset 3](https://github.com/wixtoolset/wix3/releases) must
