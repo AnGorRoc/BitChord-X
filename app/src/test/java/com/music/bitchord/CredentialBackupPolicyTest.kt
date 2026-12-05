@@ -48,4 +48,15 @@ class CredentialBackupPolicyTest {
             assertFalse("bitchord_settings.xml must stay in $file", rules(file).contains("bitchord_settings.xml"))
         }
     }
+
+    @Test
+    fun `private download directories are excluded from backups`() {
+        val dirs = listOf("downloads/", "offline-hls/", "download-artwork/")
+        listOf("backup_rules.xml", "data_extraction_rules.xml").forEach { file ->
+            val content = rules(file)
+            dirs.forEach { dir ->
+                assertTrue("$dir missing from $file", content.contains("path=\"$dir\""))
+            }
+        }
+    }
 }

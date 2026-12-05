@@ -28,6 +28,10 @@
         <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
         <exclude domain="file" path="listening-peers/" />
         <exclude domain="file" path="listening-synced/" />
+        <!-- Private audio downloads and sidecars: audio files would exceed Android's 25 MB cloud backup quota. -->
+        <exclude domain="file" path="downloads/" />
+        <exclude domain="file" path="offline-hls/" />
+        <exclude domain="file" path="download-artwork/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="bitchord_auth.xml" />
@@ -53,5 +57,9 @@
         <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
         <exclude domain="file" path="listening-peers/" />
         <exclude domain="file" path="listening-synced/" />
+        <!-- Private audio downloads and sidecars stay device-local, matching AudioCache in noBackupFilesDir. -->
+        <exclude domain="file" path="downloads/" />
+        <exclude domain="file" path="offline-hls/" />
+        <exclude domain="file" path="download-artwork/" />
     </device-transfer>
 </data-extraction-rules>

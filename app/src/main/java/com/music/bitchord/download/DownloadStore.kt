@@ -290,18 +290,53 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
     }.onFailure { Log.w(TAG, "media store lookup failed for $name: ${it.message}") }.getOrNull()
 
     /**
-     * Whether [uri] still names a file that is there.
+     * Outcome of checking whether a recorded download URI still points to a file.
      *
-     * The record of what has been downloaded is kept by this app, but the files
-     * are not this app's to keep: they sit in a folder built for the user to
-     * manage, and one deleted from a file manager leaves the record behind
-     * claiming a download that no longer exists. Cheap to ask, and the answer
-     * is what stops the menu offering to delete nothing.
+     * Separating [MISSING] from [UNVERIFIED] keeps transient provider errors or
+     * missing permissions from permanently wiping the download index.
      */
-    fun exists(context: Context, uri: Uri): Boolean = runCatching {
-        if (uri.scheme == "file") return uri.path?.let { File(it).exists() } == true
-        context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
-    }.getOrDefault(false)
+    enum class FilePresence {
+        /** The file is confirmed present and readable. */
+        EXISTS,
+        /** The file is confirmed absent (missing path or FileNotFoundException). */
+        MISSING,
+        /** Could not verify due to a permission or transient provider error. */
+        UNVERIFIED,
+    }
+
+    internal fun classifyContentOpenResult(open: () -> Boolean): FilePresence = try {
+        if (open()) FilePresence.EXISTS else FilePresence.MISSING
+    } catch (_: java.io.FileNotFoundException) {
+        FilePresence.MISSING
+    } catch (e: Throwable) {
+        Log.w(TAG, "could not verify download: ${e.message}")
+        FilePresence.UNVERIFIED
+    }
+
+    /**
+     * Whether [uri] still names a file that is there, confirmed missing, or
+     * currently unverifiable.
+     *
+     * The record of what has been downloaded is kept by this app, but exported
+     * files sit in a folder built for the user to manage, and one deleted from
+     * a file manager leaves the record behind claiming a download that no
+     * longer exists. Only [FilePresence.MISSING] justifies pruning that record.
+     */
+    fun presence(context: Context, uri: Uri): FilePresence {
+        if (uri.scheme == "file") {
+            val path = uri.path ?: return FilePresence.MISSING
+            return if (File(path).exists()) FilePresence.EXISTS else FilePresence.MISSING
+        }
+        return classifyContentOpenResult {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
+        }
+    }
+
+    /**
+     * Whether [uri] still names a file that is there.
+     */
+    fun exists(context: Context, uri: Uri): Boolean =
+        presence(context, uri) == FilePresence.EXISTS
 
     fun delete(context: Context, uri: Uri): Boolean = runCatching {
         if (uri.scheme == "file") {

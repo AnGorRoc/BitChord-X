@@ -173,18 +173,47 @@ object Downloads {
     internal val enqueueDispatcher: CoroutineDispatcher
         get() = enqueueScope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
 
+    /**
+     * Whether the persisted download maps decoded cleanly on startup.
+     *
+     * When decoding fails, [_saved] or [_savedMetadata] fall back to an empty
+     * map in memory; orphan reclamation must not run against that empty map or
+     * it would delete valid offline packages and artwork sidecars on disk.
+     */
+    @Volatile
+    internal var savedLoadedOk = false
+
+    @Volatile
+    internal var metadataLoadedOk = false
+
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
-        _saved.value = runCatching {
+        val savedDecoded = runCatching {
             json.decodeFromString(serializer, prefs.getString(KEY_SAVED, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _savedMetadata.value = runCatching {
+        }
+        savedLoadedOk = savedDecoded.isSuccess
+        if (savedDecoded.isFailure) {
+            Log.w(TAG, "failed to decode saved downloads; skipping orphan cleanup: ${savedDecoded.exceptionOrNull()?.message}")
+        }
+        _saved.value = savedDecoded.getOrDefault(emptyMap())
+
+        val metaDecoded = runCatching {
             json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _collections.value = runCatching {
+        }
+        metadataLoadedOk = metaDecoded.isSuccess
+        if (metaDecoded.isFailure) {
+            Log.w(TAG, "failed to decode saved download metadata; skipping artwork cleanup: ${metaDecoded.exceptionOrNull()?.message}")
+        }
+        _savedMetadata.value = metaDecoded.getOrDefault(emptyMap())
+
+        val collectionsDecoded = runCatching {
             json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
-        }.getOrDefault(emptyMap())
+        }
+        if (collectionsDecoded.isFailure) {
+            Log.w(TAG, "failed to decode saved download collections: ${collectionsDecoded.exceptionOrNull()?.message}")
+        }
+        _collections.value = collectionsDecoded.getOrDefault(emptyMap())
 
         val restored = DownloadJobCodec.decode(prefs.getString(KEY_PENDING_JOBS, null))
         if (restored.isNotEmpty()) {
@@ -439,10 +468,15 @@ object Downloads {
     suspend fun savedUri(context: Context, videoId: String): Uri? = withContext(Dispatchers.IO) {
         val recorded = _saved.value[videoId] ?: return@withContext null
         val uri = recorded.toUri()
-        if (DownloadStore.exists(context, uri)) return@withContext uri
-        Log.d(TAG, "$videoId was downloaded but the file is gone; forgetting it")
-        forget(videoId)
-        null
+        when (DownloadStore.presence(context, uri)) {
+            DownloadStore.FilePresence.EXISTS -> uri
+            DownloadStore.FilePresence.MISSING -> {
+                Log.d(TAG, "$videoId was downloaded but the file is gone; forgetting it")
+                forget(videoId)
+                null
+            }
+            DownloadStore.FilePresence.UNVERIFIED -> null
+        }
     }
 
     /**
@@ -877,42 +911,49 @@ object Downloads {
             // materialise that file once, not once per alias.
             if (!seenUris.add(meta.uri)) continue
             val uri = meta.uri.toUri()
-            if (DownloadStore.exists(context, uri)) {
-                val fileModifiedMillis = uri.takeIf { it.scheme == "file" }
-                    ?.path
-                    ?.let(::File)
-                    ?.lastModified()
-                    ?.takeIf { it > 0 }
-                val (dateAddedSeconds, dateModifiedSeconds) = resolvedDownloadDates(
-                    persistedAddedSeconds = meta.dateAddedSeconds,
-                    fileModifiedMillis = fileModifiedMillis,
-                )
-                if (meta.dateAddedSeconds == null && dateAddedSeconds != null) {
-                    migratedAddedByUri[meta.uri] = dateAddedSeconds
-                }
-                val downloadFormat = meta.downloadFormat
-                    ?: legacyYoutubeDownloadBadge(context, uri)?.also {
-                        migratedFormatByUri[meta.uri] = it
-                    }
-                result.add(
-                    Song(
-                        videoId = meta.videoId,
-                        title = meta.title,
-                        artist = meta.artist,
-                        thumbnailUrl = meta.thumbnailUrl,
-                        durationText = meta.durationText,
-                        albumName = meta.albumName,
-                        localUri = meta.uri,
-                        downloadFormat = downloadFormat,
-                        localDateAddedSeconds = dateAddedSeconds,
-                        localDateModifiedSeconds = dateModifiedSeconds,
+            when (DownloadStore.presence(context, uri)) {
+                DownloadStore.FilePresence.EXISTS -> {
+                    val fileModifiedMillis = uri.takeIf { it.scheme == "file" }
+                        ?.path
+                        ?.let(::File)
+                        ?.lastModified()
+                        ?.takeIf { it > 0 }
+                    val (dateAddedSeconds, dateModifiedSeconds) = resolvedDownloadDates(
+                        persistedAddedSeconds = meta.dateAddedSeconds,
+                        fileModifiedMillis = fileModifiedMillis,
                     )
-                )
-            } else {
-                // Clear every id for the shared file. Leaving its second alias
-                // behind would make a later menu claim the missing download
-                // still exists.
-                metaMap.filterValues { it.uri == meta.uri }.keys.forEach(::forget)
+                    if (meta.dateAddedSeconds == null && dateAddedSeconds != null) {
+                        migratedAddedByUri[meta.uri] = dateAddedSeconds
+                    }
+                    val downloadFormat = meta.downloadFormat
+                        ?: legacyYoutubeDownloadBadge(context, uri)?.also {
+                            migratedFormatByUri[meta.uri] = it
+                        }
+                    result.add(
+                        Song(
+                            videoId = meta.videoId,
+                            title = meta.title,
+                            artist = meta.artist,
+                            thumbnailUrl = meta.thumbnailUrl,
+                            durationText = meta.durationText,
+                            albumName = meta.albumName,
+                            localUri = meta.uri,
+                            downloadFormat = downloadFormat,
+                            localDateAddedSeconds = dateAddedSeconds,
+                            localDateModifiedSeconds = dateModifiedSeconds,
+                        )
+                    )
+                }
+                DownloadStore.FilePresence.MISSING -> {
+                    // Clear every id for the shared file. Leaving its second alias
+                    // behind would make a later menu claim the missing download
+                    // still exists.
+                    metaMap.filterValues { it.uri == meta.uri }.keys.forEach(::forget)
+                }
+                DownloadStore.FilePresence.UNVERIFIED -> {
+                    // Permission or transient provider error: keep the record intact
+                    // so a temporary failure never wipes the download index.
+                }
             }
         }
         if (migratedAddedByUri.isNotEmpty() || migratedFormatByUri.isNotEmpty()) {
@@ -956,12 +997,16 @@ object Downloads {
                 val uriString = saved[videoId] ?: metadata[videoId]?.uri ?: return@mapNotNull null
                 if (!seenUris.add(uriString)) return@mapNotNull null
                 val uri = uriString.toUri()
-                if (!DownloadStore.exists(context, uri)) {
-                    // Both a video id and its catalogue replacement can name
-                    // this file. Prune every alias now that the one disk check
-                    // has established that the shared file is gone.
-                    saved.filterValues { it == uriString }.keys.forEach(::forget)
-                    return@mapNotNull null
+                when (DownloadStore.presence(context, uri)) {
+                    DownloadStore.FilePresence.EXISTS -> Unit
+                    DownloadStore.FilePresence.MISSING -> {
+                        // Both a video id and its catalogue replacement can name
+                        // this file. Prune every alias now that the one disk check
+                        // has established that the shared file is gone.
+                        saved.filterValues { it == uriString }.keys.forEach(::forget)
+                        return@mapNotNull null
+                    }
+                    DownloadStore.FilePresence.UNVERIFIED -> return@mapNotNull null
                 }
 
                 val meta = metadata[videoId] ?: metadataByUri[uriString] ?: return@mapNotNull null
@@ -1000,6 +1045,10 @@ object Downloads {
     }
 
     internal suspend fun reclaimOrphanedPackages(context: Context) = withContext(Dispatchers.IO) {
+        if (!savedLoadedOk) {
+            Log.w(TAG, "skipping orphaned package reclamation because saved download records did not load")
+            return@withContext
+        }
         runCatching { DownloadStore.reclaimOrphanedPackages(context, referencedPackageNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned download packages: ${it.message}") }
         Unit
@@ -1017,6 +1066,10 @@ object Downloads {
         .toSet()
 
     internal suspend fun reclaimOrphanedArtwork(context: Context) = withContext(Dispatchers.IO) {
+        if (!metadataLoadedOk) {
+            Log.w(TAG, "skipping orphaned artwork reclamation because download metadata did not load")
+            return@withContext
+        }
         runCatching { MediaTagger.reclaimOrphanedArtwork(context, referencedArtworkNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned artwork: ${it.message}") }
         Unit
