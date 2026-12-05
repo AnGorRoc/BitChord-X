@@ -17,6 +17,7 @@ BitChord-X builds on [BitChord](https://github.com/kushagrasinghx/BitChord) by K
   - **Lyric & Vocal Collision Guard**: Tracks `lastVocalTime` on outgoing tracks and `firstVocalTime` on incoming tracks to ensure outgoing vocals finish naturally and transitions start on instrumental breaks without vocal clash.
   - **Equal-Power Transitions**: Calibrated equal-power gain curves ($L^2 + R^2 \approx 1.0$) and bass swap on the downbeat for punchy transitions.
   - **Analyzing Mix Indicator**: Reactive animated badge under the scrubber displaying `AutoAwesome`, pulsing scale, and shimmer effect while beat grids and harmonic keys are computed.
+- **No repeats from anything random**: Shuffle, AutoPlay, radio, Made for You stations and every shuffle button leave out songs heard in the last 12 hours (on this device). AutoPlay and stations only fall back on them when nothing else is left; shuffling a playlist or album keeps every song but plays the ones not heard recently first. Repeat-all loops are exempt.
 - **Sing / Karaoke Mode**:
   - Real-time vocal suppression sheet with liquid capsule fader.
   - Selectable audio DSP engines for vocal extraction/isolation.
