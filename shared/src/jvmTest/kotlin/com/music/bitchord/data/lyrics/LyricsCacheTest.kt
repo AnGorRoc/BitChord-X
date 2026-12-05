@@ -88,14 +88,14 @@ class LyricsCacheTest {
     @Test
     fun primaryAndSpecificSourceResolution() = runBlocking {
         val linesBini = listOf(LyricLine(1000, "Bini lyrics"))
-        val linesMusix = listOf(LyricLine(1000, "Musixmatch lyrics"))
+        val linesLrclib = listOf(LyricLine(1000, "LRCLIB lyrics"))
 
         LyricsCache.put(
             videoId = "vid999",
             title = "Song",
             artist = "Artist",
-            source = LyricsSource.MUSIXMATCH,
-            lines = linesMusix,
+            source = LyricsSource.LRCLIB,
+            lines = linesLrclib,
             isPrimary = false,
         )
 
@@ -113,10 +113,10 @@ class LyricsCacheTest {
         assertEquals(LyricsSource.BINI_LYRICS, primary?.source)
         assertEquals("Bini lyrics", primary?.lines?.first()?.text)
 
-        // Specific source query returns Musixmatch
-        val specific = LyricsCache.get("vid999", "Song", "Artist", LyricsSource.MUSIXMATCH)
-        assertEquals(LyricsSource.MUSIXMATCH, specific?.source)
-        assertEquals("Musixmatch lyrics", specific?.lines?.first()?.text)
+        // Specific source query returns LRCLIB
+        val specific = LyricsCache.get("vid999", "Song", "Artist", LyricsSource.LRCLIB)
+        assertEquals(LyricsSource.LRCLIB, specific?.source)
+        assertEquals("LRCLIB lyrics", specific?.lines?.first()?.text)
 
         // Unknown source returns null
         val none = LyricsCache.get("vid999", "Song", "Artist", LyricsSource.GENIUS)

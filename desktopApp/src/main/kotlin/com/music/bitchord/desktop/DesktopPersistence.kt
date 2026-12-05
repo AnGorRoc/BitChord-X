@@ -25,9 +25,6 @@ class DesktopPersistence {
         )
         syncNetworkAuth()
         openStoresOnce()
-        try {
-            com.music.bitchord.data.lyrics.PaxSenix.apiKey = paxSenixApiKey()
-        } catch (_: Throwable) {}
     }
 
     /**
@@ -71,12 +68,6 @@ class DesktopPersistence {
 
     fun spotifyCanvasAutoHide(): Boolean = boolean("spotify_canvas_auto_hide", true)
     fun saveSpotifyCanvasAutoHide(enabled: Boolean) = saveBoolean("spotify_canvas_auto_hide", enabled)
-
-    fun paxSenixApiKey(): String = string("paxsenix_api_key", "")
-    fun savePaxSenixApiKey(key: String) {
-        saveString("paxsenix_api_key", key.trim())
-        com.music.bitchord.data.lyrics.PaxSenix.apiKey = key.trim()
-    }
 
     fun prioritizeSyllableSync(): Boolean = boolean("prioritize_syllable_sync", true)
     fun savePrioritizeSyllableSync(enabled: Boolean) = saveBoolean("prioritize_syllable_sync", enabled)

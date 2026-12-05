@@ -8798,45 +8798,6 @@ private fun DesktopSettingsScreen(
                                     DesktopPersistence().savePrioritizeSyllableSync(it)
                                 },
                             )
-                            var paxKey by remember { mutableStateOf(DesktopPersistence().paxSenixApiKey()) }
-                            var editingPaxKey by remember { mutableStateOf(false) }
-
-                            SettingsRow(
-                                Icons.Rounded.Lock,
-                                "PaxSenix API Key",
-                                if (paxKey.isNotBlank()) "Key configured (••••••••)" else "Not configured (optional for PaxSenix Spotify / Musixmatch)",
-                            ) {
-                                editingPaxKey = true
-                            }
-                            if (editingPaxKey) {
-                                var draftKey by remember { mutableStateOf(paxKey) }
-                                DesktopAlertDialog(
-                                    onDismissRequest = { editingPaxKey = false },
-                                    title = { Text("PaxSenix API Key") },
-                                    text = {
-                                        Column {
-                                            Text("Enter your PaxSenix API token for Spotify & Musixmatch lyrics:")
-                                            Spacer(Modifier.height(8.dp))
-                                            OutlinedTextField(
-                                                value = draftKey,
-                                                onValueChange = { draftKey = it },
-                                                singleLine = true,
-                                                placeholder = { Text("Token...") },
-                                            )
-                                        }
-                                    },
-                                    confirmButton = {
-                                        TextButton(onClick = {
-                                            paxKey = draftKey.trim()
-                                            DesktopPersistence().savePaxSenixApiKey(draftKey)
-                                            editingPaxKey = false
-                                        }) { Text("Save") }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { editingPaxKey = false }) { Text("Cancel") }
-                                    },
-                                )
-                            }
                         }
                     }
                 }
