@@ -148,6 +148,73 @@ class TrackFilterTest {
         assertEquals("atv1", (output[2] as SearchResult.Track).song.videoId)
     }
 
+    // "sencillamente bersuit", as YouTube answered it: the official video on
+    // top, then a fan's TV recording and other people's re-uploads with clean
+    // titles among the band's own rows.
+    private val bersuitId = "UCSNUrL6jflAXz7JxrK8to_g"
+
+    private fun bersuit(id: String, title: String, video: Boolean) = SearchResult.Track(
+        song(
+            id, title, "Bersuit Vergarabat", artistId = bersuitId, isVideo = video,
+            musicVideoType = if (video) TrackFilter.MUSIC_VIDEO_TYPE_OMV else TrackFilter.MUSIC_VIDEO_TYPE_ATV,
+        ).copy(artists = listOf(ArtistRef("Bersuit Vergarabat", bersuitId))),
+    )
+
+    private fun stranger(id: String, title: String, uploader: String) = SearchResult.Track(
+        song(id, title, uploader, artistId = null, isVideo = true, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC),
+    )
+
+    private val bersuitPage = listOf(
+        SearchResult.TopTrack(bersuit("omv", "Sencillamente", video = true).song),
+        stranger("tv", "Sencillamente (Bersuit) Luna llena en el Luna Park", "Maximiliano Costa"),
+        bersuit("atv", "Sencillamente", video = false),
+        stranger("upa", "La Soledad - Bersuit Vergarabat", "Upa la Vida"),
+        bersuit("soledad", "La Soledad", video = false),
+        SearchResult.Browse(BrowseItem(bersuitId, "Bersuit Vergarabat", "Artist", null, BrowseType.ARTIST, pageType = TrackFilter.PAGE_TYPE_ARTIST)),
+    )
+
+    private fun ids(rows: List<SearchResult>) = rows.map {
+        when (it) {
+            is SearchResult.TopTrack -> it.song.videoId
+            is SearchResult.Track -> it.song.videoId
+            is SearchResult.Browse -> it.item.browseId
+        }
+    }
+
+    @Test
+    fun `strangers' uploads of an artist the page shows officially leave the page`() {
+        val output = TrackFilter.filterSearchResults(bersuitPage, "sencillamente bersuit", SearchFilter.ALL)
+        assertEquals(listOf("omv", "atv", "soledad", bersuitId), ids(output))
+    }
+
+    @Test
+    fun `a stranger's upload stays when the query asks for a live take or names the uploader`() {
+        val live = TrackFilter.filterSearchResults(bersuitPage, "sencillamente bersuit en vivo", SearchFilter.ALL)
+        assertTrue("tv" in ids(live))
+        val uploader = TrackFilter.filterSearchResults(bersuitPage, "maximiliano costa sencillamente", SearchFilter.ALL)
+        assertTrue("tv" in ids(uploader))
+    }
+
+    @Test
+    fun `an independent artist's own upload that names nobody on the page stays`() {
+        val page = listOf(
+            bersuit("atv", "Sencillamente", video = false),
+            stranger("indie", "Sencillamente (Canción Propia)", "Juana Independiente"),
+        )
+        val output = TrackFilter.filterSearchResults(page, "sencillamente", SearchFilter.ALL)
+        assertEquals(listOf("atv", "indie"), ids(output))
+    }
+
+    @Test
+    fun `the artist's own UGC-filed channel upload is not a stranger's`() {
+        val page = listOf(
+            bersuit("atv", "Sencillamente", video = false),
+            stranger("vevo", "Bersuit Vergarabat - Sencillamente (Ensayo)", "BersuitVEVO"),
+        )
+        val output = TrackFilter.filterSearchResults(page, "sencillamente", SearchFilter.ALL)
+        assertEquals(listOf("atv", "vevo"), ids(output))
+    }
+
     @Test
     fun `safety fallback never returns empty when all tracks are UGC`() {
         val onlyLeak = SearchResult.Track(song("leak1", "Unreleased Track (Letra)", "Leaks Fan", artistId = null, musicVideoType = TrackFilter.MUSIC_VIDEO_TYPE_UGC))

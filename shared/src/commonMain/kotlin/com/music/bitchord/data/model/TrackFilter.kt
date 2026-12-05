@@ -388,9 +388,11 @@ object TrackFilter {
         if (results.isEmpty()) return results
 
         val trackRows = results.filter { it is SearchResult.Track || it is SearchResult.TopTrack }
+        val reuploads = StrangerReuploads.of(results, query)
+        fun unwanted(song: Song) = isUnwantedUgcForQuery(song, query) || reuploads.isReupload(song)
         val hasCleanTrack = trackRows.any { row ->
             val song = row.songOrNull() ?: return@any false
-            !isUnwantedUgcForQuery(song, query)
+            !unwanted(song)
         }
 
         // Collect artistIds from playable tracks so an unregistered channel that actually
@@ -407,7 +409,7 @@ object TrackFilter {
         val afterTrackFilter = if (trackRows.isNotEmpty() && hasCleanTrack) {
             results.filter { row ->
                 val song = row.songOrNull() ?: return@filter true
-                !isUnwantedUgcForQuery(song, query)
+                !unwanted(song)
             }
         } else {
             results
@@ -423,7 +425,7 @@ object TrackFilter {
             when (row) {
                 is SearchResult.TopTrack, is SearchResult.Track -> {
                     val song = row.songOrNull()
-                    song != null && !isUnwantedUgcForQuery(song, query)
+                    song != null && !unwanted(song)
                 }
                 is SearchResult.Browse -> {
                     classifyBrowseChannel(row.item, trackArtistIds) == BrowseChannelTier.NON_CHANNEL
@@ -507,6 +509,94 @@ object TrackFilter {
         }
         return all.subList(0, insertAt) + extra + all.subList(insertAt, all.size)
     }
+
+    /**
+     * Someone else's upload of a song by an artist this page already shows
+     * officially: "La Soledad - Bersuit Vergarabat" posted by Upa la Vida, or
+     * "Sencillamente (Bersuit) Luna llena en el Luna Park" by a fan who taped
+     * it off TV. Their titles are clean, so [classify] took them for the
+     * artist's own uploads, and for "sencillamente bersuit" two of them sat
+     * above the song itself.
+     *
+     * What gives them away is the page: YouTube files them as UGC, they carry
+     * no artist channel, and their title names an artist that the page holds
+     * official rows or an artist card for, while the uploader is not that
+     * artist. An independent artist's own upload names nobody else, so it
+     * stays; so does an upload whose uploader the query names.
+     */
+    private class StrangerReuploads(
+        private val artistIds: Set<String>,
+        private val artistNames: List<String>,
+        private val queryWords: Set<String>,
+        private val wantsVersions: Boolean,
+    ) {
+        fun isReupload(song: Song): Boolean {
+            if (wantsVersions || artistNames.isEmpty()) return false
+            if (song.musicVideoType != MUSIC_VIDEO_TYPE_UGC) return false
+            if (song.artistId in artistIds || song.artists.any { it.browseId in artistIds }) return false
+            val uploader = fold(song.artist)
+            val uploaderWords = words(song.artist)
+            if (uploaderWords.isNotEmpty() && uploaderWords.all { it in queryWords }) return false
+            val titleWords = words(song.title).toSet()
+            val squashedUploader = uploader.filter { it.isLetterOrDigit() }
+            return artistNames.any { name ->
+                val nameWords = words(name)
+                val named = nameWords.isNotEmpty() && nameWords.all { it in titleWords } ||
+                    nameWords.any { it.length >= 5 && it !in GENERIC_NAME_WORDS && it in titleWords }
+                named && nameWords.none { it.length >= 3 && it in squashedUploader }
+            }
+        }
+
+        companion object {
+            fun of(rows: List<SearchResult>, query: String): StrangerReuploads {
+                val ids = HashSet<String>()
+                val names = LinkedHashSet<String>()
+                rows.forEach { row ->
+                    when (row) {
+                        is SearchResult.Browse -> if (classifyBrowseChannel(row.item) == BrowseChannelTier.REGISTERED_ARTIST) {
+                            ids += row.item.browseId
+                            names += row.item.title
+                        }
+                        is SearchResult.Track, is SearchResult.TopTrack -> {
+                            val song = row.songOrNull() ?: return@forEach
+                            val official = song.musicVideoType == MUSIC_VIDEO_TYPE_ATV ||
+                                song.musicVideoType == MUSIC_VIDEO_TYPE_OMV ||
+                                classify(song) == TrackAuthenticityTier.CATALOG
+                            if (!official) return@forEach
+                            song.artistId?.takeIf { it.isNotBlank() }?.let(ids::add)
+                            song.artists.forEach { ref ->
+                                ref.browseId?.takeIf { it.isNotBlank() }?.let(ids::add)
+                                if (ref.name.isNotBlank()) names += ref.name
+                            }
+                            if (song.artists.isEmpty() && song.artist.isNotBlank()) names += song.artist
+                        }
+                    }
+                }
+                val folded = fold(query)
+                return StrangerReuploads(
+                    artistIds = ids,
+                    artistNames = names.toList(),
+                    queryWords = words(query).toSet(),
+                    wantsVersions = QUERY_LYRICS_INTENT.containsMatchIn(folded) ||
+                        QUERY_ALTERATION_INTENT.containsMatchIn(folded) ||
+                        QUERY_REMIX_COVER_INTENT.containsMatchIn(folded) ||
+                        QUERY_LIVE_INTENT.containsMatchIn(folded),
+                )
+            }
+        }
+    }
+
+    /** A query for a live take: a fan's concert recording is then what is asked for. */
+    private val QUERY_LIVE_INTENT = Regex(
+        """\b(?:en\s+vivo|ao\s+vivo|live|concierto|concert|recital|show|tv)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Words that name no one on their own: "Banda" or "Orquesta" in a title is not a credit. */
+    private val GENERIC_NAME_WORDS = setOf(
+        "banda", "grupo", "orquesta", "orchestra", "band", "music", "musica", "official", "oficial",
+        "records", "the", "los", "las", "feat", "featuring",
+    )
 
     private const val SONGS_CONSIDERED_FOR_ALL = 10
     private const val SONGS_ADDED_TO_ALL = 2
