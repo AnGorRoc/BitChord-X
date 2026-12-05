@@ -19,7 +19,7 @@ Report it privately through GitHub: go to the repository's **Security** tab and 
 Please include:
 
 - what the problem is and what an attacker could do with it
-- the affected part (Android app, Desktop app, TV, Wear OS, web app, browser extension or Listen Together server) and version
+- the affected part (Android app, Desktop app, TV, Wear OS or Listen Together server) and version
 - steps to reproduce, or a proof of concept
 - anything you know about a fix
 
@@ -29,7 +29,7 @@ BitChord-X is maintained by volunteers. We aim to acknowledge a report within 7 
 
 In scope:
 
-- The BitChord-X apps in this repository: Android (phone, TV, Wear OS), Desktop (Windows, macOS, Linux), the web app and the browser extension
+- The BitChord-X apps in this repository: Android (phone, TV, Wear OS) and Desktop (Windows, macOS, Linux)
 - The Listen Together server in `backend/`
 - How BitChord-X stores and sends account data: Discord, Google, Spotify and Drive sign-ins, SMB/WebDAV credentials, backups and party codes
 - The build and release pipeline in `.github/workflows`
