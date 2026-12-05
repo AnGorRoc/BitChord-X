@@ -56,10 +56,10 @@
 
 #### Connectivity & Accounts
 - **Sign in with your Google account** for personalized content.
-- **Spotify integration** — import and sync your playlists and Liked Songs with destination selection and retry.
+- **Spotify & Apple Music import** — import and sync your playlists and Liked Songs with destination selection and retry; imported copies follow the original.
 - **Listen Together (Party Mode)** — synchronize playback with friends with permanent QR code sharing and instant code joins.
 - **Connect** — your phone and PC see each other: hand playback over, or use one as the speaker and another as the remote.
-- **Explore charts** — regional charts, new releases and daily topics.
+- **Explore charts** — regional charts, new releases and a daily discovery row picked from your taste.
 - **Dynamic Radio & Origin Tracking** — contextual radio stations and source badges.
 - **Discord Rich Presence** — in-app login, live track/artist/album and progress.
 - **Anonymous telemetry** — full by default, minimal or off by choice in Settings; never your account, IP or listening history. See [docs/telemetry.md](docs/telemetry.md).
@@ -74,8 +74,10 @@
 - **Liquid Glass & 120 FPS UI** — translucent frosted-glass styling via Haze, dock compaction on scroll with inline miniplayer, and fluid spring animations.
 - **Kinetic & Morph Controls** — native play/pause icon morphing, kinetic skips with elastic spring kick, and hold-and-slide navigation gestures.
 - **Immersive Player Mode** — cover art reflection, atmospheric veil, and HSL-based dynamic ambient lighting.
+- **Colour themes** — 33 built-in themes with light and dark looks, previewed on the app's own screens, plus your own themes shared as a code between phone and PC.
 - **Animated album canvas** — motion artwork on the now-playing screen.
 - **Word-synced lyrics** — syllable-level highlighting, centered active line, and optional lyric line above scrubber.
+- **Search by lyrics** — type a line you remember and the song it belongs to rises to the top, with the line shown under it.
 - **Lyrics providers** — credit to [lrc.red](https://lrc.red), [BiniLyrics](https://github.com/binimum), [BetterLyrics](https://github.com/better-lyrics/better-lyrics), [PaxSenix](https://lyrics.paxsenix.org), [LyricsPlus](https://github.com/ibratabian17/YouLyPlus), [SimpMusic](https://github.com/maxrave-dev/SimpMusic), [Unison](https://unison.boidu.dev), [Megalobiz](https://www.megalobiz.com), [KuGou](https://www.kugou.com), [LRCLIB](https://lrclib.net), [Musixmatch](https://www.musixmatch.com) and [Genius](https://genius.com).
 - **Replay & Artist Facts** — listening stats with stories, artist biographies, signatures, and lyric share cards.
 
@@ -109,8 +111,8 @@ On top of the original feature set, BitChord-X adds:
 - **Immersive Visuals** — Cover art reflection, atmospheric veil, 120fps liquid glass optimizations, and HSL-tuned artist gradients.
 - **Listen Together (Party Mode)** — Real-time synchronized listening with interactive QR code zoom modal and code sharing enabled by default.
 - **Connect** — Your own devices see each other: hand playback over, or use one as the speaker and another as the remote. Parties no longer need a signed-in account.
-- **Explore with charts** — Regional charts, new releases and daily topics on a Bento genre grid, on phone and desktop.
-- **Enhanced Spotify Sync** — Dedicated import dialog with destination selection, match diagnostics, skipped tracks review, and background retry.
+- **Explore with charts** — Regional charts, new releases and a daily discovery row on a Bento genre grid, on phone and desktop.
+- **Enhanced Spotify Sync & Apple Music Import** — Dedicated import dialog with destination selection, match diagnostics, skipped tracks review, background retry, and imported copies refreshed from their source.
 - **Hi-Res Lossless & Network Streaming** — Real FLAC up to 24-bit with failover and custom providers, plus SMB and WebDAV network folders.
 - **Dynamic Radio & Source Origin** — Rich radio detail pages and contextual playback origin indicators.
 - **Replay & Discovery** — End-of-year/periodic Replay with stories, Artist Facts, signatures, and shareable lyric cards.
@@ -137,7 +139,7 @@ BitChord-X is available for Android and Desktop (Windows, macOS, and Linux).
 </div>
 
 ### Android
-Grab the latest signed APK from the [Releases](https://github.com/AnGorRoc/BitChord-X/releases) page. Phones with a 64-bit ARM processor (almost every current phone) can use either the universal APK or the smaller `arm64-v8a` one; the other processor types (32-bit ARM, x86) are no longer built separately. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
+Grab the latest signed APK from the [Releases](https://github.com/AnGorRoc/BitChord-X/releases) page. Phones with a 64-bit ARM processor (almost every current phone) can use either the universal APK or the smaller `arm64-v8a` one, and older 32-bit ARM phones get an `armeabi-v7a` one; x86 is only covered by the universal APK. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
 
 ### Desktop (Windows, macOS, Linux)
 Standalone installers and portable packages are provided for each release with all dependencies bundled (no separate JDK required):
