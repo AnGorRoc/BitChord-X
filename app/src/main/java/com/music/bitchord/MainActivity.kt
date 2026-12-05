@@ -378,7 +378,7 @@ import com.music.bitchord.data.canvas.keyColors
 import com.music.bitchord.ui.theme.SystemBarIcons
 import com.music.bitchord.ui.easteregg.viceEasterEgg
 import com.music.bitchord.ui.utils.guardSheetFromContentTouches
-import com.music.bitchord.ui.utils.rememberIosOverscrollFactory
+import com.music.bitchord.ui.utils.rememberStretchOverscrollFactory
 import com.music.bitchord.ui.performance.resolvePerformanceRefreshRate
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -507,7 +507,7 @@ class MainActivity : AppCompatActivity() {
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
-            val iosOverscrollFactory = rememberIosOverscrollFactory()
+            val stretchOverscrollFactory = rememberStretchOverscrollFactory()
             val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
             val composeView = LocalView.current
             LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
@@ -549,7 +549,7 @@ class MainActivity : AppCompatActivity() {
                     CompositionLocalProvider(
                         // A swiped row shows the ⋮ menu's own icon for the action it stands for.
                         LocalSwipeActionIcons provides swipeActionIcons,
-                        LocalOverscrollFactory provides iosOverscrollFactory,
+                        LocalOverscrollFactory provides stretchOverscrollFactory,
                         LocalLiquidGlassEnabled provides liquidGlassEnabled,
                         LocalAppBackdrop provides appBackdrop,
                     ) {
