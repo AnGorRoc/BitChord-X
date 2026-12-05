@@ -57,9 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import com.music.bitchord.data.DailyDiscovery
 import com.music.bitchord.data.ListenerTaste
@@ -82,7 +79,6 @@ import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.PullToRefresh
 import com.music.bitchord.ui.components.ShimmerBox
 import com.music.bitchord.ui.components.feedSkeleton
-import java.util.Calendar
 import java.util.Locale
 
 internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {

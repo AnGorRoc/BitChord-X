@@ -2,7 +2,6 @@ package com.music.bitchord.data.search
 
 import com.music.bitchord.data.lyrics.GeniusSearch
 import com.music.bitchord.data.model.LyricSearchAnswer
-import com.music.bitchord.data.model.LyricSearchHit
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import kotlinx.coroutines.CompletableDeferred
