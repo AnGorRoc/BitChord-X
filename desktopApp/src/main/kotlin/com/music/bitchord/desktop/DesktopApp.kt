@@ -6016,7 +6016,7 @@ private fun DesktopTopBar(
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                DesktopStrings["offline_mode", "Offline"],
+                                DesktopStrings["d_offline", "Offline"],
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Ink,
                                 fontWeight = FontWeight.Medium,

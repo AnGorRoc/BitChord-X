@@ -967,4 +967,8 @@
     <string name="feedback_hours_ago">há %d h</string>
     <string name="feedback_days_ago">há %d d</string>
     <string name="feedback_name_hint_pc">As respostas usarão este nome. Fica salvo apenas neste computador e nunca é enviado. Se vazio, usa o primeiro nome da sua conta.</string>
+    <plurals name="track_count_plural">
+        <item quantity="one">%1$d faixa</item>
+        <item quantity="other">%1$d faixas</item>
+    </plurals>
 </resources>

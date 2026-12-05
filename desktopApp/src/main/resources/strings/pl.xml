@@ -995,4 +995,10 @@
     <string name="feedback_hours_ago">%d godz. temu</string>
     <string name="feedback_days_ago">%d dni temu</string>
     <string name="feedback_name_hint_pc">W odpowiedziach pojawi się to imię. Zostaje ono na tym komputerze i nigdy nie jest wysyłane. Puste pole oznacza imię z Twojego konta.</string>
+    <plurals name="track_count_plural">
+        <item quantity="one">%1$d utwór</item>
+        <item quantity="few">%1$d utwory</item>
+        <item quantity="many">%1$d utworów</item>
+        <item quantity="other">%1$d utworów</item>
+    </plurals>
 </resources>

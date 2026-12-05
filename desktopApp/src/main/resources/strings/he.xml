@@ -967,4 +967,8 @@
     <string name="feedback_hours_ago">לפני %d שע'</string>
     <string name="feedback_days_ago">לפני %d ימ'</string>
     <string name="feedback_name_hint_pc">תשובות יפנו אליך בשם זה. הוא נשאר במחשב זה ולעולם אינו נשלח. שדה ריק ישתמש בשם הפרטי של חשבונך.</string>
+    <plurals name="track_count_plural">
+        <item quantity="one">רצועה %1$d</item>
+        <item quantity="other">%1$d רצועות</item>
+    </plurals>
 </resources>

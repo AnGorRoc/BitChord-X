@@ -947,4 +947,7 @@
     <string name="feedback_hours_ago">%d 小時前</string>
     <string name="feedback_days_ago">%d 天前</string>
     <string name="feedback_name_hint_pc">回覆將使用此名稱稱呼您。它僅儲存在本電腦上，絕不會上傳。留空將使用您帳戶的名字。</string>
+    <plurals name="track_count_plural">
+        <item quantity="other">%1$d 首曲目</item>
+    </plurals>
 </resources>

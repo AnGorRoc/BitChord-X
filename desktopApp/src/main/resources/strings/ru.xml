@@ -985,4 +985,10 @@
     <string name="feedback_hours_ago">%d ч. назад</string>
     <string name="feedback_days_ago">%d дн. назад</string>
     <string name="feedback_name_hint_pc">В ответах к вам будут обращаться по этому имени. Оно остаётся на этом компьютере и не передаётся. Пустое поле использует имя вашего аккаунта.</string>
+    <plurals name="track_count_plural">
+        <item quantity="one">%1$d трек</item>
+        <item quantity="few">%1$d трека</item>
+        <item quantity="many">%1$d треков</item>
+        <item quantity="other">%1$d треков</item>
+    </plurals>
 </resources>
