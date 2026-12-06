@@ -1255,6 +1255,8 @@
     <string name="song_info_unavailable">ไม่มีข้อมูล</string>
     <string name="song_info_error">ไม่สามารถโหลดข้อมูลบางส่วนได้</string>
     <string name="song_info_retry">ลองอีกครั้ง</string>
+    <string name="song_credits">เครดิต</string>
+    <string name="song_credits_none">YouTube Music ไม่มีเครดิตของเพลงนี้</string>
     <string name="no_audio_version">ไม่พบเวอร์ชันเสียงสำหรับวิดีโอนี้</string>
     <string name="no_video_version">ไม่พบเวอร์ชันวิดีโอสำหรับเพลงนี้</string>
     <string name="version_switch_in_party">ทุกคนใน \'ฟังด้วยกัน\' จะได้ยินเวอร์ชันเดียวกัน</string>

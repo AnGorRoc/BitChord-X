@@ -1271,6 +1271,8 @@
     <string name="song_info_unavailable">उपलब्ध नहीं</string>
     <string name="song_info_error">कुछ जानकारी लोड नहीं हो सकी।</string>
     <string name="song_info_retry">फिर से कोशिश करें</string>
+    <string name="song_credits">क्रेडिट</string>
+    <string name="song_credits_none">YouTube Music के पास इस गाने के क्रेडिट नहीं हैं।</string>
     <string name="no_audio_version">इस वीडियो के लिए कोई ऑडियो संस्करण नहीं मिला</string>
     <string name="no_video_version">इस गाने के लिए कोई वीडियो संस्करण नहीं मिला</string>
     <string name="version_switch_in_party">\'साथ में सुनें\' में हर कोई एक ही संस्करण सुनता है</string>

@@ -1249,6 +1249,8 @@
     <string name="song_info_unavailable">Tidak tersedia</string>
     <string name="song_info_error">Sebagian informasi tidak dapat dimuat.</string>
     <string name="song_info_retry">Coba lagi</string>
+    <string name="song_credits">Kredit</string>
+    <string name="song_credits_none">YouTube Music tidak punya kredit untuk lagu ini.</string>
     <string name="no_audio_version">Tidak ada versi audio yang ditemukan untuk video ini</string>
     <string name="no_video_version">Tidak ada versi video yang ditemukan untuk lagu ini</string>
     <string name="version_switch_in_party">Semua orang di Dengarkan Bersama mendengar versi yang sama</string>

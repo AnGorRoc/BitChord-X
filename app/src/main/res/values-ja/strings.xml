@@ -1250,6 +1250,8 @@
     <string name="song_info_unavailable">情報なし</string>
     <string name="song_info_error">一部の情報を読み込めませんでした。</string>
     <string name="song_info_retry">再試行</string>
+    <string name="song_credits">クレジット</string>
+    <string name="song_credits_none">YouTube Music にはこの曲のクレジットがありません。</string>
     <string name="no_audio_version">この動画の音声バージョンが見つかりませんでした</string>
     <string name="no_video_version">この曲の動画バージョンが見つかりませんでした</string>
     <string name="version_switch_in_party">「一緒に聴く」の参加者全員が同じバージョンを聴きます</string>

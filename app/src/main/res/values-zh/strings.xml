@@ -1249,6 +1249,8 @@
     <string name="song_info_unavailable">暂无信息</string>
     <string name="song_info_error">部分信息无法加载。</string>
     <string name="song_info_retry">重试</string>
+    <string name="song_credits">制作人员</string>
+    <string name="song_credits_none">YouTube Music 没有这首歌的制作人员信息。</string>
     <string name="no_audio_version">未找到此视频的纯音频版本</string>
     <string name="no_video_version">未找到此歌曲的视频版本</string>
     <string name="version_switch_in_party">“一起听”中的每个人都收听相同的版本</string>

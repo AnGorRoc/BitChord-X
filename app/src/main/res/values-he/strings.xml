@@ -1276,6 +1276,8 @@
     <string name="song_info_unavailable">לא זמין</string>
     <string name="song_info_error">לא ניתן לטעון חלק מהמידע.</string>
     <string name="song_info_retry">ניסיון חוזר</string>
+    <string name="song_credits">קרדיטים</string>
+    <string name="song_credits_none">ל-YouTube Music אין קרדיטים לשיר הזה.</string>
     <string name="no_audio_version">לא נמצאה גרסת שמע לסרטון זה</string>
     <string name="no_video_version">לא נמצאה גרסת וידאו לשיר זה</string>
     <string name="version_switch_in_party">כולם ב\'האזנה יחד\' שומעים את אותה הגרסה</string>

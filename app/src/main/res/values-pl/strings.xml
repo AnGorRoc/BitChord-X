@@ -1313,6 +1313,8 @@
     <string name="song_info_unavailable">Niedostępne</string>
     <string name="song_info_error">Nie udało się wczytać części informacji.</string>
     <string name="song_info_retry">Spróbuj ponownie</string>
+    <string name="song_credits">Twórcy</string>
+    <string name="song_credits_none">YouTube Music nie ma informacji o twórcach tego utworu.</string>
     <string name="no_audio_version">Nie znaleziono wersji audio dla tego wideo</string>
     <string name="no_video_version">Nie znaleziono wersji wideo dla tego utworu</string>
     <string name="version_switch_in_party">Wszyscy w „Słuchajcie razem” słyszą tę samą wersję</string>

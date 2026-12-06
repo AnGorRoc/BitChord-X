@@ -1195,6 +1195,8 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="song_info_unavailable">Không có thông tin</string>
     <string name="song_info_error">Không thể tải một số thông tin.</string>
     <string name="song_info_retry">Thử lại</string>
+    <string name="song_credits">Ghi công</string>
+    <string name="song_credits_none">YouTube Music không có thông tin ghi công cho bài hát này.</string>
     <string name="no_audio_version">Không tìm thấy phiên bản âm thanh cho video này</string>
     <string name="no_video_version">Không tìm thấy phiên bản video cho bài hát này</string>
     <string name="version_switch_in_party">Mọi người trong Cùng nghe đều nghe cùng một phiên bản</string>

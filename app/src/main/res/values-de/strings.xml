@@ -1271,6 +1271,8 @@
     <string name="song_info_unavailable">Nicht verfügbar</string>
     <string name="song_info_error">Einige Informationen konnten nicht geladen werden.</string>
     <string name="song_info_retry">Erneut versuchen</string>
+    <string name="song_credits">Mitwirkende</string>
+    <string name="song_credits_none">YouTube Music hat keine Mitwirkenden für diesen Song.</string>
     <string name="no_audio_version">Keine reine Audioversion für dieses Video gefunden</string>
     <string name="no_video_version">Keine Videoversion für diesen Song gefunden</string>
     <string name="version_switch_in_party">Jeder in „Gemeinsam hören“ hört dieselbe Version</string>

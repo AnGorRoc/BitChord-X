@@ -1163,6 +1163,8 @@
     <string name="song_info_unavailable">Mevcut değil</string>
     <string name="song_info_error">Bazı bilgiler yüklenemedi.</string>
     <string name="song_info_retry">Tekrar dene</string>
+    <string name="song_credits">Emeği geçenler</string>
+    <string name="song_credits_none">YouTube Music\'te bu şarkının emeği geçenler bilgisi yok.</string>
     <string name="artist_signatures">Sanatçı imzaları</string>
     <string name="artist_signatures_subtitle">Apple Music\'te başlık logosu yokken el yazısı imza gösterir</string>
     <string name="artist_signatures_url">İmza API URL\'si</string>

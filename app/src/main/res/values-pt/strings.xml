@@ -1308,6 +1308,8 @@
     <string name="song_info_unavailable">Não disponível</string>
     <string name="song_info_error">Não foi possível carregar algumas informações.</string>
     <string name="song_info_retry">Tentar novamente</string>
+    <string name="song_credits">Créditos</string>
+    <string name="song_credits_none">O YouTube Music não tem créditos para esta música.</string>
     <string name="no_audio_version">Nenhuma versão em áudio encontrada para este vídeo</string>
     <string name="no_video_version">Nenhuma versão em vídeo encontrada para esta música</string>
     <string name="version_switch_in_party">Todos no Ouvir Juntos ouvem a mesma versão</string>

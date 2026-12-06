@@ -1229,6 +1229,8 @@
     <string name="song_info_unavailable">暫無資訊</string>
     <string name="song_info_error">部分資訊無法載入。</string>
     <string name="song_info_retry">重試</string>
+    <string name="song_credits">製作人員</string>
+    <string name="song_credits_none">YouTube Music 沒有這首歌的製作人員資訊。</string>
     <string name="wear_os_section">適用於 Wear OS 的 BitChord</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">你的手錶</string>

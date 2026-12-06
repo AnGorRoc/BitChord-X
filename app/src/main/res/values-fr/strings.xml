@@ -1272,6 +1272,8 @@
     <string name="song_info_unavailable">Non disponible</string>
     <string name="song_info_error">Certaines informations n’ont pas pu être chargées.</string>
     <string name="song_info_retry">Réessayer</string>
+    <string name="song_credits">Crédits</string>
+    <string name="song_credits_none">YouTube Music n\'a pas de crédits pour ce titre.</string>
     <string name="no_audio_version">Aucune version audio seule trouvée pour cette vidéo</string>
     <string name="no_video_version">Aucune version vidéo trouvée pour ce titre</string>
     <string name="version_switch_in_party">Tous les participants à Écouter ensemble entendent la même version</string>
