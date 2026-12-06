@@ -41,8 +41,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -135,6 +139,16 @@ private val IosMenuShadowShape: Shape = RoundedCornerShape(26.dp)
 
 /** Wide enough for "Remove from listening history" on one line or two. */
 val IosMenuWidth = 256.dp
+
+/** What the panel grows to for a page of its own, such as Song Info. */
+val IosMenuPageWidth = 340.dp
+
+/**
+ * Held true by a menu's content while it shows a page that wants more room
+ * than its rows; the popover widens to [IosMenuPageWidth] for as long. Null
+ * where the menu is drawn in a frame that can't grow.
+ */
+val LocalIosMenuWide = staticCompositionLocalOf<MutableState<Boolean>?> { null }
 
 /**
  * Shadow, slab and rim — the menu's material, adhering to Spotify modal styling.
@@ -516,6 +530,15 @@ fun <T : Any> IosMenuPopover(
     // sheet's own dismiss, and back would take the player down under the menu.
     PlayerBackHandler(enabled = open, onBack = onDismiss)
 
+    // A page the rows open in place (Song Info, Credits) asks for more room;
+    // the panel grows into it rather than a second popup opening on top.
+    val wide = remember(menuItem) { mutableStateOf(false) }
+    val panelWidthDp by animateDpAsState(
+        targetValue = if (wide.value) IosMenuPageWidth else IosMenuWidth,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f),
+        label = "menuPanelWidth",
+    )
+
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val scrim = Color.Black.copy(alpha = if (dark) 0.55f else 0.28f)
     val insets = WindowInsets.safeDrawing
@@ -575,7 +598,9 @@ fun <T : Any> IosMenuPopover(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .padding(vertical = 8.dp),
                 ) {
-                    content(menuItem)
+                    CompositionLocalProvider(LocalIosMenuWide provides wide) {
+                        content(menuItem)
+                    }
                 }
             }
         },
@@ -587,7 +612,7 @@ fun <T : Any> IosMenuPopover(
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
 
         val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
-        val panelWidth = IosMenuWidth.roundToPx().coerceAtMost(width - margin * 2)
+        val panelWidth = panelWidthDp.roundToPx().coerceAtMost(width - margin * 2)
         val panel = measurables[2].measure(
             Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)),
         )
