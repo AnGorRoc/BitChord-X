@@ -1042,36 +1042,6 @@ internal fun PipelineRule(modifier: Modifier = Modifier.padding(start = 52.dp, e
     )
 }
 
-/** Full-bleed closing action, [AlertAction]'s shape fixed to this screen's white-on-dark palette. */
-@Composable
-internal fun PipelineDoneAction(label: String, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ACTION_HEIGHT)
-            .background(
-                if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent,
-            )
-            .clickable(
-                indication = null,
-                interactionSource = interactionSource,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
-                fontWeight = FontWeight.W600,
-            ),
-            color = Color.White,
-        )
-    }
-}
-
 @Composable
 private fun PipelineNote(text: String) {
     Text(
