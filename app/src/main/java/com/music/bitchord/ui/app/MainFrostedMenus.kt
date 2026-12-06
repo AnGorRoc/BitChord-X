@@ -174,7 +174,8 @@ internal fun FrostedMenuPanel(
     ) {
         Surface(
             color = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            // The song menus' neutral ink, not the theme's tinted one.
+            contentColor = com.music.bitchord.ui.components.iosMenuColors().label,
             shape = shape,
             modifier = Modifier
                 .padding(top = 56.dp, end = 20.dp)
