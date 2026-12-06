@@ -7,6 +7,15 @@ import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.R
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import com.music.bitchord.ui.player.PlayerBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -194,12 +203,16 @@ fun SongActionsMenu(
     /** The player's own "Credits" row: who sang, wrote and produced the playing track. */
     showCredits: Boolean = false,
 ) {
-    var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
-    var showingCredits by remember(song.videoId) { mutableStateOf(false) }
-    if (showingCredits) SongCreditsDialog(song) { showingCredits = false }
-    var pickingSleepTimer by remember { mutableStateOf(false) }
-    // A menu has no pages to swap, so Song Info opens as a dialog.
-    if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
+    // Song Info, Credits and the sleep timer open as pages of this same menu,
+    // which grows to hold them, rather than as a second popup on top of it.
+    var page by remember(song.videoId) { mutableStateOf(MenuPage.Rows) }
+    val wide = LocalIosMenuWide.current
+    DisposableEffect(page, wide) {
+        wide?.value = page == MenuPage.SongInfo || page == MenuPage.Credits
+        onDispose { wide?.value = false }
+    }
+    // Back steps out of a page before it closes the menu.
+    PlayerBackHandler(enabled = page != MenuPage.Rows) { page = MenuPage.Rows }
     // Neutral rather than the sleeve's colours: the panel floats over the page
     // or the player, and an accent pitched against the artwork's tint is not
     // guaranteed to read against the panel.
@@ -402,11 +415,11 @@ fun SongActionsMenu(
             ) { onOpenArtist(id) }
         }
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
-            showingSongInfo = true
+            page = MenuPage.SongInfo
         }
         if (showCredits && !isOffline) {
             ActionRow(SfIcons.Groups, stringResource(R.string.song_credits), accent = palette.accent) {
-                showingCredits = true
+                page = MenuPage.Credits
             }
         }
 
@@ -420,7 +433,7 @@ fun SongActionsMenu(
                     label = stringResource(R.string.sleep_timer),
                     value = sleepTimerStatus(),
                     accent = palette.accent,
-                ) { pickingSleepTimer = true }
+                ) { page = MenuPage.SleepTimer }
             }
             // The same popup "Mixing" opens mid-blend, on the transition
             // still to come.
@@ -461,16 +474,47 @@ fun SongActionsMenu(
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            // The player's menu has the sleep timer, and swaps its rows for
-            // the picker in place.
-            if (pickingSleepTimer) {
-                SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
-            } else {
-                rows()
+            // The rows swap for a page in place, the panel's size following.
+            AnimatedContent(
+                targetState = page,
+                transitionSpec = {
+                    fadeIn(tween(durationMillis = 200, delayMillis = 90)) togetherWith
+                        fadeOut(tween(durationMillis = 90)) using
+                        SizeTransform(clip = true) { _, _ -> spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f) }
+                },
+                label = "songMenuPage",
+            ) { shown ->
+                Column(Modifier.fillMaxWidth()) {
+                    when (shown) {
+                        MenuPage.Rows -> rows()
+                        MenuPage.SleepTimer -> SleepTimerPicker(palette = palette, onBack = { page = MenuPage.Rows })
+                        MenuPage.SongInfo -> {
+                            SleepTimerHeader(
+                                title = stringResource(R.string.song_info),
+                                subtitle = listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" · "),
+                                onBack = { page = MenuPage.Rows },
+                            )
+                            HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+                            SongInfoBody(song)
+                        }
+                        MenuPage.Credits -> {
+                            SleepTimerHeader(
+                                title = stringResource(R.string.song_credits),
+                                subtitle = listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" · "),
+                                onBack = { page = MenuPage.Rows },
+                            )
+                            HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+                            SongCreditsBody(song)
+                        }
+                    }
+                }
             }
         }
     }
 }
+
+/** What the track menu is showing: its rows, or one of the pages they open in place. */
+private enum class MenuPage { Rows, SleepTimer, SongInfo, Credits }
 
 /**
  * Row density and layout, set by whichever surface the rows are drawn on: the
@@ -750,6 +794,8 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
                 fontSize = 14.sp,
                 lineHeight = 17.sp,
                 color = colors.secondaryLabel,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

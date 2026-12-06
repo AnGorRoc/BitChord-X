@@ -143,6 +143,31 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * Song Info as a page of the track menu, which grows to hold it: the same
+ * rows and credits as the card, at their full height — the menu scrolls —
+ * with a retry in place of the error when the lookup failed.
+ */
+@Composable
+internal fun SongInfoBody(song: Song) {
+    var retry by remember(song.videoId) { mutableIntStateOf(0) }
+    val info by produceState<SongInfo?>(null, song, retry) {
+        value = null
+        value = SongInfoRepository.load(song)
+    }
+    Column(Modifier.fillMaxWidth()) {
+        SongInfoStandardRows(info, song)
+        info?.credits?.takeIf { it.isNotEmpty() }?.forEach { credit ->
+            AlertRule(Modifier.padding(start = 16.dp))
+            SongInfoCreditRow(role = credit.role, names = credit.text)
+        }
+        if (info?.failed == true) {
+            AlertRule()
+            AlertAction(label = stringResource(R.string.song_info_retry), emphasised = false, onClick = { retry++ })
+        }
+    }
+}
+
 @Composable
 private fun SongInfoStandardRows(info: SongInfo?, song: Song) {
     val unavailable = stringResource(R.string.song_info_unavailable)
