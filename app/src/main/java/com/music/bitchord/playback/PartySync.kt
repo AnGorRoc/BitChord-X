@@ -5,7 +5,9 @@ import androidx.media3.common.Player
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.listentogether.spotify.SpotifyJamBridge
 import com.music.bitchord.data.listentogether.ListenTogether
+import com.music.bitchord.data.listentogether.PartyPlayheadController
 import com.music.bitchord.data.listentogether.PartyTrack
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.listentogether.partyQueueIndexOf
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
@@ -77,10 +79,19 @@ import kotlin.math.abs
  *    early by exactly that lead — and being *consistently* early is worse than
  *    being occasionally late, because it is below the drift limit and would
  *    never be corrected. So a resume waits out [ListenTogether.msUntilStart].
- *  - **Drift is corrected by seeking, and only when it is real.** A seek is
- *    audible, so [DRIFT_LIMIT_MS] is set well above the jitter of two decoders
- *    running independently and at the level of an actual desync — a buffering
- *    stall, a doze, a device that came back from a tunnel.
+ *  - **The playhead is steered, not shoved.** Two devices in one room are heard
+ *    as an echo from a few tens of milliseconds apart, so "close enough" is far
+ *    tighter than any seek threshold could be without seeking all the time.
+ *    [followPlayhead] reads the player ten times a second and hands the error
+ *    to a [PartyPlayheadController], which closes small errors by running the
+ *    tempo a few percent fast or slow (time-stretched, so the pitch holds) and
+ *    only seeks past a few hundred milliseconds — landing ahead by what this
+ *    device's seeks have been measured to cost. While it steers it owns the
+ *    tempo: the listener's own speed and Skip silence both move the playhead
+ *    off the party's clock, and are put back on the way out.
+ *  - **A resume is pre-rolled.** During the lead the server gives a resume, the
+ *    paused player is seeked to the resume position and buffers there, so the
+ *    scheduled instant costs only the output starting.
  *  - **Position is only trusted once the clock is.** Before the first
  *    ping/pong there is no measured offset, so track and play/pause are applied
  *    and the playhead is left alone rather than seeked to a guess.
@@ -117,26 +128,31 @@ class PartySync(
     private var awaitPlaybackSeq = Long.MAX_VALUE
     private var awaitQueueSeq = Long.MAX_VALUE
 
-    /** Tracks last seen playback anchor properties to differentiate playback controls from queue updates. */
-    private var lastAnchorMs = 0L
-    private var lastPositionMs = 0L
-    private var lastTrackId: String? = null
-    private var lastIsPlaying = false
-
     /** Guards against re-issuing a load for a track already being loaded. */
     private var loadingVideoId: String? = null
 
+    /** Steers the playhead onto the party's. See [followPlayhead]. */
+    private val playhead = PartyPlayheadController()
+
     /**
-     * The last party control this device has put itself exactly on.
-     *
-     * A control is a discontinuity — everybody is meant to land on the same
-     * instant, precisely — whereas the time between controls is a slow drift
-     * worth tolerating. So a seq not yet aligned to is matched exactly, and
-     * after that [DRIFT_LIMIT_MS] applies. Without this the device that *issued*
-     * a control keeps whatever head start issuing it gave it: below the drift
-     * limit, so never corrected, and permanent.
+     * The tempo this class has put on the player while it steers, or null while
+     * the player's tempo and Skip silence are the listener's own.
      */
-    private var alignedSeq = -1L
+    private var tempoApplied: Float? = null
+    private var tempoPlayer: Player? = null
+
+    /**
+     * The player took a tempo and kept running at 1x: a bit-perfect output, which
+     * hands the stream to the DAC untouched. Corrected by seeking alone from then on.
+     */
+    private var tempoRefused = false
+
+    /** The jump leads last written to storage; see [followPlayhead]. */
+    private var savedSeekLead = 0L
+    private var savedStartLead = 0L
+
+    /** What [followPlayhead] last saw it steering, so a change of track or control starts it afresh. */
+    private var steeredKey: SteerKey? = null
 
     /**
      * A resume this device has accepted but not yet performed.
@@ -183,13 +199,8 @@ class PartySync(
     @Volatile
     private var rejoining = false
 
-    /** Consecutive over-limit readings. See the drift branch of [reconcile]. */
-    private var driftStrikes = 0
-
-    /** When the player may next be seeked for drift, having just been. */
-    private var driftCooldownUntilMs = 0L
-
     private var lastPartyCode: String? = null
+    private var lastLoggedSeq = -1L
 
     /** Whether the player was already silenced for a "play from the host only" party. */
     private var silencedForParty = false
@@ -201,6 +212,11 @@ class PartySync(
     private var leftSilence = false
 
     fun start() {
+        ListenTogether.savedJumpLeads()?.let { (seek, start) ->
+            playhead.restoreLeads(seek, start)
+            savedSeekLead = playhead.seekLeadMs
+            savedStartLead = playhead.startLeadMs
+        }
         jobs += scope.launch {
             ListenTogether.state
                 // A new state, or leaving/joining. Not every field: this exists
@@ -209,6 +225,11 @@ class PartySync(
                 .map { ReconcileKey(it.playback.seq, it.queue.seq, it.code, it.clockSynced) }
                 .distinctUntilChanged()
                 .collect { key ->
+                    if (key.seq != lastLoggedSeq) {
+                        lastLoggedSeq = key.seq
+                        val pb = ListenTogether.state.value.playback
+                        Log.d(TAG, "party control ${pb.seq} by ${pb.updatedBy?.take(6)}: playing=${pb.isPlaying} at ${pb.positionMs}ms, starts in ${ListenTogether.msUntilStart()}ms")
+                    }
                     if (key.code != lastPartyCode) {
                         val wasInParty = lastPartyCode != null
                         val nowInParty = key.code != null
@@ -240,6 +261,12 @@ class PartySync(
                 // socket is already up, or when there is no party.
                 if (ListenTogether.state.value.inParty) ListenTogether.ensureConnected()
                 reconcile()
+            }
+        }
+        jobs += scope.launch {
+            while (true) {
+                delay(PLAYHEAD_TICK_MS)
+                followPlayhead()
             }
         }
     }
@@ -520,10 +547,6 @@ class PartySync(
             // draw that wait forever.
             deferredPlayPending = false
             locallyPaused = false
-            lastAnchorMs = 0L
-            lastPositionMs = 0L
-            lastTrackId = null
-            lastIsPlaying = false
             leftSilence = false
             return
         }
@@ -626,11 +649,20 @@ class PartySync(
         // and the clock has been measured, both checked above.
         val want = ListenTogether.partyPositionMs()
         if (!exo.playWhenReady) {
+            val now = SystemClock.elapsedRealtime()
             val wait = ListenTogether.msUntilStart()
             if (wait > 0) {
-                // The party's resume is scheduled, not immediate. Wake up for
-                // it rather than waiting for the next tick, which could be most
-                // of a tick late — and late is what this is here to avoid.
+                // The party's resume is scheduled, not immediate. The lead is
+                // spent getting ready: the player goes to where the party will
+                // start, plus what starting the output has been measured to
+                // cost here, and buffers there — so the instant itself only has
+                // to press play. Repeated on every pass through here, harmlessly:
+                // it seeks only when it is not already there.
+                val at = playhead.aim(target.positionMs, PartyPlayheadController.Jump.START, now) +
+                    ListenTogether.outputDelayMs.value
+                if (abs(exo.currentPosition - at) > PREROLL_TOLERANCE_MS) exo.seekTo(at)
+                // Wake up for it rather than waiting for the next tick, which
+                // could be most of a tick late — and late is what this avoids.
                 startJob?.cancel()
                 startJob = scope.launch {
                     delay(wait)
@@ -638,11 +670,16 @@ class PartySync(
                 }
                 return
             }
-            if (want != null) exo.seekTo(want)
+            if (want != null) {
+                val at = playhead.aim(want, PartyPlayheadController.Jump.START, now) +
+                    ListenTogether.outputDelayMs.value
+                // Pre-rolled, it is already there; a start that comes late, or
+                // with nothing scheduled, is put there now.
+                if (abs(exo.currentPosition - at) > PREROLL_TOLERANCE_MS) exo.seekTo(at)
+            }
             deferredPlayPending = false
             startJob?.cancel()
             exo.play()
-            alignedSeq = target.seq
             return
         }
 
@@ -651,68 +688,123 @@ class PartySync(
         // in the branch above, because the player can reach this line already
         // going — a resume that was never withheld in the first place — and
         // that branch is the only other place that puts the wait down.
+        //
+        // Where it is against the party is [followPlayhead]'s, on its own
+        // faster tick.
         deferredPlayPending = false
+    }
 
-        if (want == null) return
-
-        // Only a settled player can be measured. While it is buffering,
-        // `currentPosition` is where it will resume rather than where it is, so
-        // the party runs on and this reads as drift that is not there.
-        if (exo.playbackState != Player.STATE_READY) {
-            driftStrikes = 0
+    /**
+     * Keeps the playing player on the party's playhead, ten times a second.
+     *
+     * Only in the one state where there is a playhead to follow and a sound to
+     * align: in a party that is playing, sounding here, on the party's track,
+     * started, with a measured clock and nothing of the listener's own holding
+     * it off. Anywhere else the controller is told the readings stopped meaning
+     * anything, and the tempo goes back to 1x — or, outside a party sounding
+     * here, back to the listener's own.
+     *
+     * The error read is what is *heard*: the player's position, which ExoPlayer
+     * takes from the audio timestamp of the frame at the output, less the delay
+     * this device's listener has told it the rest of their output adds.
+     */
+    private fun followPlayhead() {
+        val party = ListenTogether.state.value
+        val exo = player() ?: return
+        if (!party.inParty || !ListenTogether.listenHere.value) {
+            releaseTempo(exo)
+            playhead.reset()
+            steeredKey = null
+            tempoRefused = false
             return
         }
+        // In a party that sounds here the party's clock is the only one: the
+        // listener's speed and Skip silence would both carry the playhead off it.
+        holdTempo(exo, tempoApplied ?: 1f)
 
-        val drift = exo.currentPosition - want
-        // A control this device has not yet put itself on. Everyone is meant to
-        // land on it exactly, so it is matched without regard to the drift
-        // limit — including on the device that issued it, which is otherwise
-        // left holding the head start that issuing it gave it.
-        //
-        // However, if target.seq changed without any change to the playback anchor,
-        // position, track, or playing state (e.g. queue operations or metadata updates),
-        // we must not force an audible seek flush.
-        if (target.seq != alignedSeq) {
-            val isPlaybackAnchorChanged = lastAnchorMs != target.anchorMs ||
-                lastPositionMs != target.positionMs ||
-                lastTrackId != track.videoId ||
-                lastIsPlaying != target.isPlaying
-
-            alignedSeq = target.seq
-            lastAnchorMs = target.anchorMs
-            lastPositionMs = target.positionMs
-            lastTrackId = track.videoId
-            lastIsPlaying = target.isPlaying
-
-            if (isPlaybackAnchorChanged && abs(drift) > ALIGN_TOLERANCE_MS) {
-                Log.i(TAG, "aligning ${drift}ms onto party control ${target.seq}")
-                exo.seekTo(want)
-                return
+        val target = party.playback
+        val track = target.track
+        val now = SystemClock.elapsedRealtime()
+        val steering = track != null &&
+            target.isPlaying &&
+            party.clockSynced &&
+            !focusLost &&
+            !locallyPaused &&
+            now >= reconcileQuietUntilMs &&
+            exo.playWhenReady &&
+            exo.currentMediaItem?.mediaId == track.videoId &&
+            exo.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+        if (!steering) {
+            holdTempo(exo, 1f)
+            playhead.discontinuity()
+            steeredKey = null
+            return
+        }
+        val key = SteerKey(track!!.videoId, exo.currentMediaItemIndex)
+        if (key != steeredKey) {
+            steeredKey = key
+            playhead.discontinuity()
+        }
+        // Buffering: `currentPosition` is where it will resume, not where it is,
+        // so nothing read now is an error. What was read before is stale too.
+        if (exo.playbackState != Player.STATE_READY) {
+            playhead.interrupted()
+            return
+        }
+        // Asked for a tempo and still at 1x: this output will not stretch.
+        tempoApplied?.let { asked ->
+            if (!tempoRefused && asked != 1f && abs(exo.playbackParameters.speed - asked) > 0.0005f) {
+                Log.i(TAG, "the output ignores tempo; following the party by seeking alone")
+                tempoRefused = true
             }
         }
-        if (abs(drift) <= DRIFT_LIMIT_MS) {
-            driftStrikes = 0
-            return
+        val want = ListenTogether.partyPositionMs() ?: return
+        val heard = exo.currentPosition - ListenTogether.outputDelayMs.value
+        val step = playhead.step(now, heard, want, canTrim = !tempoRefused)
+        step.seekToMs?.let { at ->
+            Log.i(TAG, "seeking onto the party: ${step.errorMs?.toLong()}ms out, landing ${at - want}ms ahead")
+            exo.seekTo(at + ListenTogether.outputDelayMs.value)
         }
-        // Seeking is not free, and on a slow device it is not cheap either: the
-        // re-buffer it costs can be longer than the gap being closed, so the
-        // correction arrives already as far behind as the error it was fixing,
-        // and does it again, forever. That loop is real — it was measured here
-        // at a flat -1402ms every 1.4s, to the millisecond, for as long as it
-        // was left running.
-        //
-        // Two things keep it out. A correction has to be asked for twice in a
-        // row before it happens, so one reading taken while the pipeline was
-        // catching up cannot trigger anything; and after one, the player is left
-        // alone long enough to settle and show what it is really doing.
-        val now = SystemClock.elapsedRealtime()
-        if (now < driftCooldownUntilMs) return
-        if (++driftStrikes < DRIFT_STRIKES) return
-        Log.i(TAG, "correcting ${drift}ms of drift against the party")
-        driftStrikes = 0
-        driftCooldownUntilMs = now + DRIFT_COOLDOWN_MS
-        exo.seekTo(want)
+        val tempo = if (tempoRefused) 1f else step.tempo.toFloat()
+        if (tempo != 1f && tempo != tempoApplied) {
+            Log.d(TAG, "${step.errorMs?.toLong()}ms out; running at ${tempo}x to close it")
+        }
+        holdTempo(exo, tempo)
+        ListenTogether.setSyncErrorMs(step.errorMs?.toLong())
+        // Kept for the next party, once they have moved enough to be worth a write.
+        if (abs(playhead.seekLeadMs - savedSeekLead) > LEAD_SAVE_STEP_MS ||
+            abs(playhead.startLeadMs - savedStartLead) > LEAD_SAVE_STEP_MS
+        ) {
+            savedSeekLead = playhead.seekLeadMs
+            savedStartLead = playhead.startLeadMs
+            ListenTogether.saveJumpLeads(savedSeekLead, savedStartLead)
+        }
     }
+
+    /** Puts [tempo] on the player, with Skip silence off, if it is not on already. */
+    private fun holdTempo(exo: Player, tempo: Float) {
+        // The service swaps players; a new one starts at the listener's settings.
+        if (tempoPlayer !== exo) {
+            tempoPlayer = exo
+            tempoApplied = null
+        }
+        if (tempoApplied == tempo) return
+        if (tempoApplied == null) (exo as? androidx.media3.exoplayer.ExoPlayer)?.skipSilenceEnabled = false
+        tempoApplied = tempo
+        exo.setPlaybackSpeed(tempo)
+    }
+
+    /** Hands the tempo and Skip silence back to the listener's settings. */
+    private fun releaseTempo(exo: Player) {
+        if (tempoApplied == null) return
+        tempoApplied = null
+        ListenTogether.setSyncErrorMs(null)
+        exo.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        (exo as? androidx.media3.exoplayer.ExoPlayer)?.skipSilenceEnabled = AppSettings.skipSilence.value
+    }
+
+    /** Whether the party owns the player's tempo right now; the service's settings stay off it meanwhile. */
+    fun ownsTempo(): Boolean = tempoApplied != null
 
     /**
      * Puts the party's running order on this player and starts at its position.
@@ -811,6 +903,12 @@ class PartySync(
         // What the user asked for, which during a deferred resume is not what
         // the player is doing yet — that is the whole point of the deferral.
         val wantsPlaying = deferredPlayPending || exo.playWhenReady
+        // A player already sounding does not wait for the start the server
+        // schedules, so what it sends has to be where it will be by then —
+        // see [ListenTogether.controlLeadMs]. A resume is not this: it is held
+        // back to that start (deferredPlayPending), and sends where it stands.
+        val sounding = exo.playWhenReady && !deferredPlayPending
+        val sentPosition = if (sounding) position + ListenTogether.controlLeadMs() else position
         val basePlayback = party.playback.seq
         val baseQueue = party.queue.seq
         var playbackControls = 0
@@ -890,7 +988,7 @@ class PartySync(
                 // After the queue, never before: a track change that arrives
                 // pointing into a running order nobody has yet is the bug that
                 // played the wrong song.
-                ListenTogether.setTrack(track, position, wantsPlaying)
+                ListenTogether.setTrack(track, sentPosition, wantsPlaying)
                 playbackControls++
                 if (SpotifyJamBridge.isBridgeActive) {
                     SpotifyJamBridge.onLocalTrackChanged(song, position, wantsPlaying)
@@ -915,7 +1013,7 @@ class PartySync(
             else -> {
                 val partyPosition = ListenTogether.partyPositionMs()
                 if (partyPosition == null || abs(position - partyPosition) > SEEK_REPORT_FLOOR_MS) {
-                    ListenTogether.seek(position)
+                    ListenTogether.seek(sentPosition)
                     playbackControls++
                     if (SpotifyJamBridge.isBridgeActive) {
                         SpotifyJamBridge.onLocalSeek(position)
@@ -1105,6 +1203,9 @@ class PartySync(
      * raises no state this collector can see — leaving the blind [TICK_MS] poll
      * to notice, up to a tick late.
      */
+    /** What is being steered: a new track, or the same one again further down the queue, starts over. */
+    private data class SteerKey(val videoId: String, val index: Int)
+
     private data class ReconcileKey(
         val seq: Long,
         val queueSeq: Long,
@@ -1125,41 +1226,35 @@ class PartySync(
         const val TICK_MS = 700L
 
         /**
-         * How far out of step is worth an audible seek.
-         *
-         * Above the jitter of two decoders on different hardware, and at the
-         * level of a real desync. Tightening this does not make a party more
-         * synchronised — it makes it seek more often, which is what people
-         * actually hear.
+         * How often [followPlayhead] reads the player. Densely enough that the
+         * highest and lowest of a few seconds' readings are the real extremes of
+         * a sawtoothing position (see [PartyPlayheadController]), and still only
+         * a few field reads off the ExoPlayer.
+         */
+        const val PLAYHEAD_TICK_MS = 100L
+
+        /**
+         * How far a silenced player — one following the party without playing
+         * it — may sit from the party before it is moved. Nobody hears it, so
+         * this only keeps the screen honest.
          */
         const val DRIFT_LIMIT_MS = 1_200L
+
+        /**
+         * How close a pre-rolled player has to be to the start it was put at to
+         * be started as it is, rather than seeked again at the instant of the
+         * start — which would spend that instant rebuffering.
+         */
+        const val PREROLL_TOLERANCE_MS = 30L
+
+        /** How far a learned jump lead moves before it is written down again. */
+        const val LEAD_SAVE_STEP_MS = 20L
 
         /** Tracks played before the current one that a device only following the party keeps in its queue. */
         const val SILENCED_HISTORY = 20
 
-        /** Readings in a row above the limit before a correction is made. */
-        const val DRIFT_STRIKES = 2
-
-        /**
-         * How long the player is left alone after a corrective seek.
-         *
-         * Long enough to cover the re-buffer a seek costs on a slow device
-         * plus room to show a settled position afterwards. This is the value
-         * that decides whether correction converges or oscillates, so it is
-         * deliberately generous: a party a second out for a few seconds is
-         * fine, a party seeking every 1.4s is not listenable.
-         */
-        const val DRIFT_COOLDOWN_MS = 6_000L
-
         /** While paused there is nothing to hear, so the playhead can be exact. */
         const val PAUSED_TOLERANCE_MS = 400L
-
-        /**
-         * How exactly a device lands on a control. Low enough that nobody keeps
-         * a head start worth hearing, high enough not to seek over the few tens
-         * of milliseconds between asking the player where it is and it acting.
-         */
-        const val ALIGN_TOLERANCE_MS = 120L
 
         /**
          * Below this, a difference from the party's playhead is not a seek

@@ -1,5 +1,6 @@
 package com.music.bitchord.desktop
 
+import com.music.bitchord.data.listentogether.PartyPlayheadController
 import com.music.bitchord.data.listentogether.PartyTrack
 import com.music.bitchord.data.listentogether.partyQueueIndexOf
 import com.music.bitchord.data.listentogether.partyUpcomingAfter
@@ -30,9 +31,13 @@ import kotlin.math.abs
  *    future so every device has one instant to aim at. Playing the moment the frame lands would
  *    start this device early by exactly that lead — and being *consistently* early is worse than
  *    occasionally late, because it sits under the drift limit and is never corrected.
- *  - **Drift is corrected by seeking, and only when it is real.** A seek is audible, so
- *    [DRIFT_LIMIT_MS] sits well above the jitter of two decoders running independently, and a
- *    correction needs [DRIFT_STRIKES] readings in a row before it fires.
+ *  - **The playhead is steered, not shoved.** [followPlayhead] reads the engine ten times a second
+ *    and a [PartyPlayheadController] closes small errors with a tempo a few percent off 1x
+ *    (time-stretched, so the pitch holds), seeking only past a few hundred milliseconds and landing
+ *    ahead by what this computer's seeks have been measured to cost. While it steers, the engine
+ *    renders the party's tempo instead of the listener's speed, with Skip silence off.
+ *  - **A resume is pre-rolled.** During the lead the server gives a resume, the paused engine is
+ *    put where the party will start, so the instant itself only has to start the output.
  *  - **Position is only trusted once the clock is.** Before the first ping/pong there is no
  *    measured offset, so the track and play/pause are applied and the playhead is left alone
  *    rather than seeked to a guess.
@@ -65,13 +70,24 @@ internal class DesktopPartySync(
     private var publishJob: Job? = null
 
     private var loadingVideoId: String? = null
-    private var alignedSeq = -1L
-    private var driftStrikes = 0
 
-    /** The drift at the last correction, and how many in a row left it no smaller: see [reconcile]. */
-    private var lastCorrectedDrift = 0L
-    private var futileCorrections = 0
-    private var driftCooldownUntilMs = 0L
+    /** Steers the playhead onto the party's. See [followPlayhead]. */
+    private val playhead = PartyPlayheadController()
+
+    /** The tempo put on the engine while steering, or null while its speed is the listener's own. */
+    private var tempoApplied: Float? = null
+
+    /** What [followPlayhead] last saw it steering, so a new track starts it afresh. */
+    private var steeredVideoId: String? = null
+
+    /** The error at the last seek, and how many in a row left it no smaller: see [followPlayhead]. */
+    private var lastSeekErrorMs = 0L
+    private var futileSeeks = 0
+    private var seeksPausedUntilMs = 0L
+
+    /** The jump leads last written to storage. */
+    private var savedSeekLead = 0L
+    private var savedStartLead = 0L
     /**
      * The seqs the party reaches once every control this device last sent has come back round.
      * Until then a reconcile would undo the very thing the listener just did; past them the quiet
@@ -98,6 +114,11 @@ internal class DesktopPartySync(
 
     fun start() {
         stop()
+        DesktopListenTogether.savedJumpLeads()?.let { (seek, start) ->
+            playhead.restoreLeads(seek, start)
+            savedSeekLead = playhead.seekLeadMs
+            savedStartLead = playhead.startLeadMs
+        }
         jobs += scope.launch {
             DesktopListenTogether.state
                 .map { Triple(it.playback.seq, it.queue.seq, it.code) }
@@ -130,6 +151,12 @@ internal class DesktopPartySync(
                 reconcile()
             }
         }
+        jobs += scope.launch {
+            while (true) {
+                delay(PLAYHEAD_TICK_MS)
+                followPlayhead()
+            }
+        }
     }
 
     fun stop() {
@@ -140,10 +167,13 @@ internal class DesktopPartySync(
         publishJob?.cancel()
         publishJob = null
         loadingVideoId = null
-        alignedSeq = -1L
-        driftStrikes = 0
-        futileCorrections = 0
-        lastCorrectedDrift = 0L
+        playhead.reset()
+        steeredVideoId = null
+        futileSeeks = 0
+        lastSeekErrorMs = 0L
+        seeksPausedUntilMs = 0L
+        tempoApplied = null
+        engine.setPartyTempo(null)
         awaitPlaybackSeq = Long.MAX_VALUE
         awaitQueueSeq = Long.MAX_VALUE
         locallyPaused = false
@@ -282,7 +312,12 @@ internal class DesktopPartySync(
         if (locallyPaused) return
         if (!playback.isPlaying) {
             val wait = DesktopListenTogether.msUntilStart()
+            val delayMs = DesktopListenTogether.outputDelayMs.value
             if (wait > 0) {
+                // Pre-rolled: put where the party will start, plus what starting the output has been
+                // measured to cost here, so the instant itself only has to start it.
+                val at = playhead.aim(target.positionMs, PartyPlayheadController.Jump.START, nowMs()) + delayMs
+                if (abs(playback.positionMs - at) > PREROLL_TOLERANCE_MS) engine.seekTo(at)
                 startJob?.cancel()
                 startJob = scope.launch {
                     delay(wait)
@@ -290,53 +325,109 @@ internal class DesktopPartySync(
                 }
                 return
             }
-            if (want != null) engine.seekTo(want)
+            if (want != null) {
+                val at = playhead.aim(want, PartyPlayheadController.Jump.START, nowMs()) + delayMs
+                if (abs(playback.positionMs - at) > PREROLL_TOLERANCE_MS) engine.seekTo(at)
+            }
             startJob?.cancel()
             engine.play()
             return
         }
+        // Playing in a playing party: where it is against the party is [followPlayhead]'s.
+    }
 
-        if (want == null) return
-        val drift = playback.positionMs - want
-        val now = nowMs()
-        val decision = decideSeek(
-            drift = drift,
-            controlSeq = target.seq,
-            alignedSeq = alignedSeq,
-            strikes = driftStrikes,
-            nowMs = now,
-            cooldownUntilMs = driftCooldownUntilMs,
-        )
-        alignedSeq = decision.alignedSeq
-        driftStrikes = decision.strikes
-        if (decision.cooldownUntilMs > 0) driftCooldownUntilMs = decision.cooldownUntilMs
-        if (decision.seek) {
-            // A seek that does not bring the position any closer means the engine is not playing at all
-            // (no output, a stream that never opened). Seeking again every few seconds would only
-            // repeat it for as long as the party runs, so after a few such tries it stops and says so.
-            val kind = decision.reason
-            if (kind == "correcting") {
-                futileCorrections = if (abs(drift) >= abs(lastCorrectedDrift) - FUTILE_PROGRESS_MS && lastCorrectedDrift != 0L) {
-                    futileCorrections + 1
-                } else {
-                    0
-                }
-                lastCorrectedDrift = drift
-                if (futileCorrections >= FUTILE_LIMIT) {
-                    if (futileCorrections == FUTILE_LIMIT) {
-                        DesktopTrackLog.log("party: corrections are not taking (drift ${drift}ms); leaving the position alone")
-                    }
-                    futileCorrections++
-                    driftCooldownUntilMs = now + FUTILE_COOLDOWN_MS
-                    return
-                }
-            } else {
-                futileCorrections = 0
-                lastCorrectedDrift = 0L
+    /**
+     * Keeps the playing engine on the party's playhead, ten times a second — the phone's
+     * `PartySync.followPlayhead`. Only while there is a playhead to follow and a sound to align;
+     * otherwise the tempo goes back to 1x, or, outside a party sounding here, to the listener's own.
+     */
+    private fun followPlayhead() {
+        val party = DesktopListenTogether.state.value
+        if (!party.inParty || !DesktopListenTogether.listenHere.value) {
+            if (tempoApplied != null) {
+                tempoApplied = null
+                engine.setPartyTempo(null)
+                DesktopListenTogether.setSyncErrorMs(null)
             }
-            DesktopTrackLog.log("party: ${decision.reason} ${drift}ms")
-            engine.seekTo(want)
+            playhead.reset()
+            steeredVideoId = null
+            return
         }
+        val target = party.playback
+        val track = target.track
+        val playback = engine.state.value
+        val now = nowMs()
+        val steering = track != null &&
+            target.isPlaying &&
+            party.clockSynced &&
+            !locallyPaused &&
+            now >= quietUntilMs &&
+            playback.isPlaying &&
+            playback.song?.videoId == track.videoId &&
+            playback.song?.localPath == null && playback.song?.localUri == null
+        if (!steering) {
+            holdTempo(1f)
+            playhead.discontinuity()
+            steeredVideoId = null
+            return
+        }
+        if (track!!.videoId != steeredVideoId) {
+            steeredVideoId = track.videoId
+            playhead.discontinuity()
+        }
+        // Still fetching or opening: the position is where it will start, not where it is.
+        if (playback.awaitingAudio || playback.positionSampledAtNanos == 0L) {
+            playhead.interrupted()
+            holdTempo(tempoApplied ?: 1f)
+            return
+        }
+        val want = DesktopListenTogether.partyPositionMs() ?: return
+        // The engine publishes its position a quarter-second at a time, stamped with when it was
+        // read; carried forward to now at the tempo it is playing, it is exact.
+        val sinceMs = (System.nanoTime() - playback.positionSampledAtNanos) / 1_000_000.0
+        val playing = playback.positionMs + sinceMs * (tempoApplied ?: 1f)
+        val heard = playing.toLong() - DesktopListenTogether.outputDelayMs.value
+        val step = playhead.step(now, heard, want, canTrim = true)
+        step.seekToMs?.let { at ->
+            val error = step.errorMs?.toLong() ?: (heard - want)
+            // A seek that does not bring the position any closer means the engine is not playing
+            // at all (no output, a stream that never opened). Seeking again every few seconds would
+            // only repeat that for as long as the party runs, so after a few it stops and says so.
+            futileSeeks = if (lastSeekErrorMs != 0L && abs(error) >= abs(lastSeekErrorMs) - FUTILE_PROGRESS_MS) {
+                futileSeeks + 1
+            } else {
+                0
+            }
+            lastSeekErrorMs = error
+            if (now < seeksPausedUntilMs) return
+            if (futileSeeks >= FUTILE_LIMIT) {
+                DesktopTrackLog.log("party: seeks are not taking (${error}ms out); leaving the position alone")
+                futileSeeks = 0
+                seeksPausedUntilMs = now + FUTILE_COOLDOWN_MS
+                return
+            }
+            DesktopTrackLog.log("party: seeking onto the party, ${error}ms out, landing ${at - want}ms ahead")
+            engine.seekTo(at + DesktopListenTogether.outputDelayMs.value)
+        }
+        if (step.seekToMs == null && step.errorMs != null && abs(step.errorMs!!) < FUTILE_PROGRESS_MS) {
+            futileSeeks = 0
+            lastSeekErrorMs = 0L
+        }
+        holdTempo(step.tempo.toFloat())
+        DesktopListenTogether.setSyncErrorMs(step.errorMs?.toLong())
+        if (abs(playhead.seekLeadMs - savedSeekLead) > LEAD_SAVE_STEP_MS ||
+            abs(playhead.startLeadMs - savedStartLead) > LEAD_SAVE_STEP_MS
+        ) {
+            savedSeekLead = playhead.seekLeadMs
+            savedStartLead = playhead.startLeadMs
+            DesktopListenTogether.saveJumpLeads(savedSeekLead, savedStartLead)
+        }
+    }
+
+    private fun holdTempo(tempo: Float) {
+        if (tempoApplied == tempo) return
+        tempoApplied = tempo
+        engine.setPartyTempo(tempo)
     }
 
     /**
@@ -368,6 +459,9 @@ internal class DesktopPartySync(
         if (song.localPath != null || song.localUri != null) return
         val track = song.toPartyTrack(playback.durationMs)
         val position = playback.positionMs.coerceAtLeast(0L)
+        // The engine does not wait for the start the server schedules: a control it sends while
+        // sounding has to say where it will be by then, or the party starts behind it.
+        val sentPosition = if (playback.isPlaying) position + DesktopListenTogether.controlLeadMs() else position
         val basePlayback = party.playback.seq
         val baseQueue = party.queue.seq
         var playbackControls = 0
@@ -398,11 +492,11 @@ internal class DesktopPartySync(
         // nobody has yet is the bug that played the wrong song.
         when {
             party.playback.track?.videoId != track.videoId -> {
-                DesktopListenTogether.setTrack(track, position, playback.isPlaying)
+                DesktopListenTogether.setTrack(track, sentPosition, playback.isPlaying)
                 playbackControls++
             }
             playback.isPlaying && !party.playback.isPlaying -> {
-                DesktopListenTogether.play(position)
+                DesktopListenTogether.play(sentPosition)
                 playbackControls++
             }
             !playback.isPlaying && party.playback.isPlaying -> {
@@ -410,7 +504,7 @@ internal class DesktopPartySync(
                 playbackControls++
             }
             abs(position - (DesktopListenTogether.partyPositionMs() ?: position)) > SEEK_REPORT_FLOOR_MS -> {
-                DesktopListenTogether.seek(position)
+                DesktopListenTogether.seek(sentPosition)
                 playbackControls++
             }
         }
@@ -421,72 +515,21 @@ internal class DesktopPartySync(
 
     private fun nowMs(): Long = System.nanoTime() / 1_000_000L
 
-    /** What [reconcile] decided about the playhead, and the counters it leaves behind. */
-    internal data class SeekDecision(
-        val seek: Boolean,
-        val alignedSeq: Long,
-        val strikes: Int,
-        val cooldownUntilMs: Long = 0,
-        val reason: String = "",
-    )
-
     internal companion object {
+        /** How often [followPlayhead] reads the engine. */
+        const val PLAYHEAD_TICK_MS = 100L
 
-        /**
-         * Whether the playhead should be moved, given how far out it is.
-         *
-         * Pure so the rules can be stated rather than inferred: a new control aligns at once and
-         * tightly, ordinary drift has to be both large and persistent, and a correction that has
-         * just fired will not fire again until the cooldown is out.
-         */
-        fun decideSeek(
-            drift: Long,
-            controlSeq: Long,
-            alignedSeq: Long,
-            strikes: Int,
-            nowMs: Long,
-            cooldownUntilMs: Long,
-        ): SeekDecision {
-            // A deliberate jump by whoever holds the party: align to it now.
-            if (controlSeq != alignedSeq) {
-                return SeekDecision(
-                    seek = abs(drift) > ALIGN_TOLERANCE_MS,
-                    alignedSeq = controlSeq,
-                    strikes = 0,
-                    reason = "aligning onto control $controlSeq",
-                )
-            }
-            if (abs(drift) <= DRIFT_LIMIT_MS) {
-                return SeekDecision(seek = false, alignedSeq = alignedSeq, strikes = 0)
-            }
-            if (nowMs < cooldownUntilMs) {
-                return SeekDecision(seek = false, alignedSeq = alignedSeq, strikes = strikes)
-            }
-            val next = strikes + 1
-            if (next < DRIFT_STRIKES) {
-                return SeekDecision(seek = false, alignedSeq = alignedSeq, strikes = next)
-            }
-            return SeekDecision(
-                seek = true,
-                alignedSeq = alignedSeq,
-                strikes = 0,
-                cooldownUntilMs = nowMs + DRIFT_COOLDOWN_MS,
-                reason = "correcting",
-            )
-        }
-        /** Well above two decoders' jitter, and at the level of an actual desync. */
-        const val DRIFT_LIMIT_MS = 1_200L
+        /** How close a pre-rolled engine has to be to its start to be started as it is. */
+        const val PREROLL_TOLERANCE_MS = 30L
 
-        /** Readings in a row before a correction fires, so one stall does not cause a seek. */
-        const val DRIFT_STRIKES = 2
-        const val DRIFT_COOLDOWN_MS = 6_000L
+        /** How far a learned jump lead moves before it is written down again. */
+        const val LEAD_SAVE_STEP_MS = 20L
 
-        /** Corrections in a row that leave the drift no smaller before they are given up on. */
+        /** Seeks in a row that leave the error no smaller before they are given up on. */
         const val FUTILE_LIMIT = 3
         const val FUTILE_PROGRESS_MS = 500L
         const val FUTILE_COOLDOWN_MS = 60_000L
         const val PAUSED_TOLERANCE_MS = 400L
-        const val ALIGN_TOLERANCE_MS = 120L
         const val SEEK_REPORT_FLOOR_MS = 1_000L
         /**
          * The longest a local action is protected from being reconciled away. Normally it ends

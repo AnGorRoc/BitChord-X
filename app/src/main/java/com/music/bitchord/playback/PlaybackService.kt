@@ -10017,7 +10017,12 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
-            AppSettings.skipSilence.collect { on -> eachPlayer { it.skipSilenceEnabled = on } }
+            AppSettings.skipSilence.collect { on ->
+                // Cutting silence moves the playhead off the party's clock; PartySync
+                // holds it off while it steers, and puts this back when it stops.
+                if (partySync?.ownsTempo() == true) return@collect
+                eachPlayer { it.skipSilenceEnabled = on }
+            }
         }
         scope.launch {
             // The queue as it stands is re-judged at once, rather than at the
@@ -10096,6 +10101,9 @@ class PlaybackService : MediaLibraryService() {
             // when it restores the rate, so the change still lands.
             AppSettings.playbackSpeed.collect { speed ->
                 if (crossfade?.isTransitioning() == true) return@collect
+                // A party sounding here runs on the party's clock, and PartySync
+                // owns the tempo for it; this lands when it hands it back.
+                if (partySync?.ownsTempo() == true) return@collect
                 crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
             }
         }

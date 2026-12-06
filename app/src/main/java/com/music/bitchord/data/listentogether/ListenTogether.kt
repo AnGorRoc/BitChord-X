@@ -758,6 +758,7 @@ object ListenTogether {
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        _outputDelayMs.value = prefs.getLong(KEY_OUTPUT_DELAY, 0L).coerceIn(OUTPUT_DELAY_RANGE_MS)
         val rawSaved = prefs.getString(KEY_SERVER, null)?.trim().orEmpty()
         val normalizedSaved = when (val res = parseAndNormalizeServerUrl(rawSaved)) {
             is ServerUrlValidationResult.Valid -> res.normalizedUrl
@@ -1513,6 +1514,81 @@ object ListenTogether {
         _awaitingStart.value = value
     }
 
+    /**
+     * How much later than its player says this device's sound reaches the ear.
+     *
+     * The player's position is the frame at the output as Android reports it, and on most outputs
+     * that is the whole story. Some add delay nobody reports — a Bluetooth speaker without delay
+     * reporting, a TV or receiver on the far end of a cable — and in a party that device is then
+     * heard late by exactly that much, however well everything else lines up. The listener sets it
+     * by ear, and the party plays this device that far ahead.
+     */
+    private val _outputDelayMs = MutableStateFlow(0L)
+    val outputDelayMs: StateFlow<Long> = _outputDelayMs.asStateFlow()
+
+    fun setOutputDelayMs(value: Long) {
+        val clamped = value.coerceIn(OUTPUT_DELAY_RANGE_MS)
+        _outputDelayMs.value = clamped
+        if (this::prefs.isInitialized) prefs.edit().putLong(KEY_OUTPUT_DELAY, clamped).apply()
+    }
+
+    /**
+     * How far this device's sound is from the party's playhead, as last measured, or null when it is
+     * not being followed here. Written by `PartySync`, shown on the party screen.
+     */
+    private val _syncErrorMs = MutableStateFlow<Long?>(null)
+    val syncErrorMs: StateFlow<Long?> = _syncErrorMs.asStateFlow()
+
+    fun setSyncErrorMs(value: Long?) {
+        if (_syncErrorMs.value != value) _syncErrorMs.value = value
+    }
+
+    /**
+     * What a seek and a start have been measured to cost on this device, kept for the next party:
+     * `PartySync` aims its jumps ahead by them. Null before anything has been learned.
+     */
+    fun savedJumpLeads(): Pair<Long, Long>? {
+        if (!this::prefs.isInitialized || !prefs.contains(KEY_SEEK_LEAD)) return null
+        return prefs.getLong(KEY_SEEK_LEAD, 0L) to prefs.getLong(KEY_START_LEAD, 0L)
+    }
+
+    fun saveJumpLeads(seekLeadMs: Long, startLeadMs: Long) {
+        if (!this::prefs.isInitialized) return
+        prefs.edit().putLong(KEY_SEEK_LEAD, seekLeadMs).putLong(KEY_START_LEAD, startLeadMs).apply()
+    }
+
+    /**
+     * How long the server holds a playing control before it takes effect, as last seen: the time
+     * between it receiving the control and the start it schedules. 350 ms on the stock server.
+     */
+    @Volatile
+    private var startLeadMs = DEFAULT_START_LEAD_MS
+
+    /**
+     * Reads the server's lead off a control as it arrives: its start is still this far ahead, and it
+     * has been half a round trip since the server set it.
+     */
+    private fun noteStartLead(playback: PartyPlayback) {
+        if (!playback.isPlaying) return
+        val now = clock.serverNowMs() ?: return
+        val ahead = playback.anchorMs - now
+        if (ahead <= 0) return
+        startLeadMs = (ahead + clock.roundTripMs / 2).coerceIn(0L, MAX_START_LEAD_MS)
+    }
+
+    /**
+     * How far a control sent now from a player that is already sounding lands behind that player.
+     *
+     * The server takes such a control as "this position, starting a lead from now", and it gets
+     * there half a round trip after it leaves. The sender's player does not wait for either: it is
+     * playing, and by the scheduled start it is that much further on — so the party, everybody else
+     * on it, would begin exactly that far behind the device that sent the control, and the device
+     * would have to be pulled back to them. That is what every track change at the end of a song
+     * did, because the device whose queue moved on is the one sending it. Adding this to the
+     * position sent puts the party where the sender will be.
+     */
+    fun controlLeadMs(): Long = startLeadMs + clock.roundTripMs / 2
+
     // --------------------------------------------------------- the playhead --
 
     /**
@@ -1747,9 +1823,11 @@ object ListenTogether {
      */
     private suspend fun DefaultClientWebSocketSession.pingLoop() {
         try {
-            repeat(4) {
+            // Eight quick round trips: the offset is only as good as the shortest
+            // of them, and a party in a room is heard at tens of milliseconds.
+            repeat(8) {
                 ping()
-                delay(300)
+                delay(200)
             }
             while (isActive) {
                 delay(PING_INTERVAL_MS)
@@ -1850,6 +1928,7 @@ object ListenTogether {
                 // is the guard that keeps two simultaneous controllers from
                 // sending each other backwards.
                 if (playback.seq < _state.value.playback.seq) return
+                if (playback.seq > _state.value.playback.seq) noteStartLead(playback)
                 _state.update { it.copy(playback = playback) }
                 noteApplied(playback)
                 // The queue does not ride along with the state — only its
@@ -2440,6 +2519,14 @@ object ListenTogether {
     private const val SECRET_PREFS = "bitchord_party_secret"
     private const val SECRET_PREFS_PLAIN = "bitchord_party_secret_plain"
     private const val KEY_SERVER = "server_url"
+    private const val KEY_OUTPUT_DELAY = "output_delay_ms"
+    private const val KEY_SEEK_LEAD = "party_seek_lead_ms"
+    private const val KEY_START_LEAD = "party_start_lead_ms"
+    private const val DEFAULT_START_LEAD_MS = 350L
+    private const val MAX_START_LEAD_MS = 2_000L
+
+    /** What a listener may set [outputDelayMs] to; past half a second it is not a speaker any more. */
+    val OUTPUT_DELAY_RANGE_MS = -200L..500L
 
     /** What a redacted address reads as. Not a hostname, so it cannot be resolved back. */
     private const val SERVER_PLACEHOLDER = "<party server>"
@@ -2462,7 +2549,7 @@ object ListenTogether {
     /** How long a removal keeps this device out of that party. */
     private const val KICK_BLOCK_MS = 24L * 60 * 60 * 1000
 
-    private const val PING_INTERVAL_MS = 15_000L
+    private const val PING_INTERVAL_MS = 10_000L
     // Polled only while the Listen Together screen is open and no party socket is
     // live (see shouldSkipIdleProbe), so 10s costs nothing when nobody is looking.
     private const val HEALTH_POLL_INTERVAL_MS = 10_000L
