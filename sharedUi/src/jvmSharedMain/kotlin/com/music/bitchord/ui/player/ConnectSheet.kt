@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
@@ -112,11 +113,12 @@ internal fun ConnectSheet(
         }
     }
 
-    PlayerDrawer(
+    // Hung over the party button, as the ⋯ menu is, rather than up from the edge.
+    PlayerPopover(
         hazeState = hazeState,
-        title = stringResource(Res.string.connect_title),
+        anchor = OutputPill.anchor.value,
+        open = OutputPill.partyOpen,
         onDismiss = onDismiss,
-        modifier = modifier,
     ) {
         val drawerDismiss = LocalPlayerDrawerDismiss.current
         LaunchedEffect(connecting) {
@@ -129,123 +131,116 @@ internal fun ConnectSheet(
                 drawerDismiss(null)
             }
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val sounding = account.soundingDevice ?: account.self
-            sounding?.let {
-                SoundingCard(
-                    device = it,
-                    isSelf = it.deviceId == account.selfId || it.deviceId == account.self?.deviceId,
-                    onVolumeChange = { vol -> host.setDeviceVolume(it.deviceId, vol) },
-                )
-            }
+        val sounding = account.soundingDevice ?: account.self
+        sounding?.let {
+            PopoverHeading(stringResource(Res.string.connect_sounding_label))
+            SoundingRow(
+                device = it,
+                isSelf = it.deviceId == account.selfId || it.deviceId == account.self?.deviceId,
+                onVolumeChange = { vol -> host.setDeviceVolume(it.deviceId, vol) },
+            )
+            PopoverSeparator()
+        }
 
-            Spacer(Modifier.height(6.dp))
-            SectionLabel(stringResource(Res.string.connect_your_devices))
+        PopoverHeading(stringResource(Res.string.connect_your_devices))
 
-            val thisDevice = account.self
-            // The party sounds on another of the person's devices: this one is how it comes back.
-            val partyElsewhere = party.inParty && !party.ownsPlayer
-            if ((account.controlled != null || partyElsewhere) && thisDevice != null) {
-                // Another device is the speaker: this one is how the person takes the sound back.
-                DeviceRow(
-                    device = thisDevice,
-                    isSelf = true,
-                    nowMs = 0L,
-                    nameOf = { id -> account.devices.firstOrNull { it.deviceId == id }?.name.orEmpty() },
-                    onClick = { host.comeBackToThisDevice(); drawerDismiss(null) },
-                    onForce = null,
-                )
-            }
-            val nowMs = remember { System.currentTimeMillis() }
-            // A device the server still remembers from long ago is not one the person is looking for.
-            val others = account.others.filter {
-                it.deviceId != account.controlled?.deviceId && (it.connected || nowMs - it.lastSeenMs < FORGET_AWAY_MS) &&
-                // Asked not to be offered, unless it is part of a link this device is in.
-                (!it.hidden || it.controlledBy != null || it.controlling != null)
-            }.let { shown ->
-                // A reinstalled app is a new device with the old name; its predecessors are not news. One
-                // entry per name and kind: the live one, or else the one seen last.
-                val key = { d: AccountDevice -> d.name.trim().lowercase() to d.type }
-                val live = shown.filter { it.connected }.map(key).toSet()
-                val newestAway = shown.filter { !it.connected }.groupBy(key).mapValues { (_, same) -> same.maxOf { it.lastSeenMs } }
-                shown.filter { it.connected || (key(it) !in live && it.lastSeenMs == newestAway[key(it)]) }
-            }
-            val nameOf = { id: String -> account.devices.firstOrNull { it.deviceId == id }?.name.orEmpty() }
-            val blocked = { d: AccountDevice -> HandoffRules.blockedBy(d, party.code?.takeIf { party.inParty }) != null }
-            others.forEach { device ->
-                DeviceRow(
-                    device = device,
-                    isSelf = false,
-                    nowMs = nowMs,
-                    nameOf = nameOf,
-                    // Stays open when the pick is refused: the reason is shown, and the person is still
-                    // looking at the devices they were choosing from.
-                    onClick = { host.pickDevice(device.deviceId, null); if (!blocked(device)) pending = device.deviceId },
-                    onForce = { force -> host.pickDevice(device.deviceId, force); if (!blocked(device)) pending = device.deviceId },
-                    connecting = connecting == device.deviceId,
-                )
-            }
-            when {
-                account.connection == AccountConnection.UNSUPPORTED ->
-                    Hint(stringResource(Res.string.connect_unsupported))
-                others.isEmpty() && account.controlled == null -> Hint(
-                    // "No other devices" is only true once the channel is up; before that the
-                    // honest answer is that it is still being reached, or cannot be.
-                    when (account.connection) {
-                        AccountConnection.CONNECTING -> stringResource(Res.string.connect_connecting)
-                        AccountConnection.IDLE -> stringResource(Res.string.connect_signed_out)
-                        else -> stringResource(Res.string.connect_no_devices)
-                    },
-                )
-            }
+        val thisDevice = account.self
+        // The party sounds on another of the person's devices: this one is how it comes back.
+        val partyElsewhere = party.inParty && !party.ownsPlayer
+        if ((account.controlled != null || partyElsewhere) && thisDevice != null) {
+            // Another device is the speaker: this one is how the person takes the sound back.
+            DeviceRow(
+                device = thisDevice,
+                isSelf = true,
+                nowMs = 0L,
+                nameOf = { id -> account.devices.firstOrNull { it.deviceId == id }?.name.orEmpty() },
+                onClick = { host.comeBackToThisDevice(); drawerDismiss(null) },
+                onForce = null,
+            )
+        }
+        val nowMs = remember { System.currentTimeMillis() }
+        // A device the server still remembers from long ago is not one the person is looking for.
+        val others = account.others.filter {
+            it.deviceId != account.controlled?.deviceId && (it.connected || nowMs - it.lastSeenMs < FORGET_AWAY_MS) &&
+            // Asked not to be offered, unless it is part of a link this device is in.
+            (!it.hidden || it.controlledBy != null || it.controlling != null)
+        }.let { shown ->
+            // A reinstalled app is a new device with the old name; its predecessors are not news. One
+            // entry per name and kind: the live one, or else the one seen last.
+            val key = { d: AccountDevice -> d.name.trim().lowercase() to d.type }
+            val live = shown.filter { it.connected }.map(key).toSet()
+            val newestAway = shown.filter { !it.connected }.groupBy(key).mapValues { (_, same) -> same.maxOf { it.lastSeenMs } }
+            shown.filter { it.connected || (key(it) !in live && it.lastSeenMs == newestAway[key(it)]) }
+        }
+        val nameOf = { id: String -> account.devices.firstOrNull { it.deviceId == id }?.name.orEmpty() }
+        val blocked = { d: AccountDevice -> HandoffRules.blockedBy(d, party.code?.takeIf { party.inParty }) != null }
+        others.forEach { device ->
+            DeviceRow(
+                device = device,
+                isSelf = false,
+                nowMs = nowMs,
+                nameOf = nameOf,
+                // Stays open when the pick is refused: the reason is shown, and the person is still
+                // looking at the devices they were choosing from.
+                onClick = { host.pickDevice(device.deviceId, null); if (!blocked(device)) pending = device.deviceId },
+                onForce = { force -> host.pickDevice(device.deviceId, force); if (!blocked(device)) pending = device.deviceId },
+                connecting = connecting == device.deviceId,
+            )
+        }
+        when {
+            account.connection == AccountConnection.UNSUPPORTED ->
+                PopoverHeading(stringResource(Res.string.connect_unsupported), hint = true)
+            others.isEmpty() && account.controlled == null -> PopoverHeading(
+                // "No other devices" is only true once the channel is up; before that the
+                // honest answer is that it is still being reached, or cannot be.
+                when (account.connection) {
+                    AccountConnection.CONNECTING -> stringResource(Res.string.connect_connecting)
+                    AccountConnection.IDLE -> stringResource(Res.string.connect_signed_out)
+                    else -> stringResource(Res.string.connect_no_devices)
+                },
+                hint = true,
+            )
+        }
 
-            Spacer(Modifier.height(10.dp))
-            SectionLabel(stringResource(Res.string.connect_party))
-            if (party.inParty) {
-                // Whose party, then the way in: the same filled capsule as Start a party, so the
-                // party's one action looks like one whether or not there is a party yet.
-                (party.hostName?.let { stringResource(Res.string.connect_in_party_of, it) }
-                    ?: party.code?.let { stringResource(Res.string.listen_together_in_party, it) })
-                    ?.let { Hint(it) }
-                ActionPill(
-                    text = stringResource(Res.string.connect_view_party),
-                    icon = BitChordIcons.PartyStart,
-                    filled = true,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { drawerDismiss { onOpenParty() } }
-            } else {
-                // Starting a party is the way in, so it is the filled one; joining is for somebody who
-                // already has a code, and says so in words instead of an unlabelled circle.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    ActionPill(
-                        text = stringResource(Res.string.connect_start_party),
-                        icon = BitChordIcons.PartyStart,
-                        filled = true,
-                        modifier = Modifier.weight(1f),
-                    ) { drawerDismiss { onStartParty() } }
-                    ActionPill(
-                        text = stringResource(Res.string.connect_join_with_code),
-                        icon = BitChordIcons.PartyJoin,
-                        filled = false,
-                        modifier = Modifier.weight(1f),
-                    ) { drawerDismiss { onJoinParty() } }
-                }
-            }
+        PopoverSeparator()
+        PopoverHeading(stringResource(Res.string.connect_party))
+        val haptics = rememberHaptics()
+        if (party.inParty) {
+            (party.hostName?.let { stringResource(Res.string.connect_in_party_of, it) }
+                ?: party.code?.let { stringResource(Res.string.listen_together_in_party, it) })
+                ?.let { PopoverHeading(it, hint = true) }
+            PopoverRow(
+                label = stringResource(Res.string.connect_view_party),
+                icon = BitChordIcons.PartyStart,
+                onClick = { haptics.play(Haptic.Select); drawerDismiss { onOpenParty() } },
+            )
+        } else {
+            // Starting a party is the way in; joining is for somebody who already has a code.
+            PopoverRow(
+                label = stringResource(Res.string.connect_start_party),
+                icon = BitChordIcons.PartyStart,
+                onClick = { haptics.play(Haptic.Select); drawerDismiss { onStartParty() } },
+            )
+            PopoverRow(
+                label = stringResource(Res.string.connect_join_with_code),
+                icon = BitChordIcons.PartyJoin,
+                onClick = { haptics.play(Haptic.Select); drawerDismiss { onJoinParty() } },
+            )
         }
     }
 }
 
-/** The device the sound is coming out of, lit, with what it is playing. */
+/**
+ * The device the sound is coming out of, with what it is playing — and, when it
+ * is another of the person's devices, its volume under it.
+ */
 @Composable
-private fun SoundingCard(
+private fun SoundingRow(
     device: AccountDevice,
     isSelf: Boolean,
     onVolumeChange: (Float) -> Unit,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val colors = LocalPopoverColors.current
     val np = device.nowPlaying
     val remoteVol = np?.volume?.toFloat() ?: 1.0f
     val volumeAnim = remember(device.deviceId) { Animatable(remoteVol) }
@@ -259,167 +254,79 @@ private fun SoundingCard(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(CARD_SHAPE)
-            .background(accent.copy(alpha = 0.22f))
-            .border(1.dp, accent.copy(alpha = 0.45f), CARD_SHAPE)
-            .padding(14.dp),
-    ) {
+    PopoverRow(
+        label = if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
+        icon = iconFor(device.type),
+        description = np?.let { if (it.artist.isNotBlank()) "${it.title} — ${it.artist}" else it.title }
+            ?: stringResource(Res.string.connect_nothing_playing),
+        bold = true,
+        onClick = null,
+        trailing = {
+            Icon(Icons.Rounded.Check, null, tint = colors.label, modifier = Modifier.size(18.dp))
+        },
+    )
+    if (!isSelf) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 22.dp, top = 4.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Device Information (Left - compact against the left)
-            Column(modifier = Modifier.widthIn(max = 160.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(iconFor(device.type), null, tint = accent, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(Res.string.connect_sounding_label).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
-                        color = accent,
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (isSelf) {
-                    Text(
-                        text = device.name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.55f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(16.dp))
-
-            // Song Information (Recuadro: fills all remaining width, stretches to the right)
-            Row(
+            val currentVol = volumeAnim.value
+            Icon(
+                imageVector = if (currentVol <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeDown,
+                contentDescription = null,
+                tint = colors.secondaryLabel,
+                // 8dp from the slider on each side: half the gap, so a
+                // drag that starts at the slider's end still drags.
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(SONG_INFO_CORNER))
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(SONG_INFO_CORNER))
-                    .padding(SONG_INFO_INSET),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        // Concentric with the plate: its corner less the artwork's inset.
-                        .clip(RoundedCornerShape(SONG_INFO_CORNER - SONG_INFO_INSET))
-                        .background(Color.White.copy(alpha = 0.08f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (np?.thumbnailUrl != null) {
-                        AsyncImage(
-                            model = np.thumbnailUrl,
-                            contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Icon(
-                            Icons.Rounded.MusicNote,
-                            null,
-                            tint = Color.White.copy(alpha = 0.5f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = np?.title ?: stringResource(Res.string.connect_nothing_playing),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = Color.White.copy(alpha = if (np != null) 0.95f else 0.55f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (np != null && np.artist.isNotBlank()) {
-                        Text(
-                            text = np.artist,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.6f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-        if (!isSelf) {
-            Spacer(Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val currentVol = volumeAnim.value
-                Icon(
-                    imageVector = if (currentVol <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeDown,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.65f),
-                    // 8dp from the slider on each side: half the gap, so a
-                    // drag that starts at the slider's end still drags.
-                    modifier = Modifier
-                        .touchTarget(18.dp, maxEnd = 4.dp) {
-                            clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                val newVol = if (currentVol > 0.01f) 0f else 0.5f
-                                lastUserChangeMs = System.currentTimeMillis()
-                                scope.launch { volumeAnim.animateTo(newVol, tween(120, easing = LinearEasing)) }
-                                onVolumeChange(newVol)
-                            }
-                        },
-                )
-                Spacer(Modifier.width(8.dp))
-                ThinSlider(
-                    value = currentVol,
-                    onValueChange = { newFraction ->
-                        dragging = true
-                        lastUserChangeMs = System.currentTimeMillis()
-                        scope.launch { volumeAnim.snapTo(newFraction) }
-                        onVolumeChange(newFraction)
+                    .touchTarget(18.dp, maxEnd = 4.dp) {
+                        clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            val newVol = if (currentVol > 0.01f) 0f else 0.5f
+                            lastUserChangeMs = System.currentTimeMillis()
+                            scope.launch { volumeAnim.animateTo(newVol, tween(120, easing = LinearEasing)) }
+                            onVolumeChange(newVol)
+                        }
                     },
-                    onValueChangeFinished = {
-                        dragging = false
-                        lastUserChangeMs = System.currentTimeMillis()
-                        onVolumeChange(volumeAnim.value)
+            )
+            Spacer(Modifier.width(8.dp))
+            ThinSlider(
+                value = currentVol,
+                onValueChange = { newFraction ->
+                    dragging = true
+                    lastUserChangeMs = System.currentTimeMillis()
+                    scope.launch { volumeAnim.snapTo(newFraction) }
+                    onVolumeChange(newFraction)
+                },
+                onValueChangeFinished = {
+                    dragging = false
+                    lastUserChangeMs = System.currentTimeMillis()
+                    onVolumeChange(volumeAnim.value)
+                },
+                idleHeight = 4.dp,
+                activeHeight = 8.dp,
+                activeColor = colors.label.copy(alpha = 0.92f),
+                inactiveColor = colors.label.copy(alpha = if (colors.dark) 0.26f else 0.16f),
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = null,
+                tint = colors.secondaryLabel,
+                modifier = Modifier
+                    .touchTarget(18.dp, maxStart = 4.dp) {
+                        clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            lastUserChangeMs = System.currentTimeMillis()
+                            scope.launch { volumeAnim.animateTo(1f, tween(120, easing = LinearEasing)) }
+                            onVolumeChange(1f)
+                        }
                     },
-                    idleHeight = 4.dp,
-                    activeHeight = 8.dp,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.65f),
-                    modifier = Modifier
-                        .touchTarget(18.dp, maxStart = 4.dp) {
-                            clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                lastUserChangeMs = System.currentTimeMillis()
-                                scope.launch { volumeAnim.animateTo(1f, tween(120, easing = LinearEasing)) }
-                                onVolumeChange(1f)
-                            }
-                        },
-                )
-            }
+            )
         }
     }
 }
@@ -434,6 +341,7 @@ private fun DeviceRow(
     onForce: ((HandoffForce) -> Unit)?,
     connecting: Boolean = false,
 ) {
+    val colors = LocalPopoverColors.current
     val haptics = rememberHaptics()
     val enabled = device.connected || isSelf
     val np = device.nowPlaying
@@ -461,139 +369,57 @@ private fun DeviceRow(
         else -> stringResource(Res.string.connect_idle)
     }
     var menu by remember { mutableStateOf(false) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (device.connected) 0.14f else 0.07f))
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                haptics.play(Haptic.Select)
-                onClick()
-            }
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val alpha = if (enabled) 1f else 0.4f
-        Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(iconFor(device.type), null, tint = Color.White.copy(alpha = 0.8f * alpha), modifier = Modifier.size(22.dp))
-        }
-        Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White.copy(alpha = 0.95f * alpha),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (device.unreachable || device.noControl) {
-                    Color(0xFFFFB454).copy(alpha = alpha)
-                } else if (device.controlledBy != null || device.controlling != null) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = alpha)
-                } else {
-                    Color.White.copy(alpha = 0.6f * alpha)
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (connecting) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        } else if (onForce != null && device.connected) {
-            val morePress = remember { MutableInteractionSource() }
-            Box {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = stringResource(Res.string.connect_more),
-                    tint = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .touchTarget(22.dp) { clickable(interactionSource = morePress, indication = null) { menu = true } }
-                        .indication(morePress, LocalIndication.current),
+    PopoverRow(
+        label = if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
+        icon = iconFor(device.type),
+        description = subtitle,
+        descriptionColor = when {
+            device.unreachable || device.noControl -> colors.warning
+            device.controlledBy != null || device.controlling != null -> MaterialTheme.colorScheme.primary
+            else -> null
+        },
+        enabled = enabled,
+        onClick = {
+            haptics.play(Haptic.Select)
+            onClick()
+        },
+        trailing = {
+            if (connecting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = colors.label,
                 )
-                DropdownMenu(
-                    expanded = menu,
-                    onDismissRequest = { menu = false },
-                    shape = RoundedCornerShape(12.dp),
-                    containerColor = Color(0xFA1A1A1D),
-                    border = BorderStroke(0.5.dp, Color(0x1FFFFFFF)),
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.connect_send_mine), color = Color.White) },
-                        onClick = { menu = false; onForce(HandoffForce.SEND) },
+            } else if (onForce != null && device.connected) {
+                val morePress = remember { MutableInteractionSource() }
+                Box {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(Res.string.connect_more),
+                        tint = colors.secondaryLabel,
+                        modifier = Modifier
+                            .touchTarget(22.dp) { clickable(interactionSource = morePress, indication = null) { menu = true } }
+                            .indication(morePress, LocalIndication.current),
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.connect_bring_theirs), color = Color.White) },
-                        onClick = { menu = false; onForce(HandoffForce.PULL) },
-                    )
+                    DropdownMenu(
+                        expanded = menu,
+                        onDismissRequest = { menu = false },
+                        shape = RoundedCornerShape(14.dp),
+                        containerColor = colors.fill,
+                        border = BorderStroke(0.5.dp, colors.rim),
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.connect_send_mine), color = colors.label) },
+                            onClick = { menu = false; onForce(HandoffForce.SEND) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.connect_bring_theirs), color = colors.label) },
+                            onClick = { menu = false; onForce(HandoffForce.PULL) },
+                        )
+                    }
                 }
             }
-        }
-    }
-}
-
-/** A labelled pill under the party heading. Filled is the main way in; the outlined one is the shortcut. */
-@Composable
-private fun ActionPill(text: String, icon: ImageVector, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val haptics = rememberHaptics()
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier = modifier
-            .height(48.dp)
-            .clip(shape)
-            .background(if (filled) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.14f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                haptics.play(Haptic.Select)
-                onClick()
-            }
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val ink = if (filled) Color(0xFF111114) else Color.White.copy(alpha = 0.95f)
-        Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-        color = Color.White.copy(alpha = 0.70f),
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp),
-    )
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = Color.White.copy(alpha = 0.70f),
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        },
     )
 }
 
