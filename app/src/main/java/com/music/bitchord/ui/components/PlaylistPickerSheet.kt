@@ -14,13 +14,12 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,7 +43,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -70,7 +68,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
@@ -152,14 +149,9 @@ fun PlaylistPickerSheet(
         }
     }
 
-    ModalBottomSheet(
+    AppSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        // It reaches the top of the screen, where corners would only cut two
-        // notches out of the status bar's background.
-        shape = RectangleShape,
-        containerColor = com.music.bitchord.ui.theme.pageBackground(),
-        dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         // Back is this sheet's to carry out, below: left to M3 it closes the whole
         // sheet from either panel, and takes the ticks with it.
@@ -171,11 +163,14 @@ fun PlaylistPickerSheet(
 
         Column(
             Modifier
-                .fillMaxSize()
-                // No dragging the sheet itself: it is full height with its own
-                // close, and it took a scroll that reached the list's top — or
-                // one started on the header or search box — as pulling it down,
-                // closing it mid-scroll and taking the ticks with it. What the
+                // Nearly full height, like every sheet: under the status bar
+                // with the page dimmed above it, so it reads as a sheet and not
+                // a page.
+                .fillMaxHeight(PICKER_HEIGHT_FRACTION)
+                // No dragging the sheet by its content: it took a scroll that
+                // reached the list's top — or one started on the header or
+                // search box — as pulling it down, closing it mid-scroll and
+                // taking the ticks with it. Only the handle drags it. What the
                 // list leaves of a scroll or fling stops here, and so does a
                 // drag on anything that isn't the list.
                 .nestedScroll(SwallowLeftoverScroll)
@@ -184,8 +179,7 @@ fun PlaylistPickerSheet(
                 }
                 // And a touch that lands just after a scroll ends, which the
                 // sheet takes on its down while it settles; see the guard.
-                .guardSheetFromContentTouches(sheetState)
-                .statusBarsPadding(),
+                .guardSheetFromContentTouches(sheetState),
         ) {
             if (creating) {
                 NewPlaylistForm(
@@ -570,6 +564,9 @@ private fun NewPlaylistForm(
  * link, a globe. Three words that all sound like degrees of the same thing
  * read much faster as three different shapes.
  */
+/** Leaves the status bar and a strip of the dimmed page showing above the sheet. */
+private const val PICKER_HEIGHT_FRACTION = 0.94f
+
 private val PlaylistPrivacy.icon: ImageVector
     get() = when (this) {
         PlaylistPrivacy.PRIVATE -> Icons.Rounded.Lock
