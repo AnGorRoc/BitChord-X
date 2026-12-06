@@ -135,6 +135,8 @@ internal fun ConnectSheet(
                 SoundingCard(
                     device = it,
                     isSelf = it.deviceId == account.selfId || it.deviceId == account.self?.deviceId,
+                    partyName = if (party.inParty) partyTitle(party.hostFirstName()) else null,
+                    soundHere = party.ownsPlayer,
                     onVolumeChange = { vol -> host.setDeviceVolume(it.deviceId, vol) },
                 )
             }
@@ -238,11 +240,20 @@ internal fun ConnectSheet(
     }
 }
 
-/** The device the sound is coming out of, lit, with what it is playing. */
+/**
+ * The device the sound is coming out of, lit, with what it is playing.
+ *
+ * In a party the card is named after the party, [partyName], for the host and the guests alike,
+ * as the line under the player is. The device goes under it only where it is the one sounding:
+ * this one when [soundHere], or another of the person's devices. A guest listening through the
+ * host hears neither, so nothing of its own is named there.
+ */
 @Composable
 private fun SoundingCard(
     device: AccountDevice,
     isSelf: Boolean,
+    partyName: String?,
+    soundHere: Boolean,
     onVolumeChange: (Float) -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -284,15 +295,22 @@ private fun SoundingCard(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
+                    text = partyName
+                        ?: if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (isSelf) {
+                val deviceLine = when {
+                    partyName == null -> device.name.takeIf { isSelf }
+                    !isSelf -> device.name
+                    soundHere -> device.name
+                    else -> null
+                }
+                if (deviceLine != null) {
                     Text(
-                        text = device.name,
+                        text = deviceLine,
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.55f),
                         maxLines = 1,

@@ -1519,13 +1519,13 @@ internal fun OutputCaption(
     // resample it, so it no longer earns the same mark.
     // The host's first name, exactly as the output line already shortens the
     // account's — "Kushagra's Jam" alongside "Kushagra's Phone".
-    val jamName = badge.hostFirstName
-        ?.let { stringResource(Res.string.listen_together_jam, it) }
-        ?: stringResource(Res.string.listen_together_jam_unnamed)
+    val jamName = partyTitle(badge.hostFirstName)
 
+    // In a party the party is where the music is, even when this person's sound comes out of
+    // another of their devices: that device is named in the Connect sheet the line opens.
     val captionText = when {
-        remoteName != null -> stringResource(Res.string.connect_playing_on, remoteName)
         badge.inParty -> jamName
+        remoteName != null -> stringResource(Res.string.connect_playing_on, remoteName)
         cast.connectedName != null -> stringResource(Res.string.connect_playing_on, cast.connectedName!!)
         watch.active -> watch.name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.watch_output)
         else -> outputName
@@ -1574,13 +1574,26 @@ private data class PartyBadge(
 private fun PartyUi.badge(): PartyBadge = PartyBadge(
     inParty = inParty,
     members = members.size,
-    hostFirstName = members.firstOrNull(PartyMember::isHost)
+    hostFirstName = hostFirstName(),
+)
+
+/** The host's first name, as the party is called after it. */
+internal fun PartyUi.hostFirstName(): String? =
+    members.firstOrNull(PartyMember::isHost)
         ?.displayName
         ?.trim()
         ?.split(Regex("\\s+"))
         ?.firstOrNull()
-        ?.takeIf { it.isNotBlank() },
-)
+        ?.takeIf { it.isNotBlank() }
+
+/**
+ * The party's name, "Kushagra's Party": the line under the controls and the Connect sheet's
+ * "Playing on" card both say where the music is in these same words, for the host and the guests.
+ */
+@Composable
+internal fun partyTitle(hostFirstName: String?): String =
+    hostFirstName?.let { stringResource(Res.string.listen_together_jam, it) }
+        ?: stringResource(Res.string.listen_together_jam_unnamed)
 
 /**
  * Whether the host has taken control of the party this device is listening in.
