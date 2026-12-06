@@ -109,7 +109,9 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -885,10 +887,13 @@ internal fun PlayerActionRow(
                         )
                     }
                 } else {
-                    OutputPartyPill(
-                        onOutput = onOpenOutput,
-                        onOpenMembers = onOpenListenTogetherMembers,
-                    )
+                    // Measured so the output panel can hang over it.
+                    Box(Modifier.onGloballyPositioned { OutputPill.anchor.value = it.boundsInWindow() }) {
+                        OutputPartyPill(
+                            onOutput = onOpenOutput,
+                            onOpenMembers = onOpenListenTogetherMembers,
+                        )
+                    }
                 }
             }
             Box(
@@ -1299,6 +1304,8 @@ private fun OutputPartyPill(
             iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
             contentDescription = stringResource(Res.string.audio_output),
             onClick = onOutput,
+            // Lit while its panel is up, as the queue glyph is while the queue is.
+            highlighted = OutputPill.outputOpen.value,
             vibrant = true,
         )
         return
@@ -1309,6 +1316,7 @@ private fun OutputPartyPill(
             iconSize = output.size,
             contentDescription = stringResource(Res.string.audio_output),
             onClick = onOutput,
+            highlighted = OutputPill.outputOpen.value,
             vibrant = true,
         )
         PillDivider()
@@ -1331,7 +1339,7 @@ private fun OutputPartyPill(
             // there is a party, so [onParty] only ever fires beforehand.
             // Always the Connect sheet now: it holds the devices as well as the party.
             onClick = onOpenMembers,
-            highlighted = badge.inParty,
+            highlighted = badge.inParty || OutputPill.partyOpen.value,
             trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
             vibrant = true,
         )
