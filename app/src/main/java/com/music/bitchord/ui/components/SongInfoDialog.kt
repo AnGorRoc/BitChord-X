@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,8 +20,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
 import com.music.bitchord.data.SongInfo
 import com.music.bitchord.data.SongInfoRepository
@@ -34,15 +31,11 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 // Body height adapts to the 5 standard rows (measured), so it fits any phone/font like before.
 
 /**
- * Drawn as the same UIAlertController-style card as [AlertScaffold] — centred
- * title, hairline [AlertRule]s, full-width [AlertAction]s — rather than a
- * Material [AlertDialog], so it reads as one of the app's own alerts.
+ * The shared dialog card ([AlertWindow]): centred title, a pill to close.
  *
- * Kept in a window [Dialog] because it opens from the song actions menu, which
+ * In a window of its own because it opens from the song actions menu, which
  * can sit inside the player's own window; an in-tree overlay would be drawn
- * underneath it. A
- * separate window can't sample the app's haze, so the card takes the plain
- * surface the other alerts fall back to under "reduce dynamic blur".
+ * underneath it.
  */
 @Composable
 internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
@@ -52,26 +45,14 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
         value = SongInfoRepository.load(song)
     }
     val creditsScroll = rememberScrollState()
-    val isDarkDialog = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val onSurface = dialogInk()
-    val surface = if (isDarkDialog) DIALOG_DARK_GREY else DIALOG_LIGHT_GREY
+    val surface = dialogCardFill()
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .width(ALERT_WIDTH)
-                .dialogFrostBackground(
-                    hazeState = null,
-                    reduceDynamicBlur = true,
-                    shape = RoundedCornerShape(ALERT_CORNER),
-                    fill = if (isDarkDialog) DIALOG_DARK_GREY else DIALOG_LIGHT_GREY,
-                    borderColor = if (isDarkDialog) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR,
-                ),
-        ) {
+    AlertWindow(onDismiss) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -158,7 +139,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                 AlertRule()
             }
             AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)
-        }
+            Spacer(Modifier.height(6.dp))
     }
 }
 

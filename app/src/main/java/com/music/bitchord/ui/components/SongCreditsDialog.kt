@@ -2,21 +2,17 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
 import com.music.bitchord.data.SongInfo
 import com.music.bitchord.data.SongInfoRepository
@@ -27,8 +23,8 @@ import com.music.bitchord.data.model.Song
  * role at a time with every name on its own line. Song Info lists the same
  * credits squeezed under the counts; this is the page for reading them.
  *
- * The same alert card as [SongInfoDialog], in a window [Dialog] for the same
- * reason: it opens from the player's menu, which sits in the player's window.
+ * The shared dialog card ([AlertWindow]), in a window of its own because it
+ * opens from the player's menu, which sits in the player's window.
  */
 @Composable
 internal fun SongCreditsDialog(song: Song, onDismiss: () -> Unit) {
@@ -39,22 +35,10 @@ internal fun SongCreditsDialog(song: Song, onDismiss: () -> Unit) {
     }
     val credits = info?.credits.orEmpty()
     val onSurface = dialogInk()
-    val isDarkDialog = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .width(ALERT_WIDTH)
-                .dialogFrostBackground(
-                    hazeState = null,
-                    reduceDynamicBlur = true,
-                    shape = RoundedCornerShape(ALERT_CORNER),
-                    fill = if (isDarkDialog) DIALOG_DARK_GREY else DIALOG_LIGHT_GREY,
-                    borderColor = if (isDarkDialog) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR,
-                ),
-        ) {
+    AlertWindow(onDismiss) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 19.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -119,7 +103,7 @@ internal fun SongCreditsDialog(song: Song, onDismiss: () -> Unit) {
                 AlertRule()
             }
             AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)
-        }
+            Spacer(Modifier.height(6.dp))
     }
 }
 
