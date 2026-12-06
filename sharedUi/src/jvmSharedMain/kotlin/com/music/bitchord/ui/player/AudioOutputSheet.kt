@@ -1,5 +1,14 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -82,15 +92,17 @@ internal fun AudioOutputSheet(
     hazeState: HazeState,
     accountName: String?,
     onDismiss: () -> Unit,
-    onOpenPipeline: () -> Unit,
-    onOpenCast: () -> Unit,
+    isPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val outputs = rememberAudioOutputs()
-    val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
-    val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
-    // A watch comes and goes; ask again each time the panel opens.
-    LaunchedEffect(Unit) { PlayerPlatform.host.refreshWatchOutput() }
+    // Cast and the pipeline open inside this same panel, which grows to hold
+    // them, rather than as a second popup stacked over it.
+    var page by remember { mutableStateOf(OutputPage.Menu) }
+    val width by animateDpAsState(
+        targetValue = if (page == OutputPage.Menu) POPOVER_WIDTH else POPOVER_PAGE_WIDTH,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f),
+        label = "outputPanelWidth",
+    )
 
     // Hung over the button and drawn as the ⋯ menu is: one menu, not a sheet.
     PlayerPopover(
@@ -98,7 +110,77 @@ internal fun AudioOutputSheet(
         anchor = OutputPill.anchor.value,
         open = OutputPill.outputOpen,
         onDismiss = onDismiss,
+        width = width,
     ) {
+        // Back steps out of a page before it closes the panel.
+        PlayerBackHandler(enabled = page != OutputPage.Menu) { page = OutputPage.Menu }
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                fadeIn(tween(durationMillis = 200, delayMillis = 90)) togetherWith
+                    fadeOut(tween(durationMillis = 90)) using
+                    SizeTransform(clip = true) { _, _ -> spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f) }
+            },
+            label = "outputPanelPage",
+        ) { shown ->
+            Column(Modifier.fillMaxWidth()) {
+                when (shown) {
+                    OutputPage.Menu -> OutputMenu(
+                        accountName = accountName,
+                        onOpenCast = { page = OutputPage.Cast },
+                        onOpenPipeline = { page = OutputPage.Pipeline },
+                    )
+                    OutputPage.Cast -> {
+                        val dismiss = LocalPlayerDrawerDismiss.current
+                        PageHeader(stringResource(Res.string.cast)) { page = OutputPage.Menu }
+                        PlayerPlatform.host.CastPanel(
+                            ink = LocalPopoverColors.current.label,
+                            onClose = { dismiss(null) },
+                        )
+                    }
+                    OutputPage.Pipeline -> {
+                        val colors = LocalPopoverColors.current
+                        // The readout opens on a rule of its own.
+                        PageHeader(stringResource(Res.string.audio_pipeline), separator = false) { page = OutputPage.Menu }
+                        PlayerPlatform.host.AudioPipelinePanel(
+                            isPlaying = isPlaying,
+                            ink = colors.label,
+                            backing = colors.fill,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private enum class OutputPage { Menu, Cast, Pipeline }
+
+/** A page's title, with the way back to the menu it came from. */
+@Composable
+private fun PageHeader(title: String, separator: Boolean = true, onBack: () -> Unit) {
+    val haptics = rememberHaptics()
+    PopoverRow(
+        label = title,
+        icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+        bold = true,
+        onClick = {
+            haptics.play(Haptic.Select)
+            onBack()
+        },
+    )
+    if (separator) PopoverSeparator()
+}
+
+/** The panel's first page: outputs, volume, and the two rows that open pages of their own. */
+@Composable
+private fun OutputMenu(accountName: String?, onOpenCast: () -> Unit, onOpenPipeline: () -> Unit) {
+    val outputs = rememberAudioOutputs()
+    val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
+    val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
+    // A watch comes and goes; ask again each time the panel opens.
+    LaunchedEffect(Unit) { PlayerPlatform.host.refreshWatchOutput() }
+    run {
         // Flat, with the playing one marked, rather than folded behind a
         // chevron. There are two outputs on a phone most of the time; one
         // of them is the answer and the other is the only alternative, so a

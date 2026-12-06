@@ -61,6 +61,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,7 +129,10 @@ private val POPOVER_SHAPE = RoundedCornerShape(26.dp)
 private const val GLASS_SLAB_ALPHA = 0.30f
 
 /** The ⋯ menu's own width. */
-private val POPOVER_WIDTH = 256.dp
+internal val POPOVER_WIDTH = 256.dp
+
+/** What a popover grows to when a row opens a page of its own inside it. */
+internal val POPOVER_PAGE_WIDTH = 352.dp
 
 /**
  * Where the output-and-party pill is, in window coordinates, and which of its
@@ -157,6 +161,7 @@ internal fun PlayerPopover(
     anchor: Rect?,
     open: MutableState<Boolean>,
     onDismiss: () -> Unit,
+    width: Dp = POPOVER_WIDTH,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -189,6 +194,7 @@ internal fun PlayerPopover(
         }
     }
     PlayerBackHandler(enabled = !closing) { requestDismiss(null) }
+    val panelWidthDp = width
 
     Layout(
         modifier = Modifier
@@ -244,7 +250,7 @@ internal fun PlayerPopover(
         val top = insets.getTop(this) + 8.dp.roundToPx()
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
         val scrim = measurables[0].measure(Constraints.fixed(width, height))
-        val panelWidth = POPOVER_WIDTH.roundToPx().coerceAtMost(width - margin * 2)
+        val panelWidth = panelWidthDp.roundToPx().coerceAtMost(width - margin * 2)
         val from = anchor?.translate(-overlayOffset)
         val floor = from?.top?.minus(10.dp.roundToPx())?.roundToInt()?.coerceAtMost(bottom) ?: bottom
         val panel = measurables[1].measure(

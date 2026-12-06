@@ -2,6 +2,7 @@ package com.music.bitchord.ui.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntSize
@@ -198,6 +199,17 @@ interface PlayerHost {
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable
     fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
+
+    /**
+     * The receivers alone, in [ink], for the output panel that grows into
+     * them in place. [onClose] once a picked receiver has connected.
+     */
+    @Composable
+    fun CastPanel(ink: Color, onClose: () -> Unit) = Unit
+
+    /** The signal-chain readout alone, in [ink] over [backing], for the output panel's own page. */
+    @Composable
+    fun AudioPipelinePanel(isPlaying: Boolean, ink: Color, backing: Color) = Unit
 
     /**
      * The ⋯ menu's frost for the player's drawers and popups — see

@@ -763,8 +763,7 @@ internal fun NowPlayingOverlays(
             hazeState = playerHaze,
             accountName = accountName,
             onDismiss = onDismissAudioOutput,
-            onOpenPipeline = onOpenAudioPipeline,
-            onOpenCast = onOpenCast,
+            isPlaying = isPlaying,
         )
     }
     if (showLyricsProviders) {

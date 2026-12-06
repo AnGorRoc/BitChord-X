@@ -280,6 +280,14 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         com.music.bitchord.ui.components.CastDialog(hazeState = hazeState, onDismiss = onDismiss)
 
     @Composable
+    override fun CastPanel(ink: Color, onClose: () -> Unit) =
+        com.music.bitchord.ui.components.CastPanelContent(ink = ink, onClose = onClose)
+
+    @Composable
+    override fun AudioPipelinePanel(isPlaying: Boolean, ink: Color, backing: Color) =
+        com.music.bitchord.ui.components.AudioPipelinePanelContent(isPlaying = isPlaying, ink = ink, backing = backing)
+
+    @Composable
     override fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
         com.music.bitchord.ui.components.AudioPipelineDialog(
             hazeState = hazeState,
