@@ -257,7 +257,6 @@ import com.music.bitchord.ui.components.DownloadManagerPage
 import com.music.bitchord.ui.components.PlaylistPickerSheet
 import com.music.bitchord.ui.components.ReorderPlaylistPage
 import com.music.bitchord.ui.components.LongPressOrigin
-import com.music.bitchord.ui.components.SingSheet
 import com.music.bitchord.ui.components.MenuAnchor
 import com.music.bitchord.ui.components.IosMenuPopover
 import com.music.bitchord.ui.components.SongActionsMenu
@@ -824,7 +823,6 @@ private fun BitChordApp(
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
-    var showSing by remember { mutableStateOf(false) }
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -5662,14 +5660,6 @@ private fun BitChordApp(
                 } else {
                     null
                 },
-                onOpenSing = if (fromPlayer) {
-                    {
-                        songActions = null
-                        showSing = true
-                    }
-                } else {
-                    null
-                },
                 onLyricsOffset = if (fromPlayer) {
                     {
                         songActions = null
@@ -6778,16 +6768,6 @@ private fun BitChordApp(
                 },
                 onDismiss = { showWebDavEditor = false },
             )
-        }
-
-        if (showSing) {
-            BackHandler { showSing = false }
-            com.music.bitchord.ui.components.AppSheet(
-                onDismissRequest = { showSing = false },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            ) {
-                SingSheet(onDismiss = { showSing = false })
-            }
         }
 
         if (showSmbEditor) {

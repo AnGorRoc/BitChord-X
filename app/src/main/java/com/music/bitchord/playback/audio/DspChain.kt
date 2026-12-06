@@ -7,7 +7,6 @@ import com.music.bitchord.playback.LoudnessProcessor
 import com.music.bitchord.playback.SpatialAudioProcessor
 import com.music.bitchord.playback.TransitionFilterProcessor
 import com.music.bitchord.playback.ReplayGainAudioProcessor
-import com.music.bitchord.playback.VocalCutProcessor
 
 /**
  * Composite DSP chain executing BitChord's custom audio processors in their canonical sequence:
@@ -34,7 +33,6 @@ import com.music.bitchord.playback.VocalCutProcessor
  * 24-bit integers unchanged — see `PrecisionAudioSink.publishOutputExactness`.
  */
 class DspChain(
-    val sing: VocalCutProcessor = VocalCutProcessor(),
     val spatial: SpatialAudioProcessor = SpatialAudioProcessor(),
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
@@ -47,7 +45,6 @@ class DspChain(
 
     override fun configure(sampleRate: Int, channelCount: Int) {
         this.currentSampleRate = sampleRate
-        sing.configure(sampleRate, channelCount)
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
@@ -62,7 +59,6 @@ class DspChain(
 
     override fun process(block: AudioBlock) {
         if (block.frameCount == 0) return
-        sing.process(block)
 
         if (BuildConfig.DEBUG) {
             processCounter++
@@ -103,7 +99,6 @@ class DspChain(
 
     @Suppress("DEPRECATION")
     override fun flush() {
-        sing.flush()
         spatial.flush()
         equalizer.flush()
         transition.flush()
@@ -113,7 +108,6 @@ class DspChain(
 
     override fun reset() {
         processCounter = 0L
-        sing.reset()
         spatial.reset()
         equalizer.reset()
         transition.reset()

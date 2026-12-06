@@ -17,7 +17,6 @@ import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.AutoMixVisualFeed
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
-import com.music.bitchord.playback.SingMethod
 import com.music.bitchord.ui.player.AutoMixArtworkPreferences
 import com.music.bitchord.data.Http
 import kotlinx.coroutines.CancellationException
@@ -456,24 +455,6 @@ object AppSettings {
      * us a stereo stream, so there's no Atmos-style source to render.
      */
     val spatialAudio = MutableStateFlow(false)
-
-    /**
-     * How much of the lead vocal to duck, 0..1 -- see [SingMethod].
-     */
-    val singLevel = MutableStateFlow(0f)
-
-    val singMethod = MutableStateFlow(SingMethod.VOICE_GATE)
-
-    fun setSingMethod(value: SingMethod) {
-        singMethod.value = value
-        if (::prefs.isInitialized) prefs.edit().putString(KEY_SING_METHOD, value.name).apply()
-    }
-
-    fun setSingLevel(value: Float) {
-        val coerced = value.coerceIn(0f, 1f)
-        singLevel.value = coerced
-        if (::prefs.isInitialized) prefs.edit().putFloat(KEY_SING_LEVEL, coerced).apply()
-    }
 
     /**
      * The app's own equaliser, master switch.
@@ -1327,8 +1308,9 @@ object AppSettings {
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
-        singLevel.value = prefs.getFloat(KEY_SING_LEVEL, 0f).coerceIn(0f, 1f)
-        singMethod.value = SingMethod.fromName(prefs.getString(KEY_SING_METHOD, null))
+        // Sing is gone; a level left behind by an older version is dropped
+        // rather than kept around unread.
+        prefs.edit().remove(KEY_SING_LEVEL).remove(KEY_SING_METHOD).apply()
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)

@@ -179,7 +179,6 @@ fun SongActionsMenu(
     audioVersionMissing: Boolean = false,
     onShare: (() -> Unit)? = null,
     onSaveArtwork: (() -> Unit)? = null,
-    onOpenSing: (() -> Unit)? = null,
     /**
      * Copies what the app logged while starting this track. Null everywhere
      * except the player, where "this track" means something.
@@ -425,7 +424,7 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onOpenSing != null || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
+        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
             if (startsGroup()) IosMenuSeparator()
             if (showSleepTimer) {
                 ActionRow(
@@ -441,15 +440,6 @@ fun SongActionsMenu(
                 ActionRow(
                     icon = SfIcons.GraphicEq,
                     label = stringResource(R.string.automix_overview),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
-            onOpenSing?.let {
-                ActionRow(
-                    icon = SfIcons.Mic,
-                    label = stringResource(R.string.sing),
-                    value = singStatus(),
                     accent = palette.accent,
                     onClick = it,
                 )
@@ -911,18 +901,6 @@ private fun SleepOption(
         onClick = onClick,
         iconTint = accent,
     )
-}
-
-/** What the Sing row shows on the right, or null when the lead vocal is left alone. */
-@Composable
-private fun singStatus(): String? {
-    val level by AppSettings.singLevel.collectAsStateWithLifecycle()
-    if (level <= 0.001f) return null
-    return when {
-        level >= 0.98f -> stringResource(R.string.sing_status_karaoke)
-        level in 0.45f..0.55f -> stringResource(R.string.sing_status_duet)
-        else -> stringResource(R.string.sing_level_percent, ((1f - level) * 100).roundToInt())
-    }
 }
 
 /** What the sleep timer row shows on the right, or null when none is armed. */

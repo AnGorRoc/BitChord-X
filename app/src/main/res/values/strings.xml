@@ -1403,32 +1403,8 @@
     <string name="offline_mode_detected">No connection</string>
     <string name="offline_mode_subtitle">Play downloaded files only. Stays on until you turn it off.</string>
 
-    <!-- Sing / Karaoke -->
-    <string name="sing">Sing</string>
-    <string name="sing_title">Sing</string>
-    <string name="sing_subtitle">Turn the lead vocal down and sing over the track</string>
-    <string name="sing_level_percent">Vocals at %1$d%%</string>
-    <string name="sing_full_vocals">Full vocals</string>
-    <string name="sing_no_vocals">No vocals</string>
-    <string name="sing_duet_note">Halfway down keeps the backing vocals while the lead steps back — that middle is the duet mix.</string>
-    <string name="sing_turn_off">Turn off</string>
-    <string name="sing_method_original">Classic</string>
-    <string name="sing_method_band">Band</string>
-    <string name="sing_method_gate">Smart</string>
-    <string name="sing_preset_karaoke">Karaoke</string>
-    <string name="sing_preset_duet">Duet</string>
-    <string name="sing_preset_original">Original</string>
-    <string name="sing_mode_original">Original Vocals</string>
-    <string name="sing_mode_duet">Duet (50%)</string>
-    <string name="sing_mode_karaoke">Karaoke (0%)</string>
-    <string name="sing_status_duet">Duet (50%)</string>
-    <string name="sing_status_karaoke">Karaoke</string>
-    <string name="sing_engine_title">Acoustic Engine</string>
-    <string name="sing_method_gate_note">The same band, rebuilt as a true bandpass, with a voice detector that leaves instrumentals alone and side makeup that replaces the removed energy.</string>
 
     
-    <string name="sing_method_original_note" translatable="false">The plain centre cut, from the first version. Fastest and cleanest on an old recording; takes the kick and snare with the vocal on anything modern.</string>
-    <string name="sing_method_band_note" translatable="false">Cuts only 150 Hz to 10 kHz and lets drum hits through. Leaves a faint thinning from the crossover phase.</string>
     <!-- ReplayGain -->
     <string name="replaygain" translatable="false">ReplayGain</string>
     <string name="replaygain_description" translatable="false">Adjust track loudness using ReplayGain tags</string>
