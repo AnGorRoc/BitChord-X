@@ -11,6 +11,7 @@ import com.music.bitchord.data.model.TopPickHeadline
 import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.data.model.WatchTarget
+import com.music.bitchord.playback.RecentlyHeard
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -297,8 +298,26 @@ object TopPicks {
         return picked
     }
 
-    /** The queue a card starts. Never called for [TopPickKind.LATEST_RELEASE], which opens a page. */
-    suspend fun queue(pick: TopPick): Result<List<Song>> {
+    /**
+     * The queue a card starts. Never called for [TopPickKind.LATEST_RELEASE], which opens a page.
+     *
+     * Every card's music is picked by the app, so nothing heard in the last hours is in it (see
+     * [RecentlyHeard]) — unless leaving it out would leave too little to play, and then it goes
+     * to the back instead.
+     */
+    suspend fun queue(pick: TopPick): Result<List<Song>> = cardQueue(pick).map(::withoutRecent)
+
+    private fun withoutRecent(songs: List<Song>): List<Song> {
+        val recent = RecentlyHeard.view()
+        val fresh = recent.fresh(songs) { it }
+        return if (fresh.size >= MIN_FILTERED_QUEUE || fresh.size == songs.size) {
+            fresh
+        } else {
+            recent.deprioritize(songs) { it }
+        }
+    }
+
+    private suspend fun cardQueue(pick: TopPick): Result<List<Song>> {
         if (pick.kind == TopPickKind.MOOD) return moodQueue(pick)
         val target = pick.watch ?: return Result.failure(IllegalStateException("no queue behind ${pick.kind}"))
         if (pick.kind == TopPickKind.PERSONAL_STATION || pick.kind == TopPickKind.DISCOVERY_STATION) {

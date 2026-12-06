@@ -75,7 +75,6 @@ import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.PullToRefresh
 import com.music.bitchord.ui.components.ShimmerBox
 import com.music.bitchord.ui.components.feedSkeleton
-import java.util.Calendar
 import java.util.Locale
 
 internal fun localizeCategoryTitle(title: String, isSpanish: Boolean): String {

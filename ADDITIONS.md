@@ -17,6 +17,7 @@ BitChord-X builds on [BitChord](https://github.com/kushagrasinghx/BitChord) by K
   - **Lyric & Vocal Collision Guard**: Tracks `lastVocalTime` on outgoing tracks and `firstVocalTime` on incoming tracks to ensure outgoing vocals finish naturally and transitions start on instrumental breaks without vocal clash.
   - **Equal-Power Transitions**: Calibrated equal-power gain curves ($L^2 + R^2 \approx 1.0$) and bass swap on the downbeat for punchy transitions.
   - **Analyzing Mix Indicator**: Reactive animated badge under the scrubber displaying `AutoAwesome`, pulsing scale, and shimmer effect while beat grids and harmonic keys are computed.
+- **No repeats from anything random**: Shuffle, AutoPlay, radio, Made for You stations and every shuffle button leave out songs heard in the last 12 hours (on this device). AutoPlay and stations only fall back on them when nothing else is left; shuffling a playlist or album keeps every song but plays the ones not heard recently first. Repeat-all loops are exempt.
 - **Sing / Karaoke Mode**:
   - Real-time vocal suppression sheet with liquid capsule fader.
   - Selectable audio DSP engines for vocal extraction/isolation.
@@ -49,6 +50,7 @@ BitChord-X builds on [BitChord](https://github.com/kushagrasinghx/BitChord) by K
   - Spotify-style automatic lyrics provider re-connection and fallback.
   - Preserved past lyrics history during playback.
   - Optional synchronized lyric line positioned directly above the progress scrubber.
+- **Colour Themes**: 33 built-in themes in seven families, each with a light and a dark look, previewed on the app's own screens before they are applied. Custom themes come from an editor with a colour picker, gradients and a contrast check, and can be shared as a code between the phone and the desktop.
 - **Navigation & Library**:
   - Morphing bottom search bar with persistent miniplayer and Hold & Slide gesture to switch tabs.
   - Library view toggling (grid or rows) with prefetching for gapless scrolling.
@@ -77,13 +79,15 @@ BitChord-X builds on [BitChord](https://github.com/kushagrasinghx/BitChord) by K
   - Start a party in one tap, with no signed-in account needed; people are grouped by person, and queue covers show who added each song.
 - **Connect (My devices)**: Your phone and PC see each other. Hand playback over, use one device as the speaker and another as the remote, and hide a device or have it refuse control. The mini player says where the sound is coming from while another device is the speaker.
 - **Spotify Jam bridge**: Join a Spotify Jam from a QR scan or an invite link.
-- **Enhanced Spotify Sync**:
-  - Dedicated import modal with introductory explanation.
+- **Enhanced Spotify Sync & Playlist Import**:
+  - Dedicated import modal with introductory explanation; Spotify and Apple Music playlist links (Apple Music without a subscription).
+  - Imported copies follow the original: refreshed daily or on demand, wearing the original playlist's cover.
   - Destination playlist selector (create new playlist or merge into existing).
   - Skipped/unmatched songs diagnostic dialog and background retry.
   - Optimized PCM decoding and matching algorithms.
 - **Universal Link Resolution**: Deep links from Spotify, Apple Music, Deezer, SoundCloud, Tidal, and Amazon Music open in-app and search automatically.
-- **Explore with charts**: Regional charts, new releases and daily topics on a Bento genre grid, on phone and desktop.
+- **Explore with charts**: Regional charts, new releases and a daily discovery row (moods, genres, artists and other countries' charts chosen from the listener's taste and the time of day) on a Bento genre grid, on phone and desktop.
+- **Lyrics Search**: A search that reads like a line of a song lifts the song it belongs to, checked against Genius and the lyrics of the page's own songs, and shows the matched line under it. Can be turned off in Privacy and data.
 - **Dynamic Radio Pages**: Dynamic radio station detail pages and playback source origin tags.
 - **Network Streaming**: SMB and WebDAV network folders directly browsable as local sources.
 - **Replay & Discovery**: Periodic listening replay with animated story cards, artist fact cards, artist signatures, and shareable lyric cards.

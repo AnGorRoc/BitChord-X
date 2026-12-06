@@ -133,7 +133,7 @@ jobs:
     - name: Install packaging tools
       run: |
         sudo apt-get update
-        sudo apt-get install -y fakeroot binutils file libfuse2t64 || sudo apt-get install -y fakeroot binutils file libfuse2
+        sudo apt-get install -y fakeroot binutils file zsync libfuse2t64 || sudo apt-get install -y fakeroot binutils file zsync libfuse2
         curl -sSL -o appimagetool.AppImage \
           https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
         chmod +x appimagetool.AppImage
@@ -155,9 +155,11 @@ jobs:
       run: |
         v="${{ needs.check.outputs.version }}"
         mkdir -p dist
+        # AppImageUpdate finds the newest release's .zsync by this; the .zsync is uploaded with the rest of dist.
+        export APPIMAGE_UPDATE_INFO="gh-releases-zsync|${GITHUB_REPOSITORY%%/*}|${GITHUB_REPOSITORY##*/}|latest|BitChord-*-x86_64.AppImage.zsync"
         desktopApp/packaging/appimage.sh \
           desktopApp/build/compose/binaries/main/app/BitChord \
-          dist/BitChord-$v-linux-x86_64.AppImage \
+          dist/BitChord-$v-x86_64.AppImage \
           "$PWD/appimagetool.AppImage"
 
     - name: Collect Linux artifacts

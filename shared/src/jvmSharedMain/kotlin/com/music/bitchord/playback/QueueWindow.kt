@@ -83,6 +83,15 @@ class QueueWindow(
     private var lastCycleFinal: Int? = null
     private val plannedCycles = LinkedHashMap<Long, IntArray>()
 
+    /**
+     * Reads how recently each canonical track was heard — see [RecentlyHeard.Recent.rank]: 0 for
+     * not heard in the window, larger for more recent. Asked afresh for every order it shapes, so
+     * a shuffle turned on an hour in sees the last hour. When set, a shuffled first cycle plays
+     * what was not heard recently before what was. Later cycles ignore it: repeat-all is the
+     * listener asking for the same songs again. Not part of the snapshot; the order it produced is.
+     */
+    var recencyRank: (() -> (Int) -> Int)? = null
+
     /** Number of canonical tracks currently registered. */
     val canonicalSize: Int
         get() = canonicalCount
@@ -542,7 +551,7 @@ class QueueWindow(
     private fun freshOrder(firstNew: Int, cycle: Long): IntArray {
         val fresh = (firstNew until canonicalCount).toList()
         return if (shuffled && currentIndex != null) {
-            fresh.shuffled(Random(seedForExtension(cycle, firstNew))).toIntArray()
+            recentLast(fresh.shuffled(Random(seedForExtension(cycle, firstNew))), cycle).toIntArray()
         } else {
             fresh.toIntArray()
         }
@@ -551,7 +560,20 @@ class QueueWindow(
     private fun shuffledOrderAnchoredAt(anchor: Int, cycle: Long): IntArray {
         val rest = (0 until canonicalCount).filter { it != anchor }
             .shuffled(Random(seedForCycle(cycle)))
-        return (listOf(anchor) + rest).toIntArray()
+        return (listOf(anchor) + recentLast(rest, cycle)).toIntArray()
+    }
+
+    /**
+     * [shuffledOrder] with the tracks heard recently moved behind the rest, keeping the shuffle
+     * within each recency band. Only the first cycle: see [recencyRank].
+     */
+    private fun recentLast(shuffledOrder: List<Int>, cycle: Long): List<Int> {
+        val reader = recencyRank ?: return shuffledOrder
+        if (cycle != 0L || shuffledOrder.size < 2) return shuffledOrder
+        val rankOf = reader()
+        val ranks = IntArray(shuffledOrder.size) { rankOf(shuffledOrder[it]) }
+        if (ranks.all { it == 0 }) return shuffledOrder
+        return shuffledOrder.indices.sortedBy { ranks[it] }.map { shuffledOrder[it] }
     }
 
     private fun orderForCycle(cycle: Long, previousFinal: Int?): IntArray {

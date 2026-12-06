@@ -367,11 +367,12 @@ class SearchPagingTest {
 
     /**
      * The other card shape lists *related* uploads rather than its own — a
-     * dance cover, a choreography video — so the promoted track's credit must
-     * not be lent to rows that carry their own.
+     * dance cover, a choreography video — which YouTube Music shows apart, as
+     * "More from YouTube". They are not results: the promoted track stands
+     * with its own credit and the cover is left out.
      */
     @Test
-    fun `rows under a song card keep their own credit`() {
+    fun `a song card's related uploads stay out of the results`() {
         val json = """
         {
           "contents": [
@@ -417,8 +418,7 @@ class SearchPagingTest {
         val songs = page.rows.filterIsInstance<SearchResult.Track>().map { it.song } +
             page.rows.filterIsInstance<SearchResult.TopTrack>().map { it.song }
         assertEquals("Ed Sheeran", songs.first { it.videoId == "shape" }.artist)
-        assertEquals("Pratibimb Productions", songs.first { it.videoId == "cover" }.artist)
-        assertNull(songs.first { it.videoId == "cover" }.artistId)
+        assertTrue(songs.none { it.videoId == "cover" })
     }
 
     /**

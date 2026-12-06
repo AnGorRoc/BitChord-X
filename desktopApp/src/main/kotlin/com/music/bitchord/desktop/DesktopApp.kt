@@ -61,6 +61,9 @@ import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.playback.QueueSource
 import com.music.bitchord.playback.QueueTimeline
 import com.music.bitchord.playback.QueueTimeline.asQueueEntry
+import com.music.bitchord.playback.RecentlyHeard
+import com.music.bitchord.playback.QueueBuilder
+import com.music.bitchord.playback.upcomingAutoplayCopies
 import com.music.bitchord.playback.SharedLinkOutcome
 import com.music.bitchord.playback.SharedLinkResolver
 import com.music.bitchord.sharedui.resources.vazirmatn_regular
@@ -168,7 +171,6 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -1585,7 +1587,9 @@ fun BitChordDesktopApp() {
             val room = MAX_QUEUED_AUTOPLAY - autoplayAhead()
             if (room > 0 && autoplayReserve.isNotEmpty()) {
                 val queuedIds = liveQueue.songs.mapTo(HashSet()) { it.videoId }
-                val usable = autoplayReserve.filter { it.videoId !in queuedIds }
+                // One heard since it was fetched is dropped: see RecentlyHeard.
+                val recent = RecentlyHeard.view()
+                val usable = autoplayReserve.filter { it.videoId !in queuedIds && !recent.wasHeard(it) }
                 val (take, rest) = DesktopAutoplay.split(usable, room)
                 autoplayReserve = rest
                 if (take.isNotEmpty()) {
@@ -1641,6 +1645,9 @@ fun BitChordDesktopApp() {
                             ?.takeIf { attempt > 0 } ?: current
                     },
                     limit = remaining,
+                    // Songs heard in the last hours stay out; only once a whole pass of seeds has
+                    // found nothing else may a batch fall back on them.
+                    allowHeardFallback = attempt >= AutoplayRefill.SEEDS_PER_PASS,
                 ).getOrElse { failure ->
                     DesktopTrackLog.log("autoplay: could not build a station: ${failure.message}")
                     emptyList()
@@ -1815,7 +1822,7 @@ fun BitChordDesktopApp() {
         persistence.saveBoolean("shuffle", enabled)
         liveQueue = if (enabled) {
             preShuffleOrder = liveQueue.orderKeys()
-            liveQueue.shuffledAhead()
+            liveQueue.shuffledAhead(looping = repeatMode == DesktopRepeatMode.ALL)
         } else {
             liveQueue.inOrderOf(preShuffleOrder).also { preShuffleOrder = emptyList() }
         }
@@ -2625,6 +2632,21 @@ fun BitChordDesktopApp() {
         val songId = playback.song?.videoId ?: return@LaunchedEffect
         if (!playback.isPlaying) return@LaunchedEffect
         DesktopPlaybackTracker.onPlaying(songId)
+        // Heard the moment it sounds, even if skipped a second later: see RecentlyHeard.
+        playback.song?.takeUnless { it.isLive }?.let { heard ->
+            RecentlyHeard.noteAudible(heard)
+            // AutoPlay suggestions that are this song again go, from the queue and the reserve,
+            // so AutoPlay refills with something else. Not in a party: the server's queue rules.
+            if (!DesktopListenTogether.state.value.inParty) {
+                autoplayReserve = autoplayReserve.filterNot { QueueBuilder.isSameRecording(it, heard) }
+                val copies = upcomingAutoplayCopies(liveQueue.songs, liveQueue.index)
+                if (copies.isNotEmpty()) {
+                    val drop = copies.toHashSet()
+                    liveQueue = liveQueue.copy(songs = liveQueue.songs.filterIndexed { at, _ -> at !in drop })
+                    saveQueue()
+                }
+            }
+        }
         while (currentCoroutineContext().isActive) {
             delay(HISTORY_SAMPLE_MS)
             val snapshot = playbackEngine.state.value
@@ -2799,9 +2821,13 @@ fun BitChordDesktopApp() {
 
     /** The shelf of [shelves] that holds [item], so a tap can queue its neighbours. */
     fun shelfOf(item: ShelfItem, shelves: UiState<List<HomeShelf>>): List<ShelfItem>? =
-        (shelves as? UiState.Success)?.data?.firstOrNull { shelf -> item in shelf.items }?.items
+        ((shelves as? UiState.Success)?.data?.firstOrNull { shelf -> item in shelf.items }
             // Home's own shelves live beside the feed, not in it.
-            ?: personalShelves.firstOrNull { shelf -> item in shelf.items }?.items
+            ?: personalShelves.firstOrNull { shelf -> item in shelf.items })
+            // A song from Recents plays alone and the queue goes on from there, rather than
+            // replaying everything just heard.
+            ?.takeUnless(YtMusicRepository::isRecentsShelf)
+            ?.items
 
     fun openShelfItem(item: ShelfItem, shelfTitle: String? = null, siblings: List<ShelfItem>? = null) {
         val videoId = item.videoId
@@ -5380,7 +5406,7 @@ fun BitChordDesktopApp() {
                                     playSongs(songs, index, openedCollection?.let { collectionSource(it) })
                                 },
                                 onShuffle = { songs ->
-                                    playSongs(songs.shuffled(), 0, openedCollection?.let { collectionSource(it) })
+                                    playSongs(RecentlyHeard.view().shuffled(songs) { it }, 0, openedCollection?.let { collectionSource(it) })
                                 },
                                 onDownloadAll = ::downloadAll,
                                 animatedCanvas = animatedCanvas,
@@ -5481,7 +5507,7 @@ fun BitChordDesktopApp() {
                             onShufflePlay = { songs ->
                                 val playable = songs.filter { it.videoId != null }.map { it.toSong() }
                                 if (playable.isNotEmpty()) {
-                                    playSongs(playable.shuffled(), 0, DesktopQueueSource("Charts", PlaybackSourceType.BROWSE))
+                                    playSongs(RecentlyHeard.view().shuffled(playable) { it }, 0, DesktopQueueSource("Charts", PlaybackSourceType.BROWSE))
                                 }
                             },
                             onAddToQueue = { songs ->
@@ -8771,45 +8797,6 @@ private fun DesktopSettingsScreen(
                                     DesktopPersistence().savePrioritizeSyllableSync(it)
                                 },
                             )
-                            var paxKey by remember { mutableStateOf(DesktopPersistence().paxSenixApiKey()) }
-                            var editingPaxKey by remember { mutableStateOf(false) }
-
-                            SettingsRow(
-                                Icons.Rounded.Lock,
-                                "PaxSenix API Key",
-                                if (paxKey.isNotBlank()) "Key configured (••••••••)" else "Not configured (optional for PaxSenix Spotify / Musixmatch)",
-                            ) {
-                                editingPaxKey = true
-                            }
-                            if (editingPaxKey) {
-                                var draftKey by remember { mutableStateOf(paxKey) }
-                                DesktopAlertDialog(
-                                    onDismissRequest = { editingPaxKey = false },
-                                    title = { Text("PaxSenix API Key") },
-                                    text = {
-                                        Column {
-                                            Text("Enter your PaxSenix API token for Spotify & Musixmatch lyrics:")
-                                            Spacer(Modifier.height(8.dp))
-                                            OutlinedTextField(
-                                                value = draftKey,
-                                                onValueChange = { draftKey = it },
-                                                singleLine = true,
-                                                placeholder = { Text("Token...") },
-                                            )
-                                        }
-                                    },
-                                    confirmButton = {
-                                        TextButton(onClick = {
-                                            paxKey = draftKey.trim()
-                                            DesktopPersistence().savePaxSenixApiKey(draftKey)
-                                            editingPaxKey = false
-                                        }) { Text("Save") }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { editingPaxKey = false }) { Text("Cancel") }
-                                    },
-                                )
-                            }
                         }
                     }
                 }

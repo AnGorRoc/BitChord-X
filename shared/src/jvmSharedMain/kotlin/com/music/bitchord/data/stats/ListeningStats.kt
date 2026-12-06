@@ -1,6 +1,7 @@
 package com.music.bitchord.data.stats
 
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.playback.RecentlyHeard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -115,6 +116,9 @@ object ListeningStats {
     fun init(baseDir: File) {
         directory = baseDir
         directory.mkdirs()
+        // Beside the month files rather than among them: everything in this
+        // folder is read as a month, and a stats reset empties it.
+        RecentlyHeard.init(File(baseDir.absoluteFile.parentFile ?: baseDir, RECENTLY_HEARD_FILE))
         writer.launch { synchronized(lock) { bucketFor(YearMonth.now()) } }
     }
 
@@ -148,6 +152,10 @@ object ListeningStats {
         if (!ready) return
         if (playedMs <= 0 && !countsAsPlay) return
         if (song.videoId.isBlank()) return
+        // Every platform's sampler ends up here: a backstop for the players'
+        // own "started sounding" calls, so shuffle and AutoPlay always learn
+        // what has just been heard.
+        if (playedMs > 0) RecentlyHeard.noteAudible(song)
         val now = System.currentTimeMillis()
         val at = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
         val dayKey = "${at.year}-${"%02d".format(at.monthValue)}-${"%02d".format(at.dayOfMonth)}"
@@ -1048,6 +1056,7 @@ object ListeningStats {
 
     private const val TAG = "BitChordListening"
     const val DIRECTORY = "listening"
+    private const val RECENTLY_HEARD_FILE = "recently_heard.json"
 
     /** How far down the artist chart a page opening will send lookups for. */
     private const val ARTISTS_TO_RESOLVE = 15

@@ -48,6 +48,7 @@ import com.music.bitchord.data.model.DetailPage
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.playback.PlayerState
+import com.music.bitchord.playback.RecentlyHeard
 import com.music.bitchord.playback.playSongs
 import com.music.bitchord.ui.MainViewModel
 import com.music.bitchord.ui.tv.components.ProvideTvComfortScrolling
@@ -103,7 +104,10 @@ fun TvDetailScreen(
         scope.launch { mediaController?.playSongs(songs, index) }
         onNavigateToNowPlaying()
     }
-    val shuffle: (List<Song>) -> Unit = { songs -> if (songs.isNotEmpty()) play(songs.shuffled(), 0) }
+    // What was heard in the last hours goes to the back: see RecentlyHeard.
+    val shuffle: (List<Song>) -> Unit = { songs ->
+        if (songs.isNotEmpty()) play(RecentlyHeard.view().shuffled(songs) { it }, 0)
+    }
 
     if ((page?.type ?: type) == BrowseType.ARTIST) {
         TvArtistContent(

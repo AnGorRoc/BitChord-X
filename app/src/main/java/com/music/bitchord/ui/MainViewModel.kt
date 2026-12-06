@@ -691,6 +691,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val googleAccounts: StateFlow<List<GoogleAccountSession>> = _googleAccounts.asStateFlow()
     private val _activeAccountId = MutableStateFlow(authStore.activeSession?.accountId)
     val activeAccountId: StateFlow<String?> = _activeAccountId.asStateFlow()
+
+    private val _accountSwitching = MutableStateFlow(false)
+    val accountSwitching: StateFlow<Boolean> = _accountSwitching.asStateFlow()
     private val _activeProfileId = MutableStateFlow(authStore.activeProfileId)
     val activeProfileId: StateFlow<String?> = _activeProfileId.asStateFlow()
 
@@ -5159,6 +5162,55 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         reloadForAccount()
     }
 
+    /**
+     * Transactionally switches from the currently active Google account to [targetAccountId].
+     * Records a pending transition in encrypted [AuthStore] before detaching the leaving account
+     * so process death mid-switch can be recovered or rolled back on the next launch.
+     */
+    fun switchAccount(targetAccountId: String) {
+        if (targetAccountId.isBlank() || targetAccountId == _activeAccountId.value) return
+        val target = authStore.sessions.firstOrNull { it.accountId == targetAccountId } ?: return
+        if (target.profiles.isEmpty()) return
+        val targetProfileId = target.activeProfileId
+            ?.takeIf { id -> target.profiles.any { it.profileId == id } }
+            ?: target.profiles.first().profileId
+        viewModelScope.launch {
+            _accountSwitching.value = true
+            val from = _activeAccountId.value
+            authStore.beginTransition(from, targetAccountId)
+            try {
+                runCatching { com.music.bitchord.data.listentogether.ListenTogether.leaveParty() }
+                com.music.bitchord.auth.BrowserSession.clearGoogleCookies()
+                selectProfile(targetAccountId, targetProfileId)
+                authStore.clearTransition()
+            } finally {
+                _accountSwitching.value = false
+            }
+        }
+    }
+
+    private fun recoverPendingAccountTransition() {
+        val transition = authStore.pendingTransition() ?: return
+        if (com.music.bitchord.auth.AccountTransitionRules.shouldClear(transition, _activeAccountId.value)) {
+            authStore.clearTransition()
+            return
+        }
+        val available = authStore.sessions.map { it.accountId }.toSet()
+        viewModelScope.launch {
+            when {
+                com.music.bitchord.auth.AccountTransitionRules.isRecoverable(transition, available) -> {
+                    switchAccount(transition.to)
+                }
+                com.music.bitchord.auth.AccountTransitionRules.rollbackTarget(transition, available) != null -> {
+                    val source = transition.from
+                    authStore.clearTransition()
+                    if (source != null && source in available) switchAccount(source)
+                }
+                else -> authStore.clearTransition()
+            }
+        }
+    }
+
     /** Returns false at an edge, allowing the avatar to play its elastic cue. */
     fun stepProfile(forward: Boolean): Boolean {
         val target = adjacentProfile(_googleAccounts.value, _activeAccountId.value, _activeProfileId.value, forward)
@@ -5289,6 +5341,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             removeAccount(current)
             return
         }
+        viewModelScope.launch { runCatching { com.music.bitchord.data.listentogether.ListenTogether.leaveParty() } }
         authStore.signOut()
         forgetListenerCache(null)
         Innertube.cookie = null
@@ -5335,6 +5388,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // flags) has completed before any coroutine or loader started here can read or
     // write them on another dispatcher.
     init {
+        recoverPendingAccountTransition()
         startSearchPipeline()
         startSuggestPipeline()
         startTypeaheadMediaPipeline()

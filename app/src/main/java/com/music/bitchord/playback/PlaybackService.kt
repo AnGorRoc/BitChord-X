@@ -452,6 +452,12 @@ class PlaybackService : MediaLibraryService() {
         val page: YtMusicRepository.SongPage,
         val cookie: String?,
         val source: QueueSource,
+        /**
+         * A row tapped here plays alone, with the queue going on after it,
+         * instead of queueing the folder around it. Recents: the rest of that
+         * folder is exactly what was just heard, one after another.
+         */
+        val playsAlone: Boolean = false,
     )
 
     // Each browse response retains its own order, even if another client browses later.
@@ -462,9 +468,10 @@ class PlaybackService : MediaLibraryService() {
         source: QueueSource,
         continuation: String? = null,
         cookie: String? = com.music.bitchord.data.innertube.Innertube.cookie,
+        playsAlone: Boolean = false,
     ): List<MediaItem> {
         if (songs.isEmpty()) return emptyList()
-        val context = AutoBrowseContext(YtMusicRepository.SongPage(songs, continuation), cookie, source)
+        val context = AutoBrowseContext(YtMusicRepository.SongPage(songs, continuation), cookie, source, playsAlone)
         val token = synchronized(autoBrowseContexts) {
             val existing = autoBrowseContexts.entries.firstOrNull { it.value == context }
             if (existing != null) {
@@ -3584,6 +3591,18 @@ class PlaybackService : MediaLibraryService() {
         refreshCustomLayouts()
     }
 
+    /**
+     * How recently each track of the bounded context was heard, for a shuffled
+     * [QueueWindow] to put the ones heard in the last hours at the back. Read
+     * once per order it shapes; see [RecentlyHeard].
+     */
+    private fun boundedRecencyRank(): (Int) -> Int {
+        val recent = RecentlyHeard.view()
+        if (recent.isEmpty) return { 0 }
+        val songs = boundedContextRegistry.snapshot()?.songs.orEmpty()
+        return { index -> songs.getOrNull(index)?.let(recent::rank) ?: 0 }
+    }
+
     /** Replace only the bounded upcoming tail, retaining current/history and tiers. */
     private fun replaceBoundedUpcoming(exoPlayer: ExoPlayer, window: QueueWindow) {
         val snapshot = boundedContextRegistry.snapshot() ?: return
@@ -3669,6 +3688,7 @@ class PlaybackService : MediaLibraryService() {
         // A fresh seed per start: the default one is fixed, which gave the
         // same album the same "shuffled" order every time it was played.
         val window = QueueWindow(registered.songs.size, shuffleSeed = Random.nextLong())
+            .apply { recencyRank = ::boundedRecencyRank }
             .startAt(selectedIndex, shuffle)
 
         boundedContinuationJob?.cancel()
@@ -4039,8 +4059,11 @@ class PlaybackService : MediaLibraryService() {
                 val queuedIds = (0 until exoPlayer.mediaItemCount)
                     .mapTo(HashSet()) { exoPlayer.getMediaItemAt(it).mediaId }
                 // Offline, a held-back suggestion that is not saved on the phone stays held back.
+                // One heard since it was fetched is dropped: see [RecentlyHeard].
+                val recent = RecentlyHeard.view()
                 val usable = autoplayReserve.filter {
-                    it.videoId !in queuedIds && com.music.bitchord.data.offline.OfflineLibrary.isPlayable(it)
+                    it.videoId !in queuedIds && !recent.wasHeard(it) &&
+                        com.music.bitchord.data.offline.OfflineLibrary.isPlayable(it)
                 }
                 val take = usable.take(room)
                 autoplayReserve = usable.drop(take.size)
@@ -4154,7 +4177,14 @@ class PlaybackService : MediaLibraryService() {
                 } else {
                     activePlayer.getMediaItemAt(seedAt).toSong()
                 }
-                val result = loadAutoplayTracks(existing, seedSong, remaining)
+                // Songs heard in the last hours stay out; only once a whole pass
+                // of seeds has found nothing else may a batch fall back on them.
+                val result = loadAutoplayTracks(
+                    existing,
+                    seedSong,
+                    remaining,
+                    allowHeardFallback = attempt >= AutoplayRefill.SEEDS_PER_PASS,
+                )
                 val resolved = result.getOrElse {
                     TrackLog.w(
                         "BitChord",
@@ -4670,7 +4700,33 @@ class PlaybackService : MediaLibraryService() {
     )
 
     private fun registerCurrentPlay() {
-        player?.currentMediaItem?.mediaId?.let(PlaybackTracker::onPlaying)
+        val item = player?.currentMediaItem ?: return
+        PlaybackTracker.onPlaying(item.mediaId)
+        // Heard the moment it sounds, even if skipped a second later: a quick
+        // skip is the last thing shuffle or AutoPlay should bring back. See
+        // [RecentlyHeard]. A broadcast is not a song to keep out.
+        val song = item.toSong().takeUnless { it.isLive } ?: return
+        RecentlyHeard.noteAudible(song)
+        dropAutoplayCopiesOf(song)
+    }
+
+    /**
+     * Takes out the AutoPlay suggestions that are this song again, now that it
+     * has been heard — see [upcomingAutoplayCopies] — from the queue and from
+     * the reserve, so AutoPlay refills with something else. Not in a party,
+     * where the server's queue is the one that changes.
+     */
+    private fun dropAutoplayCopiesOf(song: Song) {
+        if (ListenTogether.state.value.inParty) return
+        autoplayReserve = autoplayReserve.filterNot { QueueBuilder.isSameRecording(it, song) }
+        val exoPlayer = player ?: return
+        val current = exoPlayer.currentMediaItemIndex
+        if (current !in 0 until exoPlayer.mediaItemCount) return
+        val queue = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
+        val copies = upcomingAutoplayCopies(queue, current, keepNext = QueueShuffle.isNextItemImminent(exoPlayer))
+        if (copies.isEmpty()) return
+        copies.forEach(exoPlayer::removeMediaItem)
+        TrackLog.d("BitChord", "dropped ${copies.size} AutoPlay copy of the song now playing", about = song.videoId)
     }
 
     /**
@@ -8667,6 +8723,7 @@ class PlaybackService : MediaLibraryService() {
         }
         if (items.size != projected.entries.size) return false
 
+        restoredWindow.recencyRank = ::boundedRecencyRank
         boundedContextWindow = restoredWindow
         boundedContextToken = contextToken
         boundedContextSource = persisted.source
@@ -11773,7 +11830,13 @@ class PlaybackService : MediaLibraryService() {
                         cachedRecentsSongs()
                     }
                     songs.forEach { songCache[it.videoId] = it }
-                    if (songs.isNotEmpty()) autoBrowseItems(songs, QueueSource(getString(R.string.auto_recents), PlaybackSourceType.BROWSE, parentId)) else listOf(
+                    if (songs.isNotEmpty()) {
+                        autoBrowseItems(
+                            songs,
+                            QueueSource(getString(R.string.auto_recents), PlaybackSourceType.BROWSE, parentId),
+                            playsAlone = true,
+                        )
+                    } else listOf(
                         createInfoItem(
                             "msg:empty_recents",
                             getString(R.string.auto_empty_recents_title),
@@ -12112,7 +12175,7 @@ class PlaybackService : MediaLibraryService() {
                 ?: mediaItems.singleOrNull()
                 ?: mediaItems.firstOrNull { it.mediaId.startsWith("auto-browse:") }
             if (selected?.mediaId?.startsWith("auto-browse:") == true) {
-                val (context, index) = try {
+                val (browsed, browsedIndex) = try {
                     autoBrowseSelection(selected.mediaId)
                 } catch (expired: ExpiredBrowseContextException) {
                     // Report the stale row to the requesting controller. Failing the
@@ -12124,6 +12187,15 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     throw expired
+                }
+                // A folder whose rows play alone becomes a context of just the tapped song;
+                // AutoPlay carries on after it.
+                val (context, index) = if (browsed.playsAlone) {
+                    browsed.copy(
+                        page = YtMusicRepository.SongPage(listOf(browsed.page.songs[browsedIndex]), null),
+                    ) to 0
+                } else {
+                    browsed to browsedIndex
                 }
                 val bounded = withContext(Dispatchers.Main) {
                     if (context.cookie != null) {

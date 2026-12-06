@@ -124,7 +124,8 @@ class TvSettingsPinTest {
 
         val upgraded = fakePrefs.getString("tv_profile_pin_$profileId", null)!!
         assertTrue("Legacy PIN must be migrated to PBKDF2 hash", upgraded.startsWith("pbkdf2_sha256:"))
-        assertFalse("Plaintext must no longer be present", upgraded.contains(plainPin))
+        // Field by field: the salt and hash are random hex, which holds "1234" now and then.
+        assertFalse("Plaintext must no longer be present", upgraded.split(':').any { it == plainPin })
 
         // Subsequent verification works with the newly upgraded hash
         assertTrue(TvSettings.verifyProfilePin(profileId, plainPin))

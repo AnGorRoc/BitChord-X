@@ -100,7 +100,9 @@ suspend fun youtubeSeedFor(song: Song): String? {
 }
 
 /**
- * Loads, de-duplicates and resolves one AutoPlay batch. The playback service is
+ * Loads, de-duplicates and resolves one AutoPlay batch, leaving out what was
+ * heard in the last hours ([extendWithoutRecent]); [allowHeardFallback] lets a
+ * batch fall back to those when the station has nothing else. The playback service is
  * the only caller for the AutoPlay toggle; the player UI's explicit radio start
  * uses this same helper for its initial station batch.
  */
@@ -109,18 +111,20 @@ suspend fun loadAutoplayTracks(
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
     filterMusicVideos: Boolean = AppSettings.filterMusicVideosInAutoplay.value,
+    allowHeardFallback: Boolean = true,
 ): Result<List<Song>> {
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // strict music-video filtering or MusicOnlyPlayback is active.
     val videos = !filterMusicVideos && !MusicOnlyPlayback.isActive() && seedSong.isVideo && seed == seedSong.videoId
     val related = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
-    val extra = QueueBuilder.extend(
+    val extra = extendWithoutRecent(
         existing = existing,
         candidates = related,
         limit = limit,
         preferVideos = videos,
         allowVideoFallback = !filterMusicVideos,
+        allowHeard = allowHeardFallback,
     )
     if (extra.isEmpty()) return Result.success(emptyList())
 
@@ -147,6 +151,7 @@ fun selectOfflineAutoplayTracks(
     sessionHistoryIds: Set<String>,
     sharedCollectionIds: Set<String>,
     limit: Int = MAX_QUEUED_AUTOPLAY,
+    recent: RecentlyHeard.Recent = RecentlyHeard.view(),
 ): List<Song> {
     if (limit <= 0 || offlinePool.isEmpty()) return emptyList()
 
@@ -155,11 +160,13 @@ fun selectOfflineAutoplayTracks(
         .filter { it.videoId != seed.videoId && it.videoId !in queuedIds }
     if (baseCandidates.isEmpty()) return emptyList()
 
-    val freshCandidates = if (sessionHistoryIds.isNotEmpty()) {
+    val notThisSession = if (sessionHistoryIds.isNotEmpty()) {
         baseCandidates.filter { it.videoId !in sessionHistoryIds }.ifEmpty { baseCandidates }
     } else {
         baseCandidates
     }
+    // Nothing heard in the last hours either, unless that leaves nothing at all.
+    val freshCandidates = recent.fresh(notThisSession) { it }.ifEmpty { notThisSession }
 
     val seedArtists = normalizedArtists(seed)
     val seedAlbum = seed.albumName?.trim()?.lowercase()?.takeIf { it.isNotBlank() }

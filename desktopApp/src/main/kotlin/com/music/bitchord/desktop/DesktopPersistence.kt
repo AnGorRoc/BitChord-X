@@ -25,9 +25,6 @@ class DesktopPersistence {
         )
         syncNetworkAuth()
         openStoresOnce()
-        try {
-            com.music.bitchord.data.lyrics.PaxSenix.apiKey = paxSenixApiKey()
-        } catch (_: Throwable) {}
     }
 
     /**
@@ -38,6 +35,8 @@ class DesktopPersistence {
     private fun openStoresOnce() = synchronized(storeLock) {
         if (storesOpened) return
         storesOpened = true
+        // PaxSenix is gone; the key it was given has no use left and would ride along in an export.
+        runCatching { preferences.remove("paxsenix_api_key") }
         try {
             val baseDir = DesktopMediaCache.directory.parent
             com.music.bitchord.data.stats.ListeningStats.init(baseDir.resolve("listening").toFile())
@@ -71,12 +70,6 @@ class DesktopPersistence {
 
     fun spotifyCanvasAutoHide(): Boolean = boolean("spotify_canvas_auto_hide", true)
     fun saveSpotifyCanvasAutoHide(enabled: Boolean) = saveBoolean("spotify_canvas_auto_hide", enabled)
-
-    fun paxSenixApiKey(): String = string("paxsenix_api_key", "")
-    fun savePaxSenixApiKey(key: String) {
-        saveString("paxsenix_api_key", key.trim())
-        com.music.bitchord.data.lyrics.PaxSenix.apiKey = key.trim()
-    }
 
     fun prioritizeSyllableSync(): Boolean = boolean("prioritize_syllable_sync", true)
     fun savePrioritizeSyllableSync(enabled: Boolean) = saveBoolean("prioritize_syllable_sync", enabled)

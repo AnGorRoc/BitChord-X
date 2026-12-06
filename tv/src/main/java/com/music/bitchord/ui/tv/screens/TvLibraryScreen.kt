@@ -215,7 +215,9 @@ private fun TvRecentlyPlayed(
         is UiState.Success -> if (state.data.isEmpty()) {
             TvEmptyState(title = "Nothing Played Yet", message = "Songs you play show up here.")
         } else {
-            TvLibrarySongs(state.data, playingId, isPlaying, onPlay, onSongMenu)
+            // One song, then whatever comes next — not the rest of the history, which is
+            // everything just heard in a row.
+            TvLibrarySongs(state.data, playingId, isPlaying, { songs, index -> onPlay(listOf(songs[index]), 0) }, onSongMenu)
         }
     }
 }

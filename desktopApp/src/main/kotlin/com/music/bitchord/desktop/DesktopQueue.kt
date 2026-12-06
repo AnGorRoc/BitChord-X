@@ -4,6 +4,7 @@ import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.playback.QueueTimeline
 import com.music.bitchord.playback.QueueTimeline.asQueueEntry
+import com.music.bitchord.playback.RecentlyHeard
 
 /**
  * The live queue: what is playing, what played before it, and what is next.
@@ -174,13 +175,19 @@ internal data class DesktopQueue(
 
     /**
      * Shuffle as an edit to the queue rather than a playback mode. The listener's own queue is
-     * never shuffled; the album and AutoPlay are each shuffled within their own section.
+     * never shuffled; the album and AutoPlay are each shuffled within their own section, with what
+     * was heard in the last hours at the back, unless [looping], where hearing them again is the
+     * point (see RecentlyHeard).
      */
-    fun shuffledAhead(): DesktopQueue {
+    fun shuffledAhead(looping: Boolean = false): DesktopQueue {
         val from = index + 1
         if (from >= songs.size) return this
         val upcoming = songs.drop(from)
-        val order = QueueTimeline.shuffledUpcomingOrder(upcoming.map(Song::queueTier))
+        val order = QueueTimeline.shuffledUpcomingOrder(
+            upcoming.map(Song::queueTier),
+            songAt = upcoming::get,
+            recent = if (looping) RecentlyHeard.Recent.EMPTY else RecentlyHeard.view(),
+        )
         return copy(songs = songs.take(from) + order.map(upcoming::get))
     }
 
