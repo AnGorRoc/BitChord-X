@@ -7,6 +7,8 @@ import com.music.bitchord.ui.components.backdrop.Backdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
 import com.music.bitchord.ui.components.backdrop.effects.blur
 import com.music.bitchord.ui.components.backdrop.effects.colorControls
+import com.music.bitchord.ui.components.backdrop.effects.lens
+import com.music.bitchord.ui.components.backdrop.highlight.Highlight
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -154,9 +156,20 @@ fun Modifier.iosMenuPanel(
     shape: CornerBasedShape = IosMenuShape,
 ): Modifier {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val blurs = translucent && !reduceDynamicBlur
     val backdropFrost = blurs && backdrop != null && isGlassSupported()
     val hazeFrost = blurs && !backdropFrost && hazeState != null
+    // With Liquid Glass on, every pop-up that has a backdrop to bend is drawn in
+    // the nav bar's glass, under a thin slab, with the glass's own rim in place
+    // of the hairline. Its own fill colour is kept, so a held item's plate still
+    // matches.
+    if (backdropFrost && liquidGlass) {
+        val shadowed = if (castsShadow) iosMenuShadow(shape) else this
+        return shadowed
+            .menuBackdropGlass(backdrop!!, shape, (fillOverride ?: colors.fill).copy(alpha = GLASS_MENU_SLAB_ALPHA))
+            .clip(shape)
+    }
     val fill = fillOverride ?: if (backdropFrost || hazeFrost) {
         colors.fill.copy(alpha = if (colors.dark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA)
     } else {
@@ -209,6 +222,39 @@ fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color): M
 
 private val MENU_BLUR = 24.dp
 private const val MENU_BACKDROP_SCALE = 0.25f
+
+/**
+ * The nav bar's liquid glass as a menu panel, from a recorded [backdrop]: the
+ * same vibrancy, blur and lens, the light-catching rim, and [tint] laid over
+ * the refraction so the rows on it can still be read. What every pop-up panel
+ * is drawn in while Liquid Glass is on.
+ */
+fun Modifier.menuBackdropGlass(backdrop: Backdrop, shape: CornerBasedShape, tint: Color): Modifier = drawBackdrop(
+    backdrop = backdrop,
+    shape = { shape },
+    effects = {
+        colorControls(saturation = 1.5f)
+        blur(BLUR_RADIUS_DP.dp.toPx() * GLASS_BACKDROP_SCALE)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            lens(
+                refractionHeight = 24.dp.toPx() * GLASS_BACKDROP_SCALE,
+                refractionAmount = 24.dp.toPx() * GLASS_BACKDROP_SCALE,
+                depthEffect = true,
+                chromaticAberration = true,
+            )
+        }
+    },
+    highlight = { Highlight.Default },
+    shadow = null,
+    onDrawSurface = { drawRect(tint) },
+    backdropScale = GLASS_BACKDROP_SCALE,
+)
+
+/** The nav bar glass's own recording scale. */
+private const val GLASS_BACKDROP_SCALE = 0.33f
+
+/** How much of the slab covers a glass pop-up: enough to read its rows over artwork. */
+const val GLASS_MENU_SLAB_ALPHA = 0.30f
 
 /** The longest a menu waits for its frost's still before growing without it. */
 private const val STILL_WAIT_MS = 150L

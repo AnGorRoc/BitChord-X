@@ -124,6 +124,9 @@ internal val LocalPopoverColors = staticCompositionLocalOf { DarkPopover }
 
 private val POPOVER_SHAPE = RoundedCornerShape(26.dp)
 
+/** How much of the slab covers liquid glass: enough to read the rows over artwork. */
+private const val GLASS_SLAB_ALPHA = 0.30f
+
 /** The ⋯ menu's own width. */
 private val POPOVER_WIDTH = 256.dp
 
@@ -217,11 +220,17 @@ internal fun PlayerPopover(
                         .then(
                             when {
                                 reduceDynamicBlur -> Modifier.background(colors.fill)
+                                // With Liquid Glass on: the nav bar's glass, under a
+                                // thinner slab so the player shows through it, and the
+                                // glass's own rim in place of the hairline.
+                                frost != null && frost.glass -> with(frost) {
+                                    Modifier.glassPanel(POPOVER_SHAPE, colors.fill.copy(alpha = GLASS_SLAB_ALPHA))
+                                }
                                 frost != null -> with(frost) { Modifier.frostPanel(POPOVER_SHAPE, fill) }
                                 else -> Modifier.liveMenuFrost(hazeState, colors.fill, alpha = colors.frostAlpha)
                             },
                         )
-                        .border(0.5.dp, colors.rim, POPOVER_SHAPE)
+                        .then(if (frost?.glass == true && !reduceDynamicBlur) Modifier else Modifier.border(0.5.dp, colors.rim, POPOVER_SHAPE))
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = 8.dp),
                     content = content,

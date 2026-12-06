@@ -35,6 +35,7 @@ import com.music.bitchord.ui.components.backdrop.backdrops.rememberSnapshotBackd
 import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.menuBackdropFrost
+import com.music.bitchord.ui.components.menuBackdropGlass
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -430,4 +431,14 @@ private class BackdropPlayerFrost(private val backdrop: SnapshotBackdrop) : Play
     override fun release() = backdrop.release()
 
     override fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier = menuBackdropFrost(backdrop, shape, fill)
+
+    override val glass: Boolean get() = com.music.bitchord.data.settings.AppSettings.liquidGlass.value
+
+    // The nav bar's liquid glass, over the player's still rather than the page:
+    // the same vibrancy, blur and lens, the light-catching rim, and [tint] laid
+    // over the refraction so the rows on it can still be read.
+    override fun Modifier.glassPanel(shape: Shape, tint: Color): Modifier {
+        val corner = shape as? androidx.compose.foundation.shape.CornerBasedShape ?: return frostPanel(shape, tint)
+        return menuBackdropGlass(backdrop, corner, tint)
+    }
 }
