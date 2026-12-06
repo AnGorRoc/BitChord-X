@@ -3,7 +3,6 @@ package com.music.bitchord.ui.replay.year
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,10 +37,9 @@ fun ReplayYearHost(year: ReplayYear?, open: Boolean, onClose: () -> Unit) {
     // Its own sheet: a card of the year story is shared as that card, as it
     // stood when it finished, not as one of the ordinary Replay's posters.
     sharing?.let { slide ->
-        ModalBottomSheet(
+        com.music.bitchord.ui.components.AppSheet(
             onDismissRequest = { sharing = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.background,
         ) {
             ReplayYearShareSheet(year = year, slide = slide, onDismiss = { sharing = null })
         }

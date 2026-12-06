@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -240,10 +239,9 @@ internal fun PartyInviteHost() {
         }
     }
 
-    ModalBottomSheet(
+    com.music.bitchord.ui.components.AppSheet(
         onDismissRequest = { dismiss() },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
     ) {
         val current = preview
         when {
