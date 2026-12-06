@@ -78,7 +78,7 @@ People whose work is part of this codebase, from the original BitChord and from 
 - [@mmw1984](https://github.com/mmw1984)
 - [@nishilchavda](https://github.com/nishilchavda)
 - [@nxfu](https://github.com/nxfu)
-- [@steeben](https://github.com/steeben)
+- [@shteeeb](https://github.com/shteeeb)
 - [@yxyydev](https://github.com/yxyydev)
 - [@impin2rex](https://github.com/impin2rex)
 - [@nimalanrao](https://github.com/nimalanrao)
