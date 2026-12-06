@@ -194,6 +194,12 @@ class PartySync(
     /** Whether the player was already silenced for a "play from the host only" party. */
     private var silencedForParty = false
 
+    /**
+     * The sound has just come back here after following the party in silence, and [reconcile] has
+     * not yet checked whether the player it left behind is prepared. See [showPartyTrackSilenced].
+     */
+    private var leftSilence = false
+
     fun start() {
         jobs += scope.launch {
             ListenTogether.state
@@ -518,6 +524,7 @@ class PartySync(
             lastPositionMs = 0L
             lastTrackId = null
             lastIsPlaying = false
+            leftSilence = false
             return
         }
         // Following the party without playing it here: the music comes out of another device.
@@ -533,6 +540,7 @@ class PartySync(
             showPartyTrackSilenced(party)
             return
         }
+        if (silencedForParty) leftSilence = true
         silencedForParty = false
         // Before any of the early returns below, so a local pause cannot
         // outlive the thing it was held against.
@@ -563,7 +571,15 @@ class PartySync(
         // until playback returns to something with a catalogue id.
         if (exo.currentMediaItem?.toSong()?.isDeviceFile() == true) return
 
-        if (exo.currentMediaItem?.mediaId != track.videoId) {
+        // Back from following in silence, the party's track can already be on the player without
+        // ever having been prepared: the silenced path only shows it, and a device that had played
+        // nothing since it was opened is idle under it. Matching ids would skip the load, and the
+        // play() below does nothing on an idle player, so the device sat "in sync" and mute until
+        // the party changed songs. It is loaded properly instead, once.
+        val idleAfterSilence = leftSilence && exo.playbackState == Player.STATE_IDLE
+        leftSilence = false
+        if (exo.currentMediaItem?.mediaId != track.videoId || idleAfterSilence) {
+            if (idleAfterSilence) loadingVideoId = null
             load(party)
             return
         }
