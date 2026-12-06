@@ -93,12 +93,10 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1259,45 +1257,48 @@ private fun ReleaseHeader(
     }
 
     if (showAlbumLogoMenu) {
-        AlertDialog(
+        com.music.bitchord.ui.components.FrostAlertDialog(
             onDismissRequest = { showAlbumLogoMenu = false },
             title = { Text(text = stringResource(R.string.title_logo)) },
             text = {
                 Text(
-                    text = stringResource(R.string.title_logo_description)
+                    text = stringResource(R.string.title_logo_description),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             },
             confirmButton = {
-                TextButton(
+                com.music.bitchord.ui.components.AlertAction(
+                    if (isCustomAlbumLogo) stringResource(R.string.change_logo) else stringResource(R.string.select_logo),
+                    emphasised = true,
                     onClick = {
                         showAlbumLogoMenu = false
                         albumLogoPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
-                    }
-                ) {
-                    Text(if (isCustomAlbumLogo) stringResource(R.string.change_logo) else stringResource(R.string.select_logo))
-                }
+                    },
+                )
             },
             dismissButton = {
-                Row {
+                Column {
                     if (isCustomAlbumLogo) {
-                        TextButton(
+                        com.music.bitchord.ui.components.AlertAction(
+                            stringResource(R.string.restore_original_title),
+                            emphasised = false,
                             onClick = {
                                 showAlbumLogoMenu = false
                                 scope.launch {
                                     CustomArtworkStore.removeLogo(context, page.browseId, page.title, credit)
                                 }
-                            }
-                        ) {
-                            Text(stringResource(R.string.restore_original_title))
-                        }
+                            },
+                        )
                     }
-                    TextButton(onClick = { showAlbumLogoMenu = false }) {
-                        Text(stringResource(R.string.cancel))
-                    }
+                    com.music.bitchord.ui.components.AlertAction(
+                        stringResource(R.string.cancel),
+                        emphasised = false,
+                        onClick = { showAlbumLogoMenu = false },
+                    )
                 }
-            }
+            },
         )
     }
 
