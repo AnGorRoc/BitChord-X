@@ -638,12 +638,6 @@ internal fun LyricsStatusWithChange(
     }
 }
 
-internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int): Long =
-    (positionMs - offsetMs.toLong()).coerceAtLeast(0L)
-
-internal fun adjustedLyricsSeekTarget(lineTimeMs: Long, offsetMs: Int): Long =
-    (lineTimeMs + offsetMs.toLong()).coerceAtLeast(0L)
-
 /**
  * The current lyric, one line, directly above the scrubber — or the line
  * saying why there isn't one.
@@ -728,8 +722,7 @@ internal fun CurrentLyricStrip(
 
 /**
  * What the lyrics read the playhead through: the player's latest reading,
- * shifted by the lyrics offset, together with when it was taken and whether the
- * player has jumped since — see [LyricClock] for why all three are needed.
+ * together with when it was taken and whether the player has jumped since — see [LyricClock] for why all three are needed.
  *
  * Read only from the frame loop and from effects, never in composition. Read in
  * composition, every reading recomposed the whole lyric panel twice a second;
@@ -739,19 +732,14 @@ internal fun CurrentLyricStrip(
 @Stable
 internal class LyricPlayhead(
     private val position: PlaybackPosition,
-    private val offsetMs: State<Int>,
 ) {
-    val positionMs: Long get() = adjustedLyricsPosition(position.positionMs, offsetMs.value)
+    val positionMs: Long get() = position.positionMs
 
     val sampledAtNanos: Long get() = position.sampledAtNanos
 
-    /**
-     * Changes whenever the lyrics are meant to jump: the player seeking, or the
-     * reader moving the lyrics offset — which shifts every reading at once, and
-     * without saying so would look like a reading gone wrong.
-     */
+    /** Changes whenever the lyrics are meant to jump: the player seeking. */
     val discontinuity: Long
-        get() = (position.sampledSeeks.toLong() shl 32) or (offsetMs.value.toLong() and 0xFFFF_FFFFL)
+        get() = position.sampledSeeks.toLong() shl 32
 
     fun reading(isPlaying: Boolean): LyricClockReading {
         val sampledAt = sampledAtNanos
@@ -766,8 +754,7 @@ internal class LyricPlayhead(
 
 @Composable
 internal fun rememberLyricPlayhead(position: PlaybackPosition): LyricPlayhead {
-    val offset = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
-    return remember(position, offset) { LyricPlayhead(position, offset) }
+    return remember(position) { LyricPlayhead(position) }
 }
 
 private fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0

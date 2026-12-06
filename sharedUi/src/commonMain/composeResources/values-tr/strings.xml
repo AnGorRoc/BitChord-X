@@ -76,9 +76,6 @@
         <item>Kelimeler neredeyse bulundu</item>
     </string-array>
     <string name="lyrics_not_available">Sözler mevcut değil</string>
-    <string name="lyrics_offset">Şarkı sözü ofseti</string>
-    <string name="lyrics_offset_description">Pozitif değerler şarkı sözlerini daha geç gösterir</string>
-    <string name="lyrics_offset_reset">Sıfırla</string>
     <string name="lyrics_provider_current">Geçerli sağlayıcı</string>
     <string name="lyrics_provider_fetching">Sözler getiriliyor…</string>
     <string name="lyrics_provider_found">Sözler bulundu · Kullanmak için dokun</string>

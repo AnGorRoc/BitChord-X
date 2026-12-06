@@ -76,9 +76,6 @@
         <item>כמעט מצאתי את המילים</item>
     </string-array>
     <string name="lyrics_not_available">מילים לא זמינות</string>
-    <string name="lyrics_offset">הסטת מילים</string>
-    <string name="lyrics_offset_description">ערכים חיוביים מציגים מילים מאוחר יותר</string>
-    <string name="lyrics_offset_reset">איפוס</string>
     <string name="lyrics_provider_current">הספק הנוכחי</string>
     <string name="lyrics_provider_fetching">מביא מילים…</string>
     <string name="lyrics_provider_found">נמצאו מילים · הקישו לשימוש</string>

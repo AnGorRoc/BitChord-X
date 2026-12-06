@@ -76,9 +76,6 @@
         <item>Quase encontrei as palavras</item>
     </string-array>
     <string name="lyrics_not_available">Letras não disponíveis</string>
-    <string name="lyrics_offset">Sincronização da letra</string>
-    <string name="lyrics_offset_description">Valores positivos mostram a letra mais tarde</string>
-    <string name="lyrics_offset_reset">Redefinir</string>
     <string name="lyrics_provider_current">Provedor atual</string>
     <string name="lyrics_provider_fetching">Buscando letra…</string>
     <string name="lyrics_provider_found">Letra encontrada · Toque para usar</string>

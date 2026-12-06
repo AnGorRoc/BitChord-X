@@ -76,9 +76,6 @@
         <item>Quasi trovate le parole</item>
     </string-array>
     <string name="lyrics_not_available">Testi non disponibili</string>
-    <string name="lyrics_offset">Offset testi</string>
-    <string name="lyrics_offset_description">I valori positivi mostrano i testi più tardi</string>
-    <string name="lyrics_offset_reset">Ripristina</string>
     <string name="lyrics_provider_current">Fonte attuale</string>
     <string name="lyrics_provider_fetching">Recupero del testo…</string>
     <string name="lyrics_provider_found">Testo trovato · Tocca per usarlo</string>

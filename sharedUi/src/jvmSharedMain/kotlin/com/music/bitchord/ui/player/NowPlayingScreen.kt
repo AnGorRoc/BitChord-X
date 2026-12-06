@@ -322,8 +322,6 @@ fun NowPlayingScreen(
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
     onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
-    lyricsOffsetOpen: Boolean,
-    onDismissLyricsOffset: () -> Unit,
     /** The width of the window the player is in — see [fullBleedArtworkAvailable]. */
     windowWidth: Dp,
     /**
@@ -399,12 +397,11 @@ fun NowPlayingScreen(
     val lyricAboveScrubber by PlayerSettings.lyricAboveScrubber.collectAsStateWithLifecycle()
     // The one-line strip over the scrubber: synced lyrics on, and the strip itself not switched off.
     val lyricStripEnabled = syncedLyricsEnabled && lyricAboveScrubber
-    val lyricsOffsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     // A lambda, not a value: read by the lyric strip and panel in scopes of
     // their own, so a tick recomposes them and not the player around them.
     val lyricsPlayhead = rememberLyricPlayhead(position)
     val seekToLyric: (Long) -> Unit = { lineTimeMs ->
-        onSeek(adjustedLyricsSeekTarget(lineTimeMs, lyricsOffsetMs))
+        onSeek(lineTimeMs)
     }
     val hideVolumeBar by PlayerSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val disableBlendEffects by PlayerSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -646,11 +643,10 @@ fun NowPlayingScreen(
     // Derived, and read only where it is used: read here, opening any of them
     // re-ran this whole screen on the frame it starts to animate in.
     val currentMenuOpen by rememberUpdatedState(menuOpen)
-    val currentLyricsOffsetOpen by rememberUpdatedState(lyricsOffsetOpen)
     val overlayOpen = remember {
         derivedStateOf {
             currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
-                showLyricsProviders || showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen
+                showLyricsProviders || showListenTogetherMembers || lyricsShare != null
         }
     }
     val backdropLayer = rememberGraphicsLayer()
@@ -739,8 +735,6 @@ fun NowPlayingScreen(
     PlayerBackHandler(enabled = showAudioPipeline) { showAudioPipeline = false }
 
     PlayerBackHandler(enabled = showCast) { showCast = false }
-
-    PlayerBackHandler(enabled = lyricsOffsetOpen, onBack = onDismissLyricsOffset)
 
     // Both of these sit ahead of [lyricsOpen]'s own handler — see the note on
     // the queue above — because both are drawn *over* the panel rather than
@@ -1329,8 +1323,6 @@ fun NowPlayingScreen(
             onDismissAudioPipeline = { showAudioPipeline = false },
             showCast = showCast,
             onDismissCast = { showCast = false },
-            lyricsOffsetOpen = lyricsOffsetOpen,
-            onDismissLyricsOffset = onDismissLyricsOffset,
             lyricsShare = lyricsShare,
             onDismissLyricsShare = { lyricsShare = null },
         )
@@ -2230,7 +2222,7 @@ fun NowPlayingScreen(
                 // artwork, rather than changing the status-bar glyph colour per cover.
                 // A subview replaces that hero with the blurred artwork backdrop, so it gets
                 // only a modest floor rather than an opaque status-bar surface.
-                val playerSubviewOpen = lyricsOpen || queueOpen || lyricsOffsetOpen ||
+                val playerSubviewOpen = lyricsOpen || queueOpen ||
                     showAudioPipeline || showCast || showAudioOutput || showVideoQuality || showLyricsProviders ||
                     showListenTogetherMembers || lyricsShare != null
                 val topGradientAlpha = if (playerSubviewOpen) {

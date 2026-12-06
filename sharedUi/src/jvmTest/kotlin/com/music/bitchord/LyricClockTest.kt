@@ -1,6 +1,5 @@
 package com.music.bitchord
 
-import androidx.compose.runtime.mutableStateOf
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricWord
 import com.music.bitchord.playback.PlaybackPosition
@@ -271,7 +270,7 @@ class LyricClockTest {
     /** The captured resume sample reached the old paused callback before recomposition removed it. */
     @Test fun resumedSampleCannotOverwriteThePausedClockBeforeRecomposition() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_867)
         var shown = 30_867L
         // Keep the old compositional false throughout, just as in the captured callback race.
@@ -307,7 +306,7 @@ class LyricClockTest {
 
     @Test fun pausedSeeksStillLandBeforeResuming() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_867)
         position.report(30_867, sampledAtNanos = 1_000_000_000L, isPlaying = false)
         clock.observe(playhead.reading(isPlaying = false), 1_000.0)
@@ -328,7 +327,7 @@ class LyricClockTest {
     /** A seek can land after the last paused callback, immediately before the resumed frame. */
     @Test fun seekDuringTheResumeHandoffIsNotSuppressed() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_867)
         position.report(30_867, sampledAtNanos = 1_000_000_000L, isPlaying = false)
         clock.observe(playhead.reading(isPlaying = false), 1_000.0)
@@ -342,7 +341,7 @@ class LyricClockTest {
 
     @Test fun seekIdentityIsPublishedWithTheLandingPosition() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         position.report(30_867, sampledAtNanos = 1_000_000_000L, isPlaying = false)
         val before = playhead.reading(isPlaying = false)
         position.seeks++
@@ -357,7 +356,7 @@ class LyricClockTest {
 
     @Test fun stoppedSampleStopsAnObsoleteRunningFrameWithoutReplacingItsDisplay() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_867)
         position.report(30_867, sampledAtNanos = 1_000_000_000L, isPlaying = true)
         clock.frame(1_000.0, playhead.reading(isPlaying = true))
@@ -370,7 +369,7 @@ class LyricClockTest {
 
     @Test fun stoppedReportsFreezeRenderedProgressUntilASeekOrResume() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_000)
         val line = LyricLine(30_000, "abcdefghij", listOf(LyricWord(30_000, 50_000, "abcdefghij")))
         position.report(30_000, sampledAtNanos = 1_000_000_000L, isPlaying = true)
@@ -404,7 +403,7 @@ class LyricClockTest {
 
     @Test fun bufferingAfterTheFirstResumedFrameCannotLowerTheHeldDisplay() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_867)
         position.report(30_867, sampledAtNanos = 1_000_000_000L, isPlaying = false)
         clock.observe(playhead.reading(isPlaying = false), 1_000.0)
@@ -424,7 +423,7 @@ class LyricClockTest {
 
     @Test fun stoppedHiddenClockStillFollowsTheActualPosition() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_000)
         position.report(30_000, sampledAtNanos = 1_000_000_000L, isPlaying = true)
         clock.frame(1_000.0, playhead.reading(isPlaying = true))
@@ -435,7 +434,7 @@ class LyricClockTest {
 
     @Test fun hiddenRunningClockExtrapolatesWhenShownAgain() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(10_000)
         position.report(10_000, sampledAtNanos = 1_000_000_000L, isPlaying = false)
         clock.observe(playhead.reading(isPlaying = false), 1_000.0)
@@ -448,7 +447,7 @@ class LyricClockTest {
 
     @Test fun backgroundReturnDoesNotKeepAnObsoletePausedDisplay() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(10_000)
         position.report(10_000, sampledAtNanos = 1_000_000_000L, isPlaying = false)
         clock.observe(playhead.reading(isPlaying = false), 1_000.0)
@@ -458,24 +457,9 @@ class LyricClockTest {
         assertEquals(40_000L, clock.frame(32_000.0, playhead.reading(isPlaying = true)))
     }
 
-    @Test fun pausedOffsetChangeIsAppliedWithoutANewPositionReport() {
-        val position = PlaybackPosition()
-        val offset = mutableStateOf(0)
-        val playhead = LyricPlayhead(position, offset)
-        val clock = LyricClock(30_867)
-        position.report(30_867, sampledAtNanos = 1_000_000_000L, isPlaying = false)
-        clock.observe(playhead.reading(isPlaying = false), 1_000.0)
-        offset.value = 500
-        val adjusted = position.positionMs - offset.value
-        assertEquals(adjusted, clock.observe(playhead.reading(isPlaying = false), 2_000.0))
-        position.report(30_867, sampledAtNanos = 5_000_000_000L, isPlaying = true)
-        clock.restart()
-        assertEquals(adjusted, clock.frame(5_000.0, playhead.reading(isPlaying = true)))
-    }
-
     @Test fun repeatedLongPausesDoNotAccumulateElapsedTimeOnResume() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_867)
         for (cycle in 1..5) {
             val stopped = 30_867L + cycle * 1_000L
@@ -494,7 +478,7 @@ class LyricClockTest {
 
     @Test fun rapidPauseResumeReadsTransportEvenWhenThePositionDoesNotChange() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         val clock = LyricClock(30_867)
         position.report(30_867, sampledAtNanos = 1_000_000_000L, isPlaying = false)
         clock.observe(playhead.reading(isPlaying = false), 1_000.0)
@@ -513,7 +497,7 @@ class LyricClockTest {
 
     @Test fun unstatedTransportFallsBackToUiStateAndRespectsAdvancing() {
         val position = PlaybackPosition()
-        val playhead = LyricPlayhead(position, mutableStateOf(0))
+        val playhead = LyricPlayhead(position)
         position.report(30_867, sampledAtNanos = 1_000_000_000L)
         assertTrue(!playhead.reading(isPlaying = false).isPlaying)
         assertTrue(playhead.reading(isPlaying = true).isPlaying)
