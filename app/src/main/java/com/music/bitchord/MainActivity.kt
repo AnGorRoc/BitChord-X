@@ -5884,14 +5884,13 @@ private fun BitChordApp(
         // ---- Share the Replay ----
         if (showReplayShare) {
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ModalBottomSheet(
+                com.music.bitchord.ui.components.AppSheet(
                     onDismissRequest = { showReplayShare = false },
                     // Straight to full height. The sheet is a picture and two
                     // buttons, and half-open it showed the picture with both
                     // buttons below the fold — a sheet whose only two controls
                     // need a drag to reach.
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    containerColor = com.music.bitchord.ui.theme.pageBackground(),
                 ) {
                     ReplayShareSheet(
                         summary = summary,
@@ -6480,13 +6479,12 @@ private fun BitChordApp(
             // here on a sheet of its own.
             browseActions?.takeIf { browseRenameInSheet }?.let { target ->
                 val editSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                ModalBottomSheet(
+                com.music.bitchord.ui.components.AppSheet(
                     onDismissRequest = {
                         browseActions = null
                         browseRenameInSheet = false
                     },
                     sheetState = editSheetState,
-                    containerColor = com.music.bitchord.ui.theme.pageBackground(),
                 ) {
                     browseMenuBody(target)
                 }
@@ -6784,10 +6782,9 @@ private fun BitChordApp(
 
         if (showSing) {
             BackHandler { showSing = false }
-            ModalBottomSheet(
+            com.music.bitchord.ui.components.AppSheet(
                 onDismissRequest = { showSing = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = com.music.bitchord.ui.theme.pageBackground(),
             ) {
                 SingSheet(onDismiss = { showSing = false })
             }
