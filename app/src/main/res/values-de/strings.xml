@@ -1564,6 +1564,9 @@
     <string name="listen_together_play_here">Auf diesem Gerät abspielen</string>
     <string name="listen_together_play_here_on">Du hörst es hier und alle anderen auf ihrem Gerät.</string>
     <string name="listen_together_play_here_off">Der Ton kommt nur vom Host. Du siehst die Party weiterhin und steuerst sie.</string>
+    <string name="listen_together_output_delay">Audioverzögerung</string>
+    <string name="listen_together_output_delay_subtitle">Klingt dieses Gerät hinter den anderen her, etwa ein Bluetooth-Lautsprecher oder ein Fernseher, erhöhe den Wert, bis alle wie eins klingen.</string>
+    <string name="listen_together_sync_measured">Gerade %1$d ms neben der Party</string>
     <string name="listen_together_play_remote">Nur auf dem anderen Gerät</string>
     <string name="listen_together_play_remote_named">Auf dem Gerät von %1$s abspielen</string>
     <string name="listen_together_silent_member">Hört über den Host</string>

@@ -152,6 +152,9 @@
     <string name="d_srv_online">派對伺服器連線 · %1$d ms</string>
     <string name="d_play_here">在此電腦上播放</string>
     <string name="d_play_here_on">你在本裝置收聽，其餘成員各自在其裝置上收聽。</string>
+    <string name="d_output_delay">音訊延遲</string>
+    <string name="d_output_delay_sub">如果這台裝置聽起來比其他裝置慢，例如藍牙喇叭或電視，請調高數值，直到聽起來合而為一。</string>
+    <string name="d_sync_measured">目前與派對相差 %1$d 毫秒</string>
     <string name="d_play_here_off">僅主辦人播放聲音。你仍可查看並控制派對。</string>
     <string name="d_play_here_join_on">你在本裝置收聽，其餘所有人各自在其裝置上收聽。</string>
     <string name="d_play_other">僅在另一台裝置上</string>

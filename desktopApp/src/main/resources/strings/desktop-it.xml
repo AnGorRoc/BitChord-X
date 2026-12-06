@@ -152,6 +152,9 @@
     <string name="d_srv_online">Server del party online · %1$d ms</string>
     <string name="d_play_here">Ascolta su questo computer</string>
     <string name="d_play_here_on">Ascolti qui, e tutti gli altri sul loro dispositivo.</string>
+    <string name="d_output_delay">Ritardo audio</string>
+    <string name="d_output_delay_sub">Se questo dispositivo suona in ritardo rispetto agli altri, come una cassa Bluetooth o una TV, alzalo finché non suonano come uno solo.</string>
+    <string name="d_sync_measured">Ora a %1$d ms dalla festa</string>
     <string name="d_play_here_off">L\'audio proviene solo dall\'host. Puoi comunque vedere e controllare il party.</string>
     <string name="d_play_here_join_on">Ascolti qui e tutti gli altri ascoltano sul loro dispositivo.</string>
     <string name="d_play_other">Solo sull\'altro dispositivo</string>

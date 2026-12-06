@@ -152,6 +152,9 @@
     <string name="d_srv_online">パーティサーバー稼働中 · %1$d ms</string>
     <string name="d_play_here">このPCで再生</string>
     <string name="d_play_here_on">自分はここで聴き、他の全員は各自の端末で聴きます。</string>
+    <string name="d_output_delay">音声の遅延</string>
+    <string name="d_output_delay_sub">Bluetoothスピーカーやテレビなど、このデバイスがほかより遅れて聞こえる場合は、ひとつに聞こえるまで値を上げてください。</string>
+    <string name="d_sync_measured">現在パーティーとの差 %1$d ms</string>
     <string name="d_play_here_off">音声はホストからのみ出力されます。パーティの閲覧と操作は可能です。</string>
     <string name="d_play_here_join_on">自分はここで聴き、他の全員は各自の端末で聴きます。</string>
     <string name="d_play_other">他のデバイスでのみ再生</string>

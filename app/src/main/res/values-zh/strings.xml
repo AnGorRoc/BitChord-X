@@ -1542,6 +1542,9 @@
     <string name="listen_together_play_here">在此设备上播放</string>
     <string name="listen_together_play_here_on">你在这里听到，其他人在各自的设备上听到。</string>
     <string name="listen_together_play_here_off">声音只来自主持人。你仍可查看并控制派对。</string>
+    <string name="listen_together_output_delay">音频延迟</string>
+    <string name="listen_together_output_delay_subtitle">如果这台设备听起来比其他设备慢，比如蓝牙音箱或电视，请调高数值，直到听起来合而为一。</string>
+    <string name="listen_together_sync_measured">当前与派对相差 %1$d 毫秒</string>
     <string name="listen_together_play_remote">仅在另一台设备上播放</string>
     <string name="listen_together_play_remote_named">在 %1$s 的设备上播放</string>
     <string name="listen_together_silent_member">通过主持人收听</string>

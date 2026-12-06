@@ -152,6 +152,9 @@
     <string name="d_srv_online">Party-Server online · %1$d ms</string>
     <string name="d_play_here">Auf diesem Computer abspielen</string>
     <string name="d_play_here_on">Du hörst es hier und alle anderen auf ihrem Gerät.</string>
+    <string name="d_output_delay">Audioverzögerung</string>
+    <string name="d_output_delay_sub">Klingt dieses Gerät hinter den anderen her, etwa ein Bluetooth-Lautsprecher oder ein Fernseher, erhöhe den Wert, bis alle wie eins klingen.</string>
+    <string name="d_sync_measured">Gerade %1$d ms neben der Party</string>
     <string name="d_play_here_off">Ton kommt nur vom Host. Du siehst und steuerst die Party weiterhin.</string>
     <string name="d_play_here_join_on">Du hörst es hier und alle anderen hören es auf ihrem Gerät.</string>
     <string name="d_play_other">Nur auf dem anderen Gerät</string>

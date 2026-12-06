@@ -152,6 +152,9 @@
     <string name="d_srv_online">Сервер пати онлайн · %1$d ms</string>
     <string name="d_play_here">Слушать на этом компьютере</string>
     <string name="d_play_here_on">Вы слышите здесь, а все остальные на своих устройствах.</string>
+    <string name="d_output_delay">Задержка звука</string>
+    <string name="d_output_delay_sub">Если это устройство звучит позже остальных, например Bluetooth-колонка или телевизор, увеличивайте значение, пока звук не сольётся.</string>
+    <string name="d_sync_measured">Сейчас %1$d мс от вечеринки</string>
     <string name="d_play_here_off">Звук идет только от хоста. Вы по-прежнему видите пати и управляете им.</string>
     <string name="d_play_here_join_on">Вы слушаете здесь, а все остальные — на своих устройствах.</string>
     <string name="d_play_other">Только на другом устройстве</string>

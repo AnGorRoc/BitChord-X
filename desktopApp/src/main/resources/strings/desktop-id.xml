@@ -152,6 +152,9 @@
     <string name="d_srv_online">Server party online · %1$d ms</string>
     <string name="d_play_here">Putar di komputer ini</string>
     <string name="d_play_here_on">Anda mendengarnya di sini, dan orang lain di perangkat mereka.</string>
+    <string name="d_output_delay">Jeda audio</string>
+    <string name="d_output_delay_sub">Jika perangkat ini terdengar tertinggal dari yang lain, seperti speaker Bluetooth atau TV, naikkan hingga semuanya terdengar menyatu.</string>
+    <string name="d_sync_measured">Saat ini %1$d ms dari pesta</string>
     <string name="d_play_here_off">Suara hanya keluar dari host. Anda masih melihat dan mengontrol party.</string>
     <string name="d_play_here_join_on">Anda mendengarnya di sini dan semua orang mendengarnya di perangkat mereka.</string>
     <string name="d_play_other">Hanya di perangkat lain</string>

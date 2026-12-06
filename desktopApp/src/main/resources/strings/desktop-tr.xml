@@ -152,6 +152,9 @@
     <string name="d_srv_online">Parti sunucusu çevrimiçi · %1$d ms</string>
     <string name="d_play_here">Bu bilgisayarda çal</string>
     <string name="d_play_here_on">Siz burada dinlersiniz, diğer herkes kendi cihazında.</string>
+    <string name="d_output_delay">Ses gecikmesi</string>
+    <string name="d_output_delay_sub">Bu cihaz diğerlerinin gerisinden geliyorsa, örneğin bir Bluetooth hoparlör ya da TV, hepsi tek ses gibi duyulana kadar artırın.</string>
+    <string name="d_sync_measured">Şu an partiden %1$d ms uzakta</string>
     <string name="d_play_here_off">Ses yalnızca sunucudan gelir. Partiyi yine de görebilir ve kontrol edebilirsiniz.</string>
     <string name="d_play_here_join_on">Siz burada dinlersiniz ve diğer herkes kendi cihazında dinler.</string>
     <string name="d_play_other">Yalnızca diğer cihazda</string>

@@ -152,6 +152,9 @@
     <string name="d_srv_online">שרת מסיבות מקוון · %1$d ms</string>
     <string name="d_play_here">נגן במחשב זה</string>
     <string name="d_play_here_on">אתה שומע כאן, וכל השאר במכשירים שלהם.</string>
+    <string name="d_output_delay">השהיית שמע</string>
+    <string name="d_output_delay_sub">אם המכשיר הזה נשמע מאחורי האחרים, כמו רמקול Bluetooth או טלוויזיה, הגדל את הערך עד שכולם יישמעו כאחד.</string>
+    <string name="d_sync_measured">כרגע %1$d מ״ש מהמסיבה</string>
     <string name="d_play_here_off">הצליל מגיע רק מהמארח. עדיין תוכל לראות ולשלוט במסיבה.</string>
     <string name="d_play_here_join_on">אתה שומע כאן וכל השאר שומעים במכשירים שלהם.</string>
     <string name="d_play_other">רק במכשיר השני</string>

@@ -1565,6 +1565,9 @@
     <string name="listen_together_play_here">Lire sur cet appareil</string>
     <string name="listen_together_play_here_on">Vous l’entendez ici et les autres l’entendent sur le leur.</string>
     <string name="listen_together_play_here_off">Le son vient uniquement de l’hôte. Vous voyez et contrôlez toujours la party.</string>
+    <string name="listen_together_output_delay">Retard audio</string>
+    <string name="listen_together_output_delay_subtitle">Si cet appareil sonne en retard sur les autres, comme une enceinte Bluetooth ou une TV, augmentez-le jusqu’à ce qu’ils ne fassent plus qu’un.</string>
+    <string name="listen_together_sync_measured">Actuellement à %1$d ms de la soirée</string>
     <string name="listen_together_play_remote">Uniquement sur un autre appareil</string>
     <string name="listen_together_play_remote_named">Lire sur l’appareil de %1$s</string>
     <string name="listen_together_silent_member">Écoute via l’hôte</string>

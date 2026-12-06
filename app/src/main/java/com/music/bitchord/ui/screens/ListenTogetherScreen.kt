@@ -1089,6 +1089,10 @@ private fun InAParty(
             Spacer(Modifier.width(12.dp))
             IosSwitch(checked = playHere, onCheckedChange = { ListenTogether.setListenHere(it) })
         }
+        if (playHere) {
+            RowDivider()
+            OutputDelayRow()
+        }
     }
 
     val people = state.members.byPerson()
@@ -1193,6 +1197,55 @@ private fun InAParty(
         modifier = Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET + 4.dp, vertical = 8.dp),
     )
 }
+
+/**
+ * The delay this device's output adds that its player cannot see, set by ear: see
+ * [ListenTogether.outputDelayMs]. Under it, how far from the party this device is measured to be
+ * right now — which says whether what is left is the sync or the speaker.
+ */
+@Composable
+private fun OutputDelayRow() {
+    val delay by ListenTogether.outputDelayMs.collectAsStateWithLifecycle()
+    val measured by ListenTogether.syncErrorMs.collectAsStateWithLifecycle()
+    val range = ListenTogether.OUTPUT_DELAY_RANGE_MS
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 18.dp + ICON_SIZE + 14.dp, end = 18.dp, top = 10.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.listen_together_output_delay),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                stringResource(R.string.listen_together_output_delay_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            measured?.let {
+                Text(
+                    stringResource(R.string.listen_together_sync_measured, kotlin.math.abs(it).toInt()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        SizeStepButton("−", enabled = delay > range.first) { ListenTogether.setOutputDelayMs(delay - OUTPUT_DELAY_STEP_MS) }
+        Text(
+            "$delay ms",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.width(64.dp),
+            textAlign = TextAlign.Center,
+        )
+        SizeStepButton("+", enabled = delay < range.last) { ListenTogether.setOutputDelayMs(delay + OUTPUT_DELAY_STEP_MS) }
+    }
+}
+
+/** Ten milliseconds is about where two speakers in a room start to sound like one. */
+private const val OUTPUT_DELAY_STEP_MS = 10L
 
 @Composable
 private fun SizeStepButton(label: String, enabled: Boolean, onClick: () -> Unit) {

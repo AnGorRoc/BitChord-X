@@ -152,6 +152,9 @@
     <string name="d_srv_online">पार्टी सर्वर ऑनलाइन · %1$d ms</string>
     <string name="d_play_here">इस कंप्यूटर पर बजाएं</string>
     <string name="d_play_here_on">आप इसे यहाँ सुनते हैं, और बाकी सभी अपने डिवाइस पर।</string>
+    <string name="d_output_delay">ऑडियो देरी</string>
+    <string name="d_output_delay_sub">अगर यह डिवाइस बाकी से पीछे सुनाई देता है, जैसे Bluetooth स्पीकर या टीवी, तो इसे तब तक बढ़ाएं जब तक सब एक जैसे न सुनाई दें।</string>
+    <string name="d_sync_measured">अभी पार्टी से %1$d मि.से. दूर</string>
     <string name="d_play_here_off">ध्वनि केवल होस्ट से आती है। आप अभी भी पार्टी देखते और नियंत्रित करते हैं।</string>
     <string name="d_play_here_join_on">आप इसे यहाँ सुनते हैं और बाकी सब अपने डिवाइस पर सुनते हैं।</string>
     <string name="d_play_other">केवल अन्य डिवाइस पर</string>
