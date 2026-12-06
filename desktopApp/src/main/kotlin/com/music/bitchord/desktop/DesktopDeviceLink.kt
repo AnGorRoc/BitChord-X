@@ -14,6 +14,7 @@ import com.music.bitchord.data.listentogether.account.Handoff
 import com.music.bitchord.data.listentogether.account.HandoffForce
 import com.music.bitchord.data.listentogether.account.HandoffRules
 import com.music.bitchord.data.listentogether.account.HandoffWindow
+import com.music.bitchord.data.listentogether.account.PartySpeakerWatch
 import com.music.bitchord.data.listentogether.account.PlayIntent
 import com.music.bitchord.data.listentogether.account.SeekIntent
 import com.music.bitchord.data.listentogether.account.SkipIntent
@@ -182,34 +183,33 @@ internal class DesktopDeviceLink(
                 .distinctUntilChanged()
                 .collect { owns -> if (owns && active) endLocally(false) }
         }
-        var partyAwayJob: Job? = null
         scope.launch {
             account.state.collect { state ->
                 watchOwnConnection(state)
                 onAccountState(state.devices.firstOrNull { d -> d.deviceId == targetId })
-                val code = DesktopListenTogether.state.value.code?.takeIf { DesktopListenTogether.state.value.inParty }
-                if (code != null && !DesktopListenTogether.listenHere.value) {
-                    val anyOtherInParty = state.others.any { it.connected && it.partyCode.equals(code, ignoreCase = true) }
-                    if (anyOtherInParty) {
-                        partyAwayJob?.cancel()
-                        partyAwayJob = null
-                    } else if (partyAwayJob == null) {
-                        partyAwayJob = scope.launch {
-                            delay(AWAY_GRACE_MS)
-                            partyAwayJob = null
-                            val currentCode = DesktopListenTogether.state.value.code?.takeIf { DesktopListenTogether.state.value.inParty }
-                            if (currentCode != null && !DesktopListenTogether.listenHere.value) {
-                                val stillAny = account.state.value.others.any { it.connected && it.partyCode.equals(currentCode, ignoreCase = true) }
-                                if (!stillAny) {
-                                    DesktopListenTogether.setListenHere(true)
-                                    say(DeviceNotice.Disconnected(null))
-                                }
-                            }
-                        }
-                    }
-                } else {
+            }
+        }
+        // In a party whose sound this computer handed to another of the person's devices: if that
+        // device leaves the party past the grace period, the sound comes back here, with a notice.
+        // A guest listening through the host has no such device and is left alone (see
+        // PartySpeakerWatch). Any change at all before the grace runs out calls the return off.
+        val partySpeakerWatch = PartySpeakerWatch()
+        var partyAwayJob: Job? = null
+        scope.launch {
+            combine(DesktopListenTogether.state, DesktopListenTogether.listenHere, account.state) { party, here, state ->
+                val code = party.code?.takeIf { party.inParty }
+                Triple(code, here, code != null && PartySpeakerWatch.speakerIn(code, state.others))
+            }.distinctUntilChanged().collect { (code, here, speakerPresent) ->
+                if (partySpeakerWatch.observe(code, here, speakerPresent) != PartySpeakerWatch.Verdict.SPEAKER_GONE) {
                     partyAwayJob?.cancel()
                     partyAwayJob = null
+                } else if (partyAwayJob == null) {
+                    partyAwayJob = scope.launch {
+                        delay(AWAY_GRACE_MS)
+                        partyAwayJob = null
+                        DesktopListenTogether.setListenHere(true)
+                        say(DeviceNotice.Disconnected(null))
+                    }
                 }
             }
         }

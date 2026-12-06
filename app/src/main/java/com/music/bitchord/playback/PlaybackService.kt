@@ -2197,38 +2197,36 @@ class PlaybackService : MediaLibraryService() {
                 .distinctUntilChanged()
                 .collect { owns -> if (owns && deviceSpeaker.active) deviceSpeaker.endLocally(resumeHere = false) }
         }
-        // When in a party where this device is following another of the user's devices as speaker,
-        // if that device disconnects past the grace period, automatically bring party listening back to this device and alert.
+        // In a party whose sound this device handed to another of the person's devices: if that
+        // device leaves the party past the grace period, the sound comes back here, with a notice.
+        // A guest listening through the host has no such device and is left alone (see
+        // PartySpeakerWatch). Any change at all before the grace runs out calls the return off.
+        val partySpeakerWatch = com.music.bitchord.data.listentogether.account.PartySpeakerWatch()
         var partySpeakerAwayJob: Job? = null
         scope.launch {
-            ListenTogether.account.state.collect { accountState ->
-                val code = ListenTogether.state.value.code?.takeIf { ListenTogether.state.value.inParty }
-                if (code != null && !ListenTogether.listenHere.value) {
-                    val anyOtherInParty = accountState.others.any { it.connected && it.partyCode.equals(code, ignoreCase = true) }
-                    if (anyOtherInParty) {
-                        partySpeakerAwayJob?.cancel()
-                        partySpeakerAwayJob = null
-                    } else if (partySpeakerAwayJob == null) {
-                        partySpeakerAwayJob = scope.launch {
-                            delay(DeviceSpeaker.AWAY_GRACE_MS)
-                            partySpeakerAwayJob = null
-                            val currentCode = ListenTogether.state.value.code?.takeIf { ListenTogether.state.value.inParty }
-                            if (currentCode != null && !ListenTogether.listenHere.value) {
-                                val stillAny = ListenTogether.account.state.value.others.any { it.connected && it.partyCode.equals(currentCode, ignoreCase = true) }
-                                if (!stillAny) {
-                                    ListenTogether.setListenHere(true)
-                                    Toast.makeText(
-                                        applicationContext,
-                                        com.music.bitchord.data.listentogether.account.DeviceNotice.Disconnected(null).text(applicationContext),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            }
-                        }
-                    }
-                } else {
+            combine(ListenTogether.state, ListenTogether.listenHere, ListenTogether.account.state) { party, here, account ->
+                val code = party.code?.takeIf { party.inParty }
+                Triple(
+                    code,
+                    here,
+                    code != null && com.music.bitchord.data.listentogether.account.PartySpeakerWatch.speakerIn(code, account.others),
+                )
+            }.distinctUntilChanged().collect { (code, here, speakerPresent) ->
+                val verdict = partySpeakerWatch.observe(code, here, speakerPresent)
+                if (verdict != com.music.bitchord.data.listentogether.account.PartySpeakerWatch.Verdict.SPEAKER_GONE) {
                     partySpeakerAwayJob?.cancel()
                     partySpeakerAwayJob = null
+                } else if (partySpeakerAwayJob == null) {
+                    partySpeakerAwayJob = scope.launch {
+                        delay(DeviceSpeaker.AWAY_GRACE_MS)
+                        partySpeakerAwayJob = null
+                        ListenTogether.setListenHere(true)
+                        Toast.makeText(
+                            applicationContext,
+                            com.music.bitchord.data.listentogether.account.DeviceNotice.Disconnected(null).text(applicationContext),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 }
             }
         }
