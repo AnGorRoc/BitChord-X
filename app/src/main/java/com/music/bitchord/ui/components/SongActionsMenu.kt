@@ -191,8 +191,12 @@ fun SongActionsMenu(
      * as before — present when the id is there, absent when it never was.
      */
     resolvingLinks: Boolean = false,
+    /** The player's own "Credits" row: who sang, wrote and produced the playing track. */
+    showCredits: Boolean = false,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
+    var showingCredits by remember(song.videoId) { mutableStateOf(false) }
+    if (showingCredits) SongCreditsDialog(song) { showingCredits = false }
     var pickingSleepTimer by remember { mutableStateOf(false) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
@@ -399,6 +403,11 @@ fun SongActionsMenu(
         }
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             showingSongInfo = true
+        }
+        if (showCredits && !isOffline) {
+            ActionRow(SfIcons.Groups, stringResource(R.string.song_credits), accent = palette.accent) {
+                showingCredits = true
+            }
         }
 
         // The player's own: about the track playing right now rather than
