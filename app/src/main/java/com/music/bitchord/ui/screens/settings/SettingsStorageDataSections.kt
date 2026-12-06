@@ -1,12 +1,12 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -250,19 +250,15 @@ internal fun SettingsStorageSection(
             title = { Text(stringResource(R.string.clear_song_cache_title)) },
             text = { Text(stringResource(R.string.clear_song_cache_warning)) },
             confirmButton = {
-                TextButton(onClick = {
+                AlertAction(stringResource(R.string.clear), emphasised = true, destructive = true, onClick = {
                     confirmClearSongCache = false
                     AudioCache.clear {
                         Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
                     }
-                }) {
-                    Text(stringResource(R.string.clear))
-                }
+                })
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearSongCache = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = { confirmClearSongCache = false })
             },
         )
     }
@@ -391,17 +387,13 @@ internal fun SettingsYourDataSection(
             title = { Text(stringResource(R.string.import_backup_title)) },
             text = { Text(stringResource(R.string.import_backup_warning)) },
             confirmButton = {
-                TextButton(onClick = {
+                AlertAction(stringResource(R.string.choose_file), emphasised = true, onClick = {
                     confirmImport = false
                     importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
-                }) {
-                    Text(stringResource(R.string.choose_file))
-                }
+                })
             },
             dismissButton = {
-                TextButton(onClick = { confirmImport = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = { confirmImport = false })
             },
         )
     }

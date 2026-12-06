@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +62,7 @@ import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.data.sources.DeviceCodecs
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.LocalLiquidGlassEnabled
 import com.music.bitchord.ui.components.isGlassSupported
@@ -353,7 +353,7 @@ internal fun SettingsQuickSettingsGroup(onOpenSection: (SettingsCategory) -> Uni
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { choosing = null }) { Text(stringResource(R.string.cancel)) }
+                    AlertAction(stringResource(R.string.cancel), emphasised = true, onClick = { choosing = null })
                 },
             )
         } else {
@@ -491,10 +491,10 @@ private fun QuickSettingsEditor(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDone(draft) }) { Text(stringResource(R.string.done)) }
+            AlertAction(stringResource(R.string.done), emphasised = true, onClick = { onDone(draft) })
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
         },
     )
 }

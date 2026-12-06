@@ -3,6 +3,7 @@ package com.music.bitchord.ui.screens
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.OwnDevicePartyAlert
 import com.music.bitchord.data.listentogether.account.AccountDevice
@@ -188,8 +189,8 @@ private fun NameDialog(
                 placeholder = { Text(hint) },
             )
         },
-        confirmButton = { TextButton(onClick = { onSave(value.trim()) }) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { AlertAction(stringResource(R.string.save), emphasised = true, onClick = { onSave(value.trim()) }) },
+        dismissButton = { AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = onDismiss) },
     )
 }
 

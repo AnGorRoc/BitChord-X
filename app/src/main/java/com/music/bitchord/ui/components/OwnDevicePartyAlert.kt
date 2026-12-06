@@ -2,10 +2,8 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.music.bitchord.R
 import com.music.bitchord.data.listentogether.account.AccountDevice
 
@@ -34,21 +32,10 @@ fun OwnDevicePartyAlert(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConnect) {
-                Text(
-                    stringResource(R.string.listen_together_connect_action),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            AlertAction(stringResource(R.string.listen_together_connect_action), emphasised = true, onClick = onConnect)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    stringResource(R.string.cancel),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
         },
     )
 }
