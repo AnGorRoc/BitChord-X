@@ -772,6 +772,8 @@ fun TvSongRow(
     isPlaying: Boolean = false,
     showArtwork: Boolean = number == null,
     onLongClick: (() -> Unit)? = null,
+    /** The line under the title; an artist's page passes the plays here instead of the artist. */
+    subtitle: String = song.artist,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -816,9 +818,9 @@ fun TvSongRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (song.artist.isNotBlank()) {
+            if (subtitle.isNotBlank()) {
                 Text(
-                    text = song.artist,
+                    text = subtitle,
                     style = TvType.Caption,
                     color = secondary,
                     maxLines = 1,

@@ -1594,7 +1594,14 @@ object YtMusicRepository {
                 }
                 val fullSongs = fullSongsDeferred.await()
                 val fullShelves = shelvesDeferred.awaitAll()
-                val resolvedSongs = if (!fullSongs.isNullOrEmpty()) fullSongs else page.songs
+                // The full list is read from a playlist, whose rows carry no plays tally;
+                // keep the tally the landing page read for the same track.
+                val resolvedSongs = if (!fullSongs.isNullOrEmpty()) {
+                    val playsById = page.songs.mapNotNull { s -> s.plays?.let { s.videoId to it } }.toMap()
+                    fullSongs.map { s -> if (s.plays == null) s.copy(plays = playsById[s.videoId]) else s }
+                } else {
+                    page.songs
+                }
                 page.copy(songs = resolvedSongs, sections = fullShelves)
             }
         }.onSuccess { BrowseCache.putArtist(browseId, it, complete = true) }

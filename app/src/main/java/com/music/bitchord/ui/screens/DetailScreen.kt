@@ -2842,7 +2842,8 @@ private fun CompactSongRow(
                 color = if (isCurrent) palette.accent else palette.onBackground,
             )
             Text(
-                text = song.artist,
+                // The artist's page bills each row by its plays, not by the artist.
+                text = song.plays ?: song.artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 maxLines = 1,

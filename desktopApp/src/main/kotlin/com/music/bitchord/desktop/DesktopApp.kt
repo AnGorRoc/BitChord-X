@@ -7382,7 +7382,8 @@ private fun DesktopArtistPage(
                                                     column.forEach { (index, song) ->
                                                         CompactTrackRow(
                                                             title = song.title,
-                                                            subtitle = song.artist,
+                                                            // Billed by plays on the artist's page, as on the phone.
+                                                            subtitle = song.plays ?: song.artist,
                                                             thumbnailUrl = song.thumbnailUrl,
                                                             onClick = { onPlaySongs(top, index) },
                                                             onLongPress = { onOpenMenu(song) },
