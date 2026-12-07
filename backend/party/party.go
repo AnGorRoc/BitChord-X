@@ -161,7 +161,29 @@ func (p *PlaybackState) touch(memberId *string) {
 	p.UpdatedAtMs = clock.NowMs()
 }
 
+// MaxQueueHistory is how many already-played tracks a party keeps behind the current one, and
+// historySlack how far past that it may run before being cut back: cutting a few tracks at a time
+// moves every index, so it is done rarely rather than on every song.
+const (
+	MaxQueueHistory = 200
+	historySlack    = 50
+)
+
+// trimHistory drops the oldest played tracks once there are too many. Nothing else bounded them:
+// a party that ran for hours with AutoPlay grew its queue by every song it ever played, and every
+// queue frame, to every device, carried all of it. Only called with a queue change (touchQueue),
+// so the new indices always reach the devices in the queue frame that follows.
+func (p *PlaybackState) trimHistory() {
+	if p.QueueIndex <= MaxQueueHistory+historySlack {
+		return
+	}
+	drop := p.QueueIndex - MaxQueueHistory
+	p.Queue = append(make([]*Track, 0, len(p.Queue)-drop), p.Queue[drop:]...)
+	p.QueueIndex -= drop
+}
+
 func (p *PlaybackState) touchQueue(memberId *string) {
+	p.trimHistory()
 	p.QueueSeq++
 	p.UpdatedBy = memberId
 	p.UpdatedAtMs = clock.NowMs()

@@ -254,9 +254,14 @@ that grows with the queue puts all of that straight back; put it in
 
 To keep memory, bandwidth, and latency strictly bounded:
 
-- **Upcoming limit** (`JAM_MAX_UPCOMING_QUEUE`, default 25): A party holds at
-  most 25 upcoming songs (excluding the active track). Additions past 25 are
-  clamped or rejected with `queue_full`.
+- **Upcoming limit** (`JAM_MAX_UPCOMING_QUEUE`, default 500): A party holds at
+  most that many upcoming songs (excluding the active track). Additions past it
+  are clamped or rejected with `queue_full`.
+- **History limit**: at most 200 played tracks are kept behind the current one.
+  Once a party runs 50 past that, the oldest are dropped on the next queue
+  change, whose queue frame carries the shifted indices. Without it a long
+  AutoPlay party grew by every song it played, and every queue frame carried
+  all of them.
 - **Delta actions**: Rather than replacing the whole array on every gesture,
   clients send lightweight deltas (`queueAdd`, `queueRemove`, `queueClear`,
   `queueMove`).
