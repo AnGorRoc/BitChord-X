@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.dp
 import com.composables.sfsymbols.SfSymbols
 import com.composables.sfsymbols.monochrome.SFApplewatch
+import com.composables.sfsymbols.monochrome.SFAppleHapticsAndMusicNote
 import com.composables.sfsymbols.monochrome.SFArchivebox
 import com.composables.sfsymbols.monochrome.SFArrowClockwise
 import com.composables.sfsymbols.monochrome.SFArrowDownCircle
@@ -188,6 +189,7 @@ object SfIcons {
     val Gradient: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCircleLefthalfFilled) }
     val GraphicEq: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWaveform) }
     val Groups: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPerson2) }
+    val MusicHaptics: ImageVector by lazy { bold(SfSymbols.Monochrome.SFAppleHapticsAndMusicNote) }
     val HighQuality: ImageVector by lazy { bold(SfSymbols.Monochrome.SFSparkles) }
     val History: ImageVector by lazy { bold(SfSymbols.Monochrome.SFClockArrowTriangleheadCounterclockwiseRotate90) }
     val HourglassTop: ImageVector by lazy { bold(SfSymbols.Monochrome.SFHourglass) }

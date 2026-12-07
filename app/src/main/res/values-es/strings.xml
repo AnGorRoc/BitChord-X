@@ -123,6 +123,11 @@
     <string name="download_wifi_only">Descargar solo mediante Wi-Fi</string>
     <string name="spatial_audio">Audio espacial</string>
     <string name="spatial_audio_subtitle">Amplía las pistas estéreo para una experiencia más inmersiva</string>
+    <string name="music_haptics">Vibrar con la música</string>
+    <string name="music_haptics_subtitle">El celular vibra al ritmo: los graves se sienten continuos y los golpes como toques. Se pausa en modo silencio.</string>
+    <string name="music_haptics_intensity">Intensidad</string>
+    <string name="music_haptics_sensitivity">Sensibilidad</string>
+    <string name="music_haptics_sensitivity_subtitle">Más alta detecta golpes más suaves</string>
     <string name="spatial_audio_atmos_subtitle">En pausa para esta pista: Dolby Atmos ya es espacial</string>
     <string name="animated_cover_cellular">Reproducir portada animada con datos móviles</string>
     <string name="replay">Resumen anual</string>
