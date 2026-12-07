@@ -654,6 +654,11 @@ internal fun SettingsSoundSection(
     val musicHaptics by AppSettings.musicHaptics.collectAsStateWithLifecycle()
     val musicHapticsIntensity by AppSettings.musicHapticsIntensity.collectAsStateWithLifecycle()
     val musicHapticsSensitivity by AppSettings.musicHapticsSensitivity.collectAsStateWithLifecycle()
+    val musicHapticsMode by AppSettings.musicHapticsMode.collectAsStateWithLifecycle()
+    val musicHapticsKick by AppSettings.musicHapticsKick.collectAsStateWithLifecycle()
+    val musicHapticsSub808 by AppSettings.musicHapticsSub808.collectAsStateWithLifecycle()
+    val musicHapticsSnare by AppSettings.musicHapticsSnare.collectAsStateWithLifecycle()
+    val musicHapticsHats by AppSettings.musicHapticsHats.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val hasVibrator = remember(context) {
         context.getSystemService(android.os.Vibrator::class.java)?.hasVibrator() == true
@@ -744,6 +749,48 @@ internal fun SettingsSoundSection(
                     },
                     onClick = { MusicHaptics.setEnabled(!musicHaptics) },
                 )
+            }
+            val modeTitle = stringResource(R.string.music_haptics_mode)
+            row(modeTitle, "haptics", "vibrate", "percussion", "melody", "drums", divided = false, visible = musicHaptics) {
+                SettingsRow(
+                    icon = SfIcons.GraphicEq,
+                    title = modeTitle,
+                    subtitle = stringResource(
+                        when (musicHapticsMode) {
+                            1 -> R.string.music_haptics_mode_percussion_subtitle
+                            2 -> R.string.music_haptics_mode_melody_subtitle
+                            else -> R.string.music_haptics_mode_all_subtitle
+                        },
+                    ),
+                )
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.music_haptics_mode_all),
+                        stringResource(R.string.music_haptics_mode_percussion),
+                        stringResource(R.string.music_haptics_mode_melody),
+                    ),
+                    selectedIndex = musicHapticsMode,
+                    onSelect = MusicHaptics::setMode,
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            // Instrumentos del modo Percusión.
+            val percussion = musicHaptics && musicHapticsMode == 1
+            val kickTitle = stringResource(R.string.music_haptics_kick)
+            row(kickTitle, "haptics", "kick", "drums", divided = false, visible = percussion) {
+                SettingsSubRow(title = kickTitle, checked = musicHapticsKick, onCheckedChange = MusicHaptics::setKick)
+            }
+            val subTitle = stringResource(R.string.music_haptics_808)
+            row(subTitle, "haptics", "808", "bass", "sub", divided = false, visible = percussion) {
+                SettingsSubRow(title = subTitle, checked = musicHapticsSub808, onCheckedChange = MusicHaptics::setSub808)
+            }
+            val snareTitle = stringResource(R.string.music_haptics_snare)
+            row(snareTitle, "haptics", "snare", "clap", "drums", divided = false, visible = percussion) {
+                SettingsSubRow(title = snareTitle, checked = musicHapticsSnare, onCheckedChange = MusicHaptics::setSnare)
+            }
+            val hatsTitle = stringResource(R.string.music_haptics_hats)
+            row(hatsTitle, "haptics", "hats", "hi-hat", "cymbal", divided = false, visible = percussion) {
+                SettingsSubRow(title = hatsTitle, checked = musicHapticsHats, onCheckedChange = MusicHaptics::setHats)
             }
             val intensityTitle = stringResource(R.string.music_haptics_intensity)
             row(intensityTitle, "haptics", "vibrate", "vibration", "strength", divided = false, visible = musicHaptics) {

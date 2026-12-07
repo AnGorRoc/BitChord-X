@@ -128,6 +128,17 @@
     <string name="music_haptics_intensity">Intensidad</string>
     <string name="music_haptics_sensitivity">Sensibilidad</string>
     <string name="music_haptics_sensitivity_subtitle">Más alta detecta golpes más suaves</string>
+    <string name="music_haptics_mode">Seguir</string>
+    <string name="music_haptics_mode_all">Todo</string>
+    <string name="music_haptics_mode_percussion">Percusión</string>
+    <string name="music_haptics_mode_melody">Melodía</string>
+    <string name="music_haptics_mode_all_subtitle">Graves como vibración continua y golpes agudos como toques</string>
+    <string name="music_haptics_mode_percussion_subtitle">Marca el ritmo: bombo, 808, caja y hats, cada uno por separado</string>
+    <string name="music_haptics_mode_melody_subtitle">Sigue sintes, pianos, guitarras y voces, con un toque en cada nota nueva</string>
+    <string name="music_haptics_kick">Bombo</string>
+    <string name="music_haptics_808">808 y bajo</string>
+    <string name="music_haptics_snare">Caja y aplausos</string>
+    <string name="music_haptics_hats">Hats</string>
     <string name="spatial_audio_atmos_subtitle">En pausa para esta pista: Dolby Atmos ya es espacial</string>
     <string name="animated_cover_cellular">Reproducir portada animada con datos móviles</string>
     <string name="replay">Resumen anual</string>
