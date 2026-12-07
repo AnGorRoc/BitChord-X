@@ -22,6 +22,8 @@ import (
 func setupTestServer() *httptest.Server {
 	// Each test server starts with its own party-creation allowance.
 	createLimiter = newIPRateLimiter(time.Minute, config.CreateRatePerMinute, config.RateLimitMaxEntries)
+	// Every test calls from 127.0.0.1; one test's unknown codes must not use up the next one's.
+	failedLookupLimiter = newIPRateLimiter(time.Minute, 10, config.RateLimitMaxEntries)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", handleRoot)
 	mux.HandleFunc("GET /healthz", handleHealthz)
@@ -828,5 +830,41 @@ func TestDebianTelemetry(t *testing.T) {
 	}
 	if errRes.StatusCode != http.StatusAccepted {
 		t.Fatalf("deb error report should be accepted, got status %d", errRes.StatusCode)
+	}
+}
+
+// Guessing codes is bounded per address: unknown codes answer 404 a few times, then 429, while
+// the same address can still reach a party it has the code of.
+func TestUnknownCodesAreRateLimited(t *testing.T) {
+	ts := setupTestServer()
+	defer ts.Close()
+	code, token := createTestParty(t, ts.URL, "host")
+	body := []byte(`{"userId":"g","deviceId":"dev-g","displayName":"g"}`)
+	statuses := make([]int, 0, 11)
+	for i := 0; i < 11; i++ {
+		res, err := http.Post(ts.URL+"/api/parties/ZZZZZ"+fmt.Sprint(i%10)+"/join", "application/json", bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("join: %v", err)
+		}
+		res.Body.Close()
+		statuses = append(statuses, res.StatusCode)
+	}
+	for i, status := range statuses[:10] {
+		if status != http.StatusNotFound {
+			t.Fatalf("guess %d answered %d, want 404 (all: %v)", i, status, statuses)
+		}
+	}
+	if statuses[10] != http.StatusTooManyRequests {
+		t.Fatalf("guess 11 answered %d, want 429", statuses[10])
+	}
+	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/parties/"+code, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("a known party answered %d after the guesses", res.StatusCode)
 	}
 }

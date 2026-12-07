@@ -428,6 +428,30 @@ func parseSocketToken(r *http.Request) string {
 
 // REST Handlers
 
+// lookupParty finds the party a request names, or answers for it. An unknown code costs the
+// caller a try from failedLookupLimiter: a code guesser is mostly wrong, someone with a real
+// invite almost never, so a tight bound here slows the first without touching the second.
+//
+// Before this, every handler checked the limiter only after an error that was not a
+// *party.PartyError, which store.Get never returns: the bound was never applied.
+func lookupParty(w http.ResponseWriter, r *http.Request, code string) (*party.Party, bool) {
+	p, err := store.Get(code)
+	if err == nil {
+		return p, true
+	}
+	if !failedLookupLimiter.Allow(clientIP(r)) {
+		jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
+		return nil, false
+	}
+	if pe, ok := err.(*party.PartyError); ok {
+		jsonError(w, pe.Status, pe.Code, pe.Message)
+		return nil, false
+	}
+	jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	return nil, false
+}
+
+
 func handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		http.NotFound(w, r)
@@ -954,17 +978,8 @@ func handleJoinParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 	p.Lock()
@@ -1035,17 +1050,8 @@ func handlePreviewParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code := r.PathValue("code")
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 	p.Lock()
@@ -1098,22 +1104,13 @@ func handleGetParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 
 	p.Lock()
-	_, err = p.Authenticate(token)
+	_, err := p.Authenticate(token)
 	if err != nil {
 		p.Unlock()
 		if pe, ok := err.(*party.PartyError); ok {
@@ -1137,17 +1134,8 @@ func handleLeaveParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 
