@@ -917,8 +917,11 @@ func handleCreateParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	maxMembers := 5
-	if req.MaxMembers != nil { maxMembers = *req.MaxMembers }
+	// JAM_MAX_MEMBERS is the size of a party whose creator did not choose one.
+	maxMembers := config.MaxMembers
+	if req.MaxMembers != nil {
+		maxMembers = *req.MaxMembers
+	}
 	p, err := store.CreateWithLimits(config.MaxParties, maxMembers)
 	if err != nil {
 		if pe, ok := err.(*party.PartyError); ok {
