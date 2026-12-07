@@ -2396,7 +2396,7 @@ class PlaybackService : MediaLibraryService() {
                     AppSettings.animatedCanvas.value &&
                     (AppSettings.meteredConnection.value != true || AppSettings.canvasOverCellular.value)
                 ) {
-                    CanvasRepository.canvasFor(song)
+                    CanvasRepository.canvasFor(song, com.music.bitchord.data.canvas.CanvasUrgency.NEXT)
                 }
             }
 

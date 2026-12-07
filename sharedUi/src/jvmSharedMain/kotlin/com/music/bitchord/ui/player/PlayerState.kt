@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.components.ArtworkPriority
+import com.music.bitchord.ui.components.artworkPriority
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import com.music.bitchord.playback.PlaybackPosition
@@ -107,7 +109,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
  * Everything here is keyed on the cover's [url] — see [rememberPlayerArtwork].
  */
 internal fun playerCoverRequest(context: PlatformContext, artworkUrl: String?): ImageRequest.Builder =
-    ImageRequest.Builder(context).data(artworkUrl).size(ART_PX)
+    ImageRequest.Builder(context).data(artworkUrl).size(ART_PX).artworkPriority(ArtworkPriority.PLAYER)
         .memoryCacheKeyExtra(PLAYER_ART_MEMORY_CACHE_KEY_EXTRA, ART_PX.toString())
 
 @Stable
@@ -186,7 +188,7 @@ internal class PlayerArtwork(
      */
     val request: ImageRequest by derivedStateOf {
         val attempt = attempt
-        ImageRequest.Builder(context)
+        ImageRequest.Builder(context).artworkPriority(ArtworkPriority.PLAYER)
             .data(url)
             .size(ART_PX)
             // Other surfaces may load this same URL at thumbnail sizes. Keep
@@ -259,7 +261,7 @@ internal fun PreloadArtwork(remoteArt: String?) {
         val loader = SingletonImageLoader.get(context)
         listOf(CARD_ART_PX, ART_PX).forEach { px ->
             loader.enqueue(
-                ImageRequest.Builder(context)
+                ImageRequest.Builder(context).artworkPriority(ArtworkPriority.PLAYER)
                     .data(remoteArt.artworkAt(px))
                     .size(px)
                     .apply {
