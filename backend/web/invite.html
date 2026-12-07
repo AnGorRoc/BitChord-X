@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="{{.T.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#101014" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f5f7" media="(prefers-color-scheme: light)">
+  <title>{{.Title}}</title>
+  <meta name="description" content="{{.Description}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BitChord">
+  <meta property="og:title" content="{{.Title}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.PageURL}}">
+  <meta property="og:image" content="{{.ImageURL}}">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <style>
+    :root {
+      --bg: #101014;
+      --surface: #19191f;
+      --surface-2: #222229;
+      --line: rgba(255, 255, 255, 0.08);
+      --text: #f4f3f6;
+      --muted: #a3a1ab;
+      --faint: #74727c;
+      --brand: #fc3d57;
+      --brand-strong: #fb2440;
+      --brand-soft: rgba(252, 61, 87, 0.14);
+      --live: #3ddc97;
+      --warn: #f5b642;
+      --warn-soft: rgba(245, 182, 66, 0.12);
+      --radius: 22px;
+      --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f5f7;
+        --surface: #ffffff;
+        --surface-2: #f1eff3;
+        --line: rgba(20, 16, 28, 0.09);
+        --text: #17151c;
+        --muted: #5d5a66;
+        --faint: #8a8792;
+        --brand-soft: rgba(252, 61, 87, 0.10);
+        --live: #13a86b;
+        --warn: #a86a00;
+        --warn-soft: rgba(245, 182, 66, 0.16);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      background:
+        radial-gradient(120% 70% at 50% -10%, var(--brand-soft), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 28px 24px 24px;
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.5);
+    }
+    .head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .head img { width: 44px; height: 44px; border-radius: 12px; display: block; }
+    .brand { font-weight: 700; letter-spacing: -0.01em; }
+    .eyebrow {
+      display: flex; align-items: center; gap: 8px;
+      color: var(--muted); font-size: 13px; font-weight: 600;
+    }
+    .live { display: inline-flex; align-items: center; gap: 6px; color: var(--live); }
+    .live::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+      box-shadow: 0 0 0 0 currentColor; animation: pulse 2s ease-out infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+      70%, 100% { box-shadow: 0 0 0 7px transparent; }
+    }
+    h1 { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 8px; text-wrap: balance; }
+    p { margin: 0; }
+    .lede { color: var(--muted); font-size: 15px; margin-bottom: 20px; }
+
+    .track {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--surface-2); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .eq { display: flex; align-items: flex-end; gap: 3px; width: 22px; height: 20px; flex: none; color: var(--brand); }
+    .eq i { flex: 1; background: currentColor; border-radius: 2px; height: 30%; }
+    .playing .eq i { animation: eq 1s ease-in-out infinite alternate; }
+    .playing .eq i:nth-child(2) { animation-delay: -0.4s; }
+    .playing .eq i:nth-child(3) { animation-delay: -0.7s; }
+    @keyframes eq { from { height: 25%; } to { height: 100%; } }
+    .track-text { min-width: 0; }
+    .track-label { font-size: 12px; color: var(--faint); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .track-title, .track-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-title { font-weight: 600; }
+    .track-artist { color: var(--muted); font-size: 14px; }
+
+    .code {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border: 1px dashed var(--line); border-radius: 16px; padding: 12px 12px 12px 16px; margin-bottom: 20px;
+    }
+    .code-label { font-size: 12px; color: var(--faint); font-weight: 600; }
+    .code-value { font: 700 26px/1.2 var(--mono); letter-spacing: 0.16em; }
+    .ghost {
+      appearance: none; border: 1px solid var(--line); background: transparent; color: var(--text);
+      font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    .ghost:hover { background: var(--surface-2); }
+    .ghost[data-done] { color: var(--live); border-color: currentColor; }
+
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: 52px; padding: 14px 20px; border-radius: 14px;
+      background: var(--brand); color: #fff; font-weight: 700; font-size: 16px; text-decoration: none;
+      transition: background-color 120ms ease, transform 120ms ease;
+    }
+    .btn:hover { background: var(--brand-strong); }
+    .btn:active { transform: scale(0.985); }
+    .btn.secondary { background: var(--surface-2); color: var(--text); }
+    .btn.secondary:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--text)); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+
+    .note { color: var(--muted); font-size: 14px; margin-top: 14px; }
+    .note[hidden] { display: none; }
+    .full {
+      background: var(--warn-soft); color: var(--text); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px;
+    }
+    .full strong { color: var(--warn); display: block; }
+    .foot {
+      margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; color: var(--muted); font-size: 14px;
+    }
+    .foot a { color: var(--brand); font-weight: 600; text-decoration: none; }
+    .foot a:hover { text-decoration: underline; }
+    .muted-code { font-family: var(--mono); font-weight: 700; color: var(--text); word-break: break-all; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+      .playing .eq i { height: 70%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="head">
+      <img src="/logo.png" alt="" width="44" height="44">
+      <div>
+        <div class="brand">BitChord</div>
+        {{if eq .State "active"}}<div class="eyebrow"><span class="live">{{.T.Live}}</span><span aria-hidden="true">·</span><span>{{.Eyebrow}}</span></div>{{end}}
+      </div>
+    </div>
+
+    {{if eq .State "active"}}
+      <h1>{{.Heading}}</h1>
+      <p class="lede">{{.T.Lede}}</p>
+
+      {{if .TrackTitle}}
+      <div class="track{{if .IsPlaying}} playing{{end}}">
+        <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="track-text">
+          <div class="track-label">{{if .IsPlaying}}{{.T.NowPlaying}}{{else}}{{.T.Paused}}{{end}}</div>
+          <div class="track-title">{{.TrackTitle}}</div>
+          {{if .TrackArtist}}<div class="track-artist">{{.TrackArtist}}</div>{{end}}
+        </div>
+      </div>
+      {{end}}
+
+      <div class="code">
+        <div>
+          <div class="code-label" id="codeLabel">{{.T.CodeLabel}}</div>
+          <div class="code-value" aria-labelledby="codeLabel">{{.Code}}</div>
+        </div>
+        <button class="ghost" id="copy" type="button" data-code="{{.Code}}" data-copied="{{.T.Copied}}">{{.T.Copy}}</button>
+      </div>
+
+      {{if .IsFull}}
+      <div class="full" role="status"><strong>{{.Full}}</strong>{{.T.FullHint}}</div>
+      {{end}}
+
+      <a id="open" class="btn" href="{{.DeepLink}}" data-intent="{{.IntentURI}}">{{.T.Open}}</a>
+      <p class="note" id="desktopNote" hidden>{{.T.Desktop}}</p>
+      <p class="note" id="openingNote" hidden aria-live="polite" data-opening="{{.T.Opening}}" data-not-opened="{{.T.NotOpened}}"></p>
+    {{else if eq .State "ended"}}
+      <h1>{{.T.EndedTitle}}</h1>
+      <p class="lede">{{.EndedBody}}</p>
+    {{else}}
+      <h1>{{.T.BadTitle}}</h1>
+      <p class="lede">{{.T.BadBody}}</p>
+      {{if .Code}}<p class="note"><span class="muted-code">{{.Code}}</span></p>{{end}}
+    {{end}}
+
+    <div class="foot">
+      <span>{{.T.NoApp}}</span>
+      <a href="{{.DownloadURL}}" rel="noopener" target="_blank">{{.T.Download}} →</a>
+    </div>
+  </main>
+
+  {{if eq .State "active"}}
+  <script nonce="{{.Nonce}}">
+    (function () {
+      var android = /Android/i.test(navigator.userAgent);
+      var open = document.getElementById('open');
+      var note = document.getElementById('openingNote');
+      if (android) {
+        // An intent opens the app when it is installed, without the browser's "open with" detour.
+        open.href = open.getAttribute('data-intent');
+      } else {
+        // Only the Android app answers party links; on a computer the code is the way in.
+        document.getElementById('desktopNote').hidden = false;
+        open.classList.add('secondary');
+      }
+      function launch() {
+        if (!android) return;
+        note.hidden = false;
+        note.textContent = note.getAttribute('data-opening');
+        setTimeout(function () {
+          if (document.visibilityState === 'visible') note.textContent = note.getAttribute('data-not-opened');
+        }, 2500);
+      }
+      open.addEventListener('click', launch);
+      if (android) {
+        launch();
+        setTimeout(function () { window.location.href = open.href; }, 150);
+      }
+
+      var copy = document.getElementById('copy');
+      var label = copy.textContent;
+      copy.addEventListener('click', function () {
+        var code = copy.getAttribute('data-code');
+        var done = function () {
+          copy.textContent = copy.getAttribute('data-copied');
+          copy.setAttribute('data-done', '');
+          setTimeout(function () { copy.textContent = label; copy.removeAttribute('data-done'); }, 1800);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(code).then(done, function () {});
+        } else {
+          var area = document.createElement('textarea');
+          area.value = code; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+          document.body.appendChild(area); area.select();
+          try { if (document.execCommand('copy')) done(); } catch (e) {}
+          document.body.removeChild(area);
+        }
+      });
+    })();
+  </script>
+  {{end}}
+</body>
+</html>

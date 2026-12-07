@@ -22,6 +22,10 @@ var dashboardHTML []byte
 //go:embed logo.png
 var logoPNG []byte
 
+// LogoPNG is the app icon, for pages served on the public port (the invite page and its link
+// preview) as well as the dashboard.
+func LogoPNG() []byte { return logoPNG }
+
 // NewAdminHandler builds the HTTP handler intended for the private LAN/Tailscale
 // port (ADMIN_PORT, default 8001). When adminSecret is empty, no password is
 // required; when set, HTTP Basic Auth or Bearer token authentication is enforced.

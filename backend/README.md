@@ -278,6 +278,18 @@ To keep memory, bandwidth, and latency strictly bounded:
   entirely such tracks succeeds without changing the queue. Hand-queued tracks
   are never filtered.
 
+### Invite page — `GET /invite/{code}`
+
+What a shared party link opens in a browser. On Android it hands the link to
+the app at once (an `intent://` URI, so no chooser); on other systems it says
+to join with the code from the app, since only the Android app answers party
+links. It shows how many people are in, who invited you and what is playing,
+warns when the party is full, and offers a copy button for the code and a
+download link. A gone or malformed code gets a page that says so. The page
+speaks Spanish or English by `Accept-Language`, carries Open Graph tags so a
+chat app shows a preview card (`GET /logo.png` is its picture), is `noindex`,
+and runs only its own nonce-tagged script.
+
 ### Feedback — `/api/feedback/…`
 
 Bug reports, ideas and questions sent from the apps, and the developer's answers
