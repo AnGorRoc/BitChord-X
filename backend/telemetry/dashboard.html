@@ -489,7 +489,7 @@
       <div class="sidebar-foot">
         <div class="ws-status">
           <span class="dot warn" id="wsDot"></span>
-          <span id="wsLabel">Conectando WS...</span>
+          <span id="wsLabel">Conectando WS…</span>
         </div>
         <div class="card-hint" id="serverMeta">Server -</div>
         <div class="card-hint" id="lastSyncMeta">Sincronizado: -</div>
@@ -500,7 +500,7 @@
       <header class="topbar">
         <div>
           <h2 class="page-title" id="pageTitle">Resumen</h2>
-          <div class="page-desc" id="pageDesc">Estado en vivo, concurrencia, retencion y adopcion de versiones.</div>
+          <div class="page-desc" id="pageDesc">Estado en vivo, concurrencia, retención y adopción de versiones.</div>
         </div>
         <div class="controls">
           <div class="seg" id="rangeSeg">
@@ -514,7 +514,7 @@
       </header>
 
       <div class="banner" id="dbBanner">
-        PostgreSQL no esta configurado (DATABASE_URL vacio). Mostrando solo estadisticas en vivo en memoria.
+        PostgreSQL no está configurado (DATABASE_URL vacío). Se muestran solo las estadísticas en vivo, en memoria.
       </div>
 
       <!-- PAGE: OVERVIEW -->
@@ -530,7 +530,7 @@
           </div>
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">Momentos de conexion por hora</h3>
+              <h3 class="card-title">Momentos de conexión por hora</h3>
               <span class="card-hint">Hora local</span>
             </div>
             <div class="chart-box" id="hourlyChart"></div>
@@ -539,15 +539,15 @@
         <div class="grid-2">
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">Sesiones reales (duracion medida)</h3>
+              <h3 class="card-title">Sesiones reales (duración medida)</h3>
               <span class="card-hint">Heartbeats ya no cuentan como sesiones</span>
             </div>
             <div class="mini-list" id="sessionBox"></div>
           </div>
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">Rotacion: mismos dispositivos o recurrentes</h3>
-              <span class="card-hint">Horas activas por instalacion</span>
+              <h3 class="card-title">Rotación: mismos dispositivos o recurrentes</h3>
+              <span class="card-hint">Horas activas por instalación</span>
             </div>
             <div class="mini-list" id="rotationBox"></div>
           </div>
@@ -555,7 +555,7 @@
         <div class="grid-3">
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">Adopcion por version</h3>
+              <h3 class="card-title">Adopción por versión</h3>
               <span class="card-hint">Instalaciones</span>
             </div>
             <div class="bars" id="versionsBox"></div>
@@ -582,14 +582,14 @@
         <div class="grid-eq" style="margin-bottom:16px">
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">Agrupacion por tipo de error</h3>
+              <h3 class="card-title">Agrupación por tipo de error</h3>
               <span class="card-hint">Click para filtrar o resolver en lote</span>
             </div>
             <div class="mini-list" id="errGroupList"></div>
           </div>
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">Dispositivos mas afectados</h3>
+              <h3 class="card-title">Dispositivos más afectados</h3>
               <span class="card-hint">Modelo y sistema operativo</span>
             </div>
             <div class="mini-list" id="devicesBox"></div>
@@ -602,7 +602,7 @@
             <span class="card-hint" id="errorsTotalHint">0 registros</span>
           </div>
           <div class="toolbar">
-            <input type="text" id="errSearch" placeholder="Buscar por mensaje, tipo o modelo..." />
+            <input type="text" id="errSearch" placeholder="Buscar por mensaje, tipo o modelo…" />
             <select id="errVersion"><option value="">Todas las versiones</option></select>
             <select id="errPlatform">
               <option value="">Todas las plataformas</option>
@@ -620,7 +620,7 @@
                 <tr>
                   <th>ID</th>
                   <th>Fecha</th>
-                  <th>Version</th>
+                  <th>Versión</th>
                   <th>Plataforma</th>
                   <th>Tipo</th>
                   <th>Mensaje</th>
@@ -721,9 +721,9 @@
           <div class="toolbar">
             <select id="instStatus">
               <option value="all">Todos los estados</option>
-              <option value="active24h">Activos ultimas 24h</option>
-              <option value="returning">Recurrentes (&gt;1 sesion)</option>
-              <option value="lost">Perdidos (&gt;14 dias inactivos)</option>
+              <option value="active24h">Activos últimas 24 h</option>
+              <option value="returning">Recurrentes (&gt;1 sesión)</option>
+              <option value="lost">Perdidos (&gt;14 días inactivos)</option>
             </select>
             <select id="instVersion"><option value="">Todas las versiones</option></select>
             <select id="instPlatform">
@@ -740,10 +740,10 @@
                 <tr>
                   <th>Install ID</th>
                   <th>Plataforma</th>
-                  <th>Version</th>
+                  <th>Versión</th>
                   <th>Sesiones</th>
-                  <th>Primera conexion</th>
-                  <th>Ultima conexion</th>
+                  <th>Primera conexión</th>
+                  <th>Última conexión</th>
                   <th>Estado</th>
                 </tr>
               </thead>
@@ -797,9 +797,9 @@
           <div class="card">
             <div class="card-head">
               <h3 class="card-title">Actividad WebSocket en vivo</h3>
-              <span class="card-hint">Ultimos eventos</span>
+              <span class="card-hint">Últimos eventos</span>
             </div>
-            <div class="mini-list" id="wsEventFeed"><div class="card-hint">Esperando eventos...</div></div>
+            <div class="mini-list" id="wsEventFeed"><div class="card-hint">Esperando eventos…</div></div>
           </div>
         </div>
       </section>
@@ -822,7 +822,7 @@
               <h3 class="card-title">Vista previa en vivo: /api/admin/ai/brief</h3>
               <button class="btn sm" id="copyBriefBtn">Copiar Markdown</button>
             </div>
-            <pre class="code" id="aiBriefPreview">Cargando resumen...</pre>
+            <pre class="code" id="aiBriefPreview">Cargando resumen…</pre>
           </div>
         </div>
       </section>
@@ -840,7 +840,7 @@
           </div>
           <div class="card danger">
             <div class="card-head">
-              <h3 class="card-title">Mantenimiento y Zona de Peligro</h3>
+              <h3 class="card-title">Mantenimiento y zona de peligro</h3>
               <span class="card-hint">Acciones irreversibles</span>
             </div>
             <div class="mini-list">
@@ -853,8 +853,8 @@
               </div>
               <div class="mini-item">
                 <div>
-                  <strong>Depurar historial antiguo (&gt;30 dias)</strong>
-                  <div class="card-hint">Borra snapshots y eventos de conexion viejos sin tocar instalaciones.</div>
+                  <strong>Depurar historial antiguo (&gt;30 días)</strong>
+                  <div class="card-hint">Borra snapshots y eventos de conexión viejos sin tocar instalaciones.</div>
                 </div>
                 <button class="btn sm" id="btnPruneHistory">Depurar</button>
               </div>
@@ -878,13 +878,13 @@
       <div class="modal-head">
         <div>
           <strong style="color:var(--red)">Confirmar reinicio de base de datos</strong>
-          <div class="card-hint">Esta accion no se puede deshacer</div>
+          <div class="card-hint">Esta acción no se puede deshacer</div>
         </div>
         <button class="btn sm" id="rClose">Cerrar</button>
       </div>
       <div class="modal-body">
         <p style="margin:0;font-size:13px">
-          Se eliminaran todos los registros de <strong>installs</strong>, <strong>connection_events</strong>, <strong>concurrency_snapshots</strong> y <strong>error_reports</strong>.
+          Se eliminarán todos los registros de <strong>installs</strong>, <strong>connection_events</strong>, <strong>concurrency_snapshots</strong> y <strong>error_reports</strong>.
         </p>
         <div>
           <div class="card-hint" style="margin-bottom:6px">Escribe <span class="mono">RESET</span> para confirmar:</div>
@@ -977,13 +977,13 @@
 
   <script nonce="{{NONCE}}">
     const PAGES = {
-      overview: { title: 'Resumen', desc: 'Estado en vivo, concurrencia, retencion y adopcion de versiones.' },
-      errors:   { title: 'Errores y Triage', desc: 'Inspeccion de fallos, dispositivos afectados y resolucion.' },
-      feedback: { title: 'Feedback', desc: 'Bugs, ideas y preguntas enviados desde las apps. Las respuestas llegan como notificacion.' },
-      installs: { title: 'Instalaciones y Retencion', desc: 'Usuarios activos, recurrentes, perdidos (>14d) y versiones.' },
-      parties:  { title: 'Listen Together', desc: 'Salas activas, miembros y sockets en tiempo real.' },
+      overview: { title: 'Resumen', desc: 'Estado en vivo, concurrencia, retención y adopción de versiones.' },
+      errors:   { title: 'Errores y Triage', desc: 'Inspección de fallos, dispositivos afectados y resolución.' },
+      feedback: { title: 'Feedback', desc: 'Bugs, ideas y preguntas enviados desde las apps. Las respuestas llegan como notificación.' },
+      installs: { title: 'Instalaciones y retención', desc: 'Usuarios activos, recurrentes, perdidos (>14d) y versiones.' },
+      parties:  { title: 'Listen Together', desc: 'Parties activas, su estado y los sockets, en tiempo real.' },
       ai:       { title: 'AI & Direct API', desc: 'Endpoints JSON y Markdown directos para agentes IA sin navegador.' },
-      system:   { title: 'Base de Datos', desc: 'Almacenamiento en PostgreSQL, depuracion y reinicio seguro.' }
+      system:   { title: 'Base de Datos', desc: 'Almacenamiento en PostgreSQL, depuración y reinicio seguro.' }
     };
 
     const state = {
@@ -1174,7 +1174,7 @@
           sub: `<span class="pill green">+${fmtNum(s.newInPeriod)} nuevos</span><span class="pill">${fmtNum(d.sessions?.sessionsInPeriod)} sesiones reales</span>`
         },
         {
-          label: 'Perdidos (>14d) / Retencion',
+          label: 'Perdidos (>14d) / Retención',
           val: (s.retentionRatePct || 0).toFixed(1) + '%',
           sub: `<span class="pill amber">${fmtNum(s.lostInstalls)} inactivos</span><span class="pill">${fmtNum(s.totalInstalls)} totales</span>`
         },
@@ -1207,20 +1207,20 @@
       $('sessionBox').innerHTML = `
         <div class="mini-item"><span>Sesiones iniciadas (${esc(d.range)})</span><span class="pill green">${fmtNum(s.sessionsInPeriod)}</span></div>
         <div class="mini-item"><span>Abiertas ahora</span><span class="pill">${fmtNum(s.activeSessions)}</span></div>
-        <div class="mini-item"><span>Duracion mediana / p90</span><span class="mono">${dur(s.medianDurationSec)} / ${dur(s.p90DurationSec)}</span></div>
-        <div class="mini-item"><span>Duracion promedio / maximo</span><span class="mono">${dur(s.avgDurationSec)} / ${dur(s.maxDurationSec)}</span></div>
+        <div class="mini-item"><span>Duración mediana / p90</span><span class="mono">${dur(s.medianDurationSec)} / ${dur(s.p90DurationSec)}</span></div>
+        <div class="mini-item"><span>Duración promedio / máxima</span><span class="mono">${dur(s.avgDurationSec)} / ${dur(s.maxDurationSec)}</span></div>
         <div class="mini-item"><span>Sesiones >= 1h / >= 4h</span><span class="pill">${fmtNum(s.sessionsOver1h)} / ${fmtNum(s.sessionsOver4h)}</span></div>
-        <div class="mini-item"><span>Instalaciones con sesion >= 4h</span><span class="pill amber">${fmtNum(s.installsWithLongSession)}</span></div>
+        <div class="mini-item"><span>Instalaciones con sesión ≥ 4 h</span><span class="pill amber">${fmtNum(s.installsWithLongSession)}</span></div>
         <div class="mini-item"><span>Cierres confirmados</span><span class="pill">${(s.gracefulClosePct || 0).toFixed(1)}%</span></div>
-        ${since ? `<div class="card-hint" style="margin-top:6px">Mediciones exactas desde ${esc(since)}. El historico anterior no tenia duraciones.</div>` : ''}
+        ${since ? `<div class="card-hint" style="margin-top:6px">Mediciones exactas desde ${esc(since)}. El histórico anterior no tenía duraciones.</div>` : ''}
       `;
       const buckets = (r.buckets || []).map(b => `
         <div class="mini-item"><span>Activo ${esc(b.label)} ${b.label === '1' ? 'hora' : 'horas'}</span><span class="pill">${fmtNum(b.installs)} instalaciones</span></div>
-      `).join('') || '<div class="card-hint">Sin sesiones medidas todavia.</div>';
+      `).join('') || '<div class="card-hint">Sin sesiones medidas todavía.</div>';
       $('rotationBox').innerHTML = `
         <div class="mini-item"><span>Instalaciones activas en el rango</span><span class="pill green">${fmtNum(r.activeInstalls)}</span></div>
-        <div class="mini-item"><span>Horas activas medianas por instalacion</span><span class="mono">${(r.medianActiveHours || 0).toFixed(1)} h</span></div>
-        <div class="mini-item"><span>Que sigue activa la hora siguiente</span><span class="pill amber">${(r.keptInNextHourPct || 0).toFixed(1)}%</span></div>
+        <div class="mini-item"><span>Horas activas medianas por instalación</span><span class="mono">${(r.medianActiveHours || 0).toFixed(1)} h</span></div>
+        <div class="mini-item"><span>Sigue activa la hora siguiente</span><span class="pill amber">${(r.keptInNextHourPct || 0).toFixed(1)}%</span></div>
         <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">${buckets}</div>
       `;
     }
@@ -1274,7 +1274,7 @@
       }
       const maxC = Math.max(1, ...local.map(b => b.connections));
       if (!local.some(b => b.connections > 0)) {
-        el.innerHTML = '<div class="chart-empty">Sin eventos de conexion en este rango</div>';
+        el.innerHTML = '<div class="chart-empty">Sin eventos de conexión en este rango</div>';
         return;
       }
       const W = 440, H = 200, padL = 10, padR = 10, padT = 14, padB = 24, bw = (W - padL - padR) / 24;
@@ -1301,10 +1301,10 @@
       if (d?.latestVersion || upgrades.length) {
         upgradeHtml += `<div class="mini-list" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">`;
         if (d.latestVersion) {
-          upgradeHtml += `<div class="mini-item"><span>Activos 7d en version anterior a <strong>${esc(d.latestVersion)}</strong></span><span class="pill ${d.outdatedActive7d > 0 ? 'amber' : 'green'}">${fmtNum(d.outdatedActive7d)}</span></div>`;
+          upgradeHtml += `<div class="mini-item"><span>Activos 7d en versión anterior a <strong>${esc(d.latestVersion)}</strong></span><span class="pill ${d.outdatedActive7d > 0 ? 'amber' : 'green'}">${fmtNum(d.outdatedActive7d)}</span></div>`;
         }
         for (const u of upgrades) {
-          upgradeHtml += `<div class="mini-item"><span>Actualizacion <span class="mono">${esc(u.fromVersion)} &rarr; ${esc(u.toVersion)}</span></span><span class="pill green">+${fmtNum(u.count)}</span></div>`;
+          upgradeHtml += `<div class="mini-item"><span>Actualización <span class="mono">${esc(u.fromVersion)} &rarr; ${esc(u.toVersion)}</span></span><span class="pill green">+${fmtNum(u.count)}</span></div>`;
         }
         upgradeHtml += `</div>`;
       }
@@ -1320,7 +1320,7 @@
     }
 
     function renderTopErrors(topErrors) {
-      $('topErrorsHint').textContent = `${topErrors.length} categorias`;
+      $('topErrorsHint').textContent = `${topErrors.length} categorías`;
       $('topErrorsBox').innerHTML = topErrors.length ? topErrors.map(e => `
         <div class="mini-item">
           <div><strong>${esc(e.errorType)}</strong><div class="card-hint">${fmtNum(e.affectedInstalls)} dispositivos · ${fmtTime(e.lastSeen)}</div></div>
@@ -1350,10 +1350,10 @@
     function renderInstallKPIs(d) {
       const s = d.summary || {};
       $('installKpis').innerHTML = [
-        ['Instalaciones totales', fmtNum(s.totalInstalls), `${fmtNum(s.totalSessions)} sesiones (contador historico)`],
+        ['Instalaciones totales', fmtNum(s.totalInstalls), `${fmtNum(s.totalSessions)} sesiones (contador histórico)`],
         ['Activos 24h / 7d / 30d', `${fmtNum(s.dau)} / ${fmtNum(s.wau)} / ${fmtNum(s.mau)}`, 'DAU / WAU / MAU'],
         ['Recurrentes en rango', fmtNum(s.returningInPeriod), `+${fmtNum(s.newInPeriod)} nuevos`],
-        ['Perdidos (>14d)', fmtNum(s.lostInstalls), `Retencion ${(s.retentionRatePct || 0).toFixed(1)}%`]
+        ['Perdidos (>14d)', fmtNum(s.lostInstalls), `Retención ${(s.retentionRatePct || 0).toFixed(1)}%`]
       ].map(([l, v, sub]) => `<div class="card"><div class="kpi-label">${esc(l)}</div><div class="kpi-val">${esc(v)}</div><div class="kpi-sub">${esc(sub)}</div></div>`).join('');
     }
 
@@ -1497,7 +1497,7 @@
       const origin = location.origin;
       const endpoints = [
         ['GET /llms.txt', 'Indice plano para que una IA descubra todos los endpoints'],
-        ['GET /api/admin/ai/brief?range=7d', 'Resumen ejecutivo en Markdown (online, retencion, versiones, top errores)'],
+        ['GET /api/admin/ai/brief?range=7d', 'Resumen ejecutivo en Markdown (online, retención, versiones, top errores)'],
         ['GET /api/admin/ai/errors?unresolved=true', 'Errores abiertos con stacktrace y dispositivo en Markdown'],
         ['GET /api/admin/ai/schema', 'Esquema JSON completo de la API'],
         ['GET /api/admin/errors/{id}?format=md', 'Detalle de un error puntual en Markdown'],
@@ -1546,7 +1546,7 @@
       $('mTitle').textContent = `#${item.id} · ${item.errorType}`;
       $('mSub').textContent = `${fmtTime(item.createdAt)} · ${item.resolved ? 'Resuelto' : 'Abierto'}`;
       $('mMeta').innerHTML = [
-        ['Version', item.appVersion || '-'], ['Plataforma', item.platform || '-'],
+        ['Versión', item.appVersion || '-'], ['Plataforma', item.platform || '-'],
         ['Dispositivo', item.deviceModel || '-'], ['Sistema', item.osVersion || '-'],
         ['ABI', item.abi || '-'], ['Install ID', item.installId || '-']
       ].map(([k, v]) => `<div class="meta-box"><label>${esc(k)}</label><div class="mono">${esc(v)}</div></div>`).join('');
@@ -1565,7 +1565,7 @@
       $('dbSizeHint').textContent = d.databaseEnabled ? `${mb} MB en disco` : 'PostgreSQL desactivado';
       const totalRows = (d.installsCount || 0) + (d.connectionEventsCount || 0) + (d.snapshotsCount || 0) + (d.errorsCount || 0);
       $('dbKpis').innerHTML = [
-        ['Tamano en disco', d.databaseEnabled ? `${mb} MB` : '-', 'PostgreSQL'],
+        ['Tamaño en disco', d.databaseEnabled ? `${mb} MB` : '-', 'PostgreSQL'],
         ['Registros totales', fmtNum(totalRows), 'Todas las tablas'],
         ['Instalaciones', fmtNum(d.installsCount), 'Tabla installs'],
         ['Errores almacenados', fmtNum(d.errorsCount), `${fmtNum(d.resolvedErrorsCount)} resueltos`]
@@ -1649,7 +1649,7 @@
             pushWSEvent('feedback', `${d.event || ''} ${d.id || ''}`);
             fbRefresh(!d.id || d.id === fb.selected);
           } else if (msg.type === 'error_updated' || msg.type === 'error_deleted' || msg.type === 'snapshot') {
-            pushWSEvent(msg.type, 'Actualizacion recibida');
+            pushWSEvent(msg.type, 'Actualización recibida');
             scheduleRefresh();
           }
         } catch (_) {}
