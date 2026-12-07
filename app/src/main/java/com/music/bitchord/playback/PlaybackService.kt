@@ -1038,6 +1038,10 @@ class PlaybackService : MediaLibraryService() {
         override fun onEvents(player: Player, events: Player.Events) {
             val activePlayer = this@PlaybackService.player ?: return
             if (player === activePlayer) updateAudioEffectSession(activePlayer)
+            // "Vibrar con la música" sigue al reproductor activo.
+            if (player === activePlayer) {
+                com.music.bitchord.playback.haptics.MusicHaptics.onPlayerEvents(this@PlaybackService, activePlayer)
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
