@@ -48,6 +48,9 @@ import com.music.bitchord.data.lyrics.EmbeddedLyrics
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsRepository
 import com.music.bitchord.data.lyrics.LyricsSource
+import com.music.bitchord.playback.MusicLinkParser
+import com.music.bitchord.playback.ParsedMusicLink
+import com.music.bitchord.playback.SearchLinkResolver
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.navigation.AppNavigator
 import com.music.bitchord.data.innertube.Innertube
@@ -411,6 +414,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var searchTouched = false
     private var searchPrefetchJob: Job? = null
     private var artistSongsPrefetchJob: Job? = null
+    private var linkResolveJob: Job? = null
+    private var resolvingLinkQuery: String? = null
 
     /** Synced lyrics for whatever is playing; null while unknown or absent. */
     private val _lyrics = MutableStateFlow<List<LyricLine>?>(null)
@@ -2966,6 +2971,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * a blank placeholder.
      */
     fun searchFor(term: String) {
+        linkResolveJob?.cancel()
+        resolvingLinkQuery = null
         _query.value = term
         searchSubmitted = true
         _suggestions.value = emptyList()
@@ -2983,6 +2990,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onQueryChange(newValue: String) {
         _query.value = newValue
+        if (newValue != resolvingLinkQuery) {
+            linkResolveJob?.cancel()
+            resolvingLinkQuery = null
+        }
         if (newValue.isBlank()) {
             searchSubmitted = false
             _suggestions.value = emptyList()
@@ -3000,7 +3011,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Reset the submission gate so typeahead pipelines fire again.
         searchSubmitted = false
         // The Library source answers from the device on every keystroke (see
-        // [libraryResults]); YouTube's completions have nothing to add to it.
+        // [libraryResults]); YouTube's completions and link resolution have
+        // nothing to add to it.
+        if (_searchSource.value == SearchSource.LIBRARY) return
+        val parsedLink = MusicLinkParser.parseText(newValue)
+        if (parsedLink != null) {
+            resolveLinkAndSearch(newValue, parsedLink)
+            return
+        }
         if (_searchSource.value != SearchSource.YOUTUBE) return
         // While typing, surface text completions — the pipeline already feeds
         // them through [suggestRequests] and publishes results via typeahead.
@@ -3014,6 +3032,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun submitSearch() {
         val q = _query.value.trim()
         if (q.isEmpty() || _searchSource.value == SearchSource.LIBRARY) return
+        val parsedLink = MusicLinkParser.parseText(q)
+        if (parsedLink != null) {
+            if (linkResolveJob?.isActive == true && resolvingLinkQuery?.trim() == q) return
+            resolveLinkAndSearch(_query.value, parsedLink)
+            return
+        }
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
@@ -3022,6 +3046,47 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         runSearch(refresh = true)
+    }
+
+    /**
+     * Deciphers a pasted YT Music or external platform link into `"title artist"`
+     * and runs a normal search with that resolved query.
+     */
+    private fun resolveLinkAndSearch(rawInput: String, parsedLink: ParsedMusicLink) {
+        linkResolveJob?.cancel()
+        resolvingLinkQuery = rawInput
+        searchSubmitted = true
+        _suggestions.value = emptyList()
+        _typeaheadResults.value = emptyList()
+        _searchScrollReset.value += 1
+        val targetSource = _searchSource.value
+        if (targetSource == SearchSource.ADDONS) {
+            addonSearchJob?.cancel()
+            _addonResults.value = UiState.Loading
+        } else {
+            _results.value = UiState.Loading
+        }
+        linkResolveJob = viewModelScope.launch {
+            val resolvedQuery = SearchLinkResolver.default.resolve(parsedLink)
+            if (_query.value != rawInput) return@launch
+            resolvingLinkQuery = null
+            if (resolvedQuery.isNullOrBlank()) {
+                val error = UiState.Error(text(R.string.couldnt_open_link))
+                if (targetSource == SearchSource.ADDONS) {
+                    _addonResults.value = error
+                } else {
+                    _results.value = error
+                }
+                return@launch
+            }
+            if (targetSource == SearchSource.ADDONS) {
+                _query.value = resolvedQuery
+                searchSubmitted = true
+                runAddonSearch(resolvedQuery)
+            } else {
+                searchFor(resolvedQuery)
+            }
+        }
     }
 
     /**
