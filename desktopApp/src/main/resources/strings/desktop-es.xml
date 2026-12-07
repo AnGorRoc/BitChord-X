@@ -471,4 +471,12 @@
     <string name="greeting_evening">Buenas noches</string>
     <string name="top_picks_for_you">Recomendaciones para ti</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">¿Buscabas otra cosa?</string>
+    <string name="d_settings_cluster_listening">Escucha</string>
+    <string name="d_settings_cluster_look">Aspecto y reproductor</string>
+    <string name="d_settings_cluster_library">Biblioteca y datos</string>
+    <string name="d_settings_search_results_one">%d ajuste</string>
+    <string name="d_settings_search_results_other">%d ajustes</string>
+    <string name="d_settings_search_approximate_one">Sin coincidencias exactas · %d ajuste parecido</string>
+    <string name="d_settings_search_approximate_other">Sin coincidencias exactas · %d ajustes parecidos</string>
 </resources>

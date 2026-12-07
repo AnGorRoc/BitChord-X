@@ -472,4 +472,12 @@
     <string name="greeting_evening">ערב טוב</string>
     <string name="top_picks_for_you">המומלצים במיוחד בשבילך</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">מחפשים משהו אחר?</string>
+    <string name="d_settings_cluster_listening">האזנה</string>
+    <string name="d_settings_cluster_look">מראה ונגן</string>
+    <string name="d_settings_cluster_library">ספרייה ונתונים</string>
+    <string name="d_settings_search_results_one">%d הגדרה</string>
+    <string name="d_settings_search_results_other">%d הגדרות</string>
+    <string name="d_settings_search_approximate_one">אין התאמה מדויקת · %d הגדרה דומה</string>
+    <string name="d_settings_search_approximate_other">אין התאמה מדויקת · %d הגדרות דומות</string>
 </resources>

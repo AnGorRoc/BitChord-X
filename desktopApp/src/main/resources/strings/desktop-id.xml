@@ -472,4 +472,12 @@
     <string name="greeting_evening">Selamat malam</string>
     <string name="top_picks_for_you">Pilihan Utama untuk Anda</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">Mencari yang lain?</string>
+    <string name="d_settings_cluster_listening">Mendengarkan</string>
+    <string name="d_settings_cluster_look">Tampilan &amp; pemutar</string>
+    <string name="d_settings_cluster_library">Pustaka &amp; data</string>
+    <string name="d_settings_search_results_one">%d pengaturan</string>
+    <string name="d_settings_search_results_other">%d pengaturan</string>
+    <string name="d_settings_search_approximate_one">Tidak ada yang persis cocok · %d pengaturan serupa</string>
+    <string name="d_settings_search_approximate_other">Tidak ada yang persis cocok · %d pengaturan serupa</string>
 </resources>

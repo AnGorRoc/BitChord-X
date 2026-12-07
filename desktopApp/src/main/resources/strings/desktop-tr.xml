@@ -472,4 +472,12 @@
     <string name="greeting_evening">İyi akşamlar</string>
     <string name="top_picks_for_you">Senin İçin Seçilenler</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">Başka bir şey mi arıyorsunuz?</string>
+    <string name="d_settings_cluster_listening">Dinleme</string>
+    <string name="d_settings_cluster_look">Görünüm ve oynatıcı</string>
+    <string name="d_settings_cluster_library">Kitaplık ve veriler</string>
+    <string name="d_settings_search_results_one">%d ayar</string>
+    <string name="d_settings_search_results_other">%d ayar</string>
+    <string name="d_settings_search_approximate_one">Tam eşleşme yok · %d benzer ayar</string>
+    <string name="d_settings_search_approximate_other">Tam eşleşme yok · %d benzer ayar</string>
 </resources>

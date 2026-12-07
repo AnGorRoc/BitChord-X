@@ -472,4 +472,12 @@
     <string name="greeting_evening">Bonsoir</string>
     <string name="top_picks_for_you">Sélection pour vous</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">Vous cherchiez autre chose ?</string>
+    <string name="d_settings_cluster_listening">Écoute</string>
+    <string name="d_settings_cluster_look">Apparence et lecteur</string>
+    <string name="d_settings_cluster_library">Bibliothèque et données</string>
+    <string name="d_settings_search_results_one">%d paramètre</string>
+    <string name="d_settings_search_results_other">%d paramètres</string>
+    <string name="d_settings_search_approximate_one">Aucune correspondance exacte · %d paramètre proche</string>
+    <string name="d_settings_search_approximate_other">Aucune correspondance exacte · %d paramètres proches</string>
 </resources>

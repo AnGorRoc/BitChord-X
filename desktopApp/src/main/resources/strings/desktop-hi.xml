@@ -472,4 +472,12 @@
     <string name="greeting_evening">शुभ संध्या</string>
     <string name="top_picks_for_you">आपके लिए ख़ास पसंद</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">कुछ और ढूँढ रहे हैं?</string>
+    <string name="d_settings_cluster_listening">सुनना</string>
+    <string name="d_settings_cluster_look">रूप और प्लेयर</string>
+    <string name="d_settings_cluster_library">लाइब्रेरी और डेटा</string>
+    <string name="d_settings_search_results_one">%d सेटिंग</string>
+    <string name="d_settings_search_results_other">%d सेटिंग्स</string>
+    <string name="d_settings_search_approximate_one">कोई सटीक मिलान नहीं · %d मिलती-जुलती सेटिंग</string>
+    <string name="d_settings_search_approximate_other">कोई सटीक मिलान नहीं · %d मिलती-जुलती सेटिंग्स</string>
 </resources>

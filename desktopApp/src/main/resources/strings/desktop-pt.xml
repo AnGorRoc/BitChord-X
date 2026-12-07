@@ -472,4 +472,12 @@
     <string name="greeting_evening">Boa noite</string>
     <string name="top_picks_for_you">Principais escolhas para você</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">Procurava outra coisa?</string>
+    <string name="d_settings_cluster_listening">Audição</string>
+    <string name="d_settings_cluster_look">Aparência e player</string>
+    <string name="d_settings_cluster_library">Biblioteca e dados</string>
+    <string name="d_settings_search_results_one">%d ajuste</string>
+    <string name="d_settings_search_results_other">%d ajustes</string>
+    <string name="d_settings_search_approximate_one">Sem correspondência exata · %d ajuste parecido</string>
+    <string name="d_settings_search_approximate_other">Sem correspondência exata · %d ajustes parecidos</string>
 </resources>

@@ -472,4 +472,12 @@
     <string name="greeting_evening">晚安</string>
     <string name="top_picks_for_you">為你推薦</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">在找別的設定嗎？</string>
+    <string name="d_settings_cluster_listening">聆聽</string>
+    <string name="d_settings_cluster_look">外觀與播放器</string>
+    <string name="d_settings_cluster_library">資料庫與資料</string>
+    <string name="d_settings_search_results_one">%d 項設定</string>
+    <string name="d_settings_search_results_other">%d 項設定</string>
+    <string name="d_settings_search_approximate_one">無完全相符 · %d 項相近設定</string>
+    <string name="d_settings_search_approximate_other">無完全相符 · %d 項相近設定</string>
 </resources>

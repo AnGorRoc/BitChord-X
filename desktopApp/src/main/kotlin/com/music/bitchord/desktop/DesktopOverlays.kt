@@ -78,27 +78,116 @@ internal class DesktopOverlays {
 }
 
 /**
+ * The families the pages are filed under on the main page, as on the phone: what you hear, what
+ * you see, what is kept, and the app itself.
+ */
+internal enum class DesktopSettingsCluster(val titleKey: String, val defaultTitle: String) {
+    LISTENING("d_settings_cluster_listening", "Listening"),
+    LOOK("d_settings_cluster_look", "Look & player"),
+    LIBRARY("d_settings_cluster_library", "Library & data"),
+    SYSTEM("system", "System"),
+    ;
+
+    fun title(): String = DesktopStrings[titleKey, defaultTitle]
+}
+
+/**
  * The pages of Settings, in the order its main page lists them: the phone's map (see its
  * `SettingsCategory`), plus Window for what only a desktop window has. Account, Listen together
  * and Feedback stay on the main page itself.
  */
-internal enum class DesktopSettingsCategory(val titleKey: String, val defaultTitle: String) {
-    AUDIO_QUALITY("audio_quality", "Audio quality"),
-    APPEARANCE("appearance", "Appearance"),
-    EFFECTS_PERFORMANCE("settings_effects_performance", "Effects and performance"),
-    WINDOW("d_settings_window", "Window"),
-    PLAYER("settings_player", "Player"),
-    LYRICS("settings_lyrics", "Lyrics"),
-    PLAYBACK("playback", "Playback"),
-    SOUND("settings_sound", "Sound"),
-    OUTPUT("settings_output_dac", "Output and DAC"),
-    DOWNLOADS("downloads", "Downloads"),
-    STORAGE("storage", "Storage"),
-    LOCAL_MUSIC("local_music", "Local Music"),
-    PRIVACY_DATA("settings_privacy_data", "Privacy and data"),
-    LANGUAGE("language", "Language"),
-    ADVANCED("advanced_options", "Advanced options"),
+internal enum class DesktopSettingsCategory(
+    val titleKey: String,
+    val defaultTitle: String,
+    val cluster: DesktopSettingsCluster,
+) {
+    AUDIO_QUALITY("audio_quality", "Audio quality", DesktopSettingsCluster.LISTENING),
+    PLAYBACK("playback", "Playback", DesktopSettingsCluster.LISTENING),
+    SOUND("settings_sound", "Sound", DesktopSettingsCluster.LISTENING),
+    OUTPUT("settings_output_dac", "Output and DAC", DesktopSettingsCluster.LISTENING),
+    APPEARANCE("appearance", "Appearance", DesktopSettingsCluster.LOOK),
+    PLAYER("settings_player", "Player", DesktopSettingsCluster.LOOK),
+    LYRICS("settings_lyrics", "Lyrics", DesktopSettingsCluster.LOOK),
+    EFFECTS_PERFORMANCE("settings_effects_performance", "Effects and performance", DesktopSettingsCluster.LOOK),
+    DOWNLOADS("downloads", "Downloads", DesktopSettingsCluster.LIBRARY),
+    LOCAL_MUSIC("local_music", "Local Music", DesktopSettingsCluster.LIBRARY),
+    STORAGE("storage", "Storage", DesktopSettingsCluster.LIBRARY),
+    PRIVACY_DATA("settings_privacy_data", "Privacy and data", DesktopSettingsCluster.LIBRARY),
+    WINDOW("d_settings_window", "Window", DesktopSettingsCluster.SYSTEM),
+    LANGUAGE("language", "Language", DesktopSettingsCluster.SYSTEM),
+    ADVANCED("advanced_options", "Advanced options", DesktopSettingsCluster.SYSTEM),
     ;
+
+    /** A few of the settings inside, named under the page so the list says what it holds. */
+    val preview: List<String>
+        get() = when (this) {
+            AUDIO_QUALITY -> listOf(
+                DesktopStrings["on_wifi", "On Wi-Fi"],
+                DesktopStrings["data_saver", "Data-Saver"],
+                DesktopStrings["offline_mode", "Offline mode"],
+            )
+            PLAYBACK -> listOf(
+                DesktopStrings["crossfade", "Crossfade"],
+                DesktopStrings["automix", "Automix"],
+                DesktopStrings["skip_silence", "Skip silence"],
+            )
+            SOUND -> listOf(
+                DesktopStrings["equalizer", "Equalizer"],
+                DesktopStrings["spatial_audio", "Spatial audio"],
+            )
+            OUTPUT -> listOf(
+                DesktopStrings["bit_perfect_output", "Bit-perfect output"],
+                DesktopStrings["output_precision", "Output precision"],
+            )
+            APPEARANCE -> listOf(DesktopStrings["theme", "Theme"], DesktopStrings["font", "Font"])
+            PLAYER -> listOf(
+                DesktopStrings["animated_cover_art", "Animated cover art"],
+                DesktopStrings["show_nerd_stats", "Show stats for nerds"],
+            )
+            LYRICS -> listOf(
+                DesktopStrings["synced_lyrics", "Synced lyrics"],
+                DesktopStrings["lyrics_sources", "Lyrics sources"],
+                DesktopStrings["translation_language", "Translation language"],
+            )
+            EFFECTS_PERFORMANCE -> listOf(
+                DesktopStrings["liquid_glass", "Liquid Glass"],
+                DesktopStrings["reduce_animation", "Reduce animation"],
+            )
+            DOWNLOADS -> listOf(DesktopStrings["download_quality", "Download quality"])
+            LOCAL_MUSIC -> listOf(
+                DesktopStrings["local_music_folder", "Local music folder"],
+                DesktopStrings["filter_non_music_audio", "Filter non-music audio"],
+            )
+            STORAGE -> listOf(DesktopStrings["song_cache_limit", "Song cache limit"])
+            PRIVACY_DATA -> listOf(DesktopStrings["export_data", "Export data"], DesktopStrings["replay", "Replay"])
+            WINDOW -> listOf(
+                DesktopStrings["d_title_bar", "Title bar"],
+                DesktopStrings["d_tray_icon", "Tray icon"],
+                DesktopStrings["keyboard_shortcuts", "Keyboard shortcuts"],
+            )
+            LANGUAGE -> listOf(DesktopStrings["app_language", "App language"])
+            ADVANCED -> listOf(DesktopStrings["show_nerd_stats", "Show stats for nerds"])
+        }.map { it.replace(Regex("""\s*[\[(][^\])]*[\])]"""), "").trim() }
+
+    /** The pages a person who opened this one may have meant instead. */
+    val neighbours: List<DesktopSettingsCategory>
+        get() = when (this) {
+            AUDIO_QUALITY -> listOf(DOWNLOADS, OUTPUT, STORAGE)
+            PLAYBACK -> listOf(SOUND, AUDIO_QUALITY, PLAYER)
+            SOUND -> listOf(PLAYBACK, OUTPUT, AUDIO_QUALITY)
+            OUTPUT -> listOf(SOUND, AUDIO_QUALITY, PLAYBACK)
+            APPEARANCE -> listOf(PLAYER, EFFECTS_PERFORMANCE, WINDOW)
+            PLAYER -> listOf(APPEARANCE, LYRICS, EFFECTS_PERFORMANCE)
+            LYRICS -> listOf(PLAYER, LANGUAGE, APPEARANCE)
+            EFFECTS_PERFORMANCE -> listOf(APPEARANCE, WINDOW, ADVANCED)
+            DOWNLOADS -> listOf(STORAGE, AUDIO_QUALITY, LOCAL_MUSIC)
+            LOCAL_MUSIC -> listOf(DOWNLOADS, STORAGE, PLAYBACK)
+            STORAGE -> listOf(DOWNLOADS, PRIVACY_DATA, LOCAL_MUSIC)
+            PRIVACY_DATA -> listOf(STORAGE, WINDOW, ADVANCED)
+            WINDOW -> listOf(APPEARANCE, EFFECTS_PERFORMANCE, ADVANCED)
+            LANGUAGE -> listOf(LYRICS, APPEARANCE, WINDOW)
+            ADVANCED -> listOf(EFFECTS_PERFORMANCE, PRIVACY_DATA, STORAGE)
+        }
 
     fun title(): String = DesktopStrings[titleKey, defaultTitle]
 

@@ -1,5 +1,6 @@
 package com.music.bitchord.desktop
 
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.bitchord.ui.components.LocalShelfRowChrome
 import com.music.bitchord.ui.components.ShelfRowChrome
@@ -36,6 +37,7 @@ import com.music.bitchord.ui.screens.LibraryLink
 import com.music.bitchord.ui.screens.LibraryScreen
 import com.music.bitchord.ui.screens.MoodGenrePlaylistsScreen
 import com.music.bitchord.ui.screens.SearchScreen
+import com.music.bitchord.ui.screens.SettingsQuery
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.LocalGroup
 import com.music.bitchord.data.LocalGroups
@@ -249,6 +251,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -8188,6 +8195,30 @@ private fun DesktopSettingsScreen(
             val settingsQuery = query
             val searching = settingsQuery.isNotBlank()
             fun shows(cat: DesktopSettingsCategory) = category == cat || (category == null && searching)
+            // Read strictly first — every word has to land. Only when that finds nothing is the
+            // query read again, one level looser at a time (typos forgiven, then any one word),
+            // so a near miss never crowds out an exact answer.
+            val trimmedQuery = settingsQuery.trim()
+            var loosened by remember { mutableStateOf<Pair<String, SettingsQuery.Level>?>(null) }
+            val level = loosened?.takeIf { searching && it.first == trimmedQuery }?.second
+                ?: SettingsQuery.Level.STRICT
+            val parsedQuery = remember(trimmedQuery, level) { SettingsQuery(trimmedQuery, level) }
+            val resultCount = remember { mutableIntStateOf(0) }
+            LaunchedEffect(trimmedQuery, level, searching, resultCount.intValue) {
+                if (searching && resultCount.intValue == 0 && level != SettingsQuery.Level.ANY) {
+                    // Rows report in as they are drawn: give them a moment before reading looser.
+                    delay(150)
+                    loosened = trimmedQuery to SettingsQuery.Level.entries[level.ordinal + 1]
+                }
+            }
+            /** One category's items, told which page they are on so a search can say where a hit lives. */
+            fun LazyListScope.settingsItem(cat: DesktopSettingsCategory, content: @Composable () -> Unit) {
+                item {
+                    CompositionLocalProvider(
+                        LocalSettingsCategory provides SettingsCategoryContext(cat, onOpen = onCategoryChange.takeIf { category == null }),
+                    ) { content() }
+                }
+            }
 
             Row(
                 Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp),
@@ -8229,7 +8260,14 @@ private fun DesktopSettingsScreen(
                     modifier = Modifier.padding(start = 24.dp).width(280.dp),
                 )
             }
-            CompositionLocalProvider(LocalSettingsQuery provides settingsQuery.trim()) {
+            if (searching && resultCount.intValue > 0) {
+                SettingsSearchSummary(count = resultCount.intValue, approximate = level != SettingsQuery.Level.STRICT)
+            }
+            CompositionLocalProvider(
+                LocalSettingsQuery provides parsedQuery,
+                LocalSettingsSearching provides searching,
+                LocalSettingsTally provides resultCount,
+            ) {
             val activeListState = if (category == null || searching) {
                 listState
             } else {
@@ -8278,20 +8316,11 @@ private fun DesktopSettingsScreen(
                         }
                     }
                     item {
-                        SettingsGroup {
-                            DesktopSettingsCategory.entries.forEachIndexed { index, cat ->
-                                if (index > 0) SettingsDivider(indent = 36.dp)
-                                SettingsNavigationRow(
-                                    title = cat.title(),
-                                    icon = cat.icon,
-                                    onClick = { onCategoryChange(cat) },
-                                )
-                            }
-                        }
+                        DesktopSettingsCategoryList(onOpen = onCategoryChange)
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.AUDIO_QUALITY)) item {
+                if (shows(DesktopSettingsCategory.AUDIO_QUALITY)) settingsItem(DesktopSettingsCategory.AUDIO_QUALITY) {
                     SettingsGroup(DesktopStrings["audio_quality", "Audio quality"]) {
                         val sourcesHeading = DesktopStrings["sources_order_header", "Sources · tried in this order"]
                         val visibleConfigs = sourceConfigs.inSourceOrder()
@@ -8426,383 +8455,7 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.APPEARANCE)) item {
-                    SettingsGroup(DesktopStrings["appearance", "Appearance"]) {
-                        val themeMode by DesktopAppearanceSettings.themeMode.collectAsState()
-                        val themeTitle = DesktopStrings["theme", "Theme"]
-                        val themeLabel: (DesktopThemeMode) -> String = {
-                            when (it) {
-                                DesktopThemeMode.SYSTEM -> DesktopStrings["system", "System"]
-                                DesktopThemeMode.LIGHT -> DesktopStrings["light", "Light"]
-                                DesktopThemeMode.DARK -> DesktopStrings["dark", "Dark"]
-                            }
-                        }
-                        val colorThemeId by DesktopAppearanceSettings.colorThemeId.collectAsState()
-                        val customColorThemes by DesktopAppearanceSettings.customColorThemes.collectAsState()
-                        val colorTheme = remember(colorThemeId, customColorThemes) {
-                            ColorThemes.resolve(colorThemeId, customColorThemes)
-                        }
-                        val themeSummary = "${colorTheme.displayName()} · ${themeLabel(themeMode)}"
-                        if (settingsRowVisible(themeTitle, themeSummary)) {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                                // The colour themes open from the row; the mode stays one click away below it.
-                                Row(
-                                    Modifier.fillMaxWidth().desktopRowClickable(onClick = onOpenColorThemes),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(themeTitle, fontWeight = FontWeight.Medium)
-                                        Text(themeSummary, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    ThemeSwatch(
-                                        colorTheme.palette(LocalDesktopDark.current),
-                                        Modifier
-                                            .size(width = 30.dp, height = 36.dp)
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .border(0.5.dp, Ink.copy(alpha = 0.15f), RoundedCornerShape(7.dp)),
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Icon(
-                                        BitChordIcons.ChevronRight,
-                                        null,
-                                        tint = DesktopSecondary.copy(alpha = 0.7f),
-                                        modifier = Modifier.size(19.dp),
-                                    )
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    DesktopThemeMode.entries.forEach { option ->
-                                        FilterChip(
-                                            colors = desktopChipColors(),
-                                            selected = themeMode == option,
-                                            onClick = { DesktopAppearanceSettings.setThemeMode(option) },
-                                            label = { Text(themeLabel(option)) },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        val selectedFont by DesktopAppearanceSettings.appFont.collectAsState()
-                        val fontTitle = DesktopStrings["font", "Font"]
-                        val fontSubtitle = selectedFont.label
-                        if (settingsRowVisible(fontTitle, fontSubtitle)) {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                                Text(fontTitle, fontWeight = FontWeight.Medium)
-                                Text(fontSubtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
-                                Spacer(Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    DesktopAppFont.entries.forEach { option ->
-                                        FilterChip(
-                                            colors = desktopChipColors(),
-                                            selected = selectedFont == option,
-                                            onClick = { DesktopAppearanceSettings.setAppFont(option) },
-                                            label = { Text(option.label) },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (DesktopWindowBackdrop.available) {
-                            val ambientBackdrop by DesktopAppearanceSettings.ambientBackdrop.collectAsState()
-                            SettingsToggle(
-                                DesktopStrings["d_ambient_backdrop", "Ambient artwork glow"],
-                                DesktopStrings[
-                                    "d_ambient_backdrop_subtitle",
-                                    "Diffuse current song artwork colors under the window glass",
-                                ],
-                                ambientBackdrop,
-                                DesktopAppearanceSettings::setAmbientBackdrop,
-                            )
-                        }
-                    }
-                }
-
-                if (shows(DesktopSettingsCategory.EFFECTS_PERFORMANCE)) item {
-                    SettingsGroup(DesktopStrings["settings_effects_performance", "Effects and performance"]) {
-                        val reduceAnimation by DesktopAppearanceSettings.reduceAnimation.collectAsState()
-                        SettingsToggle(
-                            DesktopStrings["reduce_animation", "Reduce animation"],
-                            DesktopStrings["reduce_animation_subtitle", "Simpler transitions and motion across the app"],
-                            reduceAnimation,
-                            DesktopAppearanceSettings::setReduceAnimation,
-                        )
-                        val reduceDynamicBlur by DesktopAppearanceSettings.reduceDynamicBlur.collectAsState()
-                        SettingsToggle(
-                            DesktopStrings["reduce_dynamic_blur", "Reduce dynamic blur"],
-                            DesktopStrings["reduce_dynamic_blur_subtitle", "Swaps frosted glass for solid fills across the app"],
-                            reduceDynamicBlur,
-                            DesktopAppearanceSettings::setReduceDynamicBlur,
-                        )
-                    }
-                }
-
-                if (shows(DesktopSettingsCategory.WINDOW)) item {
-                    SettingsGroup(DesktopStrings["d_settings_window", "Window"]) {
-                        if (DesktopPlatform.drawsOwnWindowFrame) {
-                            val titleBar by DesktopTitleBarSetting.enabled.collectAsState()
-                            SettingsToggle(
-                                DesktopStrings["d_title_bar", "Title bar"],
-                                DesktopStrings[
-                                    "d_a_slim_bar_above_the_toolbar",
-                                    "A slim bar above the toolbar with the window's own buttons. " +
-                                        "Off, the window has no title bar at all.",
-                                ],
-                                titleBar,
-                                DesktopTitleBarSetting::set,
-                            )
-                        }
-                        if (DesktopWindowBackdrop.available) {
-                            val backdropChoice by DesktopWindowBackdrop.selected.collectAsState()
-                            val backdropActive by DesktopWindowBackdrop.active.collectAsState()
-                            val materialTitle = DesktopStrings["d_window_material", "Window material"]
-                            val materialSubtitle = DesktopStrings[
-                                "d_window_material_subtitle",
-                                "Sets the material for the sidebar and top bar",
-                            ]
-                            if (settingsRowVisible(materialTitle, materialSubtitle)) {
-                                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                                    Text(materialTitle, fontWeight = FontWeight.Medium)
-                                    Text(materialSubtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
-                                    Spacer(Modifier.height(10.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        DesktopBackdrop.entries.forEach { option ->
-                                            FilterChip(
-                                                colors = desktopChipColors(),
-                                                selected = backdropChoice == option,
-                                                onClick = { DesktopWindowBackdrop.set(option) },
-                                                label = { Text(option.label) },
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        when {
-                                            backdropChoice != DesktopBackdrop.OFF && backdropActive == DesktopBackdrop.OFF ->
-                                                if (DesktopPlatform.isMac) "Native vibrancy could not be attached"
-                                                else "Needs Windows 11 version 22H2 or later"
-                                            backdropChoice == DesktopBackdrop.MICA ->
-                                                if (DesktopPlatform.isMac) "A subtle blur of your desktop wallpaper"
-                                                else "A soft tint taken from your wallpaper"
-                                            backdropChoice == DesktopBackdrop.ACRYLIC ->
-                                                "A frosted blur of whatever is behind the window"
-                                            else -> "Solid, as the rest of the app"
-                                        },
-                                        color = DesktopSecondary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
-                            val appBackground by DesktopWindowBackdrop.appBackground.collectAsState()
-                            SettingsToggle(
-                                DesktopStrings["d_app_background", "App background"],
-                                DesktopStrings[
-                                    "d_app_background_subtitle",
-                                    "Use the window material instead of a solid gray background",
-                                ],
-                                appBackground,
-                                DesktopWindowBackdrop::setAppBackground,
-                            )
-                        }
-                        SettingsToggle(
-                            DesktopStrings["d_tray_icon", "Tray icon"],
-                            DesktopStrings[
-                                "d_show_bitchord_in_the_system_tray_with_playback_controls",
-                                "Show BitChord in the system tray, with playback controls",
-                            ],
-                            trayIconEnabled,
-                            onTrayIconChange,
-                        )
-                        SettingsToggle(
-                            DesktopStrings["d_keep_playing_when_closed", "Keep running in background when closed"],
-                            DesktopStrings[
-                                "d_closing_the_window_leaves_bitchord_in_the_tray_instead_o",
-                                "Closing the window leaves BitChord running in the background in the tray instead of quitting",
-                            ],
-                            closeToTray,
-                        ) { enabled ->
-                            if (enabled && !trayIconEnabled) {
-                                onTrayIconChange(true)
-                            }
-                            onCloseToTrayChange(enabled)
-                        }
-                        SettingsNavigationRow(
-                            DesktopStrings["keyboard_shortcuts", "Keyboard shortcuts"],
-                            DesktopStrings["d_keyboard_shortcuts_subtitle", "View all desktop keyboard shortcuts (F1 or Ctrl+/)"],
-                            onOpenKeyboardShortcuts,
-                        )
-                    }
-                }
-
-                if (shows(DesktopSettingsCategory.PLAYER)) item {
-                    SettingsGroup(DesktopStrings["settings_player", "Player"]) {
-                        SettingsToggle(
-                            DesktopStrings["full_screen_cover_art", "Full-screen cover art"],
-                            DesktopStrings["full_screen_cover_art_subtitle", "Runs the cover to the edges of the player instead of a square sleeve"],
-                            fullBleedArtwork,
-                            onFullBleedArtworkChange,
-                        )
-                        SettingsToggle(
-                            DesktopStrings["legacy_mesh_gradient", "Legacy mesh gradient"],
-                            DesktopStrings["d_use_the_older_blob_backdrop_behind_the_player", "Use the older blob backdrop behind the player"],
-                            legacyMeshGradient,
-                            onLegacyMeshGradientChange,
-                        )
-                        SettingsToggle(
-                            DesktopStrings["d_animated_canvas", "Animated canvas"],
-                            DesktopStrings["d_show_motion_artwork_when_it_is_available", "Show motion artwork when it is available"],
-                            animatedCanvas,
-                            onAnimatedCanvasChange,
-                        )
-                        if (animatedCanvas) {
-                            SettingsNavigationRow(
-                                title = DesktopStrings["spotify_canvas_setup", "Spotify Canvas setup"],
-                                subtitle = if (spotifyCanvasReady) {
-                                    "Connected"
-                                } else {
-                                    "To use Spotify Canvas, provide your Spotify sp_dc cookie."
-                                },
-                                onClick = onOpenSpotifyCanvasSetup,
-                            )
-                        }
-                        var prioritizeCanvas by remember { mutableStateOf(DesktopPersistence().prioritizeSpotifyCanvas()) }
-                        SettingsToggle(
-                            "Prioritize Spotify Canvas",
-                            "Show looping video canvas over artist backdrops when available",
-                            prioritizeCanvas,
-                            {
-                                prioritizeCanvas = it
-                                DesktopPersistence().savePrioritizeSpotifyCanvas(it)
-                            },
-                        )
-
-                        var autoHideCanvas by remember { mutableStateOf(DesktopPersistence().spotifyCanvasAutoHide()) }
-                        SettingsToggle(
-                            "Auto-hide Canvas on Pause",
-                            "Hide canvas video and restore album artwork when playback is paused",
-                            autoHideCanvas,
-                            {
-                                autoHideCanvas = it
-                                DesktopPersistence().saveSpotifyCanvasAutoHide(it)
-                            },
-                        )
-                        var signaturesEnabled by remember { mutableStateOf(DesktopPersistence().artistSignaturesEnabled()) }
-                        var signaturesUrl by remember { mutableStateOf(DesktopPersistence().artistSignaturesApiEndpoint()) }
-                        var editingSignaturesUrl by remember { mutableStateOf(false) }
-
-                        SettingsToggle(
-                            "Artist signatures",
-                            if (signaturesUrl.isNotBlank()) "Handwritten signatures enabled ($signaturesUrl)" else "Show handwritten artist signatures from custom API",
-                            signaturesEnabled,
-                            {
-                                signaturesEnabled = it
-                                DesktopPersistence().saveArtistSignaturesEnabled(it)
-                            },
-                        )
-                        if (signaturesEnabled) {
-                            SettingsRow(
-                                Icons.Rounded.Edit,
-                                "Signatures API URL",
-                                signaturesUrl.ifBlank { "Set custom artist-signature API endpoint" },
-                            ) {
-                                editingSignaturesUrl = true
-                            }
-                        }
-                        if (editingSignaturesUrl) {
-                            var draftUrl by remember { mutableStateOf(signaturesUrl) }
-                            DesktopAlertDialog(
-                                onDismissRequest = { editingSignaturesUrl = false },
-                                title = { Text("Artist Signatures API") },
-                                text = {
-                                    Column {
-                                        Text("Enter your custom artist-signature API URL:")
-                                        Spacer(Modifier.height(8.dp))
-                                        OutlinedTextField(
-                                            value = draftUrl,
-                                            onValueChange = { draftUrl = it },
-                                            singleLine = true,
-                                            placeholder = { Text("https://...") },
-                                        )
-                                    }
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        signaturesUrl = draftUrl.trim()
-                                        DesktopPersistence().saveArtistSignaturesApiEndpoint(draftUrl)
-                                        editingSignaturesUrl = false
-                                    }) { Text("Save") }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = { editingSignaturesUrl = false }) { Text("Cancel") }
-                                },
-                            )
-                        }
-                        val hideVolumeBar by DesktopAppearanceSettings.hideVolumeBar.collectAsState()
-                        SettingsToggle(
-                            DesktopStrings["hide_volume_bar", "Hide volume bar"],
-                            DesktopStrings["hide_volume_bar_subtitle", "Removes the volume slider from the main player"],
-                            hideVolumeBar,
-                            DesktopAppearanceSettings::setHideVolumeBar,
-                        )
-                        val showQueueHistory by DesktopAppearanceSettings.showQueueHistory.collectAsState()
-                        SettingsToggle(
-                            DesktopStrings["show_queue_history", "Show queue history"],
-                            DesktopStrings["show_queue_history_subtitle", "Shows tracks already played above the current song in the queue"],
-                            showQueueHistory,
-                            DesktopAppearanceSettings::setShowQueueHistory,
-                        )
-                    }
-                }
-
-                if (shows(DesktopSettingsCategory.LYRICS)) item {
-                    SettingsGroup(DesktopStrings["settings_lyrics", "Lyrics"]) {
-                        SettingsToggle(
-                            DesktopStrings["synced_lyrics", "Synced lyrics"],
-                            DesktopStrings["synced_lyrics_subtitle", "Lights up the words on the player as they're sung"],
-                            syncedLyrics,
-                            onSyncedLyricsChange,
-                        )
-                        if (syncedLyrics) {
-                            val lyricAboveScrubber by DesktopAppearanceSettings.lyricAboveScrubber.collectAsState()
-                            SettingsToggle(
-                                DesktopStrings["lyric_above_scrubber", "Lyric above scrubber"],
-                                DesktopStrings["lyric_above_scrubber_subtitle", "Shows the current synced lyric line above the playback bar"],
-                                lyricAboveScrubber,
-                                DesktopAppearanceSettings::setLyricAboveScrubber,
-                            )
-                            SettingsToggle(
-                                DesktopStrings["d_blur_unfocused_lyrics", "Blur unfocused lyrics"],
-                                DesktopStrings["d_keeps_the_spotlight_on_the_current_line", "Keeps the spotlight on the current line"],
-                                lyricsBlur,
-                                onLyricsBlurChange,
-                            )
-                            SettingsNavigationRow(
-                                title = DesktopStrings["lyrics_sources", "Lyrics sources"],
-                                subtitle = enabledLyricsSources
-                                    .joinToString(", ")
-                                    .ifEmpty { "None. Lyrics will not be fetched." },
-                                onClick = onOpenLyricsSources,
-                            )
-                            val translationLanguage by DesktopTranslationSetting.language.collectAsState()
-                            SettingsNavigationRow(
-                                title = DesktopStrings["translation_language", "Translation language"],
-                                subtitle = DesktopTranslationSetting.describe(translationLanguage),
-                                onClick = onOpenTranslationLanguage,
-                            )
-                            var prioritizeSyllables by remember { mutableStateOf(DesktopPersistence().prioritizeSyllableSync()) }
-                            SettingsToggle(
-                                "Prioritize syllable-synced lyrics",
-                                "Prefer word-by-word and karaoke timestamps over full-line timings",
-                                prioritizeSyllables,
-                                {
-                                    prioritizeSyllables = it
-                                    DesktopPersistence().savePrioritizeSyllableSync(it)
-                                },
-                            )
-                        }
-                    }
-                }
-
-                if (shows(DesktopSettingsCategory.PLAYBACK)) item {
+                if (shows(DesktopSettingsCategory.PLAYBACK)) settingsItem(DesktopSettingsCategory.PLAYBACK) {
                     SettingsGroup(DesktopStrings["playback", "Playback"]) {
                         if (!automix) {
                             if (settingsRowVisible(DesktopStrings["crossfade", "Crossfade"])) {
@@ -8957,7 +8610,7 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.SOUND)) item {
+                if (shows(DesktopSettingsCategory.SOUND)) settingsItem(DesktopSettingsCategory.SOUND) {
                     SettingsGroup(DesktopStrings["settings_sound", "Sound"]) {
                         val eqOn by DesktopEqualizerSettings.enabled.collectAsState()
                         SettingsNavigationRow(
@@ -8979,7 +8632,7 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.OUTPUT)) item {
+                if (shows(DesktopSettingsCategory.OUTPUT)) settingsItem(DesktopSettingsCategory.OUTPUT) {
                     SettingsGroup(DesktopStrings["settings_output_dac", "Output and DAC"]) {
                         SettingsNavigationRow(
                             title = DesktopStrings["pipeline_output_device", "Output device"],
@@ -9016,7 +8669,286 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.DOWNLOADS)) item {
+                if (shows(DesktopSettingsCategory.APPEARANCE)) settingsItem(DesktopSettingsCategory.APPEARANCE) {
+                    SettingsGroup(DesktopStrings["appearance", "Appearance"]) {
+                        val themeMode by DesktopAppearanceSettings.themeMode.collectAsState()
+                        val themeTitle = DesktopStrings["theme", "Theme"]
+                        val themeLabel: (DesktopThemeMode) -> String = {
+                            when (it) {
+                                DesktopThemeMode.SYSTEM -> DesktopStrings["system", "System"]
+                                DesktopThemeMode.LIGHT -> DesktopStrings["light", "Light"]
+                                DesktopThemeMode.DARK -> DesktopStrings["dark", "Dark"]
+                            }
+                        }
+                        val colorThemeId by DesktopAppearanceSettings.colorThemeId.collectAsState()
+                        val customColorThemes by DesktopAppearanceSettings.customColorThemes.collectAsState()
+                        val colorTheme = remember(colorThemeId, customColorThemes) {
+                            ColorThemes.resolve(colorThemeId, customColorThemes)
+                        }
+                        val themeSummary = "${colorTheme.displayName()} · ${themeLabel(themeMode)}"
+                        if (settingsRowVisible(themeTitle, themeSummary)) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                                // The colour themes open from the row; the mode stays one click away below it.
+                                Row(
+                                    Modifier.fillMaxWidth().desktopRowClickable(onClick = onOpenColorThemes),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(themeTitle, fontWeight = FontWeight.Medium)
+                                        Text(themeSummary, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    ThemeSwatch(
+                                        colorTheme.palette(LocalDesktopDark.current),
+                                        Modifier
+                                            .size(width = 30.dp, height = 36.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .border(0.5.dp, Ink.copy(alpha = 0.15f), RoundedCornerShape(7.dp)),
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Icon(
+                                        BitChordIcons.ChevronRight,
+                                        null,
+                                        tint = DesktopSecondary.copy(alpha = 0.7f),
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DesktopThemeMode.entries.forEach { option ->
+                                        FilterChip(
+                                            colors = desktopChipColors(),
+                                            selected = themeMode == option,
+                                            onClick = { DesktopAppearanceSettings.setThemeMode(option) },
+                                            label = { Text(themeLabel(option)) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        val selectedFont by DesktopAppearanceSettings.appFont.collectAsState()
+                        val fontTitle = DesktopStrings["font", "Font"]
+                        val fontSubtitle = selectedFont.label
+                        if (settingsRowVisible(fontTitle, fontSubtitle)) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                                Text(fontTitle, fontWeight = FontWeight.Medium)
+                                Text(fontSubtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    DesktopAppFont.entries.forEach { option ->
+                                        FilterChip(
+                                            colors = desktopChipColors(),
+                                            selected = selectedFont == option,
+                                            onClick = { DesktopAppearanceSettings.setAppFont(option) },
+                                            label = { Text(option.label) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (DesktopWindowBackdrop.available) {
+                            val ambientBackdrop by DesktopAppearanceSettings.ambientBackdrop.collectAsState()
+                            SettingsToggle(
+                                DesktopStrings["d_ambient_backdrop", "Ambient artwork glow"],
+                                DesktopStrings[
+                                    "d_ambient_backdrop_subtitle",
+                                    "Diffuse current song artwork colors under the window glass",
+                                ],
+                                ambientBackdrop,
+                                DesktopAppearanceSettings::setAmbientBackdrop,
+                            )
+                        }
+                    }
+                }
+
+                if (shows(DesktopSettingsCategory.PLAYER)) settingsItem(DesktopSettingsCategory.PLAYER) {
+                    SettingsGroup(DesktopStrings["settings_player", "Player"]) {
+                        SettingsToggle(
+                            DesktopStrings["full_screen_cover_art", "Full-screen cover art"],
+                            DesktopStrings["full_screen_cover_art_subtitle", "Runs the cover to the edges of the player instead of a square sleeve"],
+                            fullBleedArtwork,
+                            onFullBleedArtworkChange,
+                        )
+                        SettingsToggle(
+                            DesktopStrings["legacy_mesh_gradient", "Legacy mesh gradient"],
+                            DesktopStrings["d_use_the_older_blob_backdrop_behind_the_player", "Use the older blob backdrop behind the player"],
+                            legacyMeshGradient,
+                            onLegacyMeshGradientChange,
+                        )
+                        SettingsToggle(
+                            DesktopStrings["d_animated_canvas", "Animated canvas"],
+                            DesktopStrings["d_show_motion_artwork_when_it_is_available", "Show motion artwork when it is available"],
+                            animatedCanvas,
+                            onAnimatedCanvasChange,
+                        )
+                        if (animatedCanvas) {
+                            SettingsNavigationRow(
+                                title = DesktopStrings["spotify_canvas_setup", "Spotify Canvas setup"],
+                                subtitle = if (spotifyCanvasReady) {
+                                    "Connected"
+                                } else {
+                                    "To use Spotify Canvas, provide your Spotify sp_dc cookie."
+                                },
+                                onClick = onOpenSpotifyCanvasSetup,
+                            )
+                        }
+                        var prioritizeCanvas by remember { mutableStateOf(DesktopPersistence().prioritizeSpotifyCanvas()) }
+                        SettingsToggle(
+                            "Prioritize Spotify Canvas",
+                            "Show looping video canvas over artist backdrops when available",
+                            prioritizeCanvas,
+                            {
+                                prioritizeCanvas = it
+                                DesktopPersistence().savePrioritizeSpotifyCanvas(it)
+                            },
+                        )
+
+                        var autoHideCanvas by remember { mutableStateOf(DesktopPersistence().spotifyCanvasAutoHide()) }
+                        SettingsToggle(
+                            "Auto-hide Canvas on Pause",
+                            "Hide canvas video and restore album artwork when playback is paused",
+                            autoHideCanvas,
+                            {
+                                autoHideCanvas = it
+                                DesktopPersistence().saveSpotifyCanvasAutoHide(it)
+                            },
+                        )
+                        var signaturesEnabled by remember { mutableStateOf(DesktopPersistence().artistSignaturesEnabled()) }
+                        var signaturesUrl by remember { mutableStateOf(DesktopPersistence().artistSignaturesApiEndpoint()) }
+                        var editingSignaturesUrl by remember { mutableStateOf(false) }
+
+                        SettingsToggle(
+                            "Artist signatures",
+                            if (signaturesUrl.isNotBlank()) "Handwritten signatures enabled ($signaturesUrl)" else "Show handwritten artist signatures from custom API",
+                            signaturesEnabled,
+                            {
+                                signaturesEnabled = it
+                                DesktopPersistence().saveArtistSignaturesEnabled(it)
+                            },
+                        )
+                        if (signaturesEnabled) {
+                            SettingsRow(
+                                Icons.Rounded.Edit,
+                                "Signatures API URL",
+                                signaturesUrl.ifBlank { "Set custom artist-signature API endpoint" },
+                            ) {
+                                editingSignaturesUrl = true
+                            }
+                        }
+                        if (editingSignaturesUrl) {
+                            var draftUrl by remember { mutableStateOf(signaturesUrl) }
+                            DesktopAlertDialog(
+                                onDismissRequest = { editingSignaturesUrl = false },
+                                title = { Text("Artist Signatures API") },
+                                text = {
+                                    Column {
+                                        Text("Enter your custom artist-signature API URL:")
+                                        Spacer(Modifier.height(8.dp))
+                                        OutlinedTextField(
+                                            value = draftUrl,
+                                            onValueChange = { draftUrl = it },
+                                            singleLine = true,
+                                            placeholder = { Text("https://...") },
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        signaturesUrl = draftUrl.trim()
+                                        DesktopPersistence().saveArtistSignaturesApiEndpoint(draftUrl)
+                                        editingSignaturesUrl = false
+                                    }) { Text("Save") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { editingSignaturesUrl = false }) { Text("Cancel") }
+                                },
+                            )
+                        }
+                        val hideVolumeBar by DesktopAppearanceSettings.hideVolumeBar.collectAsState()
+                        SettingsToggle(
+                            DesktopStrings["hide_volume_bar", "Hide volume bar"],
+                            DesktopStrings["hide_volume_bar_subtitle", "Removes the volume slider from the main player"],
+                            hideVolumeBar,
+                            DesktopAppearanceSettings::setHideVolumeBar,
+                        )
+                        val showQueueHistory by DesktopAppearanceSettings.showQueueHistory.collectAsState()
+                        SettingsToggle(
+                            DesktopStrings["show_queue_history", "Show queue history"],
+                            DesktopStrings["show_queue_history_subtitle", "Shows tracks already played above the current song in the queue"],
+                            showQueueHistory,
+                            DesktopAppearanceSettings::setShowQueueHistory,
+                        )
+                    }
+                }
+
+                if (shows(DesktopSettingsCategory.LYRICS)) settingsItem(DesktopSettingsCategory.LYRICS) {
+                    SettingsGroup(DesktopStrings["settings_lyrics", "Lyrics"]) {
+                        SettingsToggle(
+                            DesktopStrings["synced_lyrics", "Synced lyrics"],
+                            DesktopStrings["synced_lyrics_subtitle", "Lights up the words on the player as they're sung"],
+                            syncedLyrics,
+                            onSyncedLyricsChange,
+                        )
+                        if (syncedLyrics) {
+                            val lyricAboveScrubber by DesktopAppearanceSettings.lyricAboveScrubber.collectAsState()
+                            SettingsToggle(
+                                DesktopStrings["lyric_above_scrubber", "Lyric above scrubber"],
+                                DesktopStrings["lyric_above_scrubber_subtitle", "Shows the current synced lyric line above the playback bar"],
+                                lyricAboveScrubber,
+                                DesktopAppearanceSettings::setLyricAboveScrubber,
+                            )
+                            SettingsToggle(
+                                DesktopStrings["d_blur_unfocused_lyrics", "Blur unfocused lyrics"],
+                                DesktopStrings["d_keeps_the_spotlight_on_the_current_line", "Keeps the spotlight on the current line"],
+                                lyricsBlur,
+                                onLyricsBlurChange,
+                            )
+                            SettingsNavigationRow(
+                                title = DesktopStrings["lyrics_sources", "Lyrics sources"],
+                                subtitle = enabledLyricsSources
+                                    .joinToString(", ")
+                                    .ifEmpty { "None. Lyrics will not be fetched." },
+                                onClick = onOpenLyricsSources,
+                            )
+                            val translationLanguage by DesktopTranslationSetting.language.collectAsState()
+                            SettingsNavigationRow(
+                                title = DesktopStrings["translation_language", "Translation language"],
+                                subtitle = DesktopTranslationSetting.describe(translationLanguage),
+                                onClick = onOpenTranslationLanguage,
+                            )
+                            var prioritizeSyllables by remember { mutableStateOf(DesktopPersistence().prioritizeSyllableSync()) }
+                            SettingsToggle(
+                                "Prioritize syllable-synced lyrics",
+                                "Prefer word-by-word and karaoke timestamps over full-line timings",
+                                prioritizeSyllables,
+                                {
+                                    prioritizeSyllables = it
+                                    DesktopPersistence().savePrioritizeSyllableSync(it)
+                                },
+                            )
+                        }
+                    }
+                }
+
+                if (shows(DesktopSettingsCategory.EFFECTS_PERFORMANCE)) settingsItem(DesktopSettingsCategory.EFFECTS_PERFORMANCE) {
+                    SettingsGroup(DesktopStrings["settings_effects_performance", "Effects and performance"]) {
+                        val reduceAnimation by DesktopAppearanceSettings.reduceAnimation.collectAsState()
+                        SettingsToggle(
+                            DesktopStrings["reduce_animation", "Reduce animation"],
+                            DesktopStrings["reduce_animation_subtitle", "Simpler transitions and motion across the app"],
+                            reduceAnimation,
+                            DesktopAppearanceSettings::setReduceAnimation,
+                        )
+                        val reduceDynamicBlur by DesktopAppearanceSettings.reduceDynamicBlur.collectAsState()
+                        SettingsToggle(
+                            DesktopStrings["reduce_dynamic_blur", "Reduce dynamic blur"],
+                            DesktopStrings["reduce_dynamic_blur_subtitle", "Swaps frosted glass for solid fills across the app"],
+                            reduceDynamicBlur,
+                            DesktopAppearanceSettings::setReduceDynamicBlur,
+                        )
+                    }
+                }
+
+                if (shows(DesktopSettingsCategory.DOWNLOADS)) settingsItem(DesktopSettingsCategory.DOWNLOADS) {
                     SettingsGroup(DesktopStrings["downloads", "Downloads"]) {
                         var downloadFolderLabel by remember { mutableStateOf(DesktopDownloadManager.folderLabel()) }
                         var hasCustomDownloadFolder by remember { mutableStateOf(DesktopDownloadManager.customFolder() != null) }
@@ -9084,7 +9016,57 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.STORAGE)) item {
+                if (shows(DesktopSettingsCategory.LOCAL_MUSIC)) settingsItem(DesktopSettingsCategory.LOCAL_MUSIC) {
+                    SettingsGroup(DesktopStrings["local_music", "Local Music"]) {
+                        var folderLabel by remember { mutableStateOf(DesktopLocalMusic.folderLabel()) }
+                        SettingsRow(
+                            Icons.Rounded.Folder,
+                            "Local music folder",
+                            folderLabel,
+                        ) {
+                            onChooseLocalMusicFolder { folderLabel = DesktopLocalMusic.folderLabel() }
+                        }
+                        if (DesktopLocalMusic.folder() != null) {
+                            SettingsRow(
+                                BitChordIcons.Library,
+                                DesktopStrings["use_all_audio_folders", "Use all audio folders"],
+                                DesktopStrings["use_all_audio_folders_subtitle", "Remove the folder limit and scan music across the device"],
+                            ) {
+                                DesktopLocalMusic.setFolder(null)
+                                folderLabel = DesktopLocalMusic.folderLabel()
+                                onLocalMusicFolderChanged()
+                            }
+                        }
+                        SettingsToggle(
+                            DesktopStrings["filter_non_music_audio", "Filter non-music audio"],
+                            DesktopStrings[
+                                "filter_non_music_audio_subtitle",
+                                "Hides clips under 30 seconds, WAV files, voice notes, recordings and system sounds",
+                            ],
+                            filterNonMusicAudio,
+                            onFilterNonMusicAudioChange,
+                        )
+                        val persistence = remember { DesktopPersistence() }
+                        var webdavUrl by remember { mutableStateOf(persistence.webdavUrl()) }
+                        var smbHost by remember { mutableStateOf(persistence.smbHost()) }
+                        SettingsRow(
+                            Icons.Rounded.Cloud,
+                            "WebDAV music folder",
+                            if (webdavUrl.isNotBlank()) "Connected to $webdavUrl" else "Configure remote WebDAV server",
+                        ) {
+                            onConfigureWebDav()
+                        }
+                        SettingsRow(
+                            Icons.Rounded.Folder,
+                            "SMB / Windows Share",
+                            if (smbHost.isNotBlank()) "Connected to \\\\$smbHost\\${persistence.smbShare()}" else "Configure local network share",
+                        ) {
+                            onConfigureSmb()
+                        }
+                    }
+                }
+
+                if (shows(DesktopSettingsCategory.STORAGE)) settingsItem(DesktopSettingsCategory.STORAGE) {
                     SettingsGroup(DesktopStrings["storage", "Storage"]) {
                         var limitMb by remember { mutableStateOf(DesktopMediaCache.limitMb()) }
                         var cleared by remember { mutableStateOf<String?>(null) }
@@ -9181,57 +9163,7 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.LOCAL_MUSIC)) item {
-                    SettingsGroup(DesktopStrings["local_music", "Local Music"]) {
-                        var folderLabel by remember { mutableStateOf(DesktopLocalMusic.folderLabel()) }
-                        SettingsRow(
-                            Icons.Rounded.Folder,
-                            "Local music folder",
-                            folderLabel,
-                        ) {
-                            onChooseLocalMusicFolder { folderLabel = DesktopLocalMusic.folderLabel() }
-                        }
-                        if (DesktopLocalMusic.folder() != null) {
-                            SettingsRow(
-                                BitChordIcons.Library,
-                                DesktopStrings["use_all_audio_folders", "Use all audio folders"],
-                                DesktopStrings["use_all_audio_folders_subtitle", "Remove the folder limit and scan music across the device"],
-                            ) {
-                                DesktopLocalMusic.setFolder(null)
-                                folderLabel = DesktopLocalMusic.folderLabel()
-                                onLocalMusicFolderChanged()
-                            }
-                        }
-                        SettingsToggle(
-                            DesktopStrings["filter_non_music_audio", "Filter non-music audio"],
-                            DesktopStrings[
-                                "filter_non_music_audio_subtitle",
-                                "Hides clips under 30 seconds, WAV files, voice notes, recordings and system sounds",
-                            ],
-                            filterNonMusicAudio,
-                            onFilterNonMusicAudioChange,
-                        )
-                        val persistence = remember { DesktopPersistence() }
-                        var webdavUrl by remember { mutableStateOf(persistence.webdavUrl()) }
-                        var smbHost by remember { mutableStateOf(persistence.smbHost()) }
-                        SettingsRow(
-                            Icons.Rounded.Cloud,
-                            "WebDAV music folder",
-                            if (webdavUrl.isNotBlank()) "Connected to $webdavUrl" else "Configure remote WebDAV server",
-                        ) {
-                            onConfigureWebDav()
-                        }
-                        SettingsRow(
-                            Icons.Rounded.Folder,
-                            "SMB / Windows Share",
-                            if (smbHost.isNotBlank()) "Connected to \\\\$smbHost\\${persistence.smbShare()}" else "Configure local network share",
-                        ) {
-                            onConfigureSmb()
-                        }
-                    }
-                }
-
-                if (shows(DesktopSettingsCategory.PRIVACY_DATA)) item {
+                if (shows(DesktopSettingsCategory.PRIVACY_DATA)) settingsItem(DesktopSettingsCategory.PRIVACY_DATA) {
                     SettingsGroup(DesktopStrings["settings_privacy_data", "Privacy and data"]) {
                         SettingsNavigationRow(
                             title = DesktopStrings["replay", "Replay"],
@@ -9298,7 +9230,104 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.LANGUAGE)) item {
+                if (shows(DesktopSettingsCategory.WINDOW)) settingsItem(DesktopSettingsCategory.WINDOW) {
+                    SettingsGroup(DesktopStrings["d_settings_window", "Window"]) {
+                        if (DesktopPlatform.drawsOwnWindowFrame) {
+                            val titleBar by DesktopTitleBarSetting.enabled.collectAsState()
+                            SettingsToggle(
+                                DesktopStrings["d_title_bar", "Title bar"],
+                                DesktopStrings[
+                                    "d_a_slim_bar_above_the_toolbar",
+                                    "A slim bar above the toolbar with the window's own buttons. " +
+                                        "Off, the window has no title bar at all.",
+                                ],
+                                titleBar,
+                                DesktopTitleBarSetting::set,
+                            )
+                        }
+                        if (DesktopWindowBackdrop.available) {
+                            val backdropChoice by DesktopWindowBackdrop.selected.collectAsState()
+                            val backdropActive by DesktopWindowBackdrop.active.collectAsState()
+                            val materialTitle = DesktopStrings["d_window_material", "Window material"]
+                            val materialSubtitle = DesktopStrings[
+                                "d_window_material_subtitle",
+                                "Sets the material for the sidebar and top bar",
+                            ]
+                            if (settingsRowVisible(materialTitle, materialSubtitle)) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                                    Text(materialTitle, fontWeight = FontWeight.Medium)
+                                    Text(materialSubtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
+                                    Spacer(Modifier.height(10.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        DesktopBackdrop.entries.forEach { option ->
+                                            FilterChip(
+                                                colors = desktopChipColors(),
+                                                selected = backdropChoice == option,
+                                                onClick = { DesktopWindowBackdrop.set(option) },
+                                                label = { Text(option.label) },
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        when {
+                                            backdropChoice != DesktopBackdrop.OFF && backdropActive == DesktopBackdrop.OFF ->
+                                                if (DesktopPlatform.isMac) "Native vibrancy could not be attached"
+                                                else "Needs Windows 11 version 22H2 or later"
+                                            backdropChoice == DesktopBackdrop.MICA ->
+                                                if (DesktopPlatform.isMac) "A subtle blur of your desktop wallpaper"
+                                                else "A soft tint taken from your wallpaper"
+                                            backdropChoice == DesktopBackdrop.ACRYLIC ->
+                                                "A frosted blur of whatever is behind the window"
+                                            else -> "Solid, as the rest of the app"
+                                        },
+                                        color = DesktopSecondary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                            val appBackground by DesktopWindowBackdrop.appBackground.collectAsState()
+                            SettingsToggle(
+                                DesktopStrings["d_app_background", "App background"],
+                                DesktopStrings[
+                                    "d_app_background_subtitle",
+                                    "Use the window material instead of a solid gray background",
+                                ],
+                                appBackground,
+                                DesktopWindowBackdrop::setAppBackground,
+                            )
+                        }
+                        SettingsToggle(
+                            DesktopStrings["d_tray_icon", "Tray icon"],
+                            DesktopStrings[
+                                "d_show_bitchord_in_the_system_tray_with_playback_controls",
+                                "Show BitChord in the system tray, with playback controls",
+                            ],
+                            trayIconEnabled,
+                            onTrayIconChange,
+                        )
+                        SettingsToggle(
+                            DesktopStrings["d_keep_playing_when_closed", "Keep running in background when closed"],
+                            DesktopStrings[
+                                "d_closing_the_window_leaves_bitchord_in_the_tray_instead_o",
+                                "Closing the window leaves BitChord running in the background in the tray instead of quitting",
+                            ],
+                            closeToTray,
+                        ) { enabled ->
+                            if (enabled && !trayIconEnabled) {
+                                onTrayIconChange(true)
+                            }
+                            onCloseToTrayChange(enabled)
+                        }
+                        SettingsNavigationRow(
+                            DesktopStrings["keyboard_shortcuts", "Keyboard shortcuts"],
+                            DesktopStrings["d_keyboard_shortcuts_subtitle", "View all desktop keyboard shortcuts (F1 or Ctrl+/)"],
+                            onOpenKeyboardShortcuts,
+                        )
+                    }
+                }
+
+                if (shows(DesktopSettingsCategory.LANGUAGE)) settingsItem(DesktopSettingsCategory.LANGUAGE) {
                     SettingsGroup(DesktopStrings["language", "Language"]) {
                         var languageMenuOpen by remember { mutableStateOf(false) }
                         val chosen by DesktopStrings.language.collectAsState()
@@ -9330,7 +9359,7 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
-                if (shows(DesktopSettingsCategory.ADVANCED)) item {
+                if (shows(DesktopSettingsCategory.ADVANCED)) settingsItem(DesktopSettingsCategory.ADVANCED) {
                     SettingsGroup(DesktopStrings["advanced_options", "Advanced options"]) {
                         SettingsToggle(
                             DesktopStrings["show_nerd_stats", "Show stats for nerds"],
@@ -9341,6 +9370,30 @@ private fun DesktopSettingsScreen(
                     }
                 }
 
+                // Nothing even on the loosest reading: say so, and lay out the pages so the
+                // setting can still be found by looking.
+                if (searching && level == SettingsQuery.Level.ANY && resultCount.intValue == 0) {
+                    item {
+                        Text(
+                            DesktopStrings.format("settings_search_empty", settingsQuery.trim(), fallback = "No settings match “%1\$s”"),
+                            color = DesktopSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        )
+                    }
+                    item {
+                        CompositionLocalProvider(
+                            LocalSettingsQuery provides SettingsQuery(""),
+                            LocalSettingsSearching provides false,
+                        ) {
+                            DesktopSettingsCategoryList(onOpen = onCategoryChange)
+                        }
+                    }
+                }
+                // A page ends by pointing at its neighbours, for when what was wanted isn't here.
+                if (category != null) {
+                    item { DesktopSettingsElsewhereCard(current = category, onOpen = onCategoryChange) }
+                }
                 item {
                     DesktopSettingsFooter(onLicenses = onOpenLicenses)
                 }
@@ -10768,61 +10821,223 @@ private fun DesktopEmptyPage(icon: androidx.compose.ui.graphics.vector.ImageVect
 @Composable
 private fun SettingsGroup(title: String? = null, content: @Composable () -> Unit) {
     val query = LocalSettingsQuery.current
-    val wholeGroup = query.isBlank() || (title != null && title.contains(query, ignoreCase = true))
+    val searching = LocalSettingsSearching.current
+    val category = LocalSettingsCategory.current
+    val wholeGroup = query.isEmpty || (title != null && query.matches(title))
     val matched = remember(query) { androidx.compose.runtime.mutableStateListOf<String>() }
     val visible = wholeGroup || matched.isNotEmpty()
-    if (!visible) return
-
-    Column(Modifier.fillMaxWidth().padding(bottom = 22.dp)) {
-        if (title != null) {
-            Text(
-                title.uppercase(),
-                color = DesktopSecondary,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 8.dp),
-            )
+    // Results say where they live — "Category › Group" — and a click there opens that page.
+    val pageTitle = category?.category?.title()
+    val heading = if (title != null && searching && category?.onOpen != null && !title.equals(pageTitle, ignoreCase = true)) {
+        "$pageTitle › $title"
+    } else {
+        title
+    }
+    val headingClick = category?.takeIf { searching && title != null && it.onOpen != null }
+    CompositionLocalProvider(LocalSettingsGroupTitle provides title.orEmpty()) {
+        if (!visible) {
+            // Still composed (and empty) so its rows can report in; nothing shows.
+            Box(Modifier.height(0.dp).fillMaxWidth()) {
+                CompositionLocalProvider(LocalSettingsMatches provides matched) { content() }
+            }
+            return@CompositionLocalProvider
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(horizontal = 16.dp, vertical = 2.dp),
-        ) {
-            Column(Modifier.fillMaxWidth()) {
-                CompositionLocalProvider(
-                    LocalSettingsQuery provides if (wholeGroup) "" else query,
-                    LocalSettingsMatches provides matched,
-                ) {
-                    content()
+        Column(Modifier.fillMaxWidth().padding(bottom = 22.dp)) {
+            if (heading != null) {
+                Text(
+                    heading.uppercase(),
+                    color = DesktopSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .then(
+                            if (headingClick != null) {
+                                Modifier.clip(RoundedCornerShape(6.dp)).clickable { headingClick.onOpen?.invoke(headingClick.category) }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(start = 6.dp, top = 8.dp, bottom = 8.dp, end = 6.dp),
+                )
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    CompositionLocalProvider(
+                        LocalSettingsQuery provides if (wholeGroup) SettingsQuery("") else query,
+                        LocalSettingsMatches provides matched,
+                    ) {
+                        content()
+                    }
                 }
             }
         }
     }
 }
 
-/** What the settings field is filtering on, or blank when it is empty. */
-private val LocalSettingsQuery = compositionLocalOf { "" }
+/** What the settings field is filtering on; empty when the field is. */
+private val LocalSettingsQuery = compositionLocalOf { SettingsQuery("") }
+
+/** Whether the field has anything typed, even where a group's own name has already settled its rows. */
+private val LocalSettingsSearching = compositionLocalOf { false }
+
+/** How many rows are on screen because of the search, kept by the rows as they are drawn. */
+private val LocalSettingsTally = compositionLocalOf<androidx.compose.runtime.MutableIntState?> { null }
+
+/** The page the rows being drawn belong to, and the way to open it. */
+private class SettingsCategoryContext(
+    val category: DesktopSettingsCategory,
+    /** Null on the page itself, where a heading doesn't need to say which page it is on. */
+    val onOpen: ((DesktopSettingsCategory) -> Unit)?,
+)
+
+private val LocalSettingsCategory = compositionLocalOf<SettingsCategoryContext?> { null }
+
+/** The title of the group whose rows are being drawn, so a search can land on it too. */
+private val LocalSettingsGroupTitle = compositionLocalOf { "" }
 
 /** Where a row tells its group that it survived the filter, so an empty group can hide its name. */
 private val LocalSettingsMatches = compositionLocalOf<MutableList<String>?> { null }
 
 /**
  * Whether a row with this text belongs on screen, and registering it with its group when it does.
- * Rows call this first and return early when it is false.
+ * A row answers to its own title and subtitle, and to its group's and page's names. Rows call this
+ * first and return early when it is false.
  */
 @Composable
 private fun settingsRowVisible(title: String, subtitle: String = ""): Boolean {
     val query = LocalSettingsQuery.current
-    if (query.isBlank()) return true
-    val hit = title.contains(query, ignoreCase = true) || subtitle.contains(query, ignoreCase = true)
+    val searching = LocalSettingsSearching.current
+    val groupTitle = LocalSettingsGroupTitle.current
+    val categoryTitle = LocalSettingsCategory.current?.category?.title()
+    val hit = query.isEmpty || query.matches(title, subtitle, groupTitle, categoryTitle)
     val matches = LocalSettingsMatches.current
-    DisposableEffect(hit, title, matches) {
-        if (hit) matches?.add(title)
-        onDispose { if (hit) matches?.remove(title) }
+    val tally = LocalSettingsTally.current
+    DisposableEffect(hit, title, matches, searching, tally) {
+        if (hit) {
+            matches?.add(title)
+            if (searching) tally?.let { it.intValue++ }
+        }
+        onDispose {
+            if (hit) {
+                matches?.remove(title)
+                if (searching) tally?.let { it.intValue-- }
+            }
+        }
     }
     return hit
+}
+
+/**
+ * The line under the search field while something is typed: how many settings answered, and — when
+ * only the loose reading found any — that these are near misses rather than exact matches.
+ */
+@Composable
+private fun SettingsSearchSummary(count: Int, approximate: Boolean) {
+    val tint = if (approximate) MaterialTheme.colorScheme.tertiary else DesktopSecondary
+    val text = if (approximate) {
+        DesktopStrings.format(
+            if (count == 1) "d_settings_search_approximate_one" else "d_settings_search_approximate_other",
+            count,
+            fallback = if (count == 1) "No exact match · %d similar setting" else "No exact match · %d similar settings",
+        )
+    } else {
+        DesktopStrings.format(
+            if (count == 1) "d_settings_search_results_one" else "d_settings_search_results_other",
+            count,
+            fallback = if (count == 1) "%d setting" else "%d settings",
+        )
+    }
+    Row(Modifier.padding(start = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            if (approximate) Icons.Rounded.AutoAwesome else Icons.Rounded.Search,
+            null,
+            tint = tint,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = tint, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/**
+ * The main page's list of pages, filed under their [DesktopSettingsCluster]: a glyph and a name
+ * each, a line naming a few of the settings inside, and a chevron into it.
+ */
+@Composable
+private fun DesktopSettingsCategoryList(onOpen: (DesktopSettingsCategory) -> Unit) {
+    DesktopSettingsCategory.entries.groupBy { it.cluster }.forEach { (cluster, pages) ->
+        SettingsGroup(cluster.title()) {
+            pages.forEachIndexed { index, cat ->
+                if (index > 0) SettingsDivider(indent = 36.dp)
+                SettingsNavigationRow(
+                    title = cat.title(),
+                    subtitle = cat.preview.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+                    icon = cat.icon,
+                    onClick = { onOpen(cat) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "Looking for something else?" at the foot of a page, then [current]'s three neighbours — each
+ * just its glyph and name. A blue wash sets it apart from the settings above without raising its voice.
+ */
+@Composable
+private fun DesktopSettingsElsewhereCard(current: DesktopSettingsCategory, onOpen: (DesktopSettingsCategory) -> Unit) {
+    val page = MaterialTheme.colorScheme.background
+    val wash = when (page) {
+        Color.Black -> Color(0xFF081327)
+        Color.White -> Color(0xFFE4EAF6)
+        // Any other page: the same blue, laid lightly over that page's own card.
+        else -> Color(0xFF4C6DB0)
+            .copy(alpha = if (page.luminance() < 0.5f) 0.10f else 0.14f)
+            .compositeOver(MaterialTheme.colorScheme.surfaceVariant)
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 22.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(wash)
+            .padding(top = 16.dp, bottom = 6.dp),
+    ) {
+        Text(
+            DesktopStrings["d_settings_elsewhere_title", "Looking for something else?"],
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+        )
+        current.neighbours.forEach { cat ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .desktopRowClickable(onClick = { onOpen(cat) })
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(cat.icon, null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    cat.title(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(BitChordIcons.ChevronRight, null, tint = DesktopSecondary.copy(alpha = 0.7f), modifier = Modifier.size(19.dp))
+            }
+        }
+    }
 }
 
 @Composable

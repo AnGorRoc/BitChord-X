@@ -472,4 +472,12 @@
     <string name="greeting_evening">こんばんは</string>
     <string name="top_picks_for_you">あなたへのおすすめ</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">ほかの設定をお探しですか？</string>
+    <string name="d_settings_cluster_listening">リスニング</string>
+    <string name="d_settings_cluster_look">外観とプレーヤー</string>
+    <string name="d_settings_cluster_library">ライブラリとデータ</string>
+    <string name="d_settings_search_results_one">%d件の設定</string>
+    <string name="d_settings_search_results_other">%d件の設定</string>
+    <string name="d_settings_search_approximate_one">完全一致なし · 近い設定 %d件</string>
+    <string name="d_settings_search_approximate_other">完全一致なし · 近い設定 %d件</string>
 </resources>

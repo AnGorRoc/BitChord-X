@@ -473,4 +473,12 @@
     <string name="offline_mode">Offline mode</string>
     <string name="greeting_evening">Good evening</string>
     <string name="top_picks_for_you">Top Picks for You</string>
+    <string name="d_settings_elsewhere_title">Looking for something else?</string>
+    <string name="d_settings_cluster_listening">Listening</string>
+    <string name="d_settings_cluster_look">Look &amp; player</string>
+    <string name="d_settings_cluster_library">Library &amp; data</string>
+    <string name="d_settings_search_results_one">%d setting</string>
+    <string name="d_settings_search_results_other">%d settings</string>
+    <string name="d_settings_search_approximate_one">No exact match · %d similar setting</string>
+    <string name="d_settings_search_approximate_other">No exact match · %d similar settings</string>
 </resources>

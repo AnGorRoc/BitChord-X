@@ -948,4 +948,12 @@
     <string name="feedback_hours_ago">%d ชม. ที่แล้ว</string>
     <string name="feedback_days_ago">%d วันที่แล้ว</string>
     <string name="feedback_name_hint_pc">คำตอบจะทักทายคุณด้วยชื่อนี้ ชื่อนี้จะอยู่บนคอมพิวเตอร์เครื่องนี้และไม่ถูกส่งไปที่อื่น ว่างไว้เพื่อใช้ชื่อแรกของบัญชีคุณ</string>
+    <string name="d_settings_elsewhere_title">กำลังหาอย่างอื่นอยู่ใช่ไหม</string>
+    <string name="d_settings_cluster_listening">การฟัง</string>
+    <string name="d_settings_cluster_look">รูปลักษณ์และเครื่องเล่น</string>
+    <string name="d_settings_cluster_library">คลังเพลงและข้อมูล</string>
+    <string name="d_settings_search_results_one">การตั้งค่า %d รายการ</string>
+    <string name="d_settings_search_results_other">การตั้งค่า %d รายการ</string>
+    <string name="d_settings_search_approximate_one">ไม่พบที่ตรงกันทุกคำ · การตั้งค่าที่ใกล้เคียง %d รายการ</string>
+    <string name="d_settings_search_approximate_other">ไม่พบที่ตรงกันทุกคำ · การตั้งค่าที่ใกล้เคียง %d รายการ</string>
 </resources>
