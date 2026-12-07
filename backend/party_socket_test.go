@@ -297,3 +297,44 @@ func TestMembersFrameIsOrderedByJoin(t *testing.T) {
 		t.Fatalf("members in order %v, want %v", names, want)
 	}
 }
+
+// An app that reconnects before the server notices its old socket died has two sockets for one
+// member for a moment; the new one closes the old. The old one's clean-up must not mark the
+// member away: it is connected, through the new socket.
+func TestReplacedSocketDoesNotMarkMemberAway(t *testing.T) {
+	ts := setupTestServer()
+	defer ts.Close()
+	code, token := createTestParty(t, ts.URL, "host")
+	first := dialParty(t, ts.URL, code, token)
+	defer first.Close()
+	readUntil(t, first, "welcome", func(f map[string]interface{}) bool { return f["type"] == protocol.FrameWelcome })
+
+	second := dialParty(t, ts.URL, code, token)
+	defer second.Close()
+	readUntil(t, second, "welcome", func(f map[string]interface{}) bool { return f["type"] == protocol.FrameWelcome })
+	// The server closes the first socket once the second is attached.
+	_ = first.SetReadDeadline(time.Now().Add(3 * time.Second))
+	for {
+		if _, _, err := first.ReadMessage(); err != nil {
+			break
+		}
+	}
+	time.Sleep(150 * time.Millisecond) // let the first socket's clean-up run
+
+	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/parties/"+code, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("snapshot: %v %v", res, err)
+	}
+	defer res.Body.Close()
+	var snapshot map[string]interface{}
+	_ = json.NewDecoder(res.Body).Decode(&snapshot)
+	members, _ := snapshot["members"].([]interface{})
+	if len(members) != 1 {
+		t.Fatalf("members = %v", members)
+	}
+	if connected, _ := members[0].(map[string]interface{})["connected"].(bool); !connected {
+		t.Fatalf("the host is connected through its new socket but shows as away: %v", members[0])
+	}
+}

@@ -1524,8 +1524,15 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 
 	// Read loop
 	defer func() {
-		hubInst.Detach(p.Code, member.MemberId, sc)
+		current := hubInst.Detach(p.Code, member.MemberId, sc)
 		_ = sc.Close()
+		if !current {
+			// A newer socket of this member took over (the app reconnected before this one was
+			// noticed dead, and Attach closed this one). The member is connected through that
+			// socket: marking it away here showed a connected device as gone to everyone, and
+			// a party whose only device reconnected this way counted as empty and was swept.
+			return
+		}
 
 		p.Lock()
 		p.MarkConnected(member, false)
