@@ -1902,10 +1902,11 @@ func stateFrame(p *party.Party) map[string]interface{} {
 
 func activityFrame(member *party.Member, action string, frame map[string]interface{}) map[string]interface{} {
 	detail := action
+	// Titles are the sender's own words, sent on to everybody: cleaned as a queued track's are.
 	trackTitle := func(raw interface{}) string {
 		track, _ := raw.(map[string]interface{})
 		title, _ := track["title"].(string)
-		return title
+		return party.CleanText(title, 120)
 	}
 	switch action {
 	case protocol.ActionSetTrack:
@@ -1931,7 +1932,18 @@ func activityFrame(member *party.Member, action string, frame map[string]interfa
 	case protocol.ActionSeek: detail = "Changed the playback position"
 	case protocol.ActionKick: detail = "Removed a listener from the party"
 	case protocol.ActionSetMaxMembers: detail = "Changed the party size"
-	case protocol.ActionSetAutoplay: detail = "Changed AutoPlay"
+	case protocol.ActionSetAutoplay:
+		if enabled, ok := frame["enabled"].(bool); ok && enabled {
+			detail = "Turned AutoPlay on"
+		} else {
+			detail = "Turned AutoPlay off"
+		}
+	case protocol.ActionSetHostOnlyControl:
+		if enabled, ok := frame["enabled"].(bool); ok && enabled {
+			detail = "Made the host the only one who controls the music"
+		} else {
+			detail = "Let everyone control the music"
+		}
 	case protocol.ActionSetListening:
 		if enabled, ok := frame["enabled"].(bool); ok && !enabled {
 			detail = "Switched to listening through the host"

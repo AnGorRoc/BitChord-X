@@ -66,6 +66,12 @@ func cleanAndTruncate(s string, maxRunes int) string {
 	return strings.TrimSpace(b.String())
 }
 
+// CleanText is what the server keeps of free text a client sent: no control or direction-override
+// characters, at most maxRunes runes, trimmed.
+func CleanText(s string, maxRunes int) string {
+	return cleanAndTruncate(s, maxRunes)
+}
+
 func TrackFromWire(raw map[string]interface{}) *Track {
 	if raw == nil {
 		return nil
