@@ -31,7 +31,8 @@ object MusicHaptics {
 
     private const val TAG = "MusicHaptics"
     private const val CACHE_DIR = "music_haptics"
-    private const val CACHE_VERSION = 1
+    /** 2: además de graves y agudos, los rasgos de Percusión y Melodía. */
+    private const val CACHE_VERSION = 2
 
     /** Si el análisis quedó corto (streaming todavía bajando), se reintenta cada 15 s. */
     private const val RETRY_MS = 15_000L
@@ -77,9 +78,37 @@ object MusicHaptics {
     /** Sensibilidad de 0 a 1: rearma el patrón con las bandas guardadas, sin re-analizar. */
     fun setSensitivity(value: Float) {
         AppSettings.setMusicHapticsSensitivity(value)
+        refreshPattern()
+    }
+
+    /** Modo: 0 Todo, 1 Percusión, 2 Melodía. Tampoco re-analiza. */
+    fun setMode(value: Int) {
+        AppSettings.setMusicHapticsMode(value)
+        refreshPattern()
+    }
+
+    /** Instrumentos del modo Percusión. */
+    fun setKick(value: Boolean) { AppSettings.setMusicHapticsKick(value); refreshPattern() }
+    fun setSub808(value: Boolean) { AppSettings.setMusicHapticsSub808(value); refreshPattern() }
+    fun setSnare(value: Boolean) { AppSettings.setMusicHapticsSnare(value); refreshPattern() }
+    fun setHats(value: Boolean) { AppSettings.setMusicHapticsHats(value); refreshPattern() }
+
+    /** Rearma el patrón de la canción actual con lo elegido en Ajustes y lo aplica ya. */
+    private fun refreshPattern() {
         lastBands?.let { (id, bands) -> applyBands(id, bands, lastComplete) }
         resyncNow()
     }
+
+    private fun options() = MusicHapticsAnalyzer.Options(
+        mode = MusicHapticsAnalyzer.Mode.entries.getOrElse(AppSettings.musicHapticsMode.value) {
+            MusicHapticsAnalyzer.Mode.ALL
+        },
+        sensitivity = AppSettings.musicHapticsSensitivity.value,
+        kick = AppSettings.musicHapticsKick.value,
+        sub808 = AppSettings.musicHapticsSub808.value,
+        snare = AppSettings.musicHapticsSnare.value,
+        hats = AppSettings.musicHapticsHats.value,
+    )
 
     private fun resyncNow() {
         val player = playerRef?.get() ?: return
@@ -97,7 +126,7 @@ object MusicHaptics {
     private fun applyBands(id: String, bands: MusicHapticsAnalyzer.Bands, complete: Boolean) {
         lastBands = id to bands
         lastComplete = complete
-        val pattern = MusicHapticsAnalyzer.pattern(bands, AppSettings.musicHapticsSensitivity.value)
+        val pattern = MusicHapticsAnalyzer.pattern(bands, options())
         MusicHapticsSync.setPattern(id, bands.startMs, pattern, complete)
     }
 
@@ -197,9 +226,9 @@ object MusicHaptics {
             if (input.readInt() != CACHE_VERSION) return null
             val startMs = input.readLong()
             val blocks = input.readInt()
-            val bass = ByteArray(blocks).also { input.readFully(it) }
-            val treble = ByteArray(blocks).also { input.readFully(it) }
-            MusicHapticsAnalyzer.Bands(startMs, bass, treble)
+            // Mismo orden que [MusicHapticsAnalyzer.Bands.all].
+            val a = List(8) { ByteArray(blocks).also { input.readFully(it) } }
+            MusicHapticsAnalyzer.Bands(startMs, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])
         }
     }.getOrNull()
 
@@ -212,8 +241,7 @@ object MusicHaptics {
                 out.writeInt(CACHE_VERSION)
                 out.writeLong(bands.startMs)
                 out.writeInt(bands.blocks)
-                out.write(bands.bass)
-                out.write(bands.treble)
+                bands.all().forEach { out.write(it) }
             }
             temp.renameTo(file)
         }.onFailure { Log.w(TAG, "No se pudo guardar el análisis", it) }

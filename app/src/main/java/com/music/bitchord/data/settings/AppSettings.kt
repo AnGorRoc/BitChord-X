@@ -540,6 +540,15 @@ object AppSettings {
     /** Cuántos golpes y graves detecta, de 0 a 1 (0.5 por defecto). */
     val musicHapticsSensitivity = MutableStateFlow(0.5f)
 
+    /** Qué sigue la vibración: 0 Todo, 1 Percusión, 2 Melodía. */
+    val musicHapticsMode = MutableStateFlow(0)
+
+    /** Instrumentos del modo Percusión. Los hats vienen apagados: son demasiados golpes. */
+    val musicHapticsKick = MutableStateFlow(true)
+    val musicHapticsSub808 = MutableStateFlow(true)
+    val musicHapticsSnare = MutableStateFlow(true)
+    val musicHapticsHats = MutableStateFlow(false)
+
     /** Show the output / Listen Together pill under the player's transport. */
     val showListenTogetherButton = MutableStateFlow(true)
 
@@ -1341,6 +1350,11 @@ object AppSettings {
         musicHaptics.value = prefs.getBoolean(KEY_MUSIC_HAPTICS, false)
         musicHapticsIntensity.value = prefs.getFloat(KEY_MUSIC_HAPTICS_INTENSITY, 1f).coerceIn(0.2f, 1f)
         musicHapticsSensitivity.value = prefs.getFloat(KEY_MUSIC_HAPTICS_SENSITIVITY, 0.5f).coerceIn(0f, 1f)
+        musicHapticsMode.value = prefs.getInt(KEY_MUSIC_HAPTICS_MODE, 0).coerceIn(0, 2)
+        musicHapticsKick.value = prefs.getBoolean(KEY_MUSIC_HAPTICS_KICK, true)
+        musicHapticsSub808.value = prefs.getBoolean(KEY_MUSIC_HAPTICS_808, true)
+        musicHapticsSnare.value = prefs.getBoolean(KEY_MUSIC_HAPTICS_SNARE, true)
+        musicHapticsHats.value = prefs.getBoolean(KEY_MUSIC_HAPTICS_HATS, false)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, true)
         deviceVisible.value = prefs.getBoolean(KEY_DEVICE_VISIBLE, true)
         deviceAcceptsControl.value = prefs.getBoolean(KEY_DEVICE_ACCEPTS_CONTROL, true)
@@ -1941,6 +1955,31 @@ object AppSettings {
     fun setMusicHapticsSensitivity(value: Float) {
         musicHapticsSensitivity.value = value.coerceIn(0f, 1f)
         prefs.edit().putFloat(KEY_MUSIC_HAPTICS_SENSITIVITY, musicHapticsSensitivity.value).apply()
+    }
+
+    fun setMusicHapticsMode(value: Int) {
+        musicHapticsMode.value = value.coerceIn(0, 2)
+        prefs.edit().putInt(KEY_MUSIC_HAPTICS_MODE, musicHapticsMode.value).apply()
+    }
+
+    fun setMusicHapticsKick(value: Boolean) {
+        musicHapticsKick.value = value
+        prefs.edit().putBoolean(KEY_MUSIC_HAPTICS_KICK, value).apply()
+    }
+
+    fun setMusicHapticsSub808(value: Boolean) {
+        musicHapticsSub808.value = value
+        prefs.edit().putBoolean(KEY_MUSIC_HAPTICS_808, value).apply()
+    }
+
+    fun setMusicHapticsSnare(value: Boolean) {
+        musicHapticsSnare.value = value
+        prefs.edit().putBoolean(KEY_MUSIC_HAPTICS_SNARE, value).apply()
+    }
+
+    fun setMusicHapticsHats(value: Boolean) {
+        musicHapticsHats.value = value
+        prefs.edit().putBoolean(KEY_MUSIC_HAPTICS_HATS, value).apply()
     }
 
     fun setShowListenTogetherButton(value: Boolean) {
@@ -3105,6 +3144,11 @@ object AppSettings {
     private const val KEY_MUSIC_HAPTICS = "music_haptics"
     private const val KEY_MUSIC_HAPTICS_INTENSITY = "music_haptics_intensity"
     private const val KEY_MUSIC_HAPTICS_SENSITIVITY = "music_haptics_sensitivity"
+    private const val KEY_MUSIC_HAPTICS_MODE = "music_haptics_mode"
+    private const val KEY_MUSIC_HAPTICS_KICK = "music_haptics_kick"
+    private const val KEY_MUSIC_HAPTICS_808 = "music_haptics_808"
+    private const val KEY_MUSIC_HAPTICS_SNARE = "music_haptics_snare"
+    private const val KEY_MUSIC_HAPTICS_HATS = "music_haptics_hats"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_DEVICE_VISIBLE = "device_visible"
     private const val KEY_DEVICE_ACCEPTS_CONTROL = "device_accepts_control"
