@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
-	"encoding/base64"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -390,7 +390,7 @@ func dashboardCSP(nonce string) string {
 func serveDashboard(w http.ResponseWriter, r *http.Request) {
 	raw := make([]byte, 16)
 	_, _ = rand.Read(raw)
-	nonce := base64.StdEncoding.EncodeToString(raw)
+	nonce := base64.RawURLEncoding.EncodeToString(raw)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Security-Policy", dashboardCSP(nonce))

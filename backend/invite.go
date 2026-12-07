@@ -151,10 +151,12 @@ type invitePageData struct {
 	IsFull      bool
 }
 
+// newNonce is URL-safe base64 without padding: standard base64's "+" comes out of the template as
+// "&#43;", which a browser decodes but which no longer reads as the nonce the policy names.
 func newNonce() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
-	return base64.StdEncoding.EncodeToString(b)
+	return base64.RawURLEncoding.EncodeToString(b)
 }
 
 func handleInviteLogo(w http.ResponseWriter, r *http.Request) {

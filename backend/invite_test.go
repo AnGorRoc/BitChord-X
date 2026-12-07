@@ -72,14 +72,18 @@ func TestInvitePageScriptMatchesItsPolicy(t *testing.T) {
 	defer ts.Close()
 	code, _ := createTestParty(t, ts.URL, "Ana")
 
-	res, page := getInvite(t, ts.URL+"/invite/"+code, "")
-	policy := regexp.MustCompile(`'nonce-([^']+)'`).FindStringSubmatch(res.Header.Get("Content-Security-Policy"))
-	if policy == nil {
-		t.Fatalf("no script nonce in the policy: %q", res.Header.Get("Content-Security-Policy"))
+	// Many loads: a nonce the template escapes (standard base64's "+") showed up in one in a few.
+	for i := 0; i < 64; i++ {
+		res, page := getInvite(t, ts.URL+"/invite/"+code, "")
+		policy := regexp.MustCompile(`'nonce-([^']+)'`).FindStringSubmatch(res.Header.Get("Content-Security-Policy"))
+		if policy == nil {
+			t.Fatalf("no script nonce in the policy: %q", res.Header.Get("Content-Security-Policy"))
+		}
+		if !strings.Contains(page, `<script nonce="`+policy[1]+`">`) {
+			t.Fatalf("the script does not carry the policy's nonce %s", policy[1])
+		}
 	}
-	if !strings.Contains(page, `<script nonce="`+policy[1]+`">`) {
-		t.Fatalf("the script does not carry the policy's nonce %s", policy[1])
-	}
+	res, _ := getInvite(t, ts.URL+"/invite/"+code, "")
 	if strings.Contains(res.Header.Get("Content-Security-Policy"), "script-src 'unsafe-inline'") {
 		t.Fatalf("inline script is allowed")
 	}
