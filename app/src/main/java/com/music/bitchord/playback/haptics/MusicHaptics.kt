@@ -5,13 +5,11 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import android.widget.Toast
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.smart.LocalAudioSource
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -26,8 +24,8 @@ import java.util.concurrent.Executors
  * decide qué canción analizar, en un hilo aparte, y el resultado queda en disco
  * (un archivo chiquito por canción, en la caché de la app) para no repetirlo.
  *
- * ETAPA 1: todavía no vibra. Con el interruptor de prueba de Ajustes › Avanzado
- * prendido, analiza la canción que suena y muestra cuánto tardó.
+ * Se prende con [AppSettings.musicHaptics] (Ajustes › Audio y reproducción); la
+ * vibración en sí la manda [MusicHapticsSync].
  */
 object MusicHaptics {
 
@@ -58,27 +56,49 @@ object MusicHaptics {
     /** Canción que se está analizando; el hilo de fondo la mira para cortar si cambió. */
     @Volatile private var wantedId: String? = null
 
-    private val _testEnabled = MutableStateFlow(false)
+    /** Bandas de la última canción analizada, para rearmar el patrón si cambia la sensibilidad. */
+    private var lastBands: Pair<String, MusicHapticsAnalyzer.Bands>? = null
+    private var lastComplete = false
 
-    /** PRUEBA TEMPORAL (etapa 2): analizar y vibrar con lo que suena. No se guarda. */
-    val testEnabled: StateFlow<Boolean> = _testEnabled
+    private val enabled: Boolean get() = AppSettings.musicHaptics.value
 
-    fun setTestEnabled(enabled: Boolean) {
-        _testEnabled.value = enabled
-        val player = playerRef?.get()
-        val context = contextRef
-        if (enabled && player != null && context != null) {
-            MusicHapticsSync.resync(context, player, check(player))
-        } else {
-            MusicHapticsSync.stop()
-        }
+    /** Interruptor "Vibrar con la música" (desde Ajustes, hilo principal). */
+    fun setEnabled(value: Boolean) {
+        AppSettings.setMusicHaptics(value)
+        if (value) resyncNow() else MusicHapticsSync.stop()
+    }
+
+    /** Intensidad de 0.2 a 1: se aplica en la próxima ventana, sin re-analizar. */
+    fun setIntensity(value: Float) {
+        AppSettings.setMusicHapticsIntensity(value)
+        resyncNow()
+    }
+
+    /** Sensibilidad de 0 a 1: rearma el patrón con las bandas guardadas, sin re-analizar. */
+    fun setSensitivity(value: Float) {
+        AppSettings.setMusicHapticsSensitivity(value)
+        lastBands?.let { (id, bands) -> applyBands(id, bands, lastComplete) }
+        resyncNow()
+    }
+
+    private fun resyncNow() {
+        val player = playerRef?.get() ?: return
+        val context = contextRef ?: return
+        if (enabled) MusicHapticsSync.resync(context, player, check(player))
     }
 
     /** Lo llama [PlaybackService] en cada evento del reproductor activo (hilo principal). */
     fun onPlayerEvents(context: Context, player: Player) {
         contextRef = context.applicationContext
         if (playerRef?.get() !== player) playerRef = WeakReference(player)
-        if (_testEnabled.value) MusicHapticsSync.resync(context, player, check(player))
+        if (enabled) MusicHapticsSync.resync(context, player, check(player))
+    }
+
+    private fun applyBands(id: String, bands: MusicHapticsAnalyzer.Bands, complete: Boolean) {
+        lastBands = id to bands
+        lastComplete = complete
+        val pattern = MusicHapticsAnalyzer.pattern(bands, AppSettings.musicHapticsSensitivity.value)
+        MusicHapticsSync.setPattern(id, bands.startMs, pattern, complete)
     }
 
     /**
@@ -97,7 +117,7 @@ object MusicHaptics {
         // Streaming: el analizador lee solo la caché, así que espera a que la canción
         // termine de bajar en vez de analizar un pedazo.
         if (!LocalAudioSource.isLocal(uri) && readCache(context, id) == null && !AudioCache.isFullyCached(uri)) {
-            waitForDownload(context, id)
+            waitForDownload(id)
             return id
         }
         if (id == lastAttemptId && SystemClock.elapsedRealtime() - lastAttemptAt < RETRY_MS) return id
@@ -117,20 +137,17 @@ object MusicHaptics {
         return id
     }
 
-    /** Avisa una vez por canción y vuelve a mirar cada [WAIT_MS] si ya bajó. */
-    private fun waitForDownload(context: Context, id: String) {
+    /** Anota una vez por canción y vuelve a mirar cada [WAIT_MS] si ya bajó. */
+    private fun waitForDownload(id: String) {
         if (waitingId != id) {
             waitingId = id
             Log.i(TAG, "$id: esperando que termine de bajar")
-            if (_testEnabled.value) {
-                Toast.makeText(context, "Esperando que termine de bajar la canción…", Toast.LENGTH_SHORT).show()
-            }
         }
         main.removeCallbacks(recheck)
         main.postDelayed(recheck, WAIT_MS)
     }
 
-    private val recheck = Runnable { if (_testEnabled.value) playerRef?.get()?.let { check(it) } }
+    private val recheck = Runnable { if (enabled) playerRef?.get()?.let { check(it) } }
 
     private fun finished(
         context: Context,
@@ -143,30 +160,25 @@ object MusicHaptics {
     ) {
         runningId = null
 
-        val message = if (bands == null) {
-            "No se pudo leer el audio (¿streaming sin cachear?)"
+        if (bands == null) {
+            Log.i(TAG, "$id: no se pudo leer el audio")
         } else {
-            val pattern = MusicHapticsAnalyzer.pattern(bands, 0.5f)
-            MusicHapticsSync.setPattern(id, bands.startMs, pattern, complete)
-            val taps = pattern.count { it == 255 }
-            val bass = pattern.count { it in 1..254 }
-            val pauses = pattern.size - taps - bass
-            (if (fromCache) "De la caché" else "Analizada") +
-                " en $tookMs ms · ${bands.coveredMs / 1000} de ${durationMs / 1000} s" +
-                (if (complete) "" else " (incompleta, se reintenta)") +
-                "\ntoques $taps · graves $bass · pausas $pauses"
+            applyBands(id, bands, complete)
+            Log.i(
+                TAG,
+                "$id: ${if (fromCache) "de la caché" else "analizada"} en $tookMs ms · " +
+                    "${bands.coveredMs / 1000} de ${durationMs / 1000} s",
+            )
         }
-        Log.i(TAG, "$id: $message")
-        if (_testEnabled.value) Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         // Si mientras tanto cambió la canción, analizar la nueva; si no, empezar a vibrar.
         val player = playerRef?.get()
         if (wantedId != id) {
             player?.let { check(it) }
-        } else if (player != null && _testEnabled.value) {
+        } else if (player != null && enabled) {
             MusicHapticsSync.resync(context, player, id)
         }
         if (wantedId == id && !complete) {
-            main.postDelayed({ if (_testEnabled.value) playerRef?.get()?.let { check(it) } }, RETRY_MS)
+            main.postDelayed({ if (enabled) playerRef?.get()?.let { check(it) } }, RETRY_MS)
         }
     }
 

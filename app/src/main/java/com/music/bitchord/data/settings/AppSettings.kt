@@ -531,6 +531,15 @@ object AppSettings {
     /** Put the playing track's codec, bitrate and sample rate on the player. */
     val showNerdStats = MutableStateFlow(false)
 
+    /** "Vibrar con la música": el celu vibra al ritmo de la canción. Apagado por defecto. */
+    val musicHaptics = MutableStateFlow(false)
+
+    /** Qué tan fuerte vibra, de 0.2 a 1. */
+    val musicHapticsIntensity = MutableStateFlow(1f)
+
+    /** Cuántos golpes y graves detecta, de 0 a 1 (0.5 por defecto). */
+    val musicHapticsSensitivity = MutableStateFlow(0.5f)
+
     /** Show the output / Listen Together pill under the player's transport. */
     val showListenTogetherButton = MutableStateFlow(true)
 
@@ -1329,6 +1338,9 @@ object AppSettings {
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
+        musicHaptics.value = prefs.getBoolean(KEY_MUSIC_HAPTICS, false)
+        musicHapticsIntensity.value = prefs.getFloat(KEY_MUSIC_HAPTICS_INTENSITY, 1f).coerceIn(0.2f, 1f)
+        musicHapticsSensitivity.value = prefs.getFloat(KEY_MUSIC_HAPTICS_SENSITIVITY, 0.5f).coerceIn(0f, 1f)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, true)
         deviceVisible.value = prefs.getBoolean(KEY_DEVICE_VISIBLE, true)
         deviceAcceptsControl.value = prefs.getBoolean(KEY_DEVICE_ACCEPTS_CONTROL, true)
@@ -1914,6 +1926,21 @@ object AppSettings {
     fun setShowNerdStats(value: Boolean) {
         showNerdStats.value = value
         prefs.edit().putBoolean(KEY_NERD_STATS, value).apply()
+    }
+
+    fun setMusicHaptics(value: Boolean) {
+        musicHaptics.value = value
+        prefs.edit().putBoolean(KEY_MUSIC_HAPTICS, value).apply()
+    }
+
+    fun setMusicHapticsIntensity(value: Float) {
+        musicHapticsIntensity.value = value.coerceIn(0.2f, 1f)
+        prefs.edit().putFloat(KEY_MUSIC_HAPTICS_INTENSITY, musicHapticsIntensity.value).apply()
+    }
+
+    fun setMusicHapticsSensitivity(value: Float) {
+        musicHapticsSensitivity.value = value.coerceIn(0f, 1f)
+        prefs.edit().putFloat(KEY_MUSIC_HAPTICS_SENSITIVITY, musicHapticsSensitivity.value).apply()
     }
 
     fun setShowListenTogetherButton(value: Boolean) {
@@ -3075,6 +3102,9 @@ object AppSettings {
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
+    private const val KEY_MUSIC_HAPTICS = "music_haptics"
+    private const val KEY_MUSIC_HAPTICS_INTENSITY = "music_haptics_intensity"
+    private const val KEY_MUSIC_HAPTICS_SENSITIVITY = "music_haptics_sensitivity"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_DEVICE_VISIBLE = "device_visible"
     private const val KEY_DEVICE_ACCEPTS_CONTROL = "device_accepts_control"

@@ -2,6 +2,7 @@ package com.music.bitchord.playback.haptics
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -12,7 +13,9 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import androidx.media3.common.Player
+import com.music.bitchord.data.settings.AppSettings
 import java.lang.ref.WeakReference
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
@@ -48,6 +51,7 @@ object MusicHapticsSync {
 
     private val main = Handler(Looper.getMainLooper())
     private var vibrator: Vibrator? = null
+    private var audioManager: AudioManager? = null
     private var playerRef: WeakReference<Player>? = null
 
     // Patrón de la canción que suena: una amplitud (0–255) por bloque de 20 ms.
@@ -76,6 +80,7 @@ object MusicHapticsSync {
     /** Vuelve a armar la vibración desde la posición actual (o la corta si no corresponde). */
     fun resync(context: Context, player: Player, currentId: String?) {
         if (vibrator == null) vibrator = vibratorOf(context.applicationContext)
+        if (audioManager == null) audioManager = context.applicationContext.getSystemService(AudioManager::class.java)
         if (playerRef?.get() !== player) playerRef = WeakReference(player)
         main.removeCallbacks(tick)
 
@@ -106,6 +111,13 @@ object MusicHapticsSync {
         val vib = vibrator ?: return
         if (!player.isPlaying) {
             stop()
+            return
+        }
+        // En modo silencio no vibra, pero sigue mirando por si lo sacan.
+        if (audioManager?.ringerMode == AudioManager.RINGER_MODE_SILENT) {
+            if (vibrating) vib.cancel()
+            vibrating = false
+            main.postDelayed(tick, TICK_MS)
             return
         }
         val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
@@ -166,7 +178,10 @@ object MusicHapticsSync {
             realStart = realEnd
         }
         if (vib.hasAmplitudeControl()) {
-            return VibrationEffect.createWaveform(timings, amps.toIntArray(), -1)
+            // Intensidad elegida en Ajustes (0.2 a 1); lo que vibra nunca baja a 0.
+            val k = AppSettings.musicHapticsIntensity.value
+            val scaled = IntArray(amps.size) { if (amps[it] == 0) 0 else (amps[it] * k).roundToInt().coerceIn(1, 255) }
+            return VibrationEffect.createWaveform(timings, scaled, -1)
         }
         // Sin control de amplitud: apagado/prendido. El patrón empieza siempre apagado.
         val onOff = ArrayList<Long>()

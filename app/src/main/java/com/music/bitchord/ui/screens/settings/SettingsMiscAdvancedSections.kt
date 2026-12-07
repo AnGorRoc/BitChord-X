@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.AppIcon
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
-import com.music.bitchord.playback.haptics.MusicHaptics
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.languageDisplayNameRes
 import com.music.bitchord.ui.icons.SfIcons
@@ -179,19 +178,6 @@ internal fun SettingsAdvancedSection(search: SettingsSearch) {
                     )
                 },
                 onClick = { AppSettings.setShowNerdStats(!nerdStats) },
-            )
-        }
-        // PRUEBA TEMPORAL de "Vibrar con la música" (etapa 2: sincronizador); se reemplaza en la etapa 3.
-        row("Prueba: vibrar con la música", "vibrar", "haptics", "vibration") {
-            val analysisTest by MusicHaptics.testEnabled.collectAsStateWithLifecycle()
-            SettingsRow(
-                icon = SfIcons.Waves,
-                title = "Prueba: vibrar con la música",
-                subtitle = "Temporal. Analiza la canción que suena y vibra al ritmo.",
-                trailing = {
-                    IosSwitch(checked = analysisTest, onCheckedChange = MusicHaptics::setTestEnabled)
-                },
-                onClick = { MusicHaptics.setTestEnabled(!analysisTest) },
             )
         }
     }
