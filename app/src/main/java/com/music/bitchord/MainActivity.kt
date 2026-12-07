@@ -6950,10 +6950,12 @@ private fun BitChordApp(
             )
         }
 
-        com.music.bitchord.ui.components.TelemetryDialogHost(hazeState)
+        com.music.bitchord.ui.components.TelemetryDialogHost()
         val telemetryNoticeSeen by AppSettings.telemetryNoticeSeen.collectAsStateWithLifecycle()
-        LaunchedEffect(telemetryNoticeSeen) {
-            if (!telemetryNoticeSeen) com.music.bitchord.ui.components.TelemetryPrompts.showNoticeIfNew()
+        // Held until the welcome has finished sliding away, like the update
+        // notice: on a first run it comes up over the app, not the landing.
+        LaunchedEffect(telemetryNoticeSeen, onboardingVisible) {
+            if (!telemetryNoticeSeen && !onboardingVisible) com.music.bitchord.ui.components.TelemetryPrompts.showNoticeIfNew()
         }
 
         confirmOptIn?.let { kind ->

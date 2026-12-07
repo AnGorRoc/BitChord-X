@@ -16,8 +16,11 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,6 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
@@ -91,21 +98,41 @@ private fun telemetryLevelIcon(level: TelemetryLevel): ImageVector = when (level
     TelemetryLevel.OFF -> Icons.Rounded.Block
 }
 
-/** The telemetry dialogs, in the card the Spotify import uses. */
+/**
+ * The telemetry dialogs, in a window of their own with the plain card the
+ * theme and confirmation alerts use: the page behind is blurred by the system
+ * where it can be, dimmed where not, and the card is solid rather than a frost
+ * of what is under it.
+ */
 @Composable
-fun TelemetryDialogHost(hazeState: HazeState) {
+fun TelemetryDialogHost() {
     val prompt by TelemetryPrompts.current.collectAsStateWithLifecycle()
     val level by AppSettings.telemetryLevel.collectAsStateWithLifecycle()
     val close = { TelemetryPrompts.current.value = null }
-    // Back closes the dialog instead of leaving the app underneath it.
-    androidx.activity.compose.BackHandler(enabled = prompt != null, onBack = close)
+    if (prompt == null) return
 
+    // One window for the three, so going from the notice to the picker swaps
+    // the card inside it instead of closing one window and opening another.
+    // Back closes it like a tap outside the card.
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        // The scaffold draws its own scrim; the platform's would double it.
+        SideEffect { window?.setDimAmount(0f) }
+        TelemetryPromptCard(prompt, level, close)
+    }
+}
+
+@Composable
+private fun TelemetryPromptCard(prompt: TelemetryPrompt?, level: TelemetryLevel, close: () -> Unit) {
     when (val p = prompt) {
         null -> Unit
 
         TelemetryPrompt.Notice -> {
             val seen = { AppSettings.markTelemetryNoticeSeen() }
-            AlertScaffold(hazeState = hazeState, onDismiss = { seen(); close() }) {
+            TelemetryAlert(onDismiss = { seen(); close() }) {
                 DialogHeading(
                     icon = Icons.Rounded.Security,
                     title = stringResource(R.string.telemetry_notice_title),
@@ -121,7 +148,7 @@ fun TelemetryDialogHost(hazeState: HazeState) {
         }
 
         TelemetryPrompt.Picker -> {
-            AlertScaffold(hazeState = hazeState, onDismiss = close) {
+            TelemetryAlert(onDismiss = close) {
                 DialogHeading(
                     icon = Icons.Rounded.Security,
                     title = stringResource(R.string.telemetry_diagnostics),
@@ -158,7 +185,7 @@ fun TelemetryDialogHost(hazeState: HazeState) {
             }
         }
 
-        is TelemetryPrompt.Plea -> AlertScaffold(hazeState = hazeState, onDismiss = close) {
+        is TelemetryPrompt.Plea -> TelemetryAlert(onDismiss = close) {
             DialogHeading(
                 icon = Icons.Rounded.Favorite,
                 title = stringResource(R.string.telemetry_plea_title),
@@ -185,6 +212,12 @@ fun TelemetryDialogHost(hazeState: HazeState) {
             )
         }
     }
+}
+
+/** The plain card, in the window [TelemetryDialogHost] opens: nothing in it for Haze to frost. */
+@Composable
+private fun TelemetryAlert(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    AlertScaffold(hazeState = remember { HazeState() }, onDismiss = onDismiss, frosted = false, content = content)
 }
 
 /** An icon, a title and a paragraph, centred: the head of every dialog in this style. */
