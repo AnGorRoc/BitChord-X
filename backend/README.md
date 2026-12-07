@@ -326,6 +326,11 @@ titles, device names), so escaping is not the only defence: a spot it misses
 cannot run code with the admin's credentials. Keep new markup free of inline
 `on…=` handlers; the policy blocks them.
 
+`GET /api/admin/parties/list` (also on the dashboard's Listen Together page)
+lists the live parties without names or songs: the code cut to two
+characters, playing / paused / idle, people and devices (connected, away,
+listening through another device), queue length, rules and age.
+
 Someone else's ticket is a `404`, the same as one that does not exist. Origins
 follow the telemetry rule: the apps send none, and the web player sends one of
 `JAM_ALLOWED_ORIGINS`. Without `DATABASE_URL` tickets are kept in memory, which

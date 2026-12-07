@@ -133,7 +133,7 @@ func main() {
 	mux.HandleFunc("GET /api/stats/live/badge.svg", handleLiveBadge)
 
 	// Bug reports, ideas and the developer's answers
-	var adminRoutes []func(*http.ServeMux)
+	adminRoutes := []func(*http.ServeMux){registerAdminParties}
 	if config.FeedbackEnabled {
 		svc, err := registerFeedback(mux)
 		if err != nil {
