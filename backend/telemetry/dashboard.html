@@ -952,7 +952,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>
+  <script nonce="{{NONCE}}">
     const PAGES = {
       overview: { title: 'Resumen', desc: 'Estado en vivo, concurrencia, retencion y adopcion de versiones.' },
       errors:   { title: 'Errores y Triage', desc: 'Inspeccion de fallos, dispositivos afectados y resolucion.' },
@@ -1310,8 +1310,8 @@
         <div class="mini-item">
           <div><strong>${esc(e.errorType)}</strong><div class="card-hint">${fmtNum(e.unresolved)} abiertos de ${fmtNum(e.count)} · ${fmtNum(e.affectedInstalls)} dispositivos</div></div>
           <div style="display:flex;gap:6px">
-            <button class="btn sm" onclick="filterByType('${esc(e.errorType)}')">Filtrar</button>
-            ${e.unresolved > 0 ? `<button class="btn sm" onclick="resolveType('${esc(e.errorType)}')">Resolver todo</button>` : ''}
+            <button class="btn sm" type="button" data-err-action="filter" data-type="${esc(e.errorType)}">Filtrar</button>
+            ${e.unresolved > 0 ? `<button class="btn sm" type="button" data-err-action="resolve" data-type="${esc(e.errorType)}">Resolver todo</button>` : ''}
           </div>
         </div>`).join('') : '<div class="card-hint">Sin errores en este rango.</div>';
     }
@@ -1454,6 +1454,14 @@
       if (options.includes(cur)) sel.value = cur;
     }
 
+    // The error type is whatever an app sent, so it travels in a data attribute and never inside
+    // inline script: in an onclick, '&#39;' is decoded back to a quote before the script runs.
+    $('errGroupList').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-err-action]');
+      if (!btn) return;
+      if (btn.dataset.errAction === 'filter') filterByType(btn.dataset.type);
+      else if (btn.dataset.errAction === 'resolve') resolveType(btn.dataset.type);
+    });
     window.filterByType = (t) => { $('errType').value = t; state.errOffset = 0; loadErrors(); };
     window.resolveType = async (t) => {
       await fetch('/api/admin/errors/resolve-type', {

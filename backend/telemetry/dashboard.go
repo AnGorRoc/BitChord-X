@@ -1,7 +1,10 @@
 package telemetry
 
 import (
+	"bytes"
+	"crypto/rand"
 	"crypto/subtle"
+	"encoding/base64"
 	_ "embed"
 	"encoding/json"
 	"net"
@@ -366,11 +369,29 @@ func wantsMarkdown(r *http.Request, defaultFmt string) bool {
 	return defaultFmt == "md"
 }
 
+// dashboardNoncePlaceholder marks the page's one script tag; each response puts a fresh nonce there.
+var dashboardNoncePlaceholder = []byte("{{NONCE}}")
+
+// dashboardCSP lets the page run its own script and nothing else. The page shows text that came
+// from anyone who can reach the public telemetry and feedback endpoints (error types, messages,
+// device names); escaping is the first defence, and this is the one that holds if a spot is
+// missed: no inline handler, injected script or foreign script runs, and nothing can be sent off
+// the admin origin.
+func dashboardCSP(nonce string) string {
+	return "default-src 'self'; script-src 'nonce-" + nonce + "'; style-src 'self' 'unsafe-inline'; " +
+		"img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; " +
+		"base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+}
+
 func serveDashboard(w http.ResponseWriter, r *http.Request) {
+	raw := make([]byte, 16)
+	_, _ = rand.Read(raw)
+	nonce := base64.StdEncoding.EncodeToString(raw)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Security-Policy", dashboardCSP(nonce))
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(dashboardHTML)
+	_, _ = w.Write(bytes.Replace(dashboardHTML, dashboardNoncePlaceholder, []byte(nonce), 1))
 }
 
 func serveLogo(w http.ResponseWriter, r *http.Request) {

@@ -319,6 +319,13 @@ site sent it (`Sec-Fetch-Site`/`Origin`). Without that check, any page could
 drive the dashboard, because the browser attaches the Basic credentials on
 its own.
 
+The dashboard page is served with a Content-Security-Policy whose script
+nonce changes on every load: only the page's own script runs. It shows text
+that anyone reaching the public endpoints can write (error types, ticket
+titles, device names), so escaping is not the only defence: a spot it misses
+cannot run code with the admin's credentials. Keep new markup free of inline
+`on…=` handlers; the policy blocks them.
+
 Someone else's ticket is a `404`, the same as one that does not exist. Origins
 follow the telemetry rule: the apps send none, and the web player sends one of
 `JAM_ALLOWED_ORIGINS`. Without `DATABASE_URL` tickets are kept in memory, which
