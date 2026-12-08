@@ -324,7 +324,7 @@ fun SpotifyLibraryScreen(
         val imported = LocalPlaylistStore.playlists.value.mapNotNull { it.spotifyId }.toSet()
         val due = state.playlists.filter { it.id in imported }
         if (due.isEmpty()) return@LaunchedEffect
-        SpotifySync.start(due)
+        SpotifySync.start(due, automatic = true)
         SpotifyCache.markAutoSynced()
     }
 

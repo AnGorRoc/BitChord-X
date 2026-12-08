@@ -78,7 +78,10 @@ class SpotifySyncService : Service() {
 
     private fun finish(state: SpotifySyncState?) {
         stopForeground(STOP_FOREGROUND_REMOVE)
-        if (state != null) {
+        // An automatic run ends without a word, unless it was cut short by an
+        // error the user would otherwise never learn about.
+        val quiet = SpotifySync.automatic && state !is SpotifySyncState.Aborted
+        if (state != null && !quiet) {
             val manager = getSystemService(NotificationManager::class.java)
             runCatching { manager?.notify(RESULT_NOTIFICATION_ID, buildResult(state)) }
         }
