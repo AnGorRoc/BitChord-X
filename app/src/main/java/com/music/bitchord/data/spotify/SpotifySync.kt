@@ -216,8 +216,8 @@ object SpotifySync {
 
     /**
      * Whether the current (or last) run was started by auto-sync rather than by
-     * the user. The service keeps quiet about how such a run ended: nobody asked
-     * for it, so nobody is waiting on its result.
+     * the user. Such a run gets no foreground service, so no progress or result
+     * notification: nobody asked for it, so nobody is waiting on it.
      */
     @Volatile
     var automatic: Boolean = false
@@ -238,7 +238,9 @@ object SpotifySync {
         lastTarget = target
         _state.value = SpotifySyncState.Running(1, playlists.size, playlists.first(), 0, 0, emptyList(), target)
         job = scope.launch { run(playlists, target) }
-        keepAlive()
+        // Nobody started an automatic run, so nothing in the shade announces it
+        // either; it goes on only while the process lives.
+        if (!automatic) keepAlive()
     }
 
     /** Stops the run; playlists already saved stay. */
