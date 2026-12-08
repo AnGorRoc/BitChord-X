@@ -405,6 +405,14 @@ private fun QuickChoiceSheet(
                     .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (onColorThemes != null) {
+                    Icon(
+                        Icons.Rounded.Brightness4,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(end = 12.dp).size(24.dp),
+                    )
+                }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
@@ -415,34 +423,27 @@ private fun QuickChoiceSheet(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f))
                             .clickable(onClick = onColorThemes)
-                            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            Icons.Rounded.Brightness4,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
                         Text(
                             text = com.music.bitchord.ui.theme.LocalActiveColorTheme.current.theme.displayName(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
-                            modifier = Modifier.padding(start = 6.dp, end = 2.dp),
                         )
                         Icon(
                             Icons.Rounded.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
             }
             choice.options.forEachIndexed { index, option ->
+                if (index > 0) RowDivider()
                 SettingsRow(
                     title = option.label,
                     subtitle = option.detail,
