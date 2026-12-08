@@ -444,6 +444,7 @@ internal fun SettingsPlayerSection(
     val showTotalDuration by AppSettings.showTotalDuration.collectAsStateWithLifecycle()
     val sleepTimerFadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
     val classicPlayerControls by AppSettings.classicPlayerControls.collectAsStateWithLifecycle()
+    val spotifyPlayerControls by AppSettings.spotifyPlayerControls.collectAsStateWithLifecycle()
     val classicMiniPlayerControls by AppSettings.classicMiniPlayerControls.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
 
@@ -477,6 +478,12 @@ internal fun SettingsPlayerSection(
             val inset = Modifier.padding(start = ROW_INSET, end = ROW_INSET)
             Text(
                 text = stringResource(R.string.player_controls_full_player),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = inset.padding(bottom = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.player_controls_animation_header),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = inset.padding(bottom = 6.dp),
@@ -487,9 +494,34 @@ internal fun SettingsPlayerSection(
                 onSelect = { AppSettings.setClassicPlayerControls(it == 0) },
                 modifier = inset,
             )
-            PlayerControlsPreview(classic = classicPlayerControls, modifier = inset.padding(top = 8.dp, bottom = 14.dp))
+            Text(
+                text = stringResource(R.string.player_controls_style_header),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = inset.padding(top = 14.dp, bottom = 6.dp),
+            )
+            SegmentedControl(
+                options = listOf(
+                    stringResource(R.string.player_controls_layout_standard),
+                    stringResource(R.string.player_controls_layout_spotify),
+                ),
+                selectedIndex = if (spotifyPlayerControls) 1 else 0,
+                onSelect = { AppSettings.setSpotifyPlayerControls(it == 1) },
+                modifier = inset,
+            )
+            PlayerControlsPreview(
+                classic = classicPlayerControls,
+                spotify = spotifyPlayerControls,
+                modifier = inset.padding(top = 8.dp, bottom = 14.dp),
+            )
             Text(
                 text = stringResource(R.string.player_controls_mini_player),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = inset.padding(bottom = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.player_controls_animation_header),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = inset.padding(bottom = 6.dp),

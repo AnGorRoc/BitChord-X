@@ -1943,8 +1943,15 @@
         <item quantity="other">Se quitaron %1$d canciones</item>
     </plurals>
     <string name="queue_undo_action">Deshacer</string>
-    <string name="player_controls_animation">Animación de los controles</string>
-    <string name="player_controls_animation_subtitle">Cómo se mueven play, pausa y saltar al tocarlos</string>
+    <string name="player_controls_animation">Controles</string>
+    <string name="player_controls_animation_subtitle">Cómo se mueven los botones de reproducción y dónde están</string>
+    <string name="player_controls_animation_header">Animación</string>
+    <string name="player_controls_style_header">Estilo</string>
+    <string name="player_controls_layout_standard">Estándar</string>
+    <string name="player_controls_layout_spotify">Spotify</string>
+    <string name="player_controls_layout_spotify_hint">Aleatorio y repetir a los lados de anterior y siguiente</string>
+    <string name="mini_player_preview_title">Nombre de la canción</string>
+    <string name="mini_player_preview_artist">Nombre del artista</string>
     <string name="player_controls_full_player">Reproductor grande</string>
     <string name="player_controls_mini_player">Mini reproductor</string>
     <string name="player_controls_classic">Clásica</string>

@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -595,7 +597,16 @@ internal fun TransportRow(
      * value % 3 is 0 for back, 1 for play/pause, 2 for next. Negative is none.
      */
     demoCue: Int = -1,
+    /** Forces the layout instead of the setting's; the settings preview shows both. */
+    spotifyOverride: Boolean? = null,
+    /** Spotify layout only: the two modes either side of the skips. */
+    shuffleEnabled: Boolean = false,
+    repeatMode: Int = RepeatModes.OFF,
+    onToggleShuffle: () -> Unit = {},
+    onCycleRepeat: () -> Unit = {},
 ) {
+    val spotifySetting by PlayerSettings.spotifyPlayerControls.collectAsStateWithLifecycle()
+    val spotify = spotifyOverride ?: spotifySetting
     val playSize = if (compact) 58.dp else 74.dp
     val playTouch = if (compact) 76.dp else 92.dp
     val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
@@ -617,13 +628,34 @@ internal fun TransportRow(
         // between targets: a tap anywhere along it lands on the nearest button.
         // Every cell is also the row's full height, so the skips answer as tall
         // as the play button rather than just across their own glyph.
-        val gap = ((maxWidth - PLAYER_SKIP_TOUCH_SIZE * 2 - playTouch) / 3).coerceAtLeast(0.dp)
+        val modeSlot = BOTTOM_ACTION_SIZE
+        val gap = if (spotify) {
+            ((maxWidth - PLAYER_SKIP_TOUCH_SIZE * 2 - playTouch - modeSlot * 2) / 5).coerceAtLeast(0.dp)
+        } else {
+            ((maxWidth - PLAYER_SKIP_TOUCH_SIZE * 2 - playTouch) / 3).coerceAtLeast(0.dp)
+        }
         val skipCell = Modifier.width(PLAYER_SKIP_TOUCH_SIZE + gap).fillMaxHeight()
         Row(
             modifier = Modifier.fillMaxWidth().height(playTouch),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (spotify) {
+                Box(Modifier.width(modeSlot + gap).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    BottomGlyph(
+                        icon = BitChordIcons.Shuffle,
+                        contentDescription = stringResource(
+                            if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+                        ),
+                        onClick = onToggleShuffle,
+                        highlighted = shuffleEnabled,
+                        haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                        tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+                        vibrant = true,
+                        tonal = true,
+                    )
+                }
+            }
             TransportGlyph(
                 icon = Res.drawable.ic_player_previous,
                 contentDescription = stringResource(Res.string.widget_previous),
@@ -669,6 +701,28 @@ internal fun TransportRow(
                 cue = cueFor(2),
                 modifier = skipCell,
             )
+            if (spotify) {
+                Box(Modifier.width(modeSlot + gap).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    BottomGlyph(
+                        icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
+                        label = if (repeatMode == RepeatModes.ONE) "1" else null,
+                        contentDescription = when (repeatMode) {
+                            RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                            RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                            else -> stringResource(Res.string.repeat_off)
+                        },
+                        onClick = onCycleRepeat,
+                        highlighted = repeatMode != RepeatModes.OFF,
+                        haptic = when (repeatMode) {
+                            RepeatModes.OFF -> Haptic.ToggleOn
+                            RepeatModes.ONE -> Haptic.ToggleOff
+                            else -> Haptic.Select
+                        },
+                        vibrant = true,
+                        tonal = true,
+                    )
+                }
+            }
         }
     }
 }
@@ -679,7 +733,12 @@ internal fun TransportRow(
  * picked. Real taps work too. White glyphs, so it sits on its own dark plate.
  */
 @Composable
-fun PlayerControlsPreview(classic: Boolean, modifier: Modifier = Modifier) {
+fun PlayerControlsPreview(
+    classic: Boolean,
+    modifier: Modifier = Modifier,
+    /** Shuffle and repeat either side of the skips. */
+    spotify: Boolean = false,
+) {
     var playing by remember { mutableStateOf(true) }
     var cue by remember { mutableIntStateOf(-1) }
     LaunchedEffect(Unit) {
@@ -711,6 +770,9 @@ fun PlayerControlsPreview(classic: Boolean, modifier: Modifier = Modifier) {
             compact = true,
             classicOverride = classic,
             demoCue = cue,
+            spotifyOverride = spotify,
+            repeatMode = if (spotify) RepeatModes.ALL else RepeatModes.OFF,
+            shuffleEnabled = spotify,
         )
     }
 }
@@ -1650,6 +1712,11 @@ private fun BottomGlyph(
     tapWindowMs: Long = 0L,
     /** Dodged rather than added, for the bottom row's glyphs — see [vibrantChrome]. */
     vibrant: Boolean = false,
+    /**
+     * No tile between its states: the glyph itself changes, to a lighter shade of the
+     * backdrop's own tone when on and a dimmer one when off.
+     */
+    tonal: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     // Read only from the click handler, never during composition, so writing it
@@ -1658,16 +1725,48 @@ private fun BottomGlyph(
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     val tileColor = chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)
     val tileChrome = LocalPlayerChrome.current
+    // A tonal glyph answers a tap with one small ring spreading out from it and fading.
+    val wave = remember { Animatable(1f) }
+    val waveScope = androidx.compose.runtime.rememberCoroutineScope()
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
+            .then(
+                if (tonal) {
+                    Modifier.drawBehind {
+                        val p = wave.value
+                        if (p < 1f) {
+                            val ease = 1f - (1f - p) * (1f - p)
+                            // A soft ring: a radial gradient that is clear inside, brightest on a
+                            // band near the rim and fading out past it, rather than a hard line.
+                            val radius = size.minDimension * (0.3f + 0.5f * ease)
+                            val peak = 0.42f * (1f - p)
+                            drawCircle(
+                                brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0f to Color.Transparent,
+                                        0.45f to Color.Transparent,
+                                        0.78f to Color.White.copy(alpha = peak),
+                                        1f to Color.Transparent,
+                                    ),
+                                    center = center,
+                                    radius = radius,
+                                ),
+                                radius = radius,
+                            )
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
             // artwork showing through. The glyph is drawn first and the tile over
             // it with SrcOut, which keeps the tile only where the glyph is not.
             // Offscreen only while lit, so an unlit glyph costs no extra layer.
             // The blend's own layer serves as that offscreen when it is on.
             .then(
-                if (highlighted) {
+                if (highlighted && !tonal) {
                     (
                         if (tileChrome) {
                             Modifier.additiveChrome(true)
@@ -1699,6 +1798,12 @@ private fun BottomGlyph(
                 if (now - lastTap.longValue >= tapWindowMs) {
                     lastTap.longValue = now
                     haptics.play(haptic)
+                    if (tonal) {
+                        waveScope.launch {
+                            wave.snapTo(0f)
+                            wave.animateTo(1f, tween(420, easing = LinearOutSlowInEasing))
+                        }
+                    }
                     onClick()
                 }
             }
@@ -1707,13 +1812,19 @@ private fun BottomGlyph(
     ) {
         // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
         // layer above, which is blended as a whole.
-        val chrome = LocalPlayerChrome.current && !highlighted
-        val tint = if (vibrant && chrome) {
-            VibrantChromeInk
-        } else {
-            if (highlighted) Color.White else chromeWhite(0.75f)
+        val chrome = LocalPlayerChrome.current && (!highlighted || tonal)
+        val tint = when {
+            // Plain white at two strengths, never dodged: against a video or a canvas the dodge
+            // drops away to almost nothing, and the backdrop's tone shows through the alpha anyway.
+            tonal -> if (highlighted) Color.White.copy(alpha = 0.96f) else Color.White.copy(alpha = 0.4f)
+            vibrant && chrome -> VibrantChromeInk
+            else -> if (highlighted) Color.White else chromeWhite(0.75f)
         }
-        val glyphChrome = if (vibrant) Modifier.vibrantChrome(chrome) else Modifier.additiveChrome(chrome)
+        val glyphChrome = when {
+            tonal -> Modifier
+            vibrant -> Modifier.vibrantChrome(chrome)
+            else -> Modifier.additiveChrome(chrome)
+        }
         if (icon != null) {
             Icon(
                 imageVector = icon,

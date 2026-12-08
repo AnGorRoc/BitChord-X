@@ -309,6 +309,8 @@ interface PlayerSettingsSource {
     val showTotalDuration: StateFlow<Boolean>
     /** The transport's original press-and-swap animations rather than the new ones. */
     val classicPlayerControls: StateFlow<Boolean>
+    /** Shuffle and repeat sit either side of back and next, as Spotify lays them out. */
+    val spotifyPlayerControls: StateFlow<Boolean> get() = neverSpotifyControls
     val hideVolumeBar: StateFlow<Boolean>
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
@@ -368,6 +370,8 @@ interface PlayerSettingsSource {
 /** The player's name for the installed host's settings, read where AppSettings used to be. */
 internal val PlayerSettings: PlayerSettingsSource
     get() = PlayerPlatform.host.settings
+
+private val neverSpotifyControls: StateFlow<Boolean> = MutableStateFlow(false)
 
 private val defaultAutoMixArtwork: StateFlow<AutoMixArtworkPreferences> = MutableStateFlow(AutoMixArtworkPreferences())
 

@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.Text
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
@@ -734,12 +736,48 @@ fun MiniPlayerControlsPreview(classic: Boolean, modifier: Modifier = Modifier) {
     }
     Row(
         modifier = modifier
+            .fillMaxWidth()
             .clip(RoundedCornerShape(percent = 50))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(TRANSPORT_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // A mock of the real bar's left side: cover, then title over artist.
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(Color(0xFFFF5F6D), Color(0xFFFFC371)),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+            Text(
+                text = stringResource(R.string.mini_player_preview_title),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.mini_player_preview_artist),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
         Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
             MiniPlayPauseGlyph(playing, playPauseMotion.takeUnless { classic }, MaterialTheme.colorScheme.onBackground)
         }

@@ -1835,8 +1835,15 @@
         <item quantity="other">Removed %1$d songs</item>
     </plurals>
     <string name="queue_undo_action">Undo</string>
-    <string name="player_controls_animation">Controls animation</string>
-    <string name="player_controls_animation_subtitle">How play, pause and skip move when tapped</string>
+    <string name="player_controls_animation">Controls</string>
+    <string name="player_controls_animation_subtitle">How the playback buttons move and where they sit</string>
+    <string name="player_controls_animation_header">Animation</string>
+    <string name="player_controls_style_header">Style</string>
+    <string name="player_controls_layout_standard">Standard</string>
+    <string name="player_controls_layout_spotify">Spotify</string>
+    <string name="player_controls_layout_spotify_hint">Shuffle and repeat sit either side of back and next</string>
+    <string name="mini_player_preview_title">Song name</string>
+    <string name="mini_player_preview_artist">Artist name</string>
     <string name="player_controls_full_player">Full player</string>
     <string name="player_controls_mini_player">Mini player</string>
     <string name="player_controls_classic">Classic</string>
