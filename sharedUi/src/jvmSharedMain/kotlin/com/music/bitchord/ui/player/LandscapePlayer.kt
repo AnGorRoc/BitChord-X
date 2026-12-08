@@ -448,6 +448,8 @@ internal fun LandscapeCredits(
     song: Song,
     infoTransition: SongInfoTransition,
     signedIn: Boolean,
+    /** True where a guest's like is kept on the device, so the star shows without an account. */
+    localLikes: Boolean = false,
     likeStatus: LikeStatus,
     /** The menu glyph is briefly the undo arrow after a quality upgrade. */
     showRevertCue: Boolean,
@@ -502,7 +504,7 @@ internal fun LandscapeCredits(
         // Same gate as the portrait player's: no account to like against for a
         // guest — but a local file or a finished download is liked on the
         // device, which needs none.
-        if (signedIn || song.localUri != null) {
+        if (signedIn || localLikes || song.localUri != null) {
             val liked = likeStatus == LikeStatus.LIKE
             CircleGlyph(
                 icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,

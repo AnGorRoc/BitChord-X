@@ -3158,6 +3158,7 @@ private fun BitChordApp(
             shuffleEnabled = shuffleEnabled,
             autoplayEnabled = autoplayEnabled,
             signedIn = signedIn,
+            localLikes = true,
             likeStatus = likeStatusOf(song),
             onToggleLike = { toggleLikeOf(song) },
             onHoldLike = { onSongHoldPlaylist(song) },
@@ -5490,6 +5491,7 @@ private fun BitChordApp(
             SongActionsMenu(
                 song = song,
                 signedIn = signedIn,
+                localLikes = true,
                 likeStatus = likeStatusOf(song),
                 onPlayNext = { playNext(song); songActions = null },
                 onAddToQueue = { addToQueue(song); songActions = null },
@@ -6337,7 +6339,7 @@ private fun BitChordApp(
                     playlistTarget = null
                     playlistTargetSongs = songs
                     playlistTargetDefaultTitle = target.title
-                }.takeIf { target.type == BrowseType.ALBUM && target.browseId != null && signedIn },
+                }.takeIf { target.type == BrowseType.ALBUM && target.browseId != null },
                 onPlay = act { songs ->
                     QueueShuffle.disableForNextQueue()
                     play(songs, 0)
