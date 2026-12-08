@@ -156,7 +156,7 @@ fun SettingsScreen(
             }
 
             if (!searching) {
-                SettingsQuickSettingsGroup(onOpenSection = onOpenSection)
+                SettingsQuickSettingsGroup(onOpenSection = onOpenSection, onColorThemes = onColorThemes)
             }
 
             SettingsAccountAndPartyGroup(

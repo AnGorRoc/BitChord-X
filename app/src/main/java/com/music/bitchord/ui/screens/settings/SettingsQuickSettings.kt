@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -72,6 +73,7 @@ import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.SfIcons
 import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /**
  * A setting that can be pinned to the top of Settings. A switch flips in
@@ -266,7 +268,11 @@ private val TILE_HEIGHT = 76.dp
  * it lives on.
  */
 @Composable
-internal fun SettingsQuickSettingsGroup(onOpenSection: (SettingsCategory) -> Unit) {
+internal fun SettingsQuickSettingsGroup(
+    onOpenSection: (SettingsCategory) -> Unit,
+    /** Opens the colour-theme gallery, offered under the Theme choice. */
+    onColorThemes: () -> Unit = {},
+) {
     val names by AppSettings.quickSettings.collectAsStateWithLifecycle()
     val available = availableQuickSettings()
     val pinned = names.mapNotNull { name -> available.firstOrNull { it.name == name } }
@@ -333,27 +339,14 @@ internal fun SettingsQuickSettingsGroup(onOpenSection: (SettingsCategory) -> Uni
     choosing?.let { setting ->
         val choice = setting.choice()
         if (choice != null) {
-            FrostAlertDialog(
-                onDismissRequest = { choosing = null },
-                title = { Text(stringResource(setting.title)) },
-                text = {
-                    Column {
-                        choice.options.forEachIndexed { index, option ->
-                            PickRow(
-                                label = option.label,
-                                detail = option.detail,
-                                checked = index == choice.selected,
-                                onClick = {
-                                    haptics.play(Haptic.Select)
-                                    choice.onPick(index)
-                                    choosing = null
-                                },
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { choosing = null }) { Text(stringResource(R.string.cancel)) }
+            QuickChoiceSheet(
+                title = stringResource(setting.title),
+                choice = choice,
+                onDismiss = { choosing = null },
+                onColorThemes = if (setting == QuickSetting.THEME) {
+                    { choosing = null; onColorThemes() }
+                } else {
+                    null
                 },
             )
         } else {
@@ -371,6 +364,80 @@ internal fun SettingsQuickSettingsGroup(onOpenSection: (SettingsCategory) -> Uni
             },
             onDismiss = { editing = false },
         )
+    }
+}
+
+/**
+ * The short list a pinned choice opens: a bottom modal in the app's shared sheet style, its answers
+ * as the same rows Settings itself uses. Theme also offers the way into the colour-theme gallery,
+ * drawn exactly as the Appearance page draws it.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickChoiceSheet(
+    title: String,
+    choice: QuickChoice,
+    onDismiss: () -> Unit,
+    onColorThemes: (() -> Unit)?,
+) {
+    val haptics = rememberHaptics()
+    val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = com.music.bitchord.ui.components.modalSheetContainer(),
+        scrimColor = com.music.bitchord.ui.components.MODAL_SCRIM_COLOR,
+        dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() },
+        contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) },
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding(),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 8.dp),
+            )
+            choice.options.forEachIndexed { index, option ->
+                SettingsRow(
+                    title = option.label,
+                    subtitle = option.detail,
+                    trailing = {
+                        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                            if (index == choice.selected) {
+                                Icon(
+                                    Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        choice.onPick(index)
+                        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                    },
+                )
+            }
+            if (onColorThemes != null) {
+                Spacer(Modifier.height(8.dp))
+                SettingsRow(
+                    icon = Icons.Rounded.Brightness4,
+                    title = stringResource(R.string.theme),
+                    value = com.music.bitchord.ui.theme.LocalActiveColorTheme.current.theme.displayName(),
+                    onClick = onColorThemes,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
 
