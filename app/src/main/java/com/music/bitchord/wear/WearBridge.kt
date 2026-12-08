@@ -67,6 +67,8 @@ import java.io.DataOutputStream
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -208,15 +210,20 @@ object WearBridge {
         val app = context.applicationContext
         val request = PutDataMapRequest.create(P.PATH_QUEUE)
         val items = ArrayList<DataMap>(rows.size)
+        // The covers load side by side: one after another, twelve network
+        // round trips delayed the whole queue reaching the watch.
+        val covers = runBlocking {
+            rows.take(QUEUE_ART_ROWS)
+                .map { row -> async { loadBitmap(app, row.artworkUrl, ROW_ART_PX, P.ROW_ART_PX) } }
+                .awaitAll()
+        }
         rows.forEachIndexed { position, row ->
             items += DataMap().apply {
                 putInt(P.KEY_INDEX, row.index)
                 putString(P.KEY_TITLE, row.title)
                 putString(P.KEY_ARTIST, row.artist)
-                if (position < QUEUE_ART_ROWS) {
-                    runBlocking { loadBitmap(app, row.artworkUrl, ROW_ART_PX, P.ROW_ART_PX) }
-                        ?.let { putAsset(P.KEY_ART, Asset.createFromBytes(it.jpeg(80))) }
-                }
+                covers.getOrNull(position)
+                    ?.let { putAsset(P.KEY_ART, Asset.createFromBytes(it.jpeg(80))) }
             }
         }
         request.dataMap.apply {
