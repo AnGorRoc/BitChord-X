@@ -557,6 +557,42 @@ internal object DesktopListenTogether {
     val listenHere: StateFlow<Boolean> = _listenHere.asStateFlow()
 
     /**
+     * How much later than the engine says this computer's sound reaches the ear: a Bluetooth speaker
+     * that reports no latency, a receiver on the far end of a cable. The listener sets it by ear and
+     * the party plays this computer that far ahead. See the phone's `ListenTogether.outputDelayMs`.
+     */
+    private val _outputDelayMs = MutableStateFlow(
+        persistence.long(KEY_OUTPUT_DELAY, 0L).coerceIn(OUTPUT_DELAY_RANGE_MS),
+    )
+    val outputDelayMs: StateFlow<Long> = _outputDelayMs.asStateFlow()
+
+    fun setOutputDelayMs(value: Long) {
+        val clamped = value.coerceIn(OUTPUT_DELAY_RANGE_MS)
+        _outputDelayMs.value = clamped
+        persistence.saveLong(KEY_OUTPUT_DELAY, clamped)
+    }
+
+    /** How far this computer's sound is from the party's playhead, as last measured; null when not followed here. */
+    private val _syncErrorMs = MutableStateFlow<Long?>(null)
+    val syncErrorMs: StateFlow<Long?> = _syncErrorMs.asStateFlow()
+
+    fun setSyncErrorMs(value: Long?) {
+        if (_syncErrorMs.value != value) _syncErrorMs.value = value
+    }
+
+    /** What a seek and a start have been measured to cost here, kept for the next party; null before any. */
+    fun savedJumpLeads(): Pair<Long, Long>? {
+        val seek = persistence.long(KEY_SEEK_LEAD, -1L)
+        if (seek < 0) return null
+        return seek to persistence.long(KEY_START_LEAD, 0L)
+    }
+
+    fun saveJumpLeads(seekLeadMs: Long, startLeadMs: Long) {
+        persistence.saveLong(KEY_SEEK_LEAD, seekLeadMs)
+        persistence.saveLong(KEY_START_LEAD, startLeadMs)
+    }
+
+    /**
      * Whether a party is what this computer's player follows right now. While it is, the party
      * keeps the player where it says, so another of the person's devices handing it music or
      * taking its sound would be undone at once.
@@ -812,6 +848,26 @@ internal object DesktopListenTogether {
         return if (duration != null) minOf(position, duration) else position
     }
 
+    /** How long the server holds a playing control before it takes effect, as last seen. */
+    @Volatile
+    private var startLeadMs = 350L
+
+    /** Reads the server's lead off a control as it arrives; see the phone's `ListenTogether.noteStartLead`. */
+    private fun noteStartLead(playback: PartyPlayback) {
+        if (!playback.isPlaying) return
+        val now = clock.serverNowMs() ?: return
+        val ahead = playback.anchorMs - now
+        if (ahead <= 0) return
+        startLeadMs = (ahead + clock.roundTripMs / 2).coerceIn(0L, 2_000L)
+    }
+
+    /**
+     * How far a control sent now from an engine that is already sounding lands behind it: the trip
+     * to the server and the lead it schedules, both of which the engine plays straight through. See
+     * the phone's `ListenTogether.controlLeadMs`.
+     */
+    fun controlLeadMs(): Long = startLeadMs + clock.roundTripMs / 2
+
     /** How long until the party's start instant, for a device that arrived early. */
     fun msUntilStart(): Long {
         val playback = _state.value.playback
@@ -984,9 +1040,11 @@ internal object DesktopListenTogether {
     /** A burst on connect converges the offset faster than a long series would. */
     private suspend fun DefaultClientWebSocketSession.pingLoop() {
         try {
-            repeat(4) {
+            // Eight quick round trips: the offset is only as good as the shortest
+            // of them, and a party in a room is heard at tens of milliseconds.
+            repeat(8) {
                 ping()
-                delay(300)
+                delay(200)
             }
             while (isActive) {
                 delay(PING_INTERVAL_MS)
@@ -1072,6 +1130,7 @@ internal object DesktopListenTogether {
                 } ?: return
                 // An out-of-order frame is older news than what is already held.
                 if (playback.seq < _state.value.playback.seq) return
+                if (playback.seq > _state.value.playback.seq) noteStartLead(playback)
                 _state.update { it.copy(playback = playback) }
                 noteApplied(playback)
                 if (playback.queueSeq != _state.value.queue.seq) {
@@ -1457,13 +1516,19 @@ internal object DesktopListenTogether {
     private const val GUEST_PREFIX = "guest-"
     private const val KEY_DEVICE = "listen_together_device"
     private const val KEY_NICKNAME = "listen_together_nickname"
+    private const val KEY_OUTPUT_DELAY = "listen_together_output_delay_ms"
+    private const val KEY_SEEK_LEAD = "listen_together_seek_lead_ms"
+    private const val KEY_START_LEAD = "listen_together_start_lead_ms"
+
+    /** What a listener may set [outputDelayMs] to. */
+    val OUTPUT_DELAY_RANGE_MS: LongRange get() = -200L..500L
     private const val KEY_DEVICE_NAME = "listen_together_device_name"
     private const val KEY_ACCOUNT_SECRET = "listen_together_account_secret_"
     private const val KEY_ACTIVE_SERVER = "listen_together_active_server"
     private const val KEY_KICKED = "listen_together_kicked_until"
     private const val SERVER_PLACEHOLDER = "<party server>"
     private const val UNREACHABLE = "Couldn't reach the party server."
-    private const val PING_INTERVAL_MS = 15_000L
+    private const val PING_INTERVAL_MS = 10_000L
     /** A lapsed seat is taken back at most this often; a second lapse right after leaves. */
     private const val REJOIN_MIN_GAP_MS = 60_000L
     private const val REPORT_INTERVAL_MS = 10_000L

@@ -1548,6 +1548,9 @@
     <string name="listen_together_play_here">Reproduzir neste dispositivo</string>
     <string name="listen_together_play_here_on">Você ouve aqui e as outras pessoas ouvem nos seus.</string>
     <string name="listen_together_play_here_off">O som vem apenas do anfitrião. Você continua a ver e a controlar a party.</string>
+    <string name="listen_together_output_delay">Atraso do áudio</string>
+    <string name="listen_together_output_delay_subtitle">Se este dispositivo soa atrás dos outros, como uma caixa Bluetooth ou uma TV, aumente até que soem como um só.</string>
+    <string name="listen_together_sync_measured">Agora a %1$d ms da festa</string>
     <string name="listen_together_play_remote">Só no outro dispositivo</string>
     <string name="listen_together_play_remote_named">Reproduzir no dispositivo de %1$s</string>
     <string name="listen_together_silent_member">Ouvindo pelo anfitrião</string>

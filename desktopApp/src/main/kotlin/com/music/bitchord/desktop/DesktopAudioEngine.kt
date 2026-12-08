@@ -116,6 +116,19 @@ class DesktopPlaybackEngine(
     private var nextResolveJob: Job? = null
 
     @Volatile private var playbackSpeed = 1f
+
+    /**
+     * The tempo a party sounding here runs this engine at, overriding [playbackSpeed]; null when the
+     * listener's own speed applies. Skip silence is off while it is set: both would carry the
+     * playhead off the party's clock. See [DesktopPartySync].
+     */
+    @Volatile private var partyTempo: Float? = null
+
+    /** The speed actually rendered: the party's while it steers, the listener's otherwise. */
+    private fun renderSpeed(): Float = partyTempo ?: playbackSpeed
+
+    /** Whether Skip silence is in effect right now. */
+    private fun skippingSilence(): Boolean = skipSilenceEnabled && partyTempo == null
     @Volatile private var volume = 1f
     @Volatile private var paused = true
     // Volatile, every one of them: these are set from the UI thread when a setting changes and read
@@ -490,6 +503,11 @@ class DesktopPlaybackEngine(
 
     fun setPlaybackSpeed(speed: Float) {
         playbackSpeed = speed.coerceIn(0.25f, 3.0f)
+    }
+
+    /** See [partyTempo]. Null hands the speed and Skip silence back to the listener's settings. */
+    fun setPartyTempo(tempo: Float?) {
+        partyTempo = tempo?.coerceIn(0.9f, 1.1f)
     }
 
     fun setVolume(value: Float) {
@@ -887,7 +905,7 @@ class DesktopPlaybackEngine(
         if (count == 0) return
 
         val (blended, blendedCount) = blend(track, block, count)
-        val quiet = silence?.also { it.enabled = skipSilenceEnabled }
+        val quiet = silence?.also { it.enabled = skippingSilence() }
         val skippedBefore = quiet?.skippedFrames ?: 0L
         val trimmed = quiet?.process(blended, blendedCount) ?: blended
         val trimmedCount = quiet?.outputCount ?: blendedCount
@@ -924,7 +942,7 @@ class DesktopPlaybackEngine(
 
     /** Source time each output frame of [track] covers: the listener's speed times the deck's. */
     private fun usPerFrame(track: Track): Double =
-        1_000_000.0 / sink.format.sampleRate.coerceAtLeast(1) * playbackSpeed * deckRate(track)
+        1_000_000.0 / sink.format.sampleRate.coerceAtLeast(1) * renderSpeed() * deckRate(track)
 
     /** Starts [playhead] over: what the speakers are playing right now is [positionUs] of [track]. */
     private fun resetPlayhead(track: Track, positionUs: Long) {
@@ -1161,7 +1179,7 @@ class DesktopPlaybackEngine(
 
     private fun stretch(samples: FloatArray, count: Int): Pair<FloatArray, Int> {
         val processor = speedProcessor ?: return samples to count
-        processor.speed = playbackSpeed
+        processor.speed = renderSpeed()
         val out = processor.process(samples, count)
         return out to processor.outputCount
     }
@@ -1282,7 +1300,7 @@ class DesktopPlaybackEngine(
         val rate = sink.format.sampleRate
         if (rate <= 0) return 0L
         val queued = (framesWritten - sink.framesPlayed()).coerceAtLeast(0L)
-        return (queued * 1_000_000L / rate * playbackSpeed * deckRate).toLong()
+        return (queued * 1_000_000L / rate * renderSpeed() * deckRate).toLong()
     }
 
     /** Where in the incoming track the listener is right now, mid-blend. */
@@ -1301,7 +1319,7 @@ class DesktopPlaybackEngine(
         val incoming = upcoming ?: return
         val last = DesktopPlayerSettings.smartMixBlend.value
         if (last != null && !playing && !last.playing) return
-        val listenerSpeed = playbackSpeed.toDouble().takeIf { it > 0.0 } ?: 1.0
+        val listenerSpeed = renderSpeed().toDouble().takeIf { it > 0.0 } ?: 1.0
         val outgoingHeardUs = _state.value.let { state ->
             if (state.song?.videoId == track.song.videoId) state.positionMs * 1_000 else null
         } ?: outgoingHeardUs()
@@ -1484,7 +1502,7 @@ class DesktopPlaybackEngine(
         singCutEngineIncoming.configure(sink.format.sampleRate)
         equalizerIncoming.configure(sink.format.channels, sink.format.sampleRate)
         silence = DesktopSilenceSkipper(sink.format.channels, sink.format.sampleRate)
-            .apply { enabled = skipSilenceEnabled }
+            .apply { enabled = skippingSilence() }
         outgoingFilter.configure(sink.format.channels, sink.format.sampleRate)
         incomingFilter.configure(sink.format.channels, sink.format.sampleRate)
         resetPlayhead(track, track.startUs)
@@ -1522,7 +1540,7 @@ class DesktopPlaybackEngine(
         singCutEngineIncoming.configure(sink.format.sampleRate)
         equalizerIncoming.configure(sink.format.channels, sink.format.sampleRate)
         silence = DesktopSilenceSkipper(sink.format.channels, sink.format.sampleRate)
-            .apply { enabled = skipSilenceEnabled }
+            .apply { enabled = skippingSilence() }
         outgoingFilter.configure(sink.format.channels, sink.format.sampleRate)
         incomingFilter.configure(sink.format.channels, sink.format.sampleRate)
     }

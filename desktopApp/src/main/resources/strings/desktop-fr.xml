@@ -152,6 +152,9 @@
     <string name="d_srv_online">Serveur de party en ligne · %1$d ms</string>
     <string name="d_play_here">Écouter sur cet ordinateur</string>
     <string name="d_play_here_on">Vous écoutez ici, et les autres sur leur appareil.</string>
+    <string name="d_output_delay">Retard audio</string>
+    <string name="d_output_delay_sub">Si cet appareil sonne en retard sur les autres, comme une enceinte Bluetooth ou une TV, augmentez-le jusqu’à ce qu’ils ne fassent plus qu’un.</string>
+    <string name="d_sync_measured">Actuellement à %1$d ms de la soirée</string>
     <string name="d_play_here_off">Le son provient uniquement de l\'hôte. Vous gardez la vue et le contrôle.</string>
     <string name="d_play_here_join_on">Vous écoutez ici et tout le monde écoute sur le sien.</string>
     <string name="d_play_other">Uniquement sur l\'autre appareil</string>
@@ -469,4 +472,12 @@
     <string name="greeting_evening">Bonsoir</string>
     <string name="top_picks_for_you">Sélection pour vous</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">Vous cherchiez autre chose ?</string>
+    <string name="d_settings_cluster_listening">Écoute</string>
+    <string name="d_settings_cluster_look">Apparence et lecteur</string>
+    <string name="d_settings_cluster_library">Bibliothèque et données</string>
+    <string name="d_settings_search_results_one">%d paramètre</string>
+    <string name="d_settings_search_results_other">%d paramètres</string>
+    <string name="d_settings_search_approximate_one">Aucune correspondance exacte · %d paramètre proche</string>
+    <string name="d_settings_search_approximate_other">Aucune correspondance exacte · %d paramètres proches</string>
 </resources>

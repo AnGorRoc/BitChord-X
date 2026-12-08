@@ -1467,6 +1467,9 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="listen_together_play_here">Phát trên thiết bị này</string>
     <string name="listen_together_play_here_on">Bạn nghe ở đây còn mọi người nghe trên thiết bị của họ.</string>
     <string name="listen_together_play_here_off">Âm thanh chỉ phát từ chủ phòng. Bạn vẫn xem và điều khiển được party.</string>
+    <string name="listen_together_output_delay">Độ trễ âm thanh</string>
+    <string name="listen_together_output_delay_subtitle">Nếu thiết bị này phát chậm hơn các thiết bị khác, như loa Bluetooth hay TV, hãy tăng lên cho đến khi chúng nghe như một.</string>
+    <string name="listen_together_sync_measured">Hiện lệch %1$d ms so với bữa tiệc</string>
     <string name="listen_together_play_remote">Chỉ trên thiết bị kia</string>
     <string name="listen_together_play_remote_named">Phát trên thiết bị của %1$s</string>
     <string name="listen_together_silent_member">Nghe qua chủ phòng</string>

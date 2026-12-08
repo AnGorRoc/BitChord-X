@@ -21,7 +21,7 @@ import java.text.Normalizer
  *    away from what it hits ("ecualisador", "bateira");
  *  - [Level.ANY]: any one word landing is enough.
  */
-internal class SettingsQuery(raw: String, val level: Level = Level.STRICT) {
+class SettingsQuery(raw: String, val level: Level = Level.STRICT) {
     enum class Level { STRICT, FUZZY, ANY }
 
     /** Typos are forgiven: anything past [Level.STRICT]. */
@@ -200,7 +200,7 @@ internal class SettingsQuery(raw: String, val level: Level = Level.STRICT) {
  * Lower case, accents dropped, anything that isn't a letter or digit turned
  * into a space — except inside a word, where "wi-fi" and "last.fm" close up.
  */
-internal fun normalizeForSearch(text: String): String {
+fun normalizeForSearch(text: String): String {
     val stripped = Normalizer.normalize(text, Normalizer.Form.NFD)
         .replace(COMBINING_MARKS, "")
         .lowercase()
@@ -222,7 +222,7 @@ internal fun normalizeForSearch(text: String): String {
  * position in the result is the same position in [text]. Used to place the
  * highlight; unlike [normalizeForSearch] it keeps punctuation where it was.
  */
-internal fun foldChars(text: String): String {
+fun foldChars(text: String): String {
     val out = StringBuilder(text.length)
     for (char in text) {
         val base = Normalizer.normalize(char.toString(), Normalizer.Form.NFD)

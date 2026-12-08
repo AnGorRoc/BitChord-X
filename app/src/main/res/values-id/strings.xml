@@ -1521,6 +1521,9 @@
     <string name="listen_together_play_here">Putar di perangkat ini</string>
     <string name="listen_together_play_here_on">Anda mendengarnya di sini dan yang lain di perangkat masing-masing.</string>
     <string name="listen_together_play_here_off">Suara hanya berasal dari host. Anda tetap melihat dan mengendalikan party.</string>
+    <string name="listen_together_output_delay">Jeda audio</string>
+    <string name="listen_together_output_delay_subtitle">Jika perangkat ini terdengar tertinggal dari yang lain, seperti speaker Bluetooth atau TV, naikkan hingga semuanya terdengar menyatu.</string>
+    <string name="listen_together_sync_measured">Saat ini %1$d ms dari pesta</string>
     <string name="listen_together_play_remote">Hanya di perangkat lain</string>
     <string name="listen_together_play_remote_named">Putar di perangkat %1$s</string>
     <string name="listen_together_silent_member">Mendengarkan lewat host</string>

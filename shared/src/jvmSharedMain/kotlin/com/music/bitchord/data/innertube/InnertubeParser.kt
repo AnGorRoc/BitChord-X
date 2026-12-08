@@ -904,6 +904,7 @@ object InnertubeParser {
                 ?: "Unknown artist",
             thumbnailUrl = thumbnails.best(),
             durationText = duration,
+            plays = parts.firstOrNull { it.matches(TALLY) },
             artistId = credits.artistId ?: fallback.artistId,
             artists = completeArtistCredits(artist.orEmpty(), credits.artists.ifEmpty { fallback.artists }),
             albumId = credits.albumId ?: fallback.albumId,

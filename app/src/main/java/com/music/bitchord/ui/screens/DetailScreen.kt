@@ -359,7 +359,7 @@ fun DetailScreen(
     onShuffle: (List<Song>) -> Unit,
     onPlayAll: ((List<Song>) -> Unit)? = null,
     onSectionItemClick: (ShelfItem) -> Unit,
-    onArtistClick: (String, String) -> Unit,
+    onArtistClick: ((String, String) -> Unit)?,
     onAddSuggested: (Song) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -794,7 +794,7 @@ fun DetailScreen(
                         onPlay = { (onPlayAll ?: { onSongClick(it, 0) })(songs) },
                         onShuffle = { onShuffle(songs) },
                         // A folder's credit says where its tracks live, not who made them.
-                        onArtistClick = onArtistClick.takeIf { folder == null },
+                        onArtistClick = onArtistClick?.takeIf { folder == null },
                         onToggleLibrary = onToggleLibrary,
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
                         onDelete = onDelete,
@@ -2843,7 +2843,8 @@ private fun CompactSongRow(
                 color = if (isCurrent) palette.accent else palette.onBackground,
             )
             Text(
-                text = song.artist,
+                // The artist's page bills each row by its plays, not by the artist.
+                text = song.plays ?: song.artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 maxLines = 1,
@@ -3241,7 +3242,19 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
     val parts = subtitle.split("•", "·").map { it.trim() }.filter { it.isNotEmpty() }
     val year = parts.lastOrNull { it.length == 4 && it.all(Char::isDigit) }
     val kind = parts.firstOrNull { it.lowercase(Locale.ROOT) in KIND_WORDS }
-    val credit = parts.filter { it != year && it != kind }.joinToString(", ")
+    val localizedSingle = pluralStringResource(R.plurals.track_count_plural, 1, 1)
+        .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
+    val localizedPlural = pluralStringResource(R.plurals.track_count_plural, 2, 2)
+        .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
+    val credit = parts.filter { part ->
+        if (part == year || part == kind) return@filter false
+        val noun = TRACK_COUNT_REGEX.matchEntire(part)?.groupValues?.get(1)?.trim()?.lowercase(Locale.ROOT)
+        noun == null || (
+            noun !in TRACK_COUNT_WORDS &&
+                noun != localizedSingle &&
+                noun != localizedPlural
+            )
+    }.joinToString(", ")
     // Title case, "Playlist · 2022 · 10 Tracks · 38 min" — except the
     // playtime, whose "min" and "1h 25m" are units, not words.
     // An artist grouped out of a device folder is a plain track list, not an
@@ -3284,6 +3297,23 @@ private fun String.capitalizeWords(): String =
 /** Subtitle words that name what a page *is* rather than who made it. */
 private val KIND_WORDS = setOf(
     "album", "single", "ep", "playlist", "artist", "podcast", "episode", "song", "video", "radio",
+)
+
+private val TRACK_COUNT_REGEX = Regex("""^\d[\d,.]*\+?\s*([^\d\s].*)$""")
+private val TRACK_COUNT_WORDS = setOf(
+    "song", "songs",
+    "track", "tracks",
+    "video", "videos", "vídeo", "vídeos",
+    "episode", "episodes", "episodio", "episodios",
+    "canción", "cancion", "canciones",
+    "pista", "pistas",
+    "tema", "temas",
+    "música", "musica", "músicas", "musicas",
+    "faixa", "faixas",
+    "titre", "titres", "chanson", "chansons",
+    "titel", "lied", "lieder",
+    "brano", "brani", "canzone", "canzoni",
+    "item", "items", "elemento", "elementos",
 )
 
 @Composable

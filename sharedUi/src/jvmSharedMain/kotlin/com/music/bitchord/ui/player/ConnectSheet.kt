@@ -137,6 +137,8 @@ internal fun ConnectSheet(
             SoundingRow(
                 device = it,
                 isSelf = it.deviceId == account.selfId || it.deviceId == account.self?.deviceId,
+                partyName = if (party.inParty) partyTitle(party.hostFirstName()) else null,
+                soundHere = party.ownsPlayer,
                 onVolumeChange = { vol -> host.setDeviceVolume(it.deviceId, vol) },
             )
             PopoverSeparator()
@@ -233,11 +235,18 @@ internal fun ConnectSheet(
 /**
  * The device the sound is coming out of, with what it is playing — and, when it
  * is another of the person's devices, its volume under it.
+ *
+ * In a party the row is named after the party, [partyName], for the host and the guests alike,
+ * as the line under the player is. The device goes under it only where it is the one sounding:
+ * this one when [soundHere], or another of the person's devices. A guest listening through the
+ * host hears neither, so nothing of its own is named there.
  */
 @Composable
 private fun SoundingRow(
     device: AccountDevice,
     isSelf: Boolean,
+    partyName: String?,
+    soundHere: Boolean,
     onVolumeChange: (Float) -> Unit,
 ) {
     val colors = LocalPopoverColors.current
@@ -254,11 +263,18 @@ private fun SoundingRow(
         }
     }
 
+    val deviceLine = when {
+        partyName == null -> null
+        !isSelf -> device.name
+        soundHere -> stringResource(Res.string.connect_this_device)
+        else -> null
+    }
+    val playingLine = np?.let { if (it.artist.isNotBlank()) "${it.title} — ${it.artist}" else it.title }
+        ?: stringResource(Res.string.connect_nothing_playing)
     PopoverRow(
-        label = if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
+        label = partyName ?: if (isSelf) stringResource(Res.string.connect_this_device) else device.name,
         icon = iconFor(device.type),
-        description = np?.let { if (it.artist.isNotBlank()) "${it.title} — ${it.artist}" else it.title }
-            ?: stringResource(Res.string.connect_nothing_playing),
+        description = listOfNotNull(deviceLine, playingLine).joinToString(" · "),
         bold = true,
         onClick = null,
         trailing = {

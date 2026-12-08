@@ -152,6 +152,9 @@
     <string name="d_srv_online">派对服务器在线 · %1$d ms</string>
     <string name="d_play_here">在此电脑上播放</string>
     <string name="d_play_here_on">你在此收听，其余成员各自在其设备上收听。</string>
+    <string name="d_output_delay">音频延迟</string>
+    <string name="d_output_delay_sub">如果这台设备听起来比其他设备慢，比如蓝牙音箱或电视，请调高数值，直到听起来合而为一。</string>
+    <string name="d_sync_measured">当前与派对相差 %1$d 毫秒</string>
     <string name="d_play_here_off">仅房主播放声音。你仍可查看并控制派对。</string>
     <string name="d_play_here_join_on">你在此收听，其余所有人各自在其设备上收听。</string>
     <string name="d_play_other">仅在另一台设备上</string>
@@ -469,4 +472,12 @@
     <string name="greeting_evening">晚上好</string>
     <string name="top_picks_for_you">为你精选</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">在找别的设置？</string>
+    <string name="d_settings_cluster_listening">聆听</string>
+    <string name="d_settings_cluster_look">外观与播放器</string>
+    <string name="d_settings_cluster_library">资料库与数据</string>
+    <string name="d_settings_search_results_one">%d 项设置</string>
+    <string name="d_settings_search_results_other">%d 项设置</string>
+    <string name="d_settings_search_approximate_one">无完全匹配 · %d 项相近设置</string>
+    <string name="d_settings_search_approximate_other">无完全匹配 · %d 项相近设置</string>
 </resources>

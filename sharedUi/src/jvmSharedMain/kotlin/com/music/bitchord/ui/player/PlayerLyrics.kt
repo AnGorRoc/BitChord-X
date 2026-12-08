@@ -1946,7 +1946,7 @@ internal fun LyricsPanel(
         derivedStateOf { listState.layoutInfo.viewportSize.height }
     }
     val keepScroll = remember(listState) { keepScrollInList(listState) }
-    var browsingByDrag by remember { mutableStateOf(false) }
+    var browsingByDrag by remember(trackKey) { mutableStateOf(false) }
     // While picking lines, the panel must not auto-scroll — the reader needs
     // the list to stay put so they can tap the lines they want.
     val browsing = browsingByDrag || picking
@@ -2059,7 +2059,7 @@ internal fun LyricsPanel(
     // The reader has to have left the line and then brought it back to where
     // the panel holds it, or the song has to have caught up with them.
     val densityPx = LocalDensity.current.density
-    val nearFocus by remember(listState) {
+    val nearFocus by remember(listState, centered, densityPx) {
         derivedStateOf {
             val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == currentLine }
                 ?: return@derivedStateOf false
@@ -2067,7 +2067,7 @@ internal fun LyricsPanel(
             abs(visible.offset - focusOffset(visible.size)) <= tolerance
         }
     }
-    var leftFocus by remember { mutableStateOf(false) }
+    var leftFocus by remember(trackKey) { mutableStateOf(false) }
     LaunchedEffect(browsingByDrag, nearFocus, currentLine) {
         if (!browsingByDrag) leftFocus = false else if (!nearFocus) leftFocus = true
     }

@@ -5,14 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html"
-	"html/template"
 	"io"
 	"log"
 	"math"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"sort"
@@ -24,7 +21,6 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/KabirSinghBhatia/BitChord/backend/clock"
-	"github.com/KabirSinghBhatia/BitChord/backend/codes"
 	"github.com/KabirSinghBhatia/BitChord/backend/config"
 	"github.com/KabirSinghBhatia/BitChord/backend/hub"
 	"github.com/KabirSinghBhatia/BitChord/backend/party"
@@ -133,7 +129,7 @@ func main() {
 	mux.HandleFunc("GET /api/stats/live/badge.svg", handleLiveBadge)
 
 	// Bug reports, ideas and the developer's answers
-	var adminRoutes []func(*http.ServeMux)
+	adminRoutes := []func(*http.ServeMux){registerAdminParties}
 	if config.FeedbackEnabled {
 		svc, err := registerFeedback(mux)
 		if err != nil {
@@ -144,6 +140,7 @@ func main() {
 
 	// Web invite endpoint
 	mux.HandleFunc("GET /invite/{code}", handleInviteLanding)
+	mux.HandleFunc("GET /logo.png", handleInviteLogo)
 
 	// WebSocket endpoint
 	mux.HandleFunc("GET /ws/parties/{code}", handleWebSocket)
@@ -427,6 +424,30 @@ func parseSocketToken(r *http.Request) string {
 }
 
 // REST Handlers
+
+// lookupParty finds the party a request names, or answers for it. An unknown code costs the
+// caller a try from failedLookupLimiter: a code guesser is mostly wrong, someone with a real
+// invite almost never, so a tight bound here slows the first without touching the second.
+//
+// Before this, every handler checked the limiter only after an error that was not a
+// *party.PartyError, which store.Get never returns: the bound was never applied.
+func lookupParty(w http.ResponseWriter, r *http.Request, code string) (*party.Party, bool) {
+	p, err := store.Get(code)
+	if err == nil {
+		return p, true
+	}
+	if !failedLookupLimiter.Allow(clientIP(r)) {
+		jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
+		return nil, false
+	}
+	if pe, ok := err.(*party.PartyError); ok {
+		jsonError(w, pe.Status, pe.Code, pe.Message)
+		return nil, false
+	}
+	jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	return nil, false
+}
+
 
 func handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
@@ -893,8 +914,11 @@ func handleCreateParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	maxMembers := 5
-	if req.MaxMembers != nil { maxMembers = *req.MaxMembers }
+	// JAM_MAX_MEMBERS is the size of a party whose creator did not choose one.
+	maxMembers := config.MaxMembers
+	if req.MaxMembers != nil {
+		maxMembers = *req.MaxMembers
+	}
 	p, err := store.CreateWithLimits(config.MaxParties, maxMembers)
 	if err != nil {
 		if pe, ok := err.(*party.PartyError); ok {
@@ -954,17 +978,8 @@ func handleJoinParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 	p.Lock()
@@ -1035,17 +1050,8 @@ func handlePreviewParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code := r.PathValue("code")
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 	p.Lock()
@@ -1098,22 +1104,13 @@ func handleGetParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 
 	p.Lock()
-	_, err = p.Authenticate(token)
+	_, err := p.Authenticate(token)
 	if err != nil {
 		p.Unlock()
 		if pe, ok := err.(*party.PartyError); ok {
@@ -1137,17 +1134,8 @@ func handleLeaveParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p, err := store.Get(code)
-	if err != nil {
-		if pe, ok := err.(*party.PartyError); ok {
-			jsonError(w, pe.Status, pe.Code, pe.Message)
-			return
-		}
-		if !failedLookupLimiter.Allow(clientIP(r)) {
-			jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many attempts. Please try again shortly.")
-			return
-		}
-		jsonError(w, http.StatusNotFound, "no_such_party", "No party with that code.")
+	p, ok := lookupParty(w, r, code)
+	if !ok {
 		return
 	}
 
@@ -1180,204 +1168,6 @@ func handleLeaveParty(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// Web Invite Landing Handler
-
-type invitePageData struct {
-	Code              string
-	DeepLink          string
-	IntentURI         template.URL
-	SafeDeepLink      template.URL
-	ServerOrigin      string
-	CurrentSongTitle  string
-	CurrentSongArtist string
-	MemberCount       int
-	IsActive          bool
-}
-
-var inviteTemplate = template.Must(template.New("invite").Parse(`<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BitChord Listen Together - Party {{.Code}}</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background-color: #0b0b0e;
-            color: #f3f3f7;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-        }
-        .container {
-            background: rgba(22, 22, 30, 0.85);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 28px;
-            max-width: 440px;
-            width: 100%;
-            padding: 36px 28px;
-            text-align: center;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 40px rgba(124, 77, 255, 0.1);
-        }
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(124, 77, 255, 0.15);
-            color: #b388ff;
-            font-size: 13px;
-            font-weight: 600;
-            padding: 6px 14px;
-            border-radius: 9999px;
-            margin-bottom: 20px;
-            letter-spacing: 0.5px;
-        }
-        .badge-dot {
-            width: 8px;
-            height: 8px;
-            background: #00e676;
-            border-radius: 50%;
-            box-shadow: 0 0 8px #00e676;
-        }
-        .badge-dot.offline {
-            background: #ff5252;
-            box-shadow: 0 0 8px #ff5252;
-        }
-        h1 {
-            font-size: 24px;
-            font-weight: 700;
-            margin-bottom: 8px;
-            letter-spacing: -0.5px;
-        }
-        .subtitle {
-            color: #9e9ea7;
-            font-size: 15px;
-            line-height: 1.5;
-            margin-bottom: 28px;
-        }
-        .code-box {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 18px;
-            padding: 16px 20px;
-            margin-bottom: 28px;
-        }
-        .code-label {
-            font-size: 12px;
-            color: #71717a;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            margin-bottom: 6px;
-        }
-        .code-val {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 32px;
-            font-weight: 800;
-            letter-spacing: 6px;
-            color: #ffffff;
-        }
-        .now-playing {
-            font-size: 14px;
-            color: #d1d1d6;
-            margin-top: 10px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .btn {
-            display: block;
-            width: 100%;
-            padding: 16px 24px;
-            background: linear-gradient(135deg, #7c4dff 0%, #3d5afe 100%);
-            color: #ffffff;
-            font-size: 16px;
-            font-weight: 600;
-            text-decoration: none;
-            border-radius: 16px;
-            border: none;
-            cursor: pointer;
-            transition: transform 0.15s ease, opacity 0.15s ease;
-            box-shadow: 0 8px 24px rgba(124, 77, 255, 0.35);
-        }
-        .btn:hover {
-            transform: translateY(-1px);
-            opacity: 0.95;
-        }
-        .btn:active {
-            transform: scale(0.98);
-        }
-        .footer-note {
-            margin-top: 24px;
-            font-size: 13px;
-            color: #71717a;
-            line-height: 1.5;
-        }
-        .footer-note a {
-            color: #b388ff;
-            text-decoration: none;
-        }
-        .footer-note a:hover {
-            text-decoration: underline;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        {{if .IsActive}}
-            <div class="badge">
-                <span class="badge-dot"></span>
-                <span>Listen Together • {{.MemberCount}} in party</span>
-            </div>
-            <h1>Join the Music Party</h1>
-            <p class="subtitle">Opening BitChord to sync playback in real time.</p>
-            <div class="code-box">
-                <div class="code-label">Party Code</div>
-                <div class="code-val">{{.Code}}</div>
-                {{if .CurrentSongTitle}}
-                    <div class="now-playing">🎵 {{.CurrentSongTitle}} - {{.CurrentSongArtist}}</div>
-                {{end}}
-            </div>
-            <a id="joinBtn" href="{{.IntentURI}}" class="btn">Join Party in BitChord</a>
-            <p class="footer-note">
-                Didn’t open automatically? Tap the button above.<br>
-                Don't have BitChord yet? <a href="https://github.com/AnGorRoc/BitChord-X/releases" target="_blank" rel="noopener">Download it here</a>.
-            </p>
-            <script>
-                var intentUri = {{.IntentURI}};
-                var deepLink = {{.SafeDeepLink}};
-                function launch() {
-                    if (/Android/i.test(navigator.userAgent)) {
-                        window.location.href = intentUri;
-                    } else {
-                        window.location.href = deepLink;
-                    }
-                }
-                setTimeout(launch, 100);
-            </script>
-        {{else}}
-            <div class="badge">
-                <span class="badge-dot offline"></span>
-                <span>Party Inactive</span>
-            </div>
-            <h1>Party Not Found</h1>
-            <p class="subtitle">This party code has expired or does not exist on this server.</p>
-            <div class="code-box">
-                <div class="code-label">Party Code</div>
-                <div class="code-val" style="color: #a1a1aa;">{{.Code}}</div>
-            </div>
-            <p class="footer-note">
-                Please ask the host for a new invite link or check your server configuration.
-            </p>
-        {{end}}
-    </div>
-</body>
-</html>`))
-
 func requestOrigin(r *http.Request) string {
 	if config.PublicOrigin != "" {
 		return config.PublicOrigin
@@ -1396,63 +1186,6 @@ func requestOrigin(r *http.Request) string {
 		host = "localhost"
 	}
 	return fmt.Sprintf("%s://%s", proto, host)
-}
-
-func handleInviteLanding(w http.ResponseWriter, r *http.Request) {
-	code := codes.Normalise(r.PathValue("code"))
-	// Older apps shared the code glued to the message text that followed it, so a
-	// longer path is read by its first characters.
-	if runes := []rune(code); len(runes) > codes.CodeLength {
-		code = string(runes[:codes.CodeLength])
-	}
-	origin := requestOrigin(r)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-
-	if len(code) != codes.CodeLength {
-		w.WriteHeader(http.StatusBadRequest)
-		_ = inviteTemplate.Execute(w, invitePageData{
-			Code:     html.EscapeString(r.PathValue("code")),
-			IsActive: false,
-		})
-		return
-	}
-
-	p := store.Find(code)
-	if p == nil {
-		w.WriteHeader(http.StatusNotFound)
-		_ = inviteTemplate.Execute(w, invitePageData{
-			Code:     code,
-			IsActive: false,
-		})
-		return
-	}
-
-	deepLink := fmt.Sprintf("bitchord://party/%s?server=%s", url.PathEscape(code), url.QueryEscape(origin))
-	intentURI := fmt.Sprintf("intent://party/%s?server=%s#Intent;scheme=bitchord;end", url.PathEscape(code), url.QueryEscape(origin))
-
-	currentSongTitle := ""
-	currentSongArtist := ""
-	p.Lock()
-	if p.Playback != nil && p.Playback.Track != nil {
-		currentSongTitle = p.Playback.Track.Title
-		currentSongArtist = p.Playback.Track.Artist
-	}
-	memberCount := p.PersonCount()
-	p.Unlock()
-
-	w.WriteHeader(http.StatusOK)
-	_ = inviteTemplate.Execute(w, invitePageData{
-		Code:              code,
-		DeepLink:          deepLink,
-		IntentURI:         template.URL(intentURI),
-		SafeDeepLink:      template.URL(deepLink),
-		ServerOrigin:      origin,
-		CurrentSongTitle:  currentSongTitle,
-		CurrentSongArtist: currentSongArtist,
-		MemberCount:       memberCount,
-		IsActive:          true,
-	})
 }
 
 // WebSocket Handler
@@ -1524,8 +1257,15 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 
 	// Read loop
 	defer func() {
-		hubInst.Detach(p.Code, member.MemberId, sc)
+		current := hubInst.Detach(p.Code, member.MemberId, sc)
 		_ = sc.Close()
+		if !current {
+			// A newer socket of this member took over (the app reconnected before this one was
+			// noticed dead, and Attach closed this one). The member is connected through that
+			// socket: marking it away here showed a connected device as gone to everyone, and
+			// a party whose only device reconnected this way counted as empty and was swept.
+			return
+		}
 
 		p.Lock()
 		p.MarkConnected(member, false)
@@ -1907,10 +1647,11 @@ func stateFrame(p *party.Party) map[string]interface{} {
 
 func activityFrame(member *party.Member, action string, frame map[string]interface{}) map[string]interface{} {
 	detail := action
+	// Titles are the sender's own words, sent on to everybody: cleaned as a queued track's are.
 	trackTitle := func(raw interface{}) string {
 		track, _ := raw.(map[string]interface{})
 		title, _ := track["title"].(string)
-		return title
+		return party.CleanText(title, 120)
 	}
 	switch action {
 	case protocol.ActionSetTrack:
@@ -1936,7 +1677,18 @@ func activityFrame(member *party.Member, action string, frame map[string]interfa
 	case protocol.ActionSeek: detail = "Changed the playback position"
 	case protocol.ActionKick: detail = "Removed a listener from the party"
 	case protocol.ActionSetMaxMembers: detail = "Changed the party size"
-	case protocol.ActionSetAutoplay: detail = "Changed AutoPlay"
+	case protocol.ActionSetAutoplay:
+		if enabled, ok := frame["enabled"].(bool); ok && enabled {
+			detail = "Turned AutoPlay on"
+		} else {
+			detail = "Turned AutoPlay off"
+		}
+	case protocol.ActionSetHostOnlyControl:
+		if enabled, ok := frame["enabled"].(bool); ok && enabled {
+			detail = "Made the host the only one who controls the music"
+		} else {
+			detail = "Let everyone control the music"
+		}
 	case protocol.ActionSetListening:
 		if enabled, ok := frame["enabled"].(bool); ok && !enabled {
 			detail = "Switched to listening through the host"

@@ -14,7 +14,7 @@ package com.music.bitchord.ui.screens
  * the people using the app search in; the English keywords on every row keep
  * the targets meaningful whatever the app's language is.
  */
-internal object SettingsConcepts {
+object SettingsConcepts {
     private class Concept(val triggers: List<String>, val targets: List<String>)
 
     private fun concept(triggers: String, targets: String) = Concept(

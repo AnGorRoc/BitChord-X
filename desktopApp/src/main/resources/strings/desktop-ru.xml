@@ -152,6 +152,9 @@
     <string name="d_srv_online">Сервер пати онлайн · %1$d ms</string>
     <string name="d_play_here">Слушать на этом компьютере</string>
     <string name="d_play_here_on">Вы слышите здесь, а все остальные на своих устройствах.</string>
+    <string name="d_output_delay">Задержка звука</string>
+    <string name="d_output_delay_sub">Если это устройство звучит позже остальных, например Bluetooth-колонка или телевизор, увеличивайте значение, пока звук не сольётся.</string>
+    <string name="d_sync_measured">Сейчас %1$d мс от вечеринки</string>
     <string name="d_play_here_off">Звук идет только от хоста. Вы по-прежнему видите пати и управляете им.</string>
     <string name="d_play_here_join_on">Вы слушаете здесь, а все остальные — на своих устройствах.</string>
     <string name="d_play_other">Только на другом устройстве</string>
@@ -469,4 +472,12 @@
     <string name="greeting_evening">Добрый вечер</string>
     <string name="top_picks_for_you">Рекомендации для вас</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
+    <string name="d_settings_elsewhere_title">Ищете что-то другое?</string>
+    <string name="d_settings_cluster_listening">Прослушивание</string>
+    <string name="d_settings_cluster_look">Внешний вид и плеер</string>
+    <string name="d_settings_cluster_library">Медиатека и данные</string>
+    <string name="d_settings_search_results_one">%d настройка</string>
+    <string name="d_settings_search_results_other">%d настройки</string>
+    <string name="d_settings_search_approximate_one">Точных совпадений нет · %d похожая настройка</string>
+    <string name="d_settings_search_approximate_other">Точных совпадений нет · %d похожей настройки</string>
 </resources>

@@ -6,8 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -62,7 +60,7 @@ object CanvasRepository {
     // keeps three providers' worth of requests off the wire at once, and means
     // a track that was already resolved by the time its turn comes up is
     // answered from the cache instead of fetched again.
-    private val lock = Mutex()
+    private val lane = CanvasLookupLane()
 
     /**
      * The canvas for [song], or null when there isn't one. Never throws.
@@ -73,7 +71,7 @@ object CanvasRepository {
      * lookup as streaming ones; network guards live in the caller
      * ([NowPlayingScreen], which checks [AppSettings.canvasOverCellular]).
      */
-    suspend fun canvasFor(song: Song): CanvasArtwork? {
+    suspend fun canvasFor(song: Song, urgency: Int = CanvasUrgency.PLAYER): CanvasArtwork? {
         // Only skip when there is no catalogue identity to search on.
         if (song.videoId.isBlank() && (song.localUri != null || song.localPath != null)) return null
 
@@ -91,7 +89,7 @@ object CanvasRepository {
         val spotifyDisabled = AppSettings.disableSpotifyCanvas.value
         val key = cacheKey("song|${song.videoId}", spotifyFirst, spotifyDisabled)
 
-        return resolve(key, album != null) {
+        return resolve(key, album != null, urgency) {
             if (spotifyFirst) {
                 firstHit(
                     { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album) },
@@ -181,7 +179,7 @@ object CanvasRepository {
 
         val spotifyFirst = AppSettings.effectivePrioritizeSpotifyCanvas.value
         val spotifyDisabled = AppSettings.disableSpotifyCanvas.value
-        return resolve(cacheKey("album|$name|$credit", spotifyFirst, spotifyDisabled), withAlbum = true) {
+        return resolve(cacheKey("album|$name|$credit", spotifyFirst, spotifyDisabled), withAlbum = true, urgency = CanvasUrgency.VISIBLE) {
             if (spotifyFirst) {
                 firstHit(
                     { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.searchAlbum(name, credit) },
@@ -207,10 +205,11 @@ object CanvasRepository {
     private suspend fun resolve(
         key: String,
         withAlbum: Boolean,
+        urgency: Int,
         lookUp: suspend () -> CanvasArtwork?,
-    ): CanvasArtwork? = lock.withLock {
+    ): CanvasArtwork? = lane.run(urgency) {
         synchronized(cache) {
-            cache[key]?.let { if (it.reusable(withAlbum)) return@withLock it.artwork }
+            cache[key]?.let { if (it.reusable(withAlbum)) return@run it.artwork }
         }
         val found = withContext(Dispatchers.IO) { lookUp() }
         synchronized(cache) { cache[key] = Entry(found, withAlbum) }

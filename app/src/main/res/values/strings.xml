@@ -1010,6 +1010,9 @@
     <string name="listen_together_play_here">Play on this device</string>
     <string name="listen_together_play_here_on">You hear it here and everyone else hears it on theirs.</string>
     <string name="listen_together_play_here_off">Sound comes only from the host.</string>
+    <string name="listen_together_output_delay">Audio delay</string>
+    <string name="listen_together_output_delay_subtitle">If this device sounds behind the others, such as a Bluetooth speaker or a TV, raise it until they sound as one.</string>
+    <string name="listen_together_sync_measured">Now %1$d ms from the party</string>
     <string name="listen_together_play_remote">Only on the other device</string>
     <string name="listen_together_play_remote_named">Play on %1$s’s device</string>
     <string name="listen_together_silent_member">Listening through the host</string>

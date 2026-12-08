@@ -246,6 +246,7 @@ object BrowseCache {
         put("artist", JsonPrimitive(s.artist))
         opt("thumbnailUrl", s.thumbnailUrl)
         opt("durationText", s.durationText)
+        opt("plays", s.plays)
         opt("artistId", s.artistId)
         if (s.artists.isNotEmpty()) {
             put("artists", list(s.artists.map { a -> obj { put("name", JsonPrimitive(a.name)); opt("browseId", a.browseId) } }))
@@ -273,6 +274,7 @@ object BrowseCache {
             artist = o.str("artist").orEmpty(),
             thumbnailUrl = o.str("thumbnailUrl"),
             durationText = o.str("durationText"),
+            plays = o.str("plays"),
             artistId = o.str("artistId"),
             artists = o.arr("artists").map { ArtistRef(it.str("name").orEmpty(), it.str("browseId")) },
             albumId = o.str("albumId"),

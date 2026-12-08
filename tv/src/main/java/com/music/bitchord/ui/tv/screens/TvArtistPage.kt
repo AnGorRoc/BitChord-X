@@ -190,6 +190,7 @@ internal fun TvArtistContent(
                                     column.forEach { song ->
                                         TvSongRow(
                                             song = song,
+                                            subtitle = song.plays ?: song.artist,
                                             showArtwork = true,
                                             isCurrent = song.videoId == playingId,
                                             isPlaying = isPlaying,

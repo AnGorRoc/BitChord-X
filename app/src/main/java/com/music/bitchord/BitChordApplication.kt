@@ -289,9 +289,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     private val coilHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .dispatcher(okhttp3.Dispatcher().apply {
-                maxRequestsPerHost = 24
-                maxRequests = 64
+                // Wide open on purpose: ArtworkLoadGate does the queueing, by
+                // priority. A FIFO queue here would put covers for rows already
+                // scrolled past ahead of the ones on screen.
+                maxRequestsPerHost = 256
+                maxRequests = 256
             })
+            .addInterceptor(com.music.bitchord.data.image.ArtworkLoadGate())
             .connectionPool(okhttp3.ConnectionPool(24, 5, java.util.concurrent.TimeUnit.MINUTES))
             .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
@@ -324,6 +328,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             // Coil's own transport never sees Http.client's interceptor, so
             // the header is attached per request instead. See WebDavCoilAuth.
             .components {
+                add(com.music.bitchord.data.image.ArtworkPriorityHeader())
                 add(WebDavCoilAuth())
                 // Covers filed on the SMB share; anything else falls
                 // through to Coil's own fetchers. See SmbCoverFetcher.

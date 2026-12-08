@@ -54,6 +54,11 @@ data class Song(
     val albumId: String? = null,
     /** Names the album page header, which [albumId] alone can't. */
     val albumName: String? = null,
+    /**
+     * The play tally YouTube states beside a row on an artist's Top songs
+     * ("1.2B plays"), where the row names no artist of its own. Null elsewhere.
+     */
+    val plays: String? = null,
     /** A music-video upload rather than the catalogue track. */
     val isVideo: Boolean = false,
     /**

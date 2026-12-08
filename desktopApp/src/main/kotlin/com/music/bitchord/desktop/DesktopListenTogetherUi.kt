@@ -855,6 +855,44 @@ private fun PlayHereCard() {
     val playHere by DesktopListenTogether.listenHere.collectAsState()
     Column(Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(16.dp)).padding(16.dp)) {
         PlayHereRow(playHere, DesktopListenTogether::setListenHere)
+        if (playHere) {
+            HorizontalDivider(color = DesktopCardEdge, modifier = Modifier.padding(vertical = 10.dp))
+            OutputDelayRow()
+        }
+    }
+}
+
+/**
+ * The delay this computer's output adds that the engine cannot see, set by ear: see
+ * [DesktopListenTogether.outputDelayMs]. Under it, how far from the party it is measured to be now.
+ */
+@Composable
+private fun OutputDelayRow() {
+    val delay by DesktopListenTogether.outputDelayMs.collectAsState()
+    val measured by DesktopListenTogether.syncErrorMs.collectAsState()
+    val range = DesktopListenTogether.OUTPUT_DELAY_RANGE_MS
+    Row(Modifier.fillMaxWidth().padding(start = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(tr("d_output_delay", "Audio delay"), fontWeight = FontWeight.SemiBold)
+            Text(
+                tr(
+                    "d_output_delay_sub",
+                    "If this computer sounds behind the others, such as a Bluetooth speaker or a TV, raise it until they sound as one.",
+                ),
+                color = PartySecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            measured?.let {
+                Text(
+                    tr("d_sync_measured", "Now %1\$d ms from the party", kotlin.math.abs(it).toInt()),
+                    color = DesktopAccent,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        Stepper("−", delay > range.first) { DesktopListenTogether.setOutputDelayMs(delay - 10) }
+        Text("$delay ms", modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
+        Stepper("+", delay < range.last) { DesktopListenTogether.setOutputDelayMs(delay + 10) }
     }
 }
 

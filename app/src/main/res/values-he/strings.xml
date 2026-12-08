@@ -1548,6 +1548,9 @@
     <string name="listen_together_play_here">נגן במכשיר הזה</string>
     <string name="listen_together_play_here_on">אתה שומע את זה כאן וכולם שומעים בשלהם.</string>
     <string name="listen_together_play_here_off">הצליל מגיע רק מהמארח. אתה עדיין רואה ושולט בפארטי.</string>
+    <string name="listen_together_output_delay">השהיית שמע</string>
+    <string name="listen_together_output_delay_subtitle">אם המכשיר הזה נשמע מאחורי האחרים, כמו רמקול Bluetooth או טלוויזיה, הגדל את הערך עד שכולם יישמעו כאחד.</string>
+    <string name="listen_together_sync_measured">כרגע %1$d מ״ש מהמסיבה</string>
     <string name="listen_together_play_remote">רק במכשיר השני</string>
     <string name="listen_together_play_remote_named">הפעלה במכשיר של %1$s</string>
     <string name="listen_together_silent_member">מאזין דרך המארח</string>

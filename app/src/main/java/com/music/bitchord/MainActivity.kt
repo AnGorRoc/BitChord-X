@@ -3016,6 +3016,12 @@ private fun BitChordApp(
     // stuck without album/artist rows even after the ids come in. Keep it in
     // sync while it's showing this track.
     Isolated {
+    LaunchedEffect(playerSong?.videoId) {
+        AppSettings.setLyricsOffsetSong(playerSong?.videoId)
+    }
+    }
+
+    Isolated {
     LaunchedEffect(playerSong) {
         val current = playerSong
         if (current != null && songActions?.videoId == current.videoId) {
@@ -3853,6 +3859,7 @@ private fun BitChordApp(
                                     navigator.clear()
                                     webSession = WebSessionMode.SIGN_IN
                                 },
+                                onRefreshYouTubePlaylists = { viewModel.loadPlaylists() },
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Discord) {
@@ -4241,8 +4248,18 @@ private fun BitChordApp(
                                 // search button; one fading out keeps its list whole.
                                 searching = detailSearching && page.browseId == detail?.browseId,
                                 onSearchingChange = { detailSearching = it },
-                                onArtistClick = { id, name ->
-                                    viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
+                                onArtistClick = if (isOwnedYouTube) {
+                                    null
+                                } else {
+                                    { id, name ->
+                                        val isSelfCreator = page.type == BrowseType.PLAYLIST &&
+                                            signedIn &&
+                                            ownedPlaylists[page.browseId] == null &&
+                                            account?.name?.let { name.equals(it, ignoreCase = true) } == true
+                                        if (!isSelfCreator) {
+                                            viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
+                                        }
+                                    }
                                 },
                                 onAddSuggested = { song -> viewModel.addSuggestedSong(page.browseId, song) },
                                 // Saving is an account action, so it isn't offered to a
@@ -6929,10 +6946,12 @@ private fun BitChordApp(
             )
         }
 
-        com.music.bitchord.ui.components.TelemetryDialogHost(hazeState)
+        com.music.bitchord.ui.components.TelemetryDialogHost()
         val telemetryNoticeSeen by AppSettings.telemetryNoticeSeen.collectAsStateWithLifecycle()
-        LaunchedEffect(telemetryNoticeSeen) {
-            if (!telemetryNoticeSeen) com.music.bitchord.ui.components.TelemetryPrompts.showNoticeIfNew()
+        // Held until the welcome has finished sliding away, like the update
+        // notice: on a first run it comes up over the app, not the landing.
+        LaunchedEffect(telemetryNoticeSeen, onboardingVisible) {
+            if (!telemetryNoticeSeen && !onboardingVisible) com.music.bitchord.ui.components.TelemetryPrompts.showNoticeIfNew()
         }
 
         confirmOptIn?.let { kind ->

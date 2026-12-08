@@ -254,9 +254,14 @@ that grows with the queue puts all of that straight back; put it in
 
 To keep memory, bandwidth, and latency strictly bounded:
 
-- **Upcoming limit** (`JAM_MAX_UPCOMING_QUEUE`, default 25): A party holds at
-  most 25 upcoming songs (excluding the active track). Additions past 25 are
-  clamped or rejected with `queue_full`.
+- **Upcoming limit** (`JAM_MAX_UPCOMING_QUEUE`, default 500): A party holds at
+  most that many upcoming songs (excluding the active track). Additions past it
+  are clamped or rejected with `queue_full`.
+- **History limit**: at most 200 played tracks are kept behind the current one.
+  Once a party runs 50 past that, the oldest are dropped on the next queue
+  change, whose queue frame carries the shifted indices. Without it a long
+  AutoPlay party grew by every song it played, and every queue frame carried
+  all of them.
 - **Delta actions**: Rather than replacing the whole array on every gesture,
   clients send lightweight deltas (`queueAdd`, `queueRemove`, `queueClear`,
   `queueMove`).
@@ -272,6 +277,18 @@ To keep memory, bandwidth, and latency strictly bounded:
   waiting after the current one (or repeated in the batch). A batch that is
   entirely such tracks succeeds without changing the queue. Hand-queued tracks
   are never filtered.
+
+### Invite page — `GET /invite/{code}`
+
+What a shared party link opens in a browser. On Android it hands the link to
+the app at once (an `intent://` URI, so no chooser); on other systems it says
+to join with the code from the app, since only the Android app answers party
+links. It shows how many people are in, who invited you and what is playing,
+warns when the party is full, and offers a copy button for the code and a
+download link. A gone or malformed code gets a page that says so. The page
+speaks Spanish or English by `Accept-Language`, carries Open Graph tags so a
+chat app shows a preview card (`GET /logo.png` is its picture), is `noindex`,
+and runs only its own nonce-tagged script.
 
 ### Feedback — `/api/feedback/…`
 
@@ -313,6 +330,18 @@ Every admin `POST`/`PATCH`/`DELETE` is refused when the browser says another
 site sent it (`Sec-Fetch-Site`/`Origin`). Without that check, any page could
 drive the dashboard, because the browser attaches the Basic credentials on
 its own.
+
+The dashboard page is served with a Content-Security-Policy whose script
+nonce changes on every load: only the page's own script runs. It shows text
+that anyone reaching the public endpoints can write (error types, ticket
+titles, device names), so escaping is not the only defence: a spot it misses
+cannot run code with the admin's credentials. Keep new markup free of inline
+`on…=` handlers; the policy blocks them.
+
+`GET /api/admin/parties/list` (also on the dashboard's Listen Together page)
+lists the live parties without names or songs: the code cut to two
+characters, playing / paused / idle, people and devices (connected, away,
+listening through another device), queue length, rules and age.
 
 Someone else's ticket is a `404`, the same as one that does not exist. Origins
 follow the telemetry rule: the apps send none, and the web player sends one of

@@ -170,20 +170,25 @@ func (h *Hub) Attach(code, memberId string, conn *websocket.Conn) *SafeConn {
 	return sc
 }
 
-func (h *Hub) Detach(code, memberId string, sc *SafeConn) {
+// Detach forgets sc if it is still memberId's socket in the room, and reports whether it was.
+// False means a newer socket of the same member replaced it (see Attach): the member is still
+// connected through that one, and whoever is cleaning up after sc must not say otherwise.
+func (h *Hub) Detach(code, memberId string, sc *SafeConn) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
 	room, ok := h.sockets[code]
 	if !ok {
-		return
+		return false
 	}
-	if room[memberId] == sc {
+	current := room[memberId] == sc
+	if current {
 		delete(room, memberId)
 	}
 	if len(room) == 0 {
 		delete(h.sockets, code)
 	}
+	return current
 }
 
 func (h *Hub) DropParty(code string) {

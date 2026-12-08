@@ -49,6 +49,11 @@ object YouTubeExportLedger : ExportLedger {
 
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Optional>()
     private class Optional(val entry: LedgerEntry?, val account: String?)
+    private val recentlyWritten = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private val _version = MutableStateFlow(0L)
+    /** Incremented whenever an entry is added or removed, so observers recompute export state. */
+    val version: StateFlow<Long> = _version.asStateFlow()
 
     private val _changes = MutableSharedFlow<Pair<String, LedgerEntry>>(extraBufferCapacity = 64)
     /** Each batch as it is recorded: the local playlist's id and what is now on YouTube for it. */
@@ -86,12 +91,95 @@ object YouTubeExportLedger : ExportLedger {
         owner?.let { obj.put("acct", it) }
         prefs.edit().putString(localId, obj.toString()).apply()
         cache[localId] = Optional(entry, owner)
+        recentlyWritten[entry.youtubeId.removePrefix("VL")] = MonotonicClock.nowMs()
+        _version.update { it + 1 }
         _changes.tryEmit(localId to entry)
     }
 
     override fun remove(localId: String) {
-        cache.remove(localId)
+        val hadCache = cache.remove(localId) != null
+        val hadPref = this::prefs.isInitialized && prefs.contains(localId)
         if (this::prefs.isInitialized) prefs.edit().remove(localId).apply()
+        if (hadCache || hadPref) _version.update { it + 1 }
+    }
+
+    /**
+     * Removes any ledger entries for the current account pointing to [youtubeId]
+     * (e.g. when that YouTube Music playlist is deleted from the library).
+     */
+    fun removeByYoutubeId(youtubeId: String) {
+        val cleanId = youtubeId.removePrefix("VL")
+        if (cleanId.isBlank()) return
+        val currentAccount = account()
+        val keysToRemove = mutableListOf<String>()
+        val allKeys = if (this::prefs.isInitialized) prefs.all.keys else cache.keys
+        for (key in allKeys) {
+            val held = cache.getOrPut(key) { read(key) }
+            val entry = held.entry ?: continue
+            if ((held.account == null || held.account == currentAccount) &&
+                entry.youtubeId.removePrefix("VL") == cleanId
+            ) {
+                keysToRemove += key
+            }
+        }
+        if (keysToRemove.isEmpty()) return
+        keysToRemove.forEach { cache.remove(it) }
+        if (this::prefs.isInitialized) {
+            prefs.edit().apply { keysToRemove.forEach { remove(it) } }.apply()
+        }
+        recentlyWritten.remove(cleanId)
+        _version.update { it + 1 }
+    }
+
+    /**
+     * Prunes ledger entries for the current account whose YouTube playlist is
+     * no longer in [existingYoutubeIds] (e.g. deleted outside the app), skipping
+     * playlists written within [gracePeriodMs] to tolerate eventual consistency.
+     */
+    fun retainYoutubeIds(existingYoutubeIds: Set<String>, gracePeriodMs: Long = 60_000L) {
+        val cleanExisting = existingYoutubeIds.mapTo(HashSet()) { it.removePrefix("VL") }
+        val currentAccount = account()
+        val now = MonotonicClock.nowMs()
+        val keysToRemove = mutableListOf<String>()
+        val allKeys = if (this::prefs.isInitialized) prefs.all.keys else cache.keys
+        for (key in allKeys) {
+            val held = cache.getOrPut(key) { read(key) }
+            val entry = held.entry ?: continue
+            if (held.account != null && held.account != currentAccount) continue
+            val cleanYtId = entry.youtubeId.removePrefix("VL")
+            if (cleanYtId in cleanExisting) continue
+            val writtenAt = recentlyWritten[cleanYtId]
+            if (writtenAt != null && now - writtenAt < gracePeriodMs) continue
+            keysToRemove += key
+        }
+        if (keysToRemove.isEmpty()) return
+        keysToRemove.forEach { cache.remove(it) }
+        if (this::prefs.isInitialized) {
+            prefs.edit().apply { keysToRemove.forEach { remove(it) } }.apply()
+        }
+        _version.update { it + 1 }
+    }
+
+    /**
+     * Returns the Spotify playlist id associated with [youtubeId] for the current
+     * account, or null if [youtubeId] was not exported from Spotify via [SpotifySync].
+     */
+    fun spotifyIdForYoutubeId(youtubeId: String): String? {
+        val cleanId = youtubeId.removePrefix("VL")
+        if (cleanId.isBlank()) return null
+        val currentAccount = account()
+        val allKeys = if (this::prefs.isInitialized) prefs.all.keys else cache.keys
+        for (key in allKeys) {
+            if (!key.startsWith("sp:")) continue
+            val held = cache.getOrPut(key) { read(key) }
+            val entry = held.entry ?: continue
+            if ((held.account == null || held.account == currentAccount) &&
+                entry.youtubeId.removePrefix("VL") == cleanId
+            ) {
+                return key.removePrefix("sp:")
+            }
+        }
+        return null
     }
 }
 
