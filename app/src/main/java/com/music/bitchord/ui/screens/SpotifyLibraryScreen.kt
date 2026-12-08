@@ -1214,12 +1214,6 @@ internal fun SpotifyLibraryIntroDialog(
                     text = stringResource(R.string.spotify_library_intro_start_selecting),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
                 )
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
             }
 
             Spacer(Modifier.height(4.dp))

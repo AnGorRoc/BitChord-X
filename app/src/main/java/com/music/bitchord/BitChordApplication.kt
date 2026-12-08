@@ -235,6 +235,11 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.data.DailyDiscovery.init(java.io.File(filesDir, "daily_discovery"))
         // Artist, album and playlist pages already read once, so they open at once next time.
         com.music.bitchord.data.BrowseCache.init(java.io.File(filesDir, "browse_cache"))
+        // What other services' songs matched to on YouTube Music, so a playlist import never asks twice.
+        com.music.bitchord.data.MatchCache.init(java.io.File(filesDir, "match_cache"))
+        com.music.bitchord.data.MatchCache.useServer(
+            BuildConfig.LISTEN_TOGETHER_SERVER.trim().ifEmpty { "https://bitchord.pymp.net" },
+        )
         com.music.bitchord.data.stats.initAndroidBackup()
         // One cache directory can only be opened once per process, and
         // PlaybackService shares this one — so it's opened here, not there.

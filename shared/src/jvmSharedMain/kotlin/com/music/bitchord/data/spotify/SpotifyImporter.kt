@@ -6,6 +6,7 @@ import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.sources.TrackMatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -199,6 +200,15 @@ object SpotifyImporter {
      * apart.
      */
     suspend fun lookUp(track: SpotifyTrack, pacer: RequestPacer? = null): Song? {
+        // A track matched before — by an import, a sync or a jam — is not searched for again.
+        val cacheKey = com.music.bitchord.data.MatchCache.key(track.title, track.artist)
+        com.music.bitchord.data.MatchCache.get(cacheKey)?.let { return it }
+        val found = searchFor(track, pacer)
+        if (found != null) com.music.bitchord.data.MatchCache.put(cacheKey, found)
+        return found
+    }
+
+    private suspend fun searchFor(track: SpotifyTrack, pacer: RequestPacer?): Song? {
         // Every search goes through the import's pacer when it has one, so a
         // whole library is asked for at a pace YouTube Music will answer.
         suspend fun search(query: String, filter: SearchFilter) =
@@ -357,9 +367,23 @@ object SpotifyImporter {
             "English", "Punjabi", "Marathi", "Bengali", "Bhojpuri", "Gujarati"
         )
 
+        // What the server already knows from other installs, read in one go before any search is made.
+        val learned = java.util.concurrent.ConcurrentHashMap<String, Song>()
+        withContext(Dispatchers.IO) {
+            com.music.bitchord.data.MatchCache.pullKnown(
+                tracks.map { com.music.bitchord.data.MatchCache.key(it.title, it.artist, cleanLang) },
+            )
+        }
+
         val deferredResults = tracks.map { track ->
             async(Dispatchers.IO) {
                 semaphore.withPermit {
+                    // Asked before, answered before: a track matched on an earlier import costs no search.
+                    val cacheKey = com.music.bitchord.data.MatchCache.key(track.title, track.artist, cleanLang)
+                    com.music.bitchord.data.MatchCache.get(cacheKey)?.let { known ->
+                        onProgress(completedCount.incrementAndGet(), total)
+                        return@withPermit Pair<Song?, SpotifyImportTrack?>(known, null)
+                    }
                     val query = if (cleanLang != null) {
                         "${track.title} ${track.artist} $cleanLang".trim()
                     } else {
@@ -424,6 +448,8 @@ object SpotifyImporter {
                     onProgress(done, total)
 
                     if (matchedSong != null) {
+                        com.music.bitchord.data.MatchCache.put(cacheKey, matchedSong)
+                        learned[cacheKey] = matchedSong
                         Pair(matchedSong, null)
                     } else {
                         Pair(null, track)
@@ -433,6 +459,10 @@ object SpotifyImporter {
         }
 
         val results = deferredResults.awaitAll()
+        // What this device had to search for is offered back, so the next install need not.
+        if (learned.isNotEmpty()) {
+            withContext(NonCancellable + Dispatchers.IO) { com.music.bitchord.data.MatchCache.pushLearned(learned) }
+        }
         val songs = results.mapNotNull { it.first }
         val unmatched = results.mapNotNull { it.second }
 

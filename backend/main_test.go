@@ -726,7 +726,6 @@ func TestSetListeningIsPerMember(t *testing.T) {
 	}
 }
 
-
 func TestPreviewCountsPeopleNotDevices(t *testing.T) {
 	p, err := store.CreateWithLimits(config.MaxParties, 2)
 	if err != nil {

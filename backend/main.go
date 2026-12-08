@@ -46,7 +46,7 @@ var (
 	errorDedupCache  = newIPRateLimiter(time.Minute, 1, config.RateLimitMaxEntries)
 	telemetryStore   *telemetry.Store
 	telemetryHub     = telemetry.NewLiveHub()
-	upgrader = websocket.Upgrader{
+	upgrader         = websocket.Upgrader{
 		// Answered only to a browser that offered it with its token (see
 		// parseSocketToken); a native client offers no subprotocol and gets none.
 		Subprotocols: []string{socketProtocol},
@@ -100,6 +100,10 @@ func main() {
 	}
 	defer telemetryStore.Close()
 
+	initMatches()
+	stopMatches := make(chan struct{})
+	defer close(stopMatches)
+	go matchStore.RunFlusher(time.Minute, stopMatches)
 	go startHeartbeatTicker()
 	go startPresenceSweeper()
 	go startAccountSweeper()
@@ -124,6 +128,8 @@ func main() {
 	// Open-app counter & opt-in error telemetry
 	mux.HandleFunc("POST /api/presence", handlePresence)
 	mux.HandleFunc("GET /ws/presence", handlePresenceWS)
+	mux.HandleFunc("POST /api/matches/lookup", handleMatchesLookup)
+	mux.HandleFunc("POST /api/matches", handleMatchesStore)
 	mux.HandleFunc("POST /api/telemetry/error", handleTelemetryError)
 	mux.HandleFunc("GET /api/stats/live", handleLiveStats)
 	mux.HandleFunc("GET /api/stats/live/badge.svg", handleLiveBadge)
@@ -448,17 +454,16 @@ func lookupParty(w http.ResponseWriter, r *http.Request, code string) (*party.Pa
 	return nil, false
 }
 
-
 func handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		http.NotFound(w, r)
 		return
 	}
 	jsonResponse(w, http.StatusOK, map[string]interface{}{
-		"service":    "bitchord-listen-together",
-		"members":    store.MemberCount(),
-		"parties":    store.Len(),
-		"serverMs":   clock.NowMs(),
+		"service":  "bitchord-listen-together",
+		"members":  store.MemberCount(),
+		"parties":  store.Len(),
+		"serverMs": clock.NowMs(),
 	})
 }
 
@@ -484,11 +489,12 @@ var serverFeatures = []string{
 	"activity",        // activity frames
 	"inviteLanding",   // GET /invite/{code}
 	"listeningMode",   // setListening, and playsAudio on members
-	"people",             // accountProof on join: one person's devices are one seat; personId on members
-	"addedBy",            // tracks carry who queued them
-	"accountDevices",     // /api/account/connect + /ws/account: a person's devices see each other
-	"devicePrefs",        // prefs frame: hidden / noControl / unreachable on a device
-	"requestIds",         // controls may carry requestId: repeats are not applied twice; errors carry refused + requestId
+	"people",          // accountProof on join: one person's devices are one seat; personId on members
+	"addedBy",         // tracks carry who queued them
+	"accountDevices",  // /api/account/connect + /ws/account: a person's devices see each other
+	"devicePrefs",     // prefs frame: hidden / noControl / unreachable on a device
+	"requestIds",      // controls may carry requestId: repeats are not applied twice; errors carry refused + requestId
+	"matches",         // POST /api/matches/lookup + /api/matches: shared imported-song matches
 }
 
 // handleInfo describes this server so a client can tell an extended build from
@@ -511,10 +517,10 @@ func handleInfo(w http.ResponseWriter, r *http.Request) {
 		"version":  version,
 		"features": features,
 		"limits": map[string]interface{}{
-			"defaultMaxMembers": config.MaxMembers,
-			"minMembers":        2,
-			"maxMembers":        10,
-			"maxUpcomingQueue":  config.MaxUpcomingQueue,
+			"defaultMaxMembers":   config.MaxMembers,
+			"minMembers":          2,
+			"maxMembers":          10,
+			"maxUpcomingQueue":    config.MaxUpcomingQueue,
 			"maxDevicesPerPerson": party.MaxDevicesPerPerson,
 		},
 		"serverMs": clock.NowMs(),
@@ -1574,7 +1580,9 @@ func applyControl(p *party.Party, member *party.Member, action string, frame map
 
 	case protocol.ActionSetMaxMembers:
 		value, ok := frame["maxMembers"].(float64)
-		if !ok { return false, "invalid_capacity", "Choose a party size between 2 and 10." }
+		if !ok {
+			return false, "invalid_capacity", "Choose a party size between 2 and 10."
+		}
 		if err := p.SetMaxMembers(member, int(value)); err != nil {
 			pe := err.(*party.PartyError)
 			return false, pe.Code, pe.Message
@@ -1610,14 +1618,20 @@ func applyControl(p *party.Party, member *party.Member, action string, frame map
 
 	case protocol.ActionKick:
 		targetID, _ := frame["memberId"].(string)
-		if !member.IsHost { return false, "host_only", "Only the host can remove listeners." }
-		if targetID == "" || targetID == member.MemberId { return false, "invalid_member", "Choose another listener to remove." }
+		if !member.IsHost {
+			return false, "host_only", "Only the host can remove listeners."
+		}
+		if targetID == "" || targetID == member.MemberId {
+			return false, "invalid_member", "Choose another listener to remove."
+		}
 		if target, found := p.Members[targetID]; found && target.PersonId == member.PersonId {
 			return false, "invalid_member", "Choose another listener to remove."
 		}
 		// A person leaves with all of their devices.
 		removed := p.RemovePerson(targetID)
-		if len(removed) == 0 { return false, "not_found", "That listener is no longer in this party." }
+		if len(removed) == 0 {
+			return false, "not_found", "That listener is no longer in this party."
+		}
 		// Removed for good, devices and all: see party.Ban.
 		p.Ban(removed)
 		for _, gone := range removed {
@@ -1655,28 +1669,46 @@ func activityFrame(member *party.Member, action string, frame map[string]interfa
 	}
 	switch action {
 	case protocol.ActionSetTrack:
-		if title := trackTitle(frame["track"]); title != "" { detail = "Changed the song to \"" + title + "\"" }
+		if title := trackTitle(frame["track"]); title != "" {
+			detail = "Changed the song to \"" + title + "\""
+		}
 	case protocol.ActionQueueAdd:
 		if title := trackTitle(frame["track"]); title != "" {
 			detail = "Added \"" + title + "\" to the queue"
 		} else if tracks, ok := frame["tracks"].([]interface{}); ok && len(tracks) > 0 {
 			title := trackTitle(tracks[0])
 			if title != "" {
-				if len(tracks) == 1 { detail = "Added \"" + title + "\" to the queue" } else { detail = fmt.Sprintf("Added \"%s\" and %d more to the queue", title, len(tracks)-1) }
+				if len(tracks) == 1 {
+					detail = "Added \"" + title + "\" to the queue"
+				} else {
+					detail = fmt.Sprintf("Added \"%s\" and %d more to the queue", title, len(tracks)-1)
+				}
 			}
 		}
 	case protocol.ActionSetQueue:
-		if tracks, ok := frame["queue"].([]interface{}); ok { detail = fmt.Sprintf("Replaced the queue with %d tracks", len(tracks)) }
-	case protocol.ActionQueueRemove: detail = "Removed a track from the queue"
-	case protocol.ActionQueueClear: detail = "Cleared upcoming tracks"
-	case protocol.ActionQueueMove: detail = "Reordered the upcoming queue"
-	case protocol.ActionNext: detail = "Skipped to the next song"
-	case protocol.ActionPrevious: detail = "Went back to the previous song"
-	case protocol.ActionPlay: detail = "Started playback"
-	case protocol.ActionPause: detail = "Paused playback"
-	case protocol.ActionSeek: detail = "Changed the playback position"
-	case protocol.ActionKick: detail = "Removed a listener from the party"
-	case protocol.ActionSetMaxMembers: detail = "Changed the party size"
+		if tracks, ok := frame["queue"].([]interface{}); ok {
+			detail = fmt.Sprintf("Replaced the queue with %d tracks", len(tracks))
+		}
+	case protocol.ActionQueueRemove:
+		detail = "Removed a track from the queue"
+	case protocol.ActionQueueClear:
+		detail = "Cleared upcoming tracks"
+	case protocol.ActionQueueMove:
+		detail = "Reordered the upcoming queue"
+	case protocol.ActionNext:
+		detail = "Skipped to the next song"
+	case protocol.ActionPrevious:
+		detail = "Went back to the previous song"
+	case protocol.ActionPlay:
+		detail = "Started playback"
+	case protocol.ActionPause:
+		detail = "Paused playback"
+	case protocol.ActionSeek:
+		detail = "Changed the playback position"
+	case protocol.ActionKick:
+		detail = "Removed a listener from the party"
+	case protocol.ActionSetMaxMembers:
+		detail = "Changed the party size"
 	case protocol.ActionSetAutoplay:
 		if enabled, ok := frame["enabled"].(bool); ok && enabled {
 			detail = "Turned AutoPlay on"
