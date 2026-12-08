@@ -5999,8 +5999,27 @@ private fun BitChordApp(
                     thumbnailUrl = local.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
                 )
             }
+            // Which of them already hold the track, filled in as each is read.
+            var holding by remember(target?.videoId) { mutableStateOf(emptySet<String>()) }
+            val choices = localChoices + playlists
+            LaunchedEffect(target?.videoId, choices.map { it.playlistId }) {
+                if (target != null && targetSongs == null) {
+                    viewModel.findPlaylistsHolding(target, choices) { id -> holding = holding + id }
+                }
+            }
             PlaylistPickerSheet(
-                playlists = localChoices + playlists,
+                alreadyIn = holding,
+                onRemove = if (target != null && targetSongs == null) {
+                    { gone ->
+                        viewModel.removeFromPlaylists(gone, target) { removed, failed ->
+                            showQueueNotice(
+                                if (removed > 0 && failed == 0) context.getString(R.string.song_removed_from_playlist)
+                                else context.getString(R.string.failed),
+                            )
+                        }
+                    }
+                } else null,
+                playlists = choices,
                 loading = playlistsLoading,
                 song = target,
                 songs = targetSongs,
@@ -6040,6 +6059,11 @@ private fun BitChordApp(
                         }
                     }
                 },
+                // From a track's own menu the new playlist joins the list ticked and the sheet stays
+                // open; the track goes in with the rest of the ticks.
+                onCreateInPlace = if (target != null && targetSongs == null) {
+                    { title, privacy, done -> viewModel.createPlaylist(title, privacy, null, done) }
+                } else null,
                 onCreate = { title, privacy ->
                     if (targetSongs != null) {
                         viewModel.createPlaylistWithVideoIds(

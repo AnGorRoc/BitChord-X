@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -120,16 +122,28 @@ fun PlaylistPickerSheet(
     onAdd: (List<UserPlaylist>) -> Unit,
     onCreate: (String, PlaylistPrivacy) -> Unit,
     onDismiss: () -> Unit,
+    /**
+     * Makes the playlist and says which one it is, without closing anything. When set, a playlist
+     * made from this sheet comes back as a ticked row in the list, and the person goes on from there.
+     */
+    onCreateInPlace: ((String, PlaylistPrivacy, (String?) -> Unit) -> Unit)? = null,
     song: Song? = null,
     songs: List<Song>? = null,
     defaultTitle: String? = null,
     startCreating: Boolean = false,
     offline: Boolean = false,
+    /** Ids of the playlists that already hold [song]: drawn ticked; untick one to take the track out. */
+    alreadyIn: Set<String> = emptySet(),
+    /** Told the playlists in [alreadyIn] whose tick was taken off: the track leaves them. */
+    onRemove: ((List<UserPlaylist>) -> Unit)? = null,
 ) {
     var creating by remember { mutableStateOf(startCreating) }
+    // A playlist being made in place: the form waits, and a second tap makes no second playlist.
+    var making by remember { mutableStateOf(false) }
     // By id rather than by value: the list is re-fetched under an open sheet,
     // and a refreshed row must stay ticked.
     var selected by remember { mutableStateOf(emptySet<String>()) }
+    var unticked by remember { mutableStateOf(emptySet<String>()) }
     // Find a playlist: narrows the list as it's typed. Ticks on playlists it
     // hides are kept, so a search can't quietly drop one already chosen.
     var query by remember { mutableStateOf("") }
@@ -141,6 +155,17 @@ fun PlaylistPickerSheet(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    // No confirm button: the ticks are the choice, and they are filed as they stand the moment the
+    // sheet goes away, however it is closed — swipe, scrim, back, or the form finishing.
+    var filed by remember { mutableStateOf(false) }
+    val finish = {
+        if (!filed) {
+            filed = true
+            if (selected.isNotEmpty()) onAdd(playlists.filter { it.playlistId in selected })
+            if (unticked.isNotEmpty()) onRemove?.invoke(playlists.filter { it.playlistId in unticked && it.playlistId in alreadyIn })
+        }
+        onDismiss()
+    }
     // Once only: the sheet is still up, and tappable, while it slides away, and
     // a second tap on the tick would file the track a second time.
     var closing by remember { mutableStateOf(false) }
@@ -148,18 +173,19 @@ fun PlaylistPickerSheet(
         if (!closing) {
             closing = true
             action()
-            scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+            scope.launch { sheetState.hide() }.invokeOnCompletion { finish() }
         }
     }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = finish,
         sheetState = sheetState,
-        // It reaches the top of the screen, where corners would only cut two
-        // notches out of the status bar's background.
-        shape = RectangleShape,
-        containerColor = com.music.bitchord.ui.theme.pageBackground(),
-        dragHandle = null,
+        // A bottom modal like the Connect sheet: rounded top, the shared scrim and sheet surface, a
+        // grab handle. It stops short of the status bar, so what is behind still shows above it.
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = modalSheetContainer(),
+        scrimColor = MODAL_SCRIM_COLOR,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         // Back is this sheet's to carry out, below: left to M3 it closes the whole
         // sheet from either panel, and takes the ticks with it.
@@ -171,7 +197,8 @@ fun PlaylistPickerSheet(
 
         Column(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .fillMaxHeight(PICKER_HEIGHT_FRACTION)
                 // No dragging the sheet itself: it is full height with its own
                 // close, and it took a scroll that reached the list's top — or
                 // one started on the header or search box — as pulling it down,
@@ -184,8 +211,7 @@ fun PlaylistPickerSheet(
                 }
                 // And a touch that lands just after a scroll ends, which the
                 // sheet takes on its down while it settles; see the guard.
-                .guardSheetFromContentTouches(sheetState)
-                .statusBarsPadding(),
+                .guardSheetFromContentTouches(sheetState),
         ) {
             if (creating) {
                 NewPlaylistForm(
@@ -193,23 +219,24 @@ fun PlaylistPickerSheet(
                     // the form, so that bar closes it instead.
                     onBack = if (startCreating) null else ({ creating = false }),
                     onClose = { closeAfter {} },
-                    onCreate = { name, privacy -> closeAfter { onCreate(name, privacy) } },
+                    onCreate = { name, privacy ->
+                        if (onCreateInPlace != null && !startCreating) {
+                            if (!making) {
+                                making = true
+                                onCreateInPlace(name, privacy) { id ->
+                                    making = false
+                                    if (id != null) selected = selected + id
+                                    creating = false
+                                }
+                            }
+                        } else {
+                            closeAfter { onCreate(name, privacy) }
+                        }
+                    },
                     offline = offline,
                     initialTitle = defaultTitle ?: "",
                 )
             } else {
-                SheetTopBar(
-                    leadingIcon = SfIcons.Close,
-                    leadingDescription = stringResource(R.string.close),
-                    onLeading = { closeAfter {} },
-                    confirmDescription = if (selected.isEmpty()) {
-                        stringResource(R.string.add_to_playlist)
-                    } else {
-                        pluralStringResource(R.plurals.add_to_playlists_count, selected.size, selected.size)
-                    },
-                    confirmEnabled = selected.isNotEmpty(),
-                    onConfirm = { closeAfter { onAdd(playlists.filter { it.playlistId in selected }) } },
-                )
                 if (song != null) {
                     SheetTrackHeader(song)
                     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
@@ -268,11 +295,16 @@ fun PlaylistPickerSheet(
                             contentPadding = WindowInsets.navigationBars.asPaddingValues(),
                         ) {
                             items(shown, key = { it.playlistId }) { playlist ->
-                                val ticked = playlist.playlistId in selected
+                                val holds = playlist.playlistId in alreadyIn
+                                val ticked = if (holds) playlist.playlistId !in unticked else playlist.playlistId in selected
                                 PlaylistRow(
                                     playlist = playlist,
                                     selected = ticked,
                                     onClick = {
+                                        if (holds) {
+                                            unticked = if (ticked) unticked + playlist.playlistId else unticked - playlist.playlistId
+                                            return@PlaylistRow
+                                        }
                                         selected = if (ticked) selected - playlist.playlistId else selected + playlist.playlistId
                                     },
                                 )
@@ -284,6 +316,9 @@ fun PlaylistPickerSheet(
         }
     }
 }
+
+/** How much of the screen's height the picker takes: the same whether it shows the list or the form. */
+private const val PICKER_HEIGHT_FRACTION = 0.86f
 
 /** Takes whatever a scroll or fling has left over, so the sheet never sees it. */
 private object SwallowLeftoverScroll : NestedScrollConnection {

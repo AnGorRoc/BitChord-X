@@ -1238,6 +1238,59 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Tells [onFound] each of [playlists] that already holds [song], as it finds out: the device's
+     * own at once, the account's one read at a time (a list already open or kept costs nothing).
+     */
+    private val holdingEntries = HashMap<String, Song>()
+
+    /** Takes [song] out of each of [playlists] that holds it; told how many went and how many did not. */
+    fun removeFromPlaylists(playlists: List<UserPlaylist>, song: Song, onResult: (removed: Int, failed: Int) -> Unit) {
+        viewModelScope.launch {
+            var removed = 0
+            var failed = 0
+            for (playlist in playlists) {
+                if (com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId) != null) {
+                    com.music.bitchord.data.spotify.LocalPlaylistStore.removeSong(playlist.playlistId, song.videoId)
+                    removed++
+                    continue
+                }
+                val entry = holdingEntries["${playlist.playlistId}|${song.videoId}"]
+                val setVideoId = entry?.setVideoId
+                if (setVideoId == null || !requireSignIn()) { failed++; continue }
+                YtMusicRepository.removeFromPlaylist(playlist.playlistId, listOf(setVideoId to song.videoId)).fold(
+                    onSuccess = {
+                        libraryStale = true
+                        _detailStack.value = _detailStack.value.map { page ->
+                            val songs = (page.songs as? UiState.Success)?.data
+                            if (page.browseId != playlist.browseId || songs == null) page
+                            else page.copy(songs = UiState.Success(songs.filterNot { it.setVideoId == setVideoId }))
+                        }
+                        removed++
+                    },
+                    onFailure = { failed++ },
+                )
+            }
+            onResult(removed, failed)
+        }
+    }
+
+    suspend fun findPlaylistsHolding(song: Song, playlists: List<UserPlaylist>, onFound: (String) -> Unit) {
+        for (playlist in playlists) {
+            val local = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId)
+            val songs = if (local != null) {
+                local.songs
+            } else {
+                (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }?.songs as? UiState.Success)?.data
+                    ?: YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+                    ?: continue
+            }
+            val entry = songs.firstOrNull { it.videoId == song.videoId } ?: continue
+            holdingEntries["${playlist.playlistId}|${song.videoId}"] = entry
+            onFound(playlist.playlistId)
+        }
+    }
+
     private enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
 
     /** [addOne] for a playlist in the app's own store: no request, no wait. */
@@ -1271,8 +1324,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * track's menu — one request, so it can't half-succeed into an empty
      * playlist the user has to add to again.
      */
-    fun createPlaylist(title: String, privacy: PlaylistPrivacy, song: Song? = null) {
-        if (!requireSignIn()) return
+    fun createPlaylist(
+        title: String,
+        privacy: PlaylistPrivacy,
+        song: Song? = null,
+        /** Told the new playlist's id once it exists, or null if it could not be made. */
+        onResult: (String?) -> Unit = {},
+    ) {
+        if (!requireSignIn()) { onResult(null); return }
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
         viewModelScope.launch {
             YtMusicRepository.createPlaylist(
@@ -1315,8 +1374,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             ),
                         ) + items.filterNot { it.browseId == created.browseId }
                     }
+                    onResult(playlistId)
                 },
-                onFailure = {},
+                onFailure = { onResult(null) },
             )
         }
     }
