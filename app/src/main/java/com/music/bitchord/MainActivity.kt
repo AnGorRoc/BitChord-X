@@ -1103,10 +1103,16 @@ private fun BitChordApp(
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
     val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+    val localPlaylists by com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
+    val deviceLikedIds = remember(localPlaylists) {
+        com.music.bitchord.data.spotify.LocalPlaylistStore.likedVideoIds(localPlaylists)
+    }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
         when {
             uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
+            // No account: the heart is the device's own Liked songs.
+            !signedIn -> if (song.videoId in deviceLikedIds) LikeStatus.LIKE else LikeStatus.INDIFFERENT
             // Its other version when that is what is in Likes, or liked because
             // it plays out of Liked Music under an id nothing recorded.
             else -> likeStatuses[LikeState.ratedIdOf(song.videoId) { it in likeStatuses }]
@@ -1115,7 +1121,13 @@ private fun BitChordApp(
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLikeOf(song)
+        when {
+            song.localUri != null -> OfflinePlaylists.toggleLike(song)
+            !signedIn -> com.music.bitchord.data.spotify.LocalPlaylistStore.toggleLike(
+                song, context.getString(R.string.auto_liked),
+            )
+            else -> viewModel.toggleLikeOf(song)
+        }
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.
@@ -1149,7 +1161,6 @@ private fun BitChordApp(
     }
     // Playlists imported without (or instead of) a YouTube Music account live
     // in the app's own store, and sit on the same shelf as the downloaded ones.
-    val localPlaylists by com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
     val localPlaylistItems = localPlaylists.map { playlist ->
         ShelfItem(
             title = playlist.title,
