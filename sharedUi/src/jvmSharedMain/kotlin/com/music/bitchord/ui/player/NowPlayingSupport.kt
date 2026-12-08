@@ -747,6 +747,8 @@ internal fun NowPlayingOverlays(
     onDismissAudioPipeline: () -> Unit,
     showCast: Boolean,
     onDismissCast: () -> Unit,
+    lyricsOffsetOpen: Boolean,
+    onDismissLyricsOffset: () -> Unit,
     lyricsShare: LyricsShareRequest?,
     onDismissLyricsShare: () -> Unit,
 ) {
@@ -784,6 +786,12 @@ internal fun NowPlayingOverlays(
         PlayerPlatform.host.CastDialog(
             hazeState = playerHaze,
             onDismiss = onDismissCast,
+        )
+    }
+    if (lyricsOffsetOpen) {
+        LyricsOffsetSheet(
+            hazeState = playerHaze,
+            onDismiss = onDismissLyricsOffset,
         )
     }
     lyricsShare?.let { request ->
