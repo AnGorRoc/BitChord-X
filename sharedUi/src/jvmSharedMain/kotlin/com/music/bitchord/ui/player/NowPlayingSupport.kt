@@ -10,6 +10,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import kotlin.math.abs
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.padding
@@ -214,13 +215,14 @@ internal fun PlayerMeshBackdrop(
     ambient: AutoMixAmbient? = null,
     entry: QueueEntryIdentity? = null,
     canvasKey: Any? = imageUrl,
+    snap: Boolean = false,
 ) {
     val seed = ambient?.incoming?.mesh
     val snapKey = rememberAmbientSnapKey(ambient?.snapKey(seed != null))
     val mix = ambient?.mixFor(seed != null)
     val url = imageUrl ?: ambient?.incoming?.resolvedUrl
     val frame = canvasFrame()
-    val mesh = key(entry ?: trackKey, snapKey) { rememberArtworkMesh(url, frame, ART_PX, seed, canvasKey) }
+    val mesh = key(entry ?: trackKey, snapKey) { rememberArtworkMesh(url, frame, ART_PX, seed, canvasKey, carryOver = true, trackId = trackKey) }
     val currentSeamTarget by rememberUpdatedState(seamTarget)
     val seam = remember { Animatable(Snapshot.withoutReadObservation { seamTarget() }, Dp.VectorConverter) }
     LaunchedEffect(seam) {
@@ -242,6 +244,7 @@ internal fun PlayerMeshBackdrop(
             currentIsOutgoing = entry == mix?.outgoing,
             directSelection = ambient?.direct,
             directStill = ambient?.direct != null && frame == null,
+            snap = snap,
         )
     }
 }
@@ -830,25 +833,40 @@ internal fun NowPlayingOverlays(
  * @param onSettle the state the release decided on, which that animation then
  *   finishes reaching from wherever the finger left off.
  */
+/** One rule for every drag in the player: it is sideways when it is at least this much wider than tall. */
+internal const val PLAYER_SIDEWAYS_DOMINANCE = 1f
+
 internal suspend fun AwaitPointerEventScope.dragQueueIn(
     down: PointerInputChange,
     travel: Float,
     slide: MutableFloatState,
     onHold: (Boolean) -> Unit,
     onSettle: (Boolean) -> Unit,
+    /** The rule the whole player judges a drag's axis by; see [PLAYER_SIDEWAYS_DOMINANCE]. */
+    dominance: Float = PLAYER_SIDEWAYS_DOMINANCE,
 ) {
     // A block with nowhere to travel — a player not yet measured — would divide
     // by nothing and snap the queue open on the first pixel of movement.
     if (travel < 1f) return
 
     var pulled = 0f
-    val drag = awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
-        if (overSlop < 0f) {
-            pulled = -overSlop
-            change.consume()
-        }
+    // The axis is settled once, here, by the same rule the skip swipe uses, from the same
+    // totals: anything more sideways than that is the swipe's, never the queue's or the sheet's.
+    val slop = viewConfiguration.touchSlop
+    var drag: PointerInputChange? = null
+    while (drag == null) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return
+        if (!change.pressed || change.isConsumed) return
+        val moved = change.position - down.position
+        if (abs(moved.x) < slop && abs(moved.y) < slop) continue
+        if (abs(moved.x) >= abs(moved.y) * dominance) return
+        // Downwards is the sheet's: leave it whole.
+        if (moved.y >= 0f) return
+        pulled = (-moved.y - slop).coerceAtLeast(0f)
+        change.consume()
+        drag = change
     }
-    if (drag == null || pulled <= 0f) return
+    if (pulled <= 0f) pulled = 0.0001f
 
     onHold(true)
     val velocity = VelocityTracker()

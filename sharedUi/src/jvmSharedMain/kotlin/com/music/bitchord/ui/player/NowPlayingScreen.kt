@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
+import androidx.compose.ui.input.pointer.PointerInputChange
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -797,25 +798,10 @@ fun NowPlayingScreen(
     val infoTransition = remember(infoScope) { SongInfoTransition(infoScope) }
     SideEffect { infoTransition.observe(song) }
     DisposableEffect(infoTransition) { onDispose { infoTransition.clear() } }
-    // Where the finger has dragged the sleeve to, and the sleeve springing
-    // after it. What animateFloatAsState does inside — a conflated channel of
-    // targets, each chased from the current velocity — but fed straight from
-    // the gesture: as state read here, every pointer move recomposed the whole
-    // player just to hand the spring a new target, when the only readers are
-    // draw-phase layers.
-    val swipeSettle = remember { Animatable(0f) }
-    val swipeTargets = remember { Channel<Float>(Channel.CONFLATED) }
-    LaunchedEffect(swipeTargets) {
-        for (target in swipeTargets) {
-            val newest = swipeTargets.tryReceive().getOrNull() ?: target
-            launch {
-                if (newest != swipeSettle.targetValue) {
-                    swipeSettle.animateTo(newest, spring(stiffness = Spring.StiffnessMediumLow))
-                }
-            }
-        }
-    }
-    val setSwipeOffset: (Float) -> Unit = { swipeTargets.trySend(it) }
+    // One carousel, one driver: every layer (cover, banner, video, canvas, backdrop, title)
+    // is placed by the transition's own x, in the same pixels, so finger, settle and
+    // cancel move all of them together at one speed.
+    val carouselShift: () -> Float = { infoTransition.currentShiftPx(song) }
 
     // Signature Apple Music touch: the sleeve shrinks back while paused.
     val artScale by animateFloatAsState(
@@ -965,7 +951,8 @@ fun NowPlayingScreen(
     // The old cover stays drawn underneath ([CoverSwap.under]) while the new one
     // fades in over it, so nothing in between shows the placeholder card.
     val swap = remember { CoverSwap() }
-    if (swap.url != art.url) swap.onNewCover(art.url)
+    // A cover a swipe has already carried in is on screen: it takes the place, it does not dissolve.
+    if (swap.url != art.url) swap.onNewCover(art.url, instant = infoTransition.carries(song))
     // Sticky: once any cover has been shown the sleeve keeps its photo styling
     // (clip, shadow, no placeholder icon) through the next one's load, instead of
     // dropping to the small placeholder card and jumping back.
@@ -987,6 +974,10 @@ fun NowPlayingScreen(
     }
     // The next track's cover, warmed while this one plays so the skip finds it.
     PreloadArtwork(rememberRemoteArtworkUrl(queue.getOrNull(queueIndex + 1)))
+    PreloadArtwork(rememberRemoteArtworkUrl(queue.getOrNull(queueIndex - 1)))
+    // And the blurred backdrop each of them will bring in, so it is already there when it slides in.
+    PreloadArtworkMesh(rememberRemoteArtworkUrl(queue.getOrNull(queueIndex + 1)))
+    PreloadArtworkMesh(rememberRemoteArtworkUrl(queue.getOrNull(queueIndex - 1)))
     // Sticky, unlike [PlayerArtwork.loaded]: the banner is the shape of the player rather
     // than a property of the track in it. Waiting on each new cover would
     // collapse the banner into a card and blow it back out on every skip —
@@ -1109,6 +1100,7 @@ fun NowPlayingScreen(
     // is nothing to show that early either.
     var heroHeight by remember { mutableStateOf(0.dp) }
     var playerBounds by remember { mutableStateOf(IntSize.Zero) }
+    SideEffect { if (playerBounds.width > 0) infoTransition.viewport = playerBounds.width.toFloat() }
     // The bottom of a top-aligned, contained clip in the full-player view.
     // Use measured pixels and the decoded display aspect, never screen constants.
     fun canvasBottom(portrait: Boolean): Dp =
@@ -1218,13 +1210,29 @@ fun NowPlayingScreen(
             else -> infoTransition.cancelDrag()
         }
     }
-    val skipSwipeGesture = Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
+    // Where the node carrying the swipe sits, to turn a press into the header's coordinates.
+    var skipSwipeTop by remember { mutableFloatStateOf(0f) }
+    // Whether a press at this height (root coordinates) may begin the skip swipe: everywhere
+    // on the main player, only the song's own header once the lyrics or the queue is up.
+    val skipStartsAtRootY: (Float) -> Boolean = { rootY ->
+        val space = dismissBandSpace
+        if ((!lyricsOpen && !queueOpen) || space == null || !space.isAttached) {
+            true
+        } else {
+            rootY <= space.positionInRoot().y + with(density) { (ART_BOX_TOP_PAD + HEADER_HEIGHT).toPx() }
+        }
+    }
+    val skipSwipeGesture = Modifier.onGloballyPositioned { skipSwipeTop = it.positionInRoot().y }.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
         if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
         var total = 0f
         var thresholdHapticPlayed = false
         // False while a swipe just accepted is still sliding to its track: that one owns the info.
         var acceptsDrag = false
         detectSidewaysDragGestures(
+            // With the lyrics or the queue up, the text and the list own sideways drags: only the
+            // song's own header (cover and title) still skips, so the two never fight over a drag.
+            startsHere = { press -> skipStartsAtRootY(skipSwipeTop + press.y) },
+            dominance = PLAYER_SIDEWAYS_DOMINANCE,
             onDragStart = {
                 total = 0f
                 thresholdHapticPlayed = false
@@ -1232,15 +1240,16 @@ fun NowPlayingScreen(
             },
             onDragCancel = {
                 if (!acceptsDrag) return@detectSidewaysDragGestures
-                setSwipeOffset(0f)
                 infoTransition.cancelDrag()
             },
             onDragEnd = {
                 if (!acceptsDrag) return@detectSidewaysDragGestures
                 releaseInfoDrag(total)
-                setSwipeOffset(0f)
             },
-            onHorizontalDrag = { _, delta ->
+            onHorizontalDrag = { change, delta ->
+                // The whole move is the swipe's, drift down or up included: nothing above it,
+                // the sheet least of all, may take the rest of this gesture for a dismiss.
+                change.consume()
                 if (!acceptsDrag) return@detectSidewaysDragGestures
                 total += delta
                 val crossed = abs(total) >= swipeThreshold
@@ -1250,8 +1259,6 @@ fun NowPlayingScreen(
                 } else if (!crossed && thresholdHapticPlayed) {
                     thresholdHapticPlayed = false
                 }
-                // Damped: it's a hint, not a drag-to-position.
-                setSwipeOffset(total * 0.35f)
                 infoTransition.dragBy(total)
             },
         )
@@ -1794,7 +1801,10 @@ fun NowPlayingScreen(
                                     val scale = if (t >= 1f) landscapeArtScale else 1f + (landscapeArtScale - 1f) * t
                                     scaleX = scale
                                     scaleY = scale
-                                    translationX = if (t >= 1f) swipeSettle.value else swipeSettle.value * t
+                                    val shift = carouselShift()
+                                    translationX = if (t >= 1f) shift else shift * t
+                                    // Nothing arrives beside this sleeve, so it gives way as it goes.
+                                    alpha = (1f - abs(shift) / infoTransition.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
                                 }
                                 // With a panel up the sleeve is the way back to
                                 // the player, as the portrait thumbnail is.
@@ -2104,6 +2114,20 @@ fun NowPlayingScreen(
                             ambient = ambient,
                             entry = coverEntry,
                             canvasKey = meshClipKey,
+                            snap = infoTransition.carries(song),
+                            modifier = (
+                                if (canBlur && animatedBlurRadius > 0.dp) {
+                                    Modifier.blur(animatedBlurRadius)
+                                } else Modifier
+                                ).graphicsLayer {
+                                    // Slides out with the swipe, the neighbour's riding in beside it.
+                                    translationX = infoTransition.currentShift(song) * infoTransition.width
+                                },
+                        )
+                        SwipeNeighbourBackdrop(
+                            transition = infoTransition,
+                            song = song,
+                            seamTarget = { if (staticHeroMode) heroHeight else 0.dp },
                             modifier = if (canBlur && animatedBlurRadius > 0.dp) {
                                 Modifier.blur(animatedBlurRadius)
                             } else Modifier,
@@ -2128,6 +2152,7 @@ fun NowPlayingScreen(
                                 .align(Alignment.TopStart)
                                 .fillMaxWidth()
                                 .height(heroHeight)
+                                .graphicsLayer { translationX = carouselShift() * (1f - p()) }
                                 .graphicsLayer {
                                     alpha = outgoingArtworkTailAlpha(pair.standbyOpacity())
                                     compositingStrategy = CompositingStrategy.Offscreen
@@ -2208,7 +2233,23 @@ fun NowPlayingScreen(
                                     if (clipFullscreen) Modifier.fillMaxSize()
                                     else Modifier.fillMaxWidth().height(heroHeight),
                                 )
+                                .graphicsLayer { translationX = carouselShift() * (1f - p()) }
                                 .hazeSource(playerHaze),
+                        )
+                    }
+                    // The neighbour's cover as a banner, riding in as the current one leaves.
+                    run {
+                        SwipeNeighbourSleeve(
+                            transition = infoTransition,
+                            song = song,
+                            start = { 0.dp },
+                            top = { 0.dp },
+                            size = { heroHeight },
+                            fillWidth = true,
+                            bottomFade = true,
+                            shape = androidx.compose.ui.graphics.RectangleShape,
+                            visibility = { (1f - p() * 2f).coerceIn(0f, 1f) },
+                            modifier = Modifier.align(Alignment.TopStart),
                         )
                     }
                     val incomingHero = autoMixFrames?.incoming
@@ -2487,10 +2528,26 @@ fun NowPlayingScreen(
                                     // callbacks: cross the slop, then hold the gesture
                                     // to the end so nothing downstream of the first
                                     // event reaches the sheet either.
-                                    val drag = awaitVerticalTouchSlopOrCancellation(down.id) { change, _ ->
+                                    //
+                                    // The axis is the one rule of [PLAYER_SIDEWAYS_DOMINANCE]: a drag
+                                    // that is more sideways than that belongs to the skip swipe above,
+                                    // which takes it in the same event, so neither this nor the sheet
+                                    // ever sees a vertical claim on a swipe that leans a little down.
+                                    val slop = viewConfiguration.touchSlop
+                                    var drag: PointerInputChange? = null
+                                    while (drag == null) {
+                                        val change = awaitPointerEvent().changes
+                                            .firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                                        if (!change.pressed || change.isConsumed) return@awaitEachGesture
+                                        val moved = change.position - down.position
+                                        if (abs(moved.x) < slop && abs(moved.y) < slop) continue
+                                        val sideways = abs(moved.x) >= abs(moved.y) * PLAYER_SIDEWAYS_DOMINANCE
+                                        if (sideways && skipStartsAtRootY(y)) return@awaitEachGesture
+                                        if (abs(moved.y) < slop) continue
                                         change.consume()
+                                        drag = change
                                     }
-                                    if (drag != null) verticalDrag(drag.id) { it.consume() }
+                                    verticalDrag(drag.id) { it.consume() }
                                 }
                             }
                             .padding(horizontal = PLAYER_GUTTER),
@@ -2888,7 +2945,7 @@ fun NowPlayingScreen(
                                     val scale = if (t >= 1f) open else 1f + (open - 1f) * t
                                     scaleX = scale
                                     scaleY = scale
-                                    translationX = swipeSettle.value * (1f - p()) * (1f - share) * t
+                                    translationX = carouselShift() * (1f - p()) * t
                                 }
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
@@ -2992,7 +3049,7 @@ fun NowPlayingScreen(
                                         }
                                         scaleX = scale
                                         scaleY = scale
-                                        translationX = swipeSettle.value * (1f - p()) * share * t
+                                        translationX = 0f
                                         // Its own corners only once it is smaller than
                                         // the sleeve; as the whole card it takes the
                                         // sleeve's clip, as it always did.
@@ -3177,7 +3234,7 @@ fun NowPlayingScreen(
                                     val idle = cardScale()
                                     scaleX = idle
                                     scaleY = idle
-                                    translationX = swipeSettle.value * (1f - p())
+                                    translationX = carouselShift() * (1f - p())
                                 }
                                 // Collapsed, the sleeve is the way back: tapping the
                                 // thumbnail puts the queue or the lyrics away again.
@@ -3207,6 +3264,44 @@ fun NowPlayingScreen(
                                         },
                                 )
                             }
+                        }
+
+                        // The neighbour's cover riding in beside the sleeve under a swipe.
+                        if (!videoMode && !heroMode) {
+                            SwipeNeighbourSleeve(
+                                transition = infoTransition,
+                                song = song,
+                                    start = { artStart() },
+                                top = { artTop() },
+                                size = { artSize() },
+                                scale = ::cardScale,
+                                visibility = { (1f - p() * 2f).coerceIn(0f, 1f) },
+                            )
+                        } else if (videoMode && !squareVideo) {
+                            // A music video travels at its own shape, across the player's width:
+                            // the neighbour's picture rides in at that shape beside it.
+                            val videoAspect by PlayerPlatform.host.musicVideoAspect
+                                .collectAsStateWithLifecycle()
+                            val aspect = videoAspect.coerceIn(1f, 2.4f)
+                            SwipeNeighbourSleeve(
+                                transition = infoTransition,
+                                song = song,
+                                    start = { 0.dp },
+                                top = { artTop() + artSize() / 2 - with(density) { (boxWidthPx / aspect).toDp() } / 2 },
+                                size = { with(density) { (boxWidthPx / aspect).toDp() } },
+                                fillWidth = true,
+                                shape = androidx.compose.ui.graphics.RectangleShape,
+                                    visibility = { (1f - p() * 2f).coerceIn(0f, 1f) },
+                            )
+                        } else if (videoMode) {
+                            SwipeNeighbourSleeve(
+                                transition = infoTransition,
+                                song = song,
+                                    start = { artStart() },
+                                top = { artTop() },
+                                size = { artSize() },
+                                visibility = { (1f - p() * 2f).coerceIn(0f, 1f) },
+                            )
                         }
 
                         // The music video, across the player's whole width — the
@@ -3265,7 +3360,7 @@ fun NowPlayingScreen(
                                         }
                                         .graphicsLayer {
                                             alpha = (1f - p() * 2f).coerceIn(0f, 1f)
-                                            translationX = swipeSettle.value * (1f - p())
+                                            translationX = carouselShift() * (1f - p())
                                         }
                                         .pointerInput(song.videoId) {
                                             detectVideoGestures(
@@ -3922,7 +4017,7 @@ private val LYRICS_GAP_BELOW_TRANSPORT = 4.dp
  * clip: [shown] of the way to transparent over the last [fraction] of the
  * height, along smootherstep so neither end of the dissolve shows as a line.
  */
-private fun Modifier.artworkBottomFade(shown: () -> Float, fraction: () -> Float): Modifier = drawWithContent {
+internal fun Modifier.artworkBottomFade(shown: () -> Float, fraction: () -> Float): Modifier = drawWithContent {
     drawContent()
     val share = shown()
     if (share > 0f) {
