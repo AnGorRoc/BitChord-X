@@ -109,7 +109,7 @@ fun SectionHeaderSkeleton(index: Int = 0) {
 }
 
 /**
- * Stands in for one `SongRow`, down to the 52dp of artwork and the 20dp gutter.
+ * Stands in for one `SongRow`, down to the 52dp of artwork, the 16dp gutter and the 4dp of padding above and below.
  * [circular] matches the browse rows, where artists are drawn as circles.
  */
 @Composable
@@ -117,7 +117,7 @@ fun SongRowSkeleton(index: Int = 0, circular: Boolean = false, modifier: Modifie
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShimmerBox(Modifier.size(52.dp), if (circular) CircleShape else RoundedCornerShape(8.dp))
