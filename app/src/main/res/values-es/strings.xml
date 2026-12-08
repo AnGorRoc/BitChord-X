@@ -2072,4 +2072,23 @@
     <string name="color_theme_sample_more">Más</string>
     <string name="color_theme_sample_footer">Así se ven las notas bajo un grupo.</string>
     <string name="color_theme_sample_row">Ecualizador</string>
+    <string name="about_from_wikipedia">De Wikipedia</string>
+    <string name="about_user">Acerca de este usuario</string>
+    <string name="cache_artwork_header">Carátulas y canvas</string>
+    <string name="cache_audio_header">Caché de audio</string>
+    <string name="cache_clear_header">Borrar caché</string>
+    <string name="cache_matches_header">Coincidencias de canciones</string>
+    <string name="canvas_cache_cleared">Clips de canvas borrados</string>
+    <string name="clear_canvas_cache">Borrar clips de canvas</string>
+    <string name="clear_canvas_cache_subtitle">Libera el espacio de los vídeos de portada en bucle</string>
+    <string name="clear_canvas_cache_title">¿Borrar clips de canvas?</string>
+    <string name="clear_canvas_cache_warning">Los vídeos de portada en bucle se descargarán de nuevo la próxima vez que se reproduzcan.</string>
+    <string name="clear_image_cache_title">¿Borrar la caché de imágenes?</string>
+    <string name="clear_image_cache_warning">Las carátulas se descargarán de nuevo la próxima vez que se muestren.</string>
+    <string name="clear_match_cache">Olvidar coincidencias de canciones</string>
+    <string name="clear_match_cache_subtitle">%1$d canciones importadas recordadas, para no buscarlas de nuevo</string>
+    <string name="clear_match_cache_title">¿Olvidar coincidencias de canciones?</string>
+    <string name="clear_match_cache_warning">Las canciones importadas se buscarán de nuevo la próxima vez que las importes.</string>
+    <string name="match_cache_cleared">Coincidencias de canciones borradas</string>
+    <string name="song_removed_from_playlist">Quitada de la playlist</string>
 </resources>
