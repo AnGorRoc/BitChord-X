@@ -1258,6 +1258,8 @@ object YtMusicRepository {
             albumPlaylistOf(response, albumRows)?.let { response = it }
         }
         var page = 1
+        // A playlist is paged to its end (YouTube stops at 5000 tracks); anything else keeps the ten-page cap.
+        val pageCap = if (browseId.startsWith("VL")) MAX_PLAYLIST_PAGES else MAX_PAGES
         // Named by the first page alone; see [InnertubeParser.podcastShow].
         val show = InnertubeParser.podcastShow(response)
         while (true) {
@@ -1269,7 +1271,7 @@ object YtMusicRepository {
                 keyOf(song)?.let { k -> out.putIfAbsent(k, song) }
             }
             val token = shelf?.continuation ?: InnertubeParser.continuationToken(response)
-            if (token == null || page++ >= MAX_PAGES) break
+            if (token == null || page++ >= pageCap) break
             response = runCatching { Innertube.browseContinuation(token) }.getOrNull() ?: break
         }
         return out.values.toList()
@@ -1304,6 +1306,9 @@ object YtMusicRepository {
     private suspend fun libraryItemsPaged(browseId: String): List<ShelfItem> = itemsPaged(browseId, null)
 
     const val MAX_PAGES = 10
+
+    /** Pages of ~100 rows in the longest playlist YouTube allows (5000 tracks), with room to spare. */
+    const val MAX_PLAYLIST_PAGES = 60
 
     /**
      * Liked Music: the `LM` auto-playlist, addressed as a playlist browse id.
@@ -1667,7 +1672,10 @@ object YtMusicRepository {
         val suggested = first.suggested.toMutableList()
         var next = first.continuation
         var pages = 1
-        while (next != null && pages++ < MAX_PAGES) {
+        // A playlist runs to YouTube's 5000 tracks, fifty pages; MAX_PAGES (ten) kept only the first
+        // thousand and filed them as the whole list.
+        val pageCap = if (browseId.startsWith("VL")) MAX_PLAYLIST_PAGES else MAX_PAGES
+        while (next != null && pages++ < pageCap) {
             val more = moreSongs(next).getOrElse { return Result.failure(it) }
             var grew = false
             more.songs.forEach { if (songs.putIfAbsent(keyOf(it), it) == null) grew = true }
