@@ -462,18 +462,10 @@ private fun YearChrome(
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
-                painter = painterResource(R.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = "BitChord",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.W700,
-                color = Color.White.copy(alpha = 0.9f),
+            // The logo, mark and name together, as Logo.png has them.
+            com.music.bitchord.ui.components.AppLogo(
+                wordColor = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.height(22.dp),
             )
         }
     }

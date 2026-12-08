@@ -231,21 +231,8 @@ private fun PreviewSidebar(selected: SidebarRow?) {
                 Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(
-                    painter = painterResource(Res.drawable.logo_mark),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(Ink),
-                    modifier = Modifier.size(width = 28.dp, height = 18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "BitChord",
-                    color = Ink,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                )
+                com.music.bitchord.ui.components.AppLogo(wordColor = Ink, modifier = Modifier.height(24.dp))
+                Spacer(Modifier.weight(1f))
                 Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,

@@ -150,16 +150,7 @@ private fun layoutCard(
     // two of these cards still read as one family. Nothing else goes above
     // the passage: the picture is the verse, not a caption for it.
     if (showLogo) {
-        val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
-            textAlign = Paint.Align.RIGHT
-        }
-        canvas.drawText(BRAND, CARD_W - CARD_MARGIN, HEADER_BASELINE, brand)
-        drawLogo(
-            canvas,
-            context,
-            CARD_W - CARD_MARGIN - brand.measureText(BRAND) - LOGO_GAP,
-            HEADER_BASELINE,
-        )
+        drawLogo(canvas, context, CARD_W - CARD_MARGIN, HEADER_BASELINE)
     }
 
     // ── Footer ──────────────────────────────────────────────────────────────
@@ -250,21 +241,15 @@ private fun layoutStory(
     canvas.drawText(ellipsised(card.song.artist, artist, room), textX, baseline, artist)
     if (showLogo) {
         baseline += lineH
-        val brand = type.body(30f, 0x99FFFFFF.toInt(), bold = true)
-        val mark = runCatching { ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null) }.getOrNull()
-        var brandX = textX
-        if (mark != null) {
-            val markH = 22f
-            val markW = markH * mark.intrinsicWidth / mark.intrinsicHeight.coerceAtLeast(1)
-            mark.setTint(0x99FFFFFF.toInt())
-            mark.setBounds(
-                brandX.toInt(), (baseline - markH).toInt(),
-                (brandX + markW).toInt(), baseline.toInt(),
-            )
-            mark.draw(canvas)
-            brandX += markW + 8f
+        // Logo.png whole: the mark and the name together.
+        val logo = runCatching { ResourcesCompat.getDrawable(context.resources, R.drawable.app_logo, null) }.getOrNull()
+        if (logo != null) {
+            val logoH = 34f
+            val logoW = logoH * logo.intrinsicWidth / logo.intrinsicHeight.coerceAtLeast(1)
+            logo.alpha = 0xCC
+            logo.setBounds(textX.toInt(), (baseline - logoH + 6f).toInt(), (textX + logoW).toInt(), (baseline + 6f).toInt())
+            logo.draw(canvas)
         }
-        canvas.drawText(BRAND, brandX, baseline, brand)
     }
     return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD))
 }
