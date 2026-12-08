@@ -972,7 +972,9 @@ internal fun ActionRow(
  */
 @Composable
 private fun LoadingActionRow(icon: ImageVector, label: String, palette: ArtworkPalette) {
-    IosMenuRow(label = label, icon = icon, onClick = null, enabled = false) {
+    // The loaded row names where it leads under its label, so this one holds that second line's
+    // height in advance (a no-break space has the line's metrics) and the rows below do not jump.
+    IosMenuRow(label = label, icon = icon, onClick = null, enabled = false, description = " ") {
         CircularProgressIndicator(
             color = palette.onBackgroundVariant,
             strokeWidth = 2.dp,
