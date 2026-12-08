@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.bounceClickable
+
 import com.music.bitchord.ui.theme.pageBackdrop
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -1614,11 +1616,11 @@ fun BentoGlassCard(
     }
     Box(
         modifier = modifier
+            .bounceClickable(onClick = onClick)
             .height(92.dp)
             .clip(EXPLORE_CARD_SHAPE)
             .background(backgroundBrush)
-            .border(BENTO_CARD_BORDER, EXPLORE_CARD_SHAPE)
-            .clickable(onClick = onClick),
+            .border(BENTO_CARD_BORDER, EXPLORE_CARD_SHAPE),
     ) {
         // Portada nítida en el sector derecho sin velos opacos que tapen la imagen
         item.thumbnailUrl?.let { artwork ->

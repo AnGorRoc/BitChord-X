@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.screens.LIST_COVER_RADIUS
+import com.music.bitchord.ui.screens.LIST_COVER_SIZE
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -237,6 +240,28 @@ fun ShelfSkeleton(index: Int = 0, cardWidth: Dp = SHELF_CARD_WIDTH, cardCorner: 
     }
 }
 
+/** The Library's list style while loading: a header over rows of a cover and two lines, as [ShelfListRow] draws them. */
+@Composable
+fun ShelfListSkeleton(rows: Int = 5) {
+    Column(Modifier.padding(bottom = 26.dp)) {
+        SectionHeaderSkeleton()
+        repeat(rows) { index ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ShimmerBox(Modifier.size(LIST_COVER_SIZE), RoundedCornerShape(LIST_COVER_RADIUS))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 14.dp)
+                    Spacer(Modifier.height(7.dp))
+                    SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp)
+                }
+            }
+        }
+    }
+}
+
 /** Home and Explore while the first page of shelves is still loading. */
 fun LazyListScope.feedSkeleton(shelves: Int = 3, firstIsHero: Boolean = true) {
     if (firstIsHero) {
@@ -278,9 +303,17 @@ fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
     }
 }
 
-/** The signed-in library: saved collections, then the run of liked tracks. */
-fun LazyListScope.librarySkeleton() {
-    item(key = "skeleton:library:shelf") { ShelfSkeleton() }
+/**
+ * The signed-in library: saved collections, then the run of liked tracks. [list] follows the
+ * layout the person picked — a vertical run of rows, or a shelf of cards — so what loads in
+ * replaces the placeholder at the same size instead of reshuffling the page.
+ */
+fun LazyListScope.librarySkeleton(list: Boolean = false) {
+    if (list) {
+        item(key = "skeleton:library:rows") { ShelfListSkeleton() }
+    } else {
+        item(key = "skeleton:library:shelf") { ShelfSkeleton() }
+    }
     item(key = "skeleton:library:header") { SectionHeaderSkeleton(index = 1) }
     songListSkeleton(count = 7, keyPrefix = "skeleton:library:song")
 }
