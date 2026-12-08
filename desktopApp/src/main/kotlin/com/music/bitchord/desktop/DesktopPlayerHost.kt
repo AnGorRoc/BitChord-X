@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.lyrics.LyricLine
+import com.music.bitchord.data.lyrics.LyricsOffsets
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
@@ -287,9 +288,11 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     )
     override val legacyMeshGradient = MutableStateFlow(false)
     override val lyricsBlur = MutableStateFlow(true)
-    override val lyricsOffsetMs = MutableStateFlow(
-        persistence.int(KEY_LYRICS_OFFSET, 0).coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS),
-    )
+    @Volatile
+    private var lyricsOffsetsBySong: Map<String, Int> = LyricsOffsets.decode(persistence.string(KEY_LYRICS_OFFSETS, ""))
+    @Volatile
+    private var activeLyricsOffsetSongId: String? = null
+    override val lyricsOffsetMs = MutableStateFlow(0)
     override val lyricsSourceOrder = MutableStateFlow<List<LyricsSource>>(LyricsSource.offered)
 
     // A desktop is never on a metered link as far as this app can tell.
@@ -323,16 +326,38 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
         persistence.saveString(KEY_LAST_SCREEN, value.name)
     }
 
+    fun setLyricsOffsetSong(videoId: String?) {
+        val normalizedId = videoId?.takeIf { it.isNotBlank() }
+        if (activeLyricsOffsetSongId == normalizedId) return
+        activeLyricsOffsetSongId = normalizedId
+        lyricsOffsetMs.value = LyricsOffsets.offsetFor(lyricsOffsetsBySong, normalizedId)
+    }
+
     override fun setLyricsOffsetMs(value: Int) {
+        val songId = activeLyricsOffsetSongId
+        if (songId == null) {
+            lyricsOffsetMs.value = 0
+            return
+        }
         val clamped = value.coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
-        lyricsOffsetMs.value = clamped
-        persistence.saveInt(KEY_LYRICS_OFFSET, clamped)
+        val next = LyricsOffsets.updated(
+            offsets = lyricsOffsetsBySong,
+            videoId = songId,
+            offsetMs = clamped,
+            minMs = MIN_LYRICS_OFFSET_MS,
+            maxMs = MAX_LYRICS_OFFSET_MS,
+        )
+        if (next != lyricsOffsetsBySong) {
+            lyricsOffsetsBySong = next
+            persistence.saveString(KEY_LYRICS_OFFSETS, LyricsOffsets.encode(next))
+        }
+        lyricsOffsetMs.value = LyricsOffsets.offsetFor(next, songId)
     }
 
     override fun setMixViewOpen(open: Boolean) = Unit
 
     private const val KEY_LAST_SCREEN = "last_player_screen"
-    private const val KEY_LYRICS_OFFSET = "lyrics_offset_ms"
+    private const val KEY_LYRICS_OFFSETS = "lyrics_offsets_ms"
 }
 
 /** Which glyph a mixer gets, from the only thing Java Sound says about it: its name. */

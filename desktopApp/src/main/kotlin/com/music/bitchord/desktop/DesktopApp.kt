@@ -2566,11 +2566,10 @@ fun BitChordDesktopApp() {
     }
 
     // The song menu's lyrics offset nudges the whole synced lyric against the clock. It is a
-    // per-track adjustment, so a new track starts back at zero; the desktop owns the reset so the
-    // phone's sheet, which carries the offset across tracks, is left alone.
+    // per-track setting remembered by videoId, so switching tracks restores each track's offset.
     val lyricsOffsetMs by DesktopPlayerSettings.lyricsOffsetMs.collectAsState()
     LaunchedEffect(selectedSong?.videoId) {
-        DesktopPlayerSettings.setLyricsOffsetMs(0)
+        DesktopPlayerSettings.setLyricsOffsetSong(selectedSong?.videoId)
     }
 
     LaunchedEffect(selectedSong?.videoId, animatedCanvas) {

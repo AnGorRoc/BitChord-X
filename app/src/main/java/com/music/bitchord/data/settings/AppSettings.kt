@@ -12,6 +12,7 @@ import com.music.bitchord.BuildConfig
 import com.music.bitchord.auth.AuthStore
 import com.music.bitchord.data.canvas.SpotifyToken
 import com.music.bitchord.data.innertube.StreamResolver
+import com.music.bitchord.data.lyrics.LyricsOffsets
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.AutoMixVisualFeed
@@ -544,6 +545,9 @@ object AppSettings {
     /** Whether the queue is held in shuffled order (Mix button). */
     val shuffleEnabled = MutableStateFlow(false)
 
+    /** Queue shuffle mode: OFF, SHUFFLE, or SMART (harmonic/tempo Auto-DJ). */
+    val shuffleMode = MutableStateFlow(com.music.bitchord.data.settings.ShuffleMode.OFF)
+
     /** Repeat mode for the player â€” Off, All, or One. */
     val repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
 
@@ -699,8 +703,14 @@ object AppSettings {
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
-    /** Positive values delay synced lyrics; negative values bring them forward. */
+    /** Positive values delay synced lyrics; negative values bring them forward, per song. */
     val lyricsOffsetMs = MutableStateFlow(0)
+
+    @Volatile
+    private var lyricsOffsetsBySong: Map<String, Int> = emptyMap()
+
+    @Volatile
+    private var activeLyricsOffsetSongId: String? = null
 
     /**
      * Which language the lyrics translate button translates *into*.
@@ -1347,7 +1357,18 @@ object AppSettings {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
-        shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
+        val legacyShuffle = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
+        val restoredMode = runCatching {
+            prefs.getString(KEY_SHUFFLE_MODE, null)?.let {
+                com.music.bitchord.data.settings.ShuffleMode.valueOf(it)
+            }
+        }.getOrNull() ?: if (legacyShuffle) {
+            com.music.bitchord.data.settings.ShuffleMode.SHUFFLE
+        } else {
+            com.music.bitchord.data.settings.ShuffleMode.OFF
+        }
+        shuffleMode.value = restoredMode
+        shuffleEnabled.value = restoredMode.isShuffled
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, true)
@@ -1408,8 +1429,8 @@ object AppSettings {
             ?.split(',')?.filter { it.isNotBlank() }?.take(MAX_QUICK_SETTINGS)
             ?: DEFAULT_QUICK_SETTINGS
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
-        lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
-            .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
+        lyricsOffsetsBySong = LyricsOffsets.decode(prefs.getString(KEY_LYRICS_OFFSETS_MS, null))
+        lyricsOffsetMs.value = LyricsOffsets.offsetFor(lyricsOffsetsBySong, activeLyricsOffsetSongId)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
@@ -1720,8 +1741,25 @@ object AppSettings {
     }
 
     fun setShuffleEnabled(value: Boolean) {
-        shuffleEnabled.value = value
-        prefs.edit().putBoolean(KEY_SHUFFLE_ENABLED, value).apply()
+        val target = if (value) {
+            if (shuffleMode.value == com.music.bitchord.data.settings.ShuffleMode.SMART) {
+                com.music.bitchord.data.settings.ShuffleMode.SMART
+            } else {
+                com.music.bitchord.data.settings.ShuffleMode.SHUFFLE
+            }
+        } else {
+            com.music.bitchord.data.settings.ShuffleMode.OFF
+        }
+        setShuffleMode(target)
+    }
+
+    fun setShuffleMode(mode: com.music.bitchord.data.settings.ShuffleMode) {
+        shuffleMode.value = mode
+        shuffleEnabled.value = mode.isShuffled
+        prefs.edit()
+            .putString(KEY_SHUFFLE_MODE, mode.name)
+            .putBoolean(KEY_SHUFFLE_ENABLED, mode.isShuffled)
+            .apply()
     }
 
     fun setRepeatMode(value: Int) {
@@ -2278,11 +2316,41 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LYRICS_BLUR, value).apply()
     }
 
+    fun setLyricsOffsetSong(videoId: String?) {
+        val normalizedId = videoId?.takeIf { it.isNotBlank() }
+        if (activeLyricsOffsetSongId == normalizedId) return
+        activeLyricsOffsetSongId = normalizedId
+        lyricsOffsetMs.value = LyricsOffsets.offsetFor(lyricsOffsetsBySong, normalizedId)
+    }
+
+    fun lyricsOffsetFor(videoId: String?): Int =
+        LyricsOffsets.offsetFor(lyricsOffsetsBySong, videoId)
+
     fun setLyricsOffsetMs(value: Int) {
+        val songId = activeLyricsOffsetSongId
+        if (songId == null) {
+            lyricsOffsetMs.value = 0
+            return
+        }
         val normalized = value.coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
-        if (lyricsOffsetMs.value == normalized) return
-        lyricsOffsetMs.value = normalized
-        prefs.edit().putInt(KEY_LYRICS_OFFSET_MS, normalized).apply()
+        val next = LyricsOffsets.updated(
+            offsets = lyricsOffsetsBySong,
+            videoId = songId,
+            offsetMs = normalized,
+            minMs = MIN_LYRICS_OFFSET_MS,
+            maxMs = MAX_LYRICS_OFFSET_MS,
+        )
+        if (next != lyricsOffsetsBySong) {
+            lyricsOffsetsBySong = next
+            if (this::prefs.isInitialized) {
+                val encoded = LyricsOffsets.encode(next)
+                prefs.edit().apply {
+                    if (encoded.isEmpty()) remove(KEY_LYRICS_OFFSETS_MS)
+                    else putString(KEY_LYRICS_OFFSETS_MS, encoded)
+                }.apply()
+            }
+        }
+        lyricsOffsetMs.value = LyricsOffsets.offsetFor(next, songId)
     }
 
     /** Blank restores "follow the app language"; see [translationLanguage]. */
@@ -3046,8 +3114,8 @@ object AppSettings {
     /** The cache limit with no ceiling: only free storage bounds it. */
     const val UNLIMITED_CACHE_LIMIT_BYTES = Long.MAX_VALUE
 
-    const val MIN_LYRICS_OFFSET_MS = -5_000
-    const val MAX_LYRICS_OFFSET_MS = 5_000
+    const val MIN_LYRICS_OFFSET_MS = LyricsOffsets.MIN_OFFSET_MS
+    const val MAX_LYRICS_OFFSET_MS = LyricsOffsets.MAX_OFFSET_MS
 
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 5
     const val MIN_UPGRADE_LENGTH_SLACK_SECONDS = 0
@@ -3106,6 +3174,7 @@ object AppSettings {
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
+    private const val KEY_SHUFFLE_MODE = "shuffle_mode"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
@@ -3172,7 +3241,7 @@ object AppSettings {
         "OFFLINE_MODE", "DATA_SAVER", "LIQUID_GLASS", "ANIMATED_COVER", "THEME", "SYNCED_LYRICS",
     )
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
-    private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
+    private const val KEY_LYRICS_OFFSETS_MS = "lyrics_offsets_ms"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"

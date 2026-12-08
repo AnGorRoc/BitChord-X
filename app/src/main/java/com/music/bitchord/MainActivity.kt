@@ -1351,6 +1351,8 @@ private fun BitChordApp(
         }
     }
     val shuffleEnabled by QueueShuffle.enabled.collectAsStateWithLifecycle()
+    val shuffleMode by QueueShuffle.mode.collectAsStateWithLifecycle()
+    val shuffleAnalysisProgress by QueueShuffle.analysisProgress.collectAsStateWithLifecycle()
     // For the version switch's "there is no other version" notice.
     val versionContext = LocalContext.current
     // Tracks whose other cut a switch looked for and didn't find: their menu
@@ -3018,6 +3020,12 @@ private fun BitChordApp(
     // stuck without album/artist rows even after the ids come in. Keep it in
     // sync while it's showing this track.
     Isolated {
+    LaunchedEffect(playerSong?.videoId) {
+        AppSettings.setLyricsOffsetSong(playerSong?.videoId)
+    }
+    }
+
+    Isolated {
     LaunchedEffect(playerSong) {
         val current = playerSong
         if (current != null && songActions?.videoId == current.videoId) {
@@ -3140,6 +3148,8 @@ private fun BitChordApp(
             repeatMode = player.repeatMode,
             shuffleEnabled = shuffleEnabled,
             autoplayEnabled = autoplayEnabled,
+            shuffleMode = shuffleMode,
+            shuffleAnalysisProgress = shuffleAnalysisProgress,
             signedIn = signedIn,
             likeStatus = likeStatusOf(song),
             onToggleLike = { toggleLikeOf(song) },
@@ -4204,8 +4214,12 @@ private fun BitChordApp(
                                 onSongClick = ::playDetailSongs,
                                 onPlayAll = { songs ->
                                     if (songs.isNotEmpty()) {
-                                        QueueShuffle.disableForNextQueue()
-                                        playDetailSongs(songs, 0)
+                                        val startIndex = if (QueueShuffle.mode.value.isShuffled) {
+                                            RecentlyHeard.view().pickLead(songs) { it }
+                                        } else {
+                                            0
+                                        }
+                                        playDetailSongs(songs, startIndex)
                                     }
                                 },
                                 onSongLongPress = { openSongMenu(withAlbum(it)) },
@@ -4213,12 +4227,14 @@ private fun BitChordApp(
                                 onSongSwipeAction = { song, action -> onSongSwipeAction(withAlbum(song), action) },
                                 onSongHoldPlaylist = { song -> onSongHoldPlaylist(withAlbum(song)) },
                                 onShuffle = { songs ->
-                                    if (songs.isNotEmpty()) {
-                                        // Shuffle goes on first so the queue is built shuffled
-                                        // as it is set — the random pick here only decides
-                                        // which track leads it, never one heard in the last hours.
-                                        QueueShuffle.enableForNextQueue()
-                                        playDetailSongs(songs, RecentlyHeard.view().pickLead(songs) { it })
+                                    val active = controller
+                                    val isPlayingThisList = active != null &&
+                                        active.mediaItemCount > 0 &&
+                                        songs.any { it.videoId == active.currentMediaItem?.mediaId }
+                                    if (isPlayingThisList) {
+                                        active?.toggleShuffle()
+                                    } else {
+                                        QueueShuffle.cyclePendingMode()
                                     }
                                 },
                                 onSectionItemClick = { item ->
