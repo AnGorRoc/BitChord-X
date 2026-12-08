@@ -1245,6 +1245,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val holdingEntries = HashMap<String, Song>()
 
+    /** What each account playlist held when the picker last read it, so reopening it does not read them all again. */
+    private val playlistReads = HashMap<String, Pair<Long, List<Song>>>()
+    private val PLAYLIST_READ_TTL_MS = 5 * 60_000L
+
     /** Takes [song] out of each of [playlists] that holds it; told how many went and how many did not. */
     fun removeFromPlaylists(playlists: List<UserPlaylist>, song: Song, onResult: (removed: Int, failed: Int) -> Unit) {
         viewModelScope.launch {
@@ -1262,6 +1266,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 YtMusicRepository.removeFromPlaylist(playlist.playlistId, listOf(setVideoId to song.videoId)).fold(
                     onSuccess = {
                         libraryStale = true
+                        playlistReads.remove(playlist.playlistId)
                         _detailStack.value = _detailStack.value.map { page ->
                             val songs = (page.songs as? UiState.Success)?.data
                             if (page.browseId != playlist.browseId || songs == null) page
@@ -1283,7 +1288,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 local.songs
             } else {
                 (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }?.songs as? UiState.Success)?.data
+                    ?: playlistReads[playlist.playlistId]?.takeIf { System.currentTimeMillis() - it.first < PLAYLIST_READ_TTL_MS }?.second
                     ?: YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+                        ?.also { playlistReads[playlist.playlistId] = System.currentTimeMillis() to it }
                     ?: continue
             }
             val entry = songs.firstOrNull { it.videoId == song.videoId } ?: continue
@@ -1309,6 +1316,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return YtMusicRepository.addToPlaylist(playlist.playlistId, listOf(song.videoId)).fold(
             onSuccess = { added ->
                 libraryStale = true
+                playlistReads.remove(playlist.playlistId)
                 // The playlist's page may be open behind the picker — it is
                 // reachable from a row's own menu on it — so the track goes
                 // into it for the same reason [addSuggestedSong] does.
