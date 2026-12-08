@@ -182,6 +182,7 @@ import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.data.model.USER_PAGE_SUBTITLE
 import com.music.bitchord.data.model.DetailPage
 import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.HEADER_ART_PX
@@ -360,6 +361,8 @@ fun DetailScreen(
     onSongSwipe: (Song) -> Unit,
     onSongSwipeAction: ((Song, SongSwipeAction) -> Unit)? = null,
     onSongHoldPlaylist: ((Song) -> Unit)? = null,
+    /** A tap on a playlist's name: its edit sheet, in place of the logo menu an album's name opens. */
+    onEditPlaylist: (() -> Unit)? = null,
     onShuffle: (List<Song>) -> Unit,
     onPlayAll: ((List<Song>) -> Unit)? = null,
     onSectionItemClick: (ShelfItem) -> Unit,
@@ -462,6 +465,8 @@ fun DetailScreen(
         rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.trackNumber else null) ?: (i + 1)) }
     }
     val isArtist = page.type == BrowseType.ARTIST
+    // A person's page, reached from the credit of a playlist they made: their playlists, not a catalogue.
+    val isUser = isArtist && page.subtitle == USER_PAGE_SUBTITLE
     // Whether the top release card's album is already saved isn't on the shelf
     // item; it is read off the album once, as soon as the card is known.
     val topReleaseId = if (isArtist) page.sections.topRelease()?.browseId else null
@@ -786,6 +791,7 @@ fun DetailScreen(
                     ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
                 } else {
                     ReleaseHeader(
+                        onEditPlaylist = onEditPlaylist,
                         page = page,
                         palette = palette,
                         sleeveSize = sleeveSize,
@@ -869,7 +875,7 @@ fun DetailScreen(
                 if (!showAbout) return
                 item(key = "about") {
                     ArtistAboutCard(
-                        title = stringResource(if (isArtist) R.string.about_artist else R.string.about_album),
+                        title = stringResource(if (isUser) R.string.about_user else if (isArtist) R.string.about_artist else R.string.about_album),
                         text = description?.takeIf { it.isNotBlank() },
                         stats = if (hasStats) {
                             {
@@ -919,7 +925,7 @@ fun DetailScreen(
                         onSongSwipeAction = onSongSwipeAction,
                         onSongHoldPlaylist = onSongHoldPlaylist,
                     )
-                } else if (isArtist) {
+                } else if (isArtist && !isUser) {
                     // An artist's full song list would bury the album shelves, so
                     // it pages sideways four at a time and stops at twenty.
                     item {
@@ -1168,6 +1174,7 @@ private fun ReleaseHeader(
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    onEditPlaylist: (() -> Unit)? = null,
 ) {
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
     // Every row on a release carries the same credit — see [pageCredit] — so
@@ -1688,7 +1695,11 @@ private fun ReleaseHeader(
 
         Spacer(Modifier.height(20.dp))
         val canEditLogo = page.type == BrowseType.ALBUM || isPlaylist
-        val titleClickModifier = if (canEditLogo) {
+        val titleClickModifier = if (isPlaylist && onEditPlaylist != null) {
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { onEditPlaylist() }
+        } else if (canEditLogo) {
             Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .clickable { showAlbumLogoMenu = true }
@@ -2785,7 +2796,7 @@ private fun ArtistAboutCard(
  * without it, and the article's address, when the credit states one. Null when there is no credit.
  */
 private fun splitWikipediaCredit(text: String): Pair<String, String?>? {
-    val at = Regex("""(?is)\s*\(?\s*(from|source:?|via)\s+wikipedia""").find(text) ?: return null
+    val at = Regex("""(?is)\s*\(?\s*(from|source:?|via)\s+wikipedia""").find(text) ?: return null
     val body = text.substring(0, at.range.first).trim()
     if (body.isEmpty()) return null
     val url = Regex("""https?://[^\s)]*wikipedia\.org[^\s)]*""").find(text, at.range.first)?.value
@@ -3290,8 +3301,8 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
     // Liked songs is nobody's playlist: YouTube bills it to "Auto playlist", which is no credit.
     val noCredit = browseId == YtMusicRepository.LIKED_MUSIC || browseId == "LM" ||
         OfflinePlaylists.isLikedPage(browseId)
-    val credit = parts.filter { part ->
-        if (noCredit || part == year || part == kind) return@filter false
+    val credit = parts.map { it.replace(PLAY_COUNT_REGEX, "").trim() }.filter { part ->
+        if (part.isEmpty() || noCredit || part == year || part == kind) return@filter false
         val noun = TRACK_COUNT_REGEX.matchEntire(part)?.groupValues?.get(1)?.trim()?.lowercase(Locale.ROOT)
         noun == null || (
             noun !in TRACK_COUNT_WORDS &&
@@ -3343,6 +3354,11 @@ private val KIND_WORDS = setOf(
     "album", "single", "ep", "playlist", "artist", "podcast", "episode", "song", "video", "radio",
 )
 
+// "1.2M views", "12K reproducciones", "3,4 mil escuchas": a play tally is no part of anyone's name.
+private val PLAY_COUNT_REGEX = Regex(
+    """\s*\d[\d.,]*\s*(?:[kmbKMB]|mil|mill[oó]n(?:es)?|mio|mln|tsd)?\s*(?:views?|plays?|listens?|listeners?|streams?|visualizaciones|reproducciones|escuchas|oyentes|visualiza[cç][õo]es|reprodu[cç][õo]es|ouvintes|vues|[ée]coutes|auditeurs|aufrufe|wiedergaben|h[öo]rer|visualizzazioni|riproduzioni|ascoltatori).*$""",
+    RegexOption.IGNORE_CASE,
+)
 private val TRACK_COUNT_REGEX = Regex("""^\d[\d,.]*\+?\s*([^\d\s].*)$""")
 private val TRACK_COUNT_WORDS = setOf(
     "song", "songs",

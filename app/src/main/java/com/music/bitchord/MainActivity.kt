@@ -4230,6 +4230,23 @@ private fun BitChordApp(
                                 onSongSwipe = { onSongSwipe(withAlbum(it)) },
                                 onSongSwipeAction = { song, action -> onSongSwipeAction(withAlbum(song), action) },
                                 onSongHoldPlaylist = { song -> onSongHoldPlaylist(withAlbum(song)) },
+                                onEditPlaylist = {
+                                    openBrowseMenu(
+                                        BrowseTarget(
+                                            browseId = page.browseId,
+                                            title = page.title,
+                                            subtitle = page.subtitle,
+                                            thumbnailUrl = page.thumbnailUrl,
+                                            type = page.type,
+                                            songs = (page.songs as? UiState.Success)?.data.orEmpty(),
+                                            fromCard = false,
+                                            downloadId = downloadIdFor(page.browseId),
+                                        ),
+                                    )
+                                    browseMenuOrigin = null
+                                    browseMenuAnchor = null
+                                    browseRenameInSheet = true
+                                },
                                 onShuffle = { songs ->
                                     if (songs.isNotEmpty()) {
                                         // Shuffle goes on first so the queue is built shuffled
@@ -4270,7 +4287,11 @@ private fun BitChordApp(
                                             ownedPlaylists[page.browseId] == null &&
                                             account?.name?.let { name.equals(it, ignoreCase = true) } == true
                                         if (!isSelfCreator) {
-                                            viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
+                                            viewModel.openDetail(
+                                                id, name,
+                                                if (page.type == BrowseType.PLAYLIST) com.music.bitchord.data.model.USER_PAGE_SUBTITLE else "Artist",
+                                                null, BrowseType.ARTIST,
+                                            )
                                         }
                                     }
                                 },

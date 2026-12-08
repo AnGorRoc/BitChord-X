@@ -24,6 +24,7 @@ import com.music.bitchord.data.FeedCache
 import com.music.bitchord.data.AppleArtistPhotos
 import com.music.bitchord.data.AppleCatalogue
 import com.music.bitchord.data.canvas.AppleArtistArtRepository
+import com.music.bitchord.data.model.USER_PAGE_SUBTITLE
 import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.stats.ListeningStats
@@ -4130,7 +4131,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }.fold(
                 onSuccess = { page ->
                     applyArtistPage(browseId, initialThumbnail, page, whole = true)
-                    if (AppleArtistArtRepository.cached(browseId) == null) {
+                    if (subtitle != USER_PAGE_SUBTITLE && AppleArtistArtRepository.cached(browseId) == null) {
                         val catalogue = AppleCatalogue.titlesOf(page)
                         val apple = AppleArtistArtRepository.artFor(browseId, page.name ?: title) { catalogue }
                         apple?.heroUrl?.let { hero ->
@@ -4158,6 +4159,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val songsState: UiState<List<Song>>? = when {
             page.songs.isNotEmpty() -> UiState.Success(page.songs.withArtwork(thumbnailUrl ?: page.thumbnailUrl))
             // A landing with no songs may still be followed by a list that has some.
+            // A person's page is their playlists; having no songs of its own is no failure.
+            whole && _detailStack.value.any { it.browseId == browseId && it.subtitle == USER_PAGE_SUBTITLE } ->
+                UiState.Success(emptyList())
             whole -> UiState.Error(text(R.string.no_tracks_here))
             else -> null
         }
