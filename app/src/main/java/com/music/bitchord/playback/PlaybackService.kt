@@ -250,8 +250,6 @@ const val ACTION_TOGGLE_FAVORITE = "com.music.bitchord.action.TOGGLE_FAVORITE"
 
 /** Session command used by the media notification's and the 4×1 widget's Shuffle button. */
 const val ACTION_TOGGLE_SHUFFLE = "com.music.bitchord.action.TOGGLE_SHUFFLE"
-const val ACTION_PREPARE_SMART_PLAYLIST = "com.music.bitchord.action.PREPARE_SMART_PLAYLIST"
-const val EXTRA_SMART_TRACK_IDS = "bitchord.smartTrackIds"
 
 /** Session actions exposed to Android Auto for the track that is playing. */
 const val ACTION_START_STATION = "com.music.bitchord.action.START_STATION"
@@ -953,7 +951,6 @@ class PlaybackService : MediaLibraryService() {
     private val favoriteCommand = SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY)
     private val autoplayCommand = SessionCommand(ACTION_TOGGLE_AUTOPLAY, Bundle.EMPTY)
     private val shuffleCommand = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
-    private val prepareSmartPlaylistCommand = SessionCommand(ACTION_PREPARE_SMART_PLAYLIST, Bundle.EMPTY)
     private val startStationCommand = SessionCommand(ACTION_START_STATION, Bundle.EMPTY)
     private val revertToOriginalCommand = SessionCommand(ACTION_REVERT_TO_ORIGINAL, Bundle.EMPTY)
     private val swapToVersionCommand = SessionCommand(ACTION_SWAP_TO_VERSION, Bundle.EMPTY)
@@ -1308,9 +1305,6 @@ class PlaybackService : MediaLibraryService() {
                 // item transition to run the ordinary refill path, so give the
                 // still-enabled empty queue another chance here.
                 refreshAutoplayIfQueueEmpty()
-                if (!isSmartReordering && QueueShuffle.mode.value == com.music.bitchord.data.settings.ShuffleMode.SMART) {
-                    startSmartShuffleSession()
-                }
             }
         }
 
@@ -1379,9 +1373,6 @@ class PlaybackService : MediaLibraryService() {
                 // its old seed memoized. Detect that state at its source and
                 // make the current track eligible for a fresh load.
                 refreshAutoplayIfQueueEmpty()
-                if (!isSmartReordering && QueueShuffle.mode.value == com.music.bitchord.data.settings.ShuffleMode.SMART) {
-                    startSmartShuffleSession()
-                }
             }
         }
     }
@@ -3551,29 +3542,12 @@ class PlaybackService : MediaLibraryService() {
     private fun toggleShuffleFromSession() {
         val window = boundedContextWindow
         if (window != null && !ListenTogether.state.value.inParty) {
-            when (QueueShuffle.mode.value) {
-                com.music.bitchord.data.settings.ShuffleMode.OFF -> {
-                    boundedEditState = BoundedQueueEdits.requestShuffle(
-                        boundedEditState,
-                        desiredShuffle = true,
-                    )
-                    if (crossfade?.isTransitioning() != true) applyDeferredBoundedQueueEdit()
-                }
-                com.music.bitchord.data.settings.ShuffleMode.SHUFFLE -> {
-                    QueueShuffle.setMode(com.music.bitchord.data.settings.ShuffleMode.SMART)
-                    AppSettings.setShuffleMode(com.music.bitchord.data.settings.ShuffleMode.SMART)
-                    startSmartShuffleSession()
-                    refreshCustomLayouts()
-                }
-                com.music.bitchord.data.settings.ShuffleMode.SMART -> {
-                    stopSmartShuffleSession()
-                    boundedEditState = BoundedQueueEdits.requestShuffle(
-                        boundedEditState,
-                        desiredShuffle = false,
-                    )
-                    if (crossfade?.isTransitioning() != true) applyDeferredBoundedQueueEdit()
-                }
-            }
+            val target = !(boundedEditState.desiredShuffle ?: window.isShuffleEnabled)
+            boundedEditState = BoundedQueueEdits.requestShuffle(
+                boundedEditState,
+                desiredShuffle = target,
+            )
+            if (crossfade?.isTransitioning() != true) applyDeferredBoundedQueueEdit()
             return
         }
         // A party's queue is the server's, not the album last played here.
@@ -3581,206 +3555,7 @@ class PlaybackService : MediaLibraryService() {
         // album back in whenever the party plays one of its tracks.
         if (ListenTogether.state.value.inParty) QueueShuffle.clearCanonicalContext()
         player?.let(QueueShuffle::toggle)
-        if (QueueShuffle.mode.value == com.music.bitchord.data.settings.ShuffleMode.SMART) {
-            startSmartShuffleSession()
-        } else {
-            stopSmartShuffleSession()
-        }
         refreshCustomLayouts()
-    }
-
-    private var smartShuffleJob: kotlinx.coroutines.Job? = null
-    @Volatile private var isSmartReordering = false
-
-    private fun runSmartReorder(
-        player: Player,
-        analyses: Map<String, com.music.bitchord.playback.smart.TrackAnalysis>,
-        preserveNextCount: Int,
-    ) {
-        isSmartReordering = true
-        try {
-            QueueShuffle.smartReorder(player, analyses, preserveNextCount = preserveNextCount)
-        } finally {
-            isSmartReordering = false
-        }
-    }
-
-    private fun stopSmartShuffleSession() {
-        smartShuffleJob?.cancel()
-        smartShuffleJob = null
-    }
-
-    private fun prepareSmartPlaylistFromSession(args: Bundle) {
-        val ids = args.getStringArrayList(EXTRA_SMART_TRACK_IDS)
-            ?.filter { it.isNotBlank() }
-            ?.distinct()
-            .orEmpty()
-        if (ids.isEmpty()) return
-        val targets = ids.map { id -> Triple<String, Uri?, Long>(id, null, 180_000L) }
-        launchSmartAnalysis(targets, reorderLiveQueue = false)
-    }
-
-    private fun startSmartShuffleSession() {
-        val activePlayer = player ?: return
-        val boundedSongs = if (boundedContextWindow != null) {
-            boundedContextRegistry.snapshot()?.songs.orEmpty()
-        } else {
-            emptyList()
-        }
-        val targets = if (boundedSongs.isNotEmpty()) {
-            val curId = activePlayer.currentMediaItem?.mediaId
-            val ordered = boundedSongs.filter { it.videoId == curId } +
-                boundedSongs.filter { it.videoId != curId }
-            ordered.mapNotNull { song ->
-                val id = song.videoId
-                if (id.isBlank()) null else Triple(id, song.localUri?.let(Uri::parse), 180_000L)
-            }.distinctBy { it.first }
-        } else {
-            val cur = activePlayer.currentMediaItemIndex.coerceAtLeast(0)
-            val allUpcoming = (cur until activePlayer.mediaItemCount).map { activePlayer.getMediaItemAt(it) }
-            val contextOrAll = allUpcoming.filter { it.queueTier == QueueTier.CONTEXT }.ifEmpty { allUpcoming }
-            contextOrAll.mapNotNull { item ->
-                val id = item.mediaId
-                if (id.isBlank()) null else Triple(id, item.localConfiguration?.uri, item.mediaMetadata.durationMs ?: 0L)
-            }.distinctBy { it.first }
-        }
-        launchSmartAnalysis(targets, reorderLiveQueue = true)
-    }
-
-    private fun launchSmartAnalysis(
-        snapshot: List<Triple<String, Uri?, Long>>,
-        reorderLiveQueue: Boolean,
-    ) {
-        smartShuffleJob?.cancel()
-        smartShuffleJob = scope.launch {
-            if (snapshot.isEmpty()) {
-                QueueShuffle.setAnalysisProgress(1, 1, isAnalysing = false, etaSeconds = 0)
-                return@launch
-            }
-
-            val analyses = java.util.concurrent.ConcurrentHashMap<String, com.music.bitchord.playback.smart.TrackAnalysis>()
-            val finishedIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-            kotlinx.coroutines.withContext(Dispatchers.IO) {
-                for ((id, _, _) in snapshot) {
-                    val loaded = trackAnalyzer.loadStoredAnalysis(id)
-                    if (loaded != null) {
-                        analyses[id] = loaded
-                        if (loaded.isUsable || loaded.status == com.music.bitchord.playback.smart.TrackAnalysis.STATUS_READY) {
-                            finishedIds.add(id)
-                        }
-                    } else if (trackAnalyzer.isFinished(id)) {
-                        finishedIds.add(id)
-                    }
-                }
-            }
-
-            val startedAtMs = android.os.SystemClock.elapsedRealtime()
-            var initialDone = 0
-
-            fun countDone(): Int = snapshot.count { (id, _, _) ->
-                id in finishedIds || analyses[id]?.isUsable == true || trackAnalyzer.isFinished(id)
-            }
-
-            fun publishStatus(done: Int, isAnalysing: Boolean) {
-                val remaining = (snapshot.size - done).coerceAtLeast(0)
-                val newlyDone = (done - initialDone).coerceAtLeast(0)
-                val eta = when {
-                    remaining == 0 -> 0
-                    !isAnalysing -> null
-                    newlyDone >= 1 -> {
-                        val elapsedMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
-                        val avgMs = elapsedMs.toDouble() / newlyDone
-                        ((remaining * avgMs) / 1000.0).roundToInt().coerceAtLeast(1)
-                    }
-                    else -> null
-                }
-                QueueShuffle.setAnalysisProgress(
-                    analyzed = done,
-                    total = snapshot.size,
-                    isAnalysing = isAnalysing && remaining > 0,
-                    etaSeconds = eta,
-                )
-            }
-
-            initialDone = countDone()
-            val willAnalyse = initialDone < snapshot.size && !ListenTogether.state.value.inParty
-            publishStatus(initialDone, isAnalysing = willAnalyse)
-            if (reorderLiveQueue) {
-                player?.let { runSmartReorder(it, analyses, preserveNextCount = 1) }
-            }
-
-            if (!willAnalyse) {
-                if (initialDone >= snapshot.size) publishStatus(snapshot.size, isAnalysing = false)
-                return@launch
-            }
-
-            val pending = snapshot.filter { (id, _, _) ->
-                id !in finishedIds && analyses[id]?.isUsable != true && !trackAnalyzer.isFinished(id)
-            }
-            val pendingIds = pending.map { it.first }.toSet()
-
-            // Collect completed analyses and re-order the tail (keeping cur+1..cur+2 stable)
-            val collectorJob = launch {
-                trackAnalyzer.analysisCompleted.collect { completedId ->
-                    if (QueueShuffle.mode.value != com.music.bitchord.data.settings.ShuffleMode.SMART) return@collect
-                    if (completedId in pendingIds) {
-                        finishedIds.add(completedId)
-                        val loaded = trackAnalyzer.analysisFor(completedId)
-                        if (loaded.isUsable) {
-                            analyses[completedId] = loaded
-                            if (reorderLiveQueue) {
-                                player?.let { runSmartReorder(it, analyses, preserveNextCount = 2) }
-                            }
-                        }
-                        val done = countDone()
-                        publishStatus(done, isAnalysing = done < snapshot.size)
-                        if (done >= snapshot.size) return@collect
-                    }
-                }
-            }
-
-            // Pipeline fast-path Smart Shuffle analysis (head BPM + Camelot key only,
-            // skipping whole-track decode and vocal separation) across a sliding
-            // window of 6 tracks so downloads overlap while the analyzer runs.
-            val windowSize = 6
-            val firstSeenAt = HashMap<String, Long>()
-            val queue = ArrayDeque(pending)
-            val activeWindow = mutableListOf<Triple<String, Uri?, Long>>()
-
-            while (QueueShuffle.mode.value == com.music.bitchord.data.settings.ShuffleMode.SMART &&
-                !ListenTogether.state.value.inParty &&
-                (queue.isNotEmpty() || activeWindow.isNotEmpty())
-            ) {
-                val now = android.os.SystemClock.elapsedRealtime()
-                activeWindow.removeAll { (id, _, _) ->
-                    val done = id in finishedIds || trackAnalyzer.isFinished(id) || trackAnalyzer.analysisFor(id).isUsable
-                    val timedOut = !trackAnalyzer.isAnalysing(id) &&
-                        (now - (firstSeenAt[id] ?: now)) > 6_000L
-                    done || timedOut
-                }
-                while (activeWindow.size < windowSize && queue.isNotEmpty()) {
-                    val next = queue.removeFirst()
-                    firstSeenAt[next.first] = now
-                    activeWindow.add(next)
-                }
-                for ((id, uri, durationMs) in activeWindow) {
-                    if (id !in finishedIds && !trackAnalyzer.isFinished(id) && !trackAnalyzer.isAnalysing(id)) {
-                        val targetUri = uri ?: Uri.parse(com.music.bitchord.playback.smart.AutomixAnalysisSource.opusUri(id))
-                        trackAnalyzer.requestQuickFeatures(id, targetUri, (durationMs / 1000.0).coerceAtLeast(180.0))
-                    }
-                }
-                if (activeWindow.isNotEmpty()) {
-                    kotlinx.coroutines.delay(220L)
-                }
-            }
-
-            // Ensure progress reflects any items that finished or timed out cleanly
-            if (QueueShuffle.mode.value == com.music.bitchord.data.settings.ShuffleMode.SMART) {
-                val finalDone = countDone()
-                publishStatus(finalDone, isAnalysing = false)
-            }
-            collectorJob.cancel()
-        }
     }
 
     /**
@@ -9890,10 +9665,7 @@ class PlaybackService : MediaLibraryService() {
         // this process, so QueueShuffle's process-wide object may still hold
         // the previous service instance's value. Only assigning `true` made a
         // stale enabled state consume the first tap meant to enable Shuffle.
-        QueueShuffle.setMode(AppSettings.shuffleMode.value)
-        if (AppSettings.shuffleMode.value == com.music.bitchord.data.settings.ShuffleMode.SMART) {
-            startSmartShuffleSession()
-        }
+        QueueShuffle.setEnabled(AppSettings.shuffleEnabled.value)
         // ExoPlayer's own shuffle stays off: the app shuffles by reordering the
         // queue, and this mode would play that queue in a hidden random order.
         player.shuffleModeEnabled = false
@@ -11894,7 +11666,6 @@ class PlaybackService : MediaLibraryService() {
                 .add(clearBoundedContextCommand)
                 .add(autoplayCommand)
                 .add(shuffleCommand)
-                .add(prepareSmartPlaylistCommand)
                 .add(startStationCommand)
                 .add(revertToOriginalCommand)
                 .add(swapToVersionCommand)
@@ -11944,7 +11715,6 @@ class PlaybackService : MediaLibraryService() {
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
                 ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
                 ACTION_TOGGLE_SHUFFLE -> toggleShuffleFromSession()
-                ACTION_PREPARE_SMART_PLAYLIST -> prepareSmartPlaylistFromSession(args)
                 ACTION_START_STATION -> startStationFromSession()
                 ACTION_REVERT_TO_ORIGINAL -> revertCurrentToOriginal()
                 ACTION_SWAP_TO_VERSION -> swapCurrentToVersion(args)

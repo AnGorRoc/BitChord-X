@@ -122,18 +122,6 @@ fun MediaController.toggleShuffle() {
     )
 }
 
-fun MediaController.prepareSmartPlaylist(songs: List<Song>) {
-    val ids = ArrayList(songs.map { it.videoId }.filter { it.isNotBlank() }.distinct())
-    if (ids.isEmpty()) return
-    val args = Bundle().apply {
-        putStringArrayList(EXTRA_SMART_TRACK_IDS, ids)
-    }
-    sendCustomCommand(
-        SessionCommand(ACTION_PREPARE_SMART_PLAYLIST, Bundle.EMPTY),
-        args,
-    )
-}
-
 /**
  * While this device is only a remote for the one that is playing (see "Play on this device"), a
  * song the listener picks goes to the party, not to the local player: starting it here would play

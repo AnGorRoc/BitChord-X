@@ -45,9 +45,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -243,108 +240,12 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         }
     }
 
-    private val _analysisCompleted = MutableSharedFlow<String>(extraBufferCapacity = 64)
-    /** Emits a trackId whenever its stored or newly computed [TrackAnalysis] becomes available. */
-    val analysisCompleted: SharedFlow<String> = _analysisCompleted.asSharedFlow()
-
     /**
      * What is known about [trackId] right now: never a computation, never a
      * block. Returns an empty analysis for anything not yet finished, which
      * [assessTransitionTier] reads as no evidence rather than as a failure.
      */
     fun analysisFor(trackId: String): TrackAnalysis = results[trackId] ?: TrackAnalysis(trackId = trackId)
-
-    /**
-     * Loads [trackId]'s analysis from memory or disk. Must be called off the main/playback thread.
-     */
-    fun loadStoredAnalysis(trackId: String): TrackAnalysis? {
-        if (trackId.isBlank()) return null
-        results[trackId]?.let { return it }
-        restoreAttempted.add(trackId)
-        val stored = store.load(trackId) ?: return null
-        results.putIfAbsent(trackId, stored)
-        return stored
-    }
-
-    fun isFinished(trackId: String): Boolean {
-        val r = results[trackId] ?: return false
-        return r.status == TrackAnalysis.STATUS_READY || r.isUsable
-    }
-
-    /**
-     * Fast-path analysis for Smart Shuffle: measures BPM and musical key from
-     * the opening 30s window without decoding the whole track or running the
-     * heavy vocal-separation model. Marked as provisional so [request] still
-     * upgrades it to a full whole-track analysis before a live crossfade.
-     */
-    fun requestQuickFeatures(trackId: String, uri: Uri, durationSeconds: Double) {
-        if (trackId.isBlank() || stopped || overheated) return
-        val existing = results[trackId]
-        if (existing != null && (existing.isUsable || existing.status == TrackAnalysis.STATUS_READY)) return
-        if (trackId in running) return
-        val analysisUri = analysisUriFor(trackId, uri) ?: return
-        restoreOnce(trackId)
-
-        val local = LocalAudioSource.isLocal(analysisUri)
-        val complete = if (local) {
-            emptyList()
-        } else {
-            cache.renditionsOf(analysisUri)
-                .filter { AutomixAnalysisSource.isCanonicalYouTubeRendition(analysisUri.getQueryParameter("v"), it.key) }
-                .filter { it.isComplete && it.key !in badRenditions }
-        }
-        val quickRendition = complete.minByOrNull { it.cachedPrefix }
-            ?: if (!local) headWorthTrying(trackId, analysisUri, durationSeconds) else null
-
-        if (!local && quickRendition == null) {
-            cache.requestAnalysisHead(analysisUri)
-            return
-        }
-        if (!running.add(trackId)) return
-
-        executor.execute {
-            try {
-                if (stopped) return@execute
-                val landed = results[trackId]
-                if (landed != null && (landed.isUsable || landed.status == TrackAnalysis.STATUS_READY)) return@execute
-
-                val head = if (quickRendition != null) {
-                    analyzeHead(trackId, analysisUri, durationSeconds, quickRendition)
-                } else {
-                    // Local files have no AudioCache rendition; fall back to full analysis.
-                    analyze(trackId, analysisUri, durationSeconds).analysis
-                }
-                if (head != null) {
-                    if (quickRendition != null) provisional.add(trackId)
-                    results[trackId] = head
-                    _analysisCompleted.tryEmit(trackId)
-                } else if (complete.isNotEmpty() || local) {
-                    results[trackId] = TrackAnalysis(
-                        status = TrackAnalysis.STATUS_READY,
-                        trackId = trackId,
-                        duration = durationSeconds,
-                    )
-                    _analysisCompleted.tryEmit(trackId)
-                }
-            } catch (error: Throwable) {
-                Log.w(TAG, "Quick analysis of $trackId failed", error)
-                if (complete.isNotEmpty() || local) {
-                    results[trackId] = TrackAnalysis(
-                        status = TrackAnalysis.STATUS_READY,
-                        trackId = trackId,
-                        duration = durationSeconds,
-                    )
-                    _analysisCompleted.tryEmit(trackId)
-                }
-            } finally {
-                running.remove(trackId)
-                if (running.isEmpty()) {
-                    tracker.release()
-                    vocals.release()
-                }
-            }
-        }
-    }
 
     /**
      * Looks [trackId] up on disk, once, off the playback thread.
@@ -365,7 +266,6 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
             val stored = store.load(trackId) ?: return@execute
             Log.d(TAG, "Restored analysis for $trackId: bpm=${stored.bpm} conf=${stored.beatConfidence}")
             results.putIfAbsent(trackId, stored)
-            _analysisCompleted.tryEmit(trackId)
         }
     }
 
@@ -544,7 +444,6 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                         // the complete one that supersedes it minutes later.
                         store.save(trackId, whole)
                         restoreAttempted.add(trackId)
-                        _analysisCompleted.tryEmit(trackId)
                     } else if (outcome.decodedShort &&
                         shortDecodes.merge(trackId, 1, Int::plus)!! >= MAX_SHORT_DECODE_ATTEMPTS
                     ) {
@@ -559,7 +458,6 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                                 trackId = trackId,
                                 duration = durationSeconds,
                             )
-                            _analysisCompleted.tryEmit(trackId)
                         }
                     }
                 } else {
@@ -569,7 +467,6 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                     analyzeHead(trackId, analysisUri, durationSeconds, headRendition!!)?.let { head ->
                         provisional.add(trackId)
                         results[trackId] = head
-                        _analysisCompleted.tryEmit(trackId)
                     }
                 }
             } catch (error: Throwable) {
@@ -593,7 +490,6 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                         duration = durationSeconds,
                     )
                     provisional.remove(trackId)
-                    _analysisCompleted.tryEmit(trackId)
                 }
             } finally {
                 running.remove(trackId)

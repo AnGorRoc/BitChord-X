@@ -231,9 +231,6 @@ import com.music.bitchord.playback.hasYouTubeOriginal
 import com.music.bitchord.playback.playedHistory
 import com.music.bitchord.playback.loadAutoplayTracks
 import com.music.bitchord.playback.playSongs
-import com.music.bitchord.playback.prepareSmartPlaylist
-import com.music.bitchord.playback.smart.AnalysisStore
-import com.music.bitchord.playback.smart.SmartQueuePlanner
 import com.music.bitchord.playback.BoundedQueuePlanner
 import com.music.bitchord.playback.playBoundedContext
 import com.music.bitchord.playback.contextEntryKey
@@ -1354,9 +1351,6 @@ private fun BitChordApp(
         }
     }
     val shuffleEnabled by QueueShuffle.enabled.collectAsStateWithLifecycle()
-    val shuffleMode by QueueShuffle.mode.collectAsStateWithLifecycle()
-    val shuffleAnalysisProgress by QueueShuffle.analysisProgress.collectAsStateWithLifecycle()
-    val smartShuffleStatus by QueueShuffle.smartStatus.collectAsStateWithLifecycle()
     // For the version switch's "there is no other version" notice.
     val versionContext = LocalContext.current
     // Tracks whose other cut a switch looked for and didn't find: their menu
@@ -3152,9 +3146,6 @@ private fun BitChordApp(
             repeatMode = player.repeatMode,
             shuffleEnabled = shuffleEnabled,
             autoplayEnabled = autoplayEnabled,
-            shuffleMode = shuffleMode,
-            shuffleAnalysisProgress = shuffleAnalysisProgress,
-            smartShuffleStatus = smartShuffleStatus,
             signedIn = signedIn,
             likeStatus = likeStatusOf(song),
             onToggleLike = { toggleLikeOf(song) },
@@ -4143,42 +4134,6 @@ private fun BitChordApp(
                                 val queueIndex = selected?.let { tapped ->
                                     queue.indexOfFirst { it.contextEntryKey() == tapped.contextEntryKey() }
                                 }?.takeIf { it >= 0 } ?: index
-                                if (QueueShuffle.mode.value == com.music.bitchord.data.settings.ShuffleMode.SMART &&
-                                    !isRadio &&
-                                    queue.size > 1
-                                ) {
-                                    scope.launch {
-                                        val ordered = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                            val store = AnalysisStore { context.filesDir }
-                                            val recent = RecentlyHeard.view()
-                                            val lead = queue.getOrNull(queueIndex.coerceIn(queue.indices)) ?: queue.first()
-                                            val rest = queue.filterIndexed { i, _ -> i != queueIndex.coerceIn(queue.indices) }
-                                            val candidates = rest.mapIndexed { idx, song ->
-                                                SmartQueuePlanner.Candidate(
-                                                    index = idx,
-                                                    trackId = song.videoId,
-                                                    artistKey = song.artist,
-                                                    analysis = store.load(song.videoId),
-                                                    recentPenalty = if (recent.wasHeard(song)) 0.35 else 0.0,
-                                                )
-                                            }
-                                            val perm = SmartQueuePlanner.planOrder(
-                                                anchorAnalysis = store.load(lead.videoId),
-                                                anchorArtistKey = lead.artist,
-                                                candidates = candidates,
-                                            )
-                                            listOf(lead) + perm.map { rest[it] }
-                                        }
-                                        playFrom(
-                                            ordered,
-                                            0,
-                                            source,
-                                            boundedContext = false,
-                                            continuationToken = latestPage?.continuation ?: page.continuation,
-                                        )
-                                    }
-                                    return
-                                }
                                 playFrom(
                                     queue,
                                     queueIndex.coerceIn(queue.indices),
@@ -4256,12 +4211,8 @@ private fun BitChordApp(
                                 onSongClick = ::playDetailSongs,
                                 onPlayAll = { songs ->
                                     if (songs.isNotEmpty()) {
-                                        val startIndex = if (QueueShuffle.mode.value.isShuffled) {
-                                            RecentlyHeard.view().pickLead(songs) { it }
-                                        } else {
-                                            0
-                                        }
-                                        playDetailSongs(songs, startIndex)
+                                        QueueShuffle.disableForNextQueue()
+                                        playDetailSongs(songs, 0)
                                     }
                                 },
                                 onSongLongPress = { openSongMenu(withAlbum(it)) },
@@ -4269,17 +4220,12 @@ private fun BitChordApp(
                                 onSongSwipeAction = { song, action -> onSongSwipeAction(withAlbum(song), action) },
                                 onSongHoldPlaylist = { song -> onSongHoldPlaylist(withAlbum(song)) },
                                 onShuffle = { songs ->
-                                    val active = controller
-                                    val isPlayingThisList = active != null &&
-                                        active.mediaItemCount > 0 &&
-                                        songs.any { it.videoId == active.currentMediaItem?.mediaId }
-                                    if (isPlayingThisList) {
-                                        active?.toggleShuffle()
-                                    } else {
-                                        val next = QueueShuffle.cyclePendingMode()
-                                        if (next == com.music.bitchord.data.settings.ShuffleMode.SMART) {
-                                            active?.prepareSmartPlaylist(songs)
-                                        }
+                                    if (songs.isNotEmpty()) {
+                                        // Shuffle goes on first so the queue is built shuffled
+                                        // as it is set — the random pick here only decides
+                                        // which track leads it, never one heard in the last hours.
+                                        QueueShuffle.enableForNextQueue()
+                                        playDetailSongs(songs, RecentlyHeard.view().pickLead(songs) { it })
                                     }
                                 },
                                 onSectionItemClick = { item ->

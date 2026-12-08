@@ -1,8 +1,5 @@
 package com.music.bitchord.playback.smart
 
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -79,15 +76,6 @@ class AnalysisStore(
         encodeDefaults = true
     }
 
-    /** Fast check for whether [trackId] has a usable analysis file on disk. */
-    fun hasStored(trackId: String): Boolean {
-        if (trackId.isBlank()) return false
-        known[trackId]?.let { return it }
-        val present = File(directory, fileNameFor(trackId)).exists()
-        known[trackId] = present
-        return present
-    }
-
     /** Reads [trackId]'s stored analysis, or null when there isn't one. */
     fun load(trackId: String): TrackAnalysis? {
         if (trackId.isBlank()) return null
@@ -137,7 +125,6 @@ class AnalysisStore(
                 temporary.delete()
             }
             known[trackId] = true
-            _saved.tryEmit(trackId)
         }.onFailure { AnalysisLog.warn("Could not store analysis for $trackId", it) }
         prune()
     }
@@ -335,12 +322,8 @@ class AnalysisStore(
         }
     }
 
-    companion object {
-        private val _saved = MutableSharedFlow<String>(extraBufferCapacity = 64)
-        /** Emits a trackId whenever a usable analysis is persisted to disk. */
-        val saved: SharedFlow<String> = _saved.asSharedFlow()
-
-        private const val DIRECTORY = "smart_analysis"
+    private companion object {
+        const val DIRECTORY = "smart_analysis"
 
         /**
          * Bump whenever a stored number starts being computed differently.
@@ -348,13 +331,13 @@ class AnalysisStore(
          * re-analysis costs seconds, and a beat grid interpreted under the wrong
          * assumptions is silently wrong for the life of the file.
          */
-        private const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 3
 
         /** A few thousand tracks' worth, at tens of kilobytes each. */
-        private const val MAX_ENTRIES = 2_000
+        const val MAX_ENTRIES = 2_000
 
         /** Milliseconds is finer than anything downstream distinguishes. */
-        private fun round(value: Double): Double =
+        fun round(value: Double): Double =
             if (value.isFinite()) Math.round(value * 1000.0) / 1000.0 else 0.0
     }
 }

@@ -545,9 +545,6 @@ object AppSettings {
     /** Whether the queue is held in shuffled order (Mix button). */
     val shuffleEnabled = MutableStateFlow(false)
 
-    /** Queue shuffle mode: OFF, SHUFFLE, or SMART (harmonic/tempo Auto-DJ). */
-    val shuffleMode = MutableStateFlow(com.music.bitchord.data.settings.ShuffleMode.OFF)
-
     /** Repeat mode for the player â€” Off, All, or One. */
     val repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
 
@@ -1357,18 +1354,7 @@ object AppSettings {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
-        val legacyShuffle = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
-        val restoredMode = runCatching {
-            prefs.getString(KEY_SHUFFLE_MODE, null)?.let {
-                com.music.bitchord.data.settings.ShuffleMode.valueOf(it)
-            }
-        }.getOrNull() ?: if (legacyShuffle) {
-            com.music.bitchord.data.settings.ShuffleMode.SHUFFLE
-        } else {
-            com.music.bitchord.data.settings.ShuffleMode.OFF
-        }
-        shuffleMode.value = restoredMode
-        shuffleEnabled.value = restoredMode.isShuffled
+        shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, true)
@@ -1741,25 +1727,8 @@ object AppSettings {
     }
 
     fun setShuffleEnabled(value: Boolean) {
-        val target = if (value) {
-            if (shuffleMode.value == com.music.bitchord.data.settings.ShuffleMode.SMART) {
-                com.music.bitchord.data.settings.ShuffleMode.SMART
-            } else {
-                com.music.bitchord.data.settings.ShuffleMode.SHUFFLE
-            }
-        } else {
-            com.music.bitchord.data.settings.ShuffleMode.OFF
-        }
-        setShuffleMode(target)
-    }
-
-    fun setShuffleMode(mode: com.music.bitchord.data.settings.ShuffleMode) {
-        shuffleMode.value = mode
-        shuffleEnabled.value = mode.isShuffled
-        prefs.edit()
-            .putString(KEY_SHUFFLE_MODE, mode.name)
-            .putBoolean(KEY_SHUFFLE_ENABLED, mode.isShuffled)
-            .apply()
+        shuffleEnabled.value = value
+        prefs.edit().putBoolean(KEY_SHUFFLE_ENABLED, value).apply()
     }
 
     fun setRepeatMode(value: Int) {
@@ -3174,7 +3143,6 @@ object AppSettings {
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
-    private const val KEY_SHUFFLE_MODE = "shuffle_mode"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"

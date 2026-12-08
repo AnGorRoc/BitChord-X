@@ -6,10 +6,6 @@ import androidx.media3.common.Player
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
-import com.music.bitchord.data.settings.ShuffleMode
-import com.music.bitchord.playback.smart.SmartQueuePlanner
-import com.music.bitchord.playback.smart.SmartShuffleStatus
-import com.music.bitchord.playback.smart.TrackAnalysis
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,54 +42,8 @@ object QueueShuffle {
 
     /** Whether the queue is currently held in shuffled order. */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
-
-    private val _mode = MutableStateFlow(ShuffleMode.OFF)
-
-    /** Current shuffle mode: [ShuffleMode.OFF], [ShuffleMode.SHUFFLE], or [ShuffleMode.SMART]. */
-    val mode: StateFlow<ShuffleMode> = _mode.asStateFlow()
-
-    private val _analysisProgress = MutableStateFlow(0f)
-
-    /** Fraction (0f..1f) of tracks in the active queue that have usable analysis for Smart Shuffle. */
-    val analysisProgress: StateFlow<Float> = _analysisProgress.asStateFlow()
-
-    private val _smartStatus = MutableStateFlow(SmartShuffleStatus())
-
-    /** Detailed Smart Shuffle analysis status (counts, active flag, ETA). */
-    val smartStatus: StateFlow<SmartShuffleStatus> = _smartStatus.asStateFlow()
-
-    fun setAnalysisProgress(
-        analyzed: Int,
-        total: Int,
-        isAnalysing: Boolean = false,
-        etaSeconds: Int? = null,
-    ) {
-        _analysisProgress.value = if (total <= 0) 1f else (analyzed.toFloat() / total).coerceIn(0f, 1f)
-        _smartStatus.value = SmartShuffleStatus(
-            analyzedCount = analyzed.coerceAtLeast(0),
-            totalCount = total.coerceAtLeast(0),
-            isAnalysing = isAnalysing,
-            etaSeconds = etaSeconds,
-        )
-    }
-
-    fun setMode(mode: ShuffleMode) {
-        _mode.value = mode
-        _enabled.value = mode.isShuffled
-        if (mode != ShuffleMode.SMART) {
-            _analysisProgress.value = 0f
-            _smartStatus.value = SmartShuffleStatus()
-        }
-    }
-
     fun setEnabled(enabled: Boolean) {
-        setMode(
-            if (enabled) {
-                if (_mode.value == ShuffleMode.SMART) ShuffleMode.SMART else ShuffleMode.SHUFFLE
-            } else {
-                ShuffleMode.OFF
-            },
-        )
+        _enabled.value = enabled
     }
 
     /** Entry IDs in their pre-shuffle order. Empty while shuffle is off. */
@@ -219,104 +169,7 @@ object QueueShuffle {
         if (c != null && !isCanonicalContextValid(player, c)) {
             clearCanonicalContext()
         }
-        when (_mode.value) {
-            ShuffleMode.OFF -> shuffle(player, ShuffleMode.SHUFFLE)
-            ShuffleMode.SHUFFLE -> enterSmartMode(player)
-            ShuffleMode.SMART -> restore(player)
-        }
-    }
-
-    /**
-     * Switches from standard [ShuffleMode.SHUFFLE] to [ShuffleMode.SMART] while
-     * preserving [original] and [ctx] so turning Smart Shuffle off restores the
-     * canonical order.
-     */
-    private fun enterSmartMode(player: Player) {
-        if (original.isEmpty()) {
-            val items = player.queueItems()
-            original = items.map { it.key() }
-            if (ctx == null) {
-                val contextItems = items.filter { it.queueTier == QueueTier.CONTEXT }
-                if (contextItems.isNotEmpty()) {
-                    setCanonicalContext(contextItems)
-                }
-            }
-        }
-        setMode(ShuffleMode.SMART)
-        AppSettings.setShuffleMode(ShuffleMode.SMART)
-    }
-
-    /**
-     * Reorders upcoming [QueueTier.CONTEXT] and [QueueTier.AUTOPLAY] tracks using
-     * [SmartQueuePlanner] while preserving [QueueTier.USER_QUEUE] at the front
-     * and leaving the currently playing track (and [preserveNextCount] upcoming
-     * slots, or more when a crossfade is imminent) untouched.
-     */
-    fun smartReorder(
-        player: Player,
-        analyses: Map<String, TrackAnalysis>,
-        preserveNextCount: Int = 1,
-    ) {
-        if (_mode.value != ShuffleMode.SMART) return
-        val items = player.queueItems()
-        val currentIndex = player.currentMediaItemIndex
-        if (currentIndex !in items.indices) return
-
-        val imminent = isNextItemImminent(player)
-        val minKeep = if (imminent) 2 else preserveNextCount.coerceAtLeast(1)
-        val from = currentIndex + minKeep
-        if (from >= items.size) return
-
-        val anchorItem = items[from - 1]
-        val anchorSong = anchorItem.toSong()
-        val anchorAnalysis = analyses[anchorItem.mediaId]
-        val anchorArtist = anchorSong?.artist.orEmpty()
-
-        val upcoming = items.drop(from)
-        val userQueueIndices = upcoming.indices.filter { upcoming[it].queueTier == QueueTier.USER_QUEUE }
-        val contextIndices = upcoming.indices.filter { upcoming[it].queueTier == QueueTier.CONTEXT }
-        val autoplayIndices = upcoming.indices.filter { upcoming[it].queueTier == QueueTier.AUTOPLAY }
-
-        val looping = runCatching { player.repeatMode }.getOrNull() == Player.REPEAT_MODE_ALL
-        val recent = if (looping) RecentlyHeard.Recent.EMPTY else RecentlyHeard.view()
-
-        fun buildCandidates(indices: List<Int>): List<SmartQueuePlanner.Candidate> =
-            indices.map { idx ->
-                val item = upcoming[idx]
-                val song = item.toSong()
-                val recency = if (song != null && recent.wasHeard(song)) 0.35 else 0.0
-                SmartQueuePlanner.Candidate(
-                    index = idx,
-                    trackId = item.mediaId,
-                    artistKey = song?.artist.orEmpty(),
-                    analysis = analyses[item.mediaId],
-                    recentPenalty = recency,
-                )
-            }
-
-        val orderedContext = if (contextIndices.size > 1) {
-            SmartQueuePlanner.planOrder(
-                anchorAnalysis = anchorAnalysis,
-                anchorArtistKey = anchorArtist,
-                candidates = buildCandidates(contextIndices),
-            )
-        } else {
-            contextIndices
-        }
-
-        val lastContextItem = orderedContext.lastOrNull()?.let { upcoming[it] } ?: anchorItem
-        val orderedAutoplay = if (autoplayIndices.size > 1) {
-            SmartQueuePlanner.planOrder(
-                anchorAnalysis = analyses[lastContextItem.mediaId],
-                anchorArtistKey = lastContextItem.toSong()?.artist.orEmpty(),
-                candidates = buildCandidates(autoplayIndices),
-            )
-        } else {
-            autoplayIndices
-        }
-
-        val order = userQueueIndices + orderedContext + orderedAutoplay
-        reorder(player, from, order.toIntArray())
+        if (_enabled.value) restore(player) else shuffle(player)
     }
 
     /**
@@ -327,31 +180,8 @@ object QueueShuffle {
     fun enableForNextQueue() {
         original = emptyList()
         clearCanonicalContext()
-        setMode(ShuffleMode.SHUFFLE)
-        AppSettings.setShuffleMode(ShuffleMode.SHUFFLE)
-    }
-
-    /**
-     * Turns Smart Shuffle on for the queue about to be built.
-     */
-    fun enableSmartForNextQueue() {
-        original = emptyList()
-        clearCanonicalContext()
-        setMode(ShuffleMode.SMART)
-        AppSettings.setShuffleMode(ShuffleMode.SMART)
-    }
-
-    /**
-     * Cycles the pending shuffle mode (`OFF -> SHUFFLE -> SMART -> OFF`) without
-     * touching or starting any playback queue.
-     */
-    fun cyclePendingMode(): ShuffleMode {
-        val next = _mode.value.next()
-        original = emptyList()
-        clearCanonicalContext()
-        setMode(next)
-        AppSettings.setShuffleMode(next)
-        return next
+        _enabled.value = true
+        AppSettings.setShuffleEnabled(true)
     }
 
     /**
@@ -362,8 +192,8 @@ object QueueShuffle {
     fun disableForNextQueue() {
         original = emptyList()
         clearCanonicalContext()
-        setMode(ShuffleMode.OFF)
-        AppSettings.setShuffleMode(ShuffleMode.OFF)
+        _enabled.value = false
+        AppSettings.setShuffleEnabled(false)
     }
 
     /**
@@ -404,7 +234,7 @@ object QueueShuffle {
      * - If the next item is imminent (within 5s or crossfade arming/fading), cur + 1 is preserved in place
      *   and shuffle applies from cur + 2 onward.
      */
-    private fun shuffle(player: Player, targetMode: ShuffleMode = ShuffleMode.SHUFFLE) {
+    private fun shuffle(player: Player) {
         val c = ctx
         if (c != null && !isCanonicalContextValid(player, c)) {
             clearCanonicalContext()
@@ -416,8 +246,8 @@ object QueueShuffle {
         original = items.map { it.key() }
 
         if (currentIndex !in items.indices || from >= items.size) {
-            setMode(targetMode)
-            AppSettings.setShuffleMode(targetMode)
+            _enabled.value = true
+            AppSettings.setShuffleEnabled(true)
             return
         }
 
@@ -455,8 +285,8 @@ object QueueShuffle {
         val order = userQueueIndices + shuffledContext + shuffledAutoplay
         val ok = reorder(player, from, order.toIntArray())
         if (ok) {
-            setMode(targetMode)
-            AppSettings.setShuffleMode(targetMode)
+            _enabled.value = true
+            AppSettings.setShuffleEnabled(true)
         }
     }
 
@@ -491,8 +321,8 @@ object QueueShuffle {
         val from = if (imminent) currentIndex + 2 else currentIndex + 1
         if (currentIndex !in items.indices || currentIndex + 1 >= items.size) {
             original = emptyList()
-            setMode(ShuffleMode.OFF)
-            AppSettings.setShuffleMode(ShuffleMode.OFF)
+            _enabled.value = false
+            AppSettings.setShuffleEnabled(false)
             return
         }
 
@@ -553,8 +383,8 @@ object QueueShuffle {
                 reorder(player, from, order.toIntArray())
             }
             original = emptyList()
-            setMode(ShuffleMode.OFF)
-            AppSettings.setShuffleMode(ShuffleMode.OFF)
+            _enabled.value = false
+            AppSettings.setShuffleEnabled(false)
             return
         }
 
@@ -633,8 +463,8 @@ object QueueShuffle {
         }
 
         original = emptyList()
-        setMode(ShuffleMode.OFF)
-        AppSettings.setShuffleMode(ShuffleMode.OFF)
+        _enabled.value = false
+        AppSettings.setShuffleEnabled(false)
     }
 
     /**
