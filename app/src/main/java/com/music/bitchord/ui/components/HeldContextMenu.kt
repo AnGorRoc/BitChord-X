@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -115,9 +116,8 @@ fun <T : Any> HeldContextMenu(
                 if (reduceMotion) {
                     tween(durationMillis = 140, easing = LinearEasing)
                 } else {
-                    // Under-damped on purpose: the small overshoot is the "pop"
-                    // of the item coming off the page.
-                    spring(dampingRatio = 0.72f, stiffness = 420f)
+                    // The ⋮ menu's own spring: critically damped, so it settles without overshoot.
+                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 600f)
                 },
             )
         } else {
@@ -158,18 +158,6 @@ fun <T : Any> HeldContextMenu(
             Spacer(
                 Modifier
                     .fillMaxSize()
-                    .then(
-                        if (reduceDynamicBlur) {
-                            Modifier
-                        } else {
-                            Modifier.optimizedHazeEffect(
-                                state = hazeState,
-                                style = HazeMaterials.ultraThin(MaterialTheme.colorScheme.background),
-                            ) {
-                                alpha = backdropAlpha()
-                            }
-                        },
-                    )
                     .graphicsLayer { alpha = backdropAlpha() }
                     .background(scrimColor)
                     .clickable(
@@ -183,10 +171,17 @@ fun <T : Any> HeldContextMenu(
             // item's own bounds plus the plate's margin.
             Box(
                 Modifier
-                    .then(if (reduceMotion) Modifier else Modifier.shadow(20.dp, cardShape, clip = false))
                     .pointerInput(Unit) {}
-                    .clip(cardShape)
-                    .background(plate)
+                    // The same frosted card every other modal sits on: the page behind it is blurred
+                    // through the card alone, while the rest of the page is only dimmed.
+                    .dialogFrostBackground(
+                        hazeState = hazeState,
+                        reduceDynamicBlur = reduceDynamicBlur,
+                        shape = cardShape,
+                        fill = fill,
+                        borderColor = hairline,
+                        alpha = if (dark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA,
+                    )
                     .border(DIALOG_EDGE_WIDTH, hairline, cardShape)
                     .then(
                         if (onPreviewClick != null) {
@@ -212,7 +207,7 @@ fun <T : Any> HeldContextMenu(
                     .pointerInput(Unit) {}
                     // The same frosted plate the held item sits on, so the
                     // item and its menu read as one thing lifted off the page.
-                    .iosMenuPanel(fillOverride = plate, rimOverride = hairline, shape = cardShape)
+                    .iosMenuPanel(translucent = true, hazeState = hazeState, rimOverride = hairline, shape = cardShape)
                     .padding(vertical = 8.dp),
             ) {
                 actions(menuItem)
@@ -309,19 +304,17 @@ fun <T : Any> HeldContextMenu(
             }
             menu.placeWithLayer(menuX, menuY) {
                 val p = progress.value
-                alpha = ((p - 0.1f) / 0.9f).coerceIn(0f, 1f)
+                alpha = (p * 2.5f).coerceIn(0f, 1f)
                 if (!reduceMotion) {
-                    // Grows out of the corner nearest the item, and travels
-                    // with it.
+                    // Out of the held item, as the ⋮'s menu opens out of its button: it starts
+                    // small, pivoting on the item's own centre, and grows to its place.
                     transformOrigin = TransformOrigin(
-                        pivotFractionX = if (alignEnd) 1f else 0f,
-                        pivotFractionY = if (menuBelow) 0f else 1f,
+                        ((itemBounds.center.x - menuX) / menu.width).coerceIn(-1f, 2f),
+                        ((itemBounds.center.y - menuY) / menu.height).coerceIn(-1f, 2f),
                     )
-                    val scale = lerp(0.55f, 1f, p)
+                    val scale = lerp((itemBounds.width / menu.width).coerceIn(0.1f, 0.3f), 1f, p)
                     scaleX = scale
                     scaleY = scale
-                    translationX = lerp(fromDx, 0f, p)
-                    translationY = lerp(fromDy, 0f, p)
                 }
             }
         }

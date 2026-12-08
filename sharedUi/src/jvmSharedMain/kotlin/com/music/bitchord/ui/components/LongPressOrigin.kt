@@ -1,5 +1,14 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.PaddingValues
@@ -137,9 +146,33 @@ fun Modifier.longPressMenuClickable(
             held()
         }
     }
+    // While the finger is down the item sinks towards it, slowly enough to reach its lowest at the
+    // moment the hold lands — so the press itself says a hold is coming — and springs out on release.
+    val pressSource = remember { MutableInteractionSource() }
+    val pressed by pressSource.collectIsPressedAsState()
+    val holding = pressed && longClick != null && enabled
+    val sink by animateFloatAsState(
+        targetValue = if (holding) HOLD_SCALE else 1f,
+        animationSpec = if (holding) {
+            tween(durationMillis = HOLD_SINK_MS, easing = FastOutSlowInEasing)
+        } else {
+            tween(durationMillis = HOLD_RELEASE_MS, easing = FastOutSlowInEasing)
+        },
+        label = "holdSink",
+    )
     return this
+        .graphicsLayer {
+            scaleX = sink
+            scaleY = sink
+        }
         .onPlaced { capture.coordinates = it }
-        .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = longClick)
+        .combinedClickable(
+            interactionSource = pressSource,
+            indication = LocalIndication.current,
+            enabled = enabled,
+            onClick = onClick,
+            onLongClick = longClick,
+        )
         .drawWithContent {
             drawContent()
             // Reading the counter is what subscribes this draw to a hold;
@@ -180,3 +213,9 @@ private class HoldCapture {
 }
 
 private val NoLiftPadding = PaddingValues()
+
+/** How far a held item sinks, and how long it takes: about the time the system waits to call it a hold. */
+private const val HOLD_SCALE = 0.965f
+private const val HOLD_SINK_MS = 450
+private const val HOLD_RELEASE_MS = 180
+
