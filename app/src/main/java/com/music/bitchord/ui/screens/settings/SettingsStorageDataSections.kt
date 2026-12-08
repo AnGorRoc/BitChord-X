@@ -1,11 +1,13 @@
 package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.components.FrostAlertDialog
+import com.music.bitchord.ui.components.FrostConfirmDialog
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +30,12 @@ import com.music.bitchord.data.stats.importFrom
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.icons.SfIcons
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
+import com.music.bitchord.data.MatchCache
+import com.music.bitchord.data.canvas.CanvasCache
 import kotlin.math.roundToInt
 
 @Composable
@@ -104,7 +111,7 @@ internal fun SettingsStorageSection(
     val improveCachedSongs by AppSettings.improveCachedSongs.collectAsStateWithLifecycle()
     val smartPreload by AppSettings.smartPreload.collectAsStateWithLifecycle()
 
-    var confirmClearSongCache by remember { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf<CacheKind?>(null) }
 
     val cacheUnlimited = cacheLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES
     val cacheDisabled = cacheLimitBytes == AppSettings.DISABLED_CACHE_LIMIT_BYTES
@@ -121,7 +128,19 @@ internal fun SettingsStorageSection(
         else -> formatCacheSize(cacheLimitMb)
     }
 
-    SearchableSettingsGroup(search, header = stringResource(R.string.storage)) {
+    // What each kind of cache holds right now. Re-read when one is cleared, so the number a clear
+    // button sits under goes down where the person is looking.
+    var usageTick by remember { mutableStateOf(0) }
+    val audioBytes by produceState(0L, usageTick) { value = withContext(Dispatchers.IO) { AudioCache.usedBytes() } }
+    val imageBytes by produceState(0L, usageTick) {
+        value = withContext(Dispatchers.IO) {
+            SingletonImageLoader.get(context).diskCache?.size ?: 0L
+        }
+    }
+    val clipBytes by produceState(0L, usageTick) { value = withContext(Dispatchers.IO) { CanvasCache.usedBytes() } }
+    val matchStats by produceState(0 to 0L, usageTick) { value = withContext(Dispatchers.IO) { MatchCache.stats() } }
+
+    SearchableSettingsGroup(search, header = stringResource(R.string.cache_audio_header)) {
         val showCacheFolderTitle = stringResource(R.string.show_cache_folder)
         row(showCacheFolderTitle, "cache", "cached songs", "library", "folder") {
             SettingsRow(
@@ -219,53 +238,95 @@ internal fun SettingsStorageSection(
                 onClick = { AppSettings.setSmartPreload(!smartPreload) },
             )
         }
+    }
+
+    // Emptying a cache is its own sub-section of Storage, apart from how the caches behave above, and
+    // every one of them asks first: each is a re-download or a re-search the next time it is needed.
+    SearchableSettingsGroup(search, header = stringResource(R.string.cache_clear_header), topSpacing = 20.dp) {
         val clearSongCacheTitle = stringResource(R.string.clear_song_cache)
-        row(clearSongCacheTitle, "cache", "free space") {
+        row(clearSongCacheTitle, "cache", "free space", "audio") {
             SettingsRow(
                 icon = SfIcons.DeleteSweep,
                 title = clearSongCacheTitle,
                 subtitle = stringResource(R.string.clear_song_cache_subtitle),
-                onClick = { confirmClearSongCache = true },
+                value = formatBytes(audioBytes),
+                onClick = { confirming = CacheKind.AUDIO },
             )
         }
         val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
-        row(clearImageCacheTitle, "cache", "artwork", "free space") {
+        row(clearImageCacheTitle, "cache", "artwork", "covers", "free space") {
             SettingsRow(
                 icon = SfIcons.DeleteSweep,
                 title = clearImageCacheTitle,
                 subtitle = stringResource(R.string.clear_image_cache_subtitle),
-                onClick = {
-                    val loader = SingletonImageLoader.get(context)
-                    loader.memoryCache?.clear()
-                    loader.diskCache?.clear()
-                    Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
-                },
+                value = formatBytes(imageBytes),
+                onClick = { confirming = CacheKind.IMAGES },
+            )
+        }
+        val clearClipsTitle = stringResource(R.string.clear_canvas_cache)
+        row(clearClipsTitle, "cache", "canvas", "video", "clips", "free space") {
+            SettingsRow(
+                icon = SfIcons.DeleteSweep,
+                title = clearClipsTitle,
+                subtitle = stringResource(R.string.clear_canvas_cache_subtitle),
+                value = formatBytes(clipBytes),
+                onClick = { confirming = CacheKind.CANVAS },
+            )
+        }
+        val clearMatchesTitle = stringResource(R.string.clear_match_cache)
+        row(clearMatchesTitle, "cache", "matches", "import", "spotify", "apple music", "free space") {
+            SettingsRow(
+                icon = SfIcons.DeleteSweep,
+                title = clearMatchesTitle,
+                subtitle = stringResource(R.string.clear_match_cache_subtitle, matchStats.first),
+                value = formatBytes(matchStats.second),
+                onClick = { confirming = CacheKind.MATCHES },
             )
         }
     }
 
-    if (confirmClearSongCache) {
-        FrostAlertDialog(
-            onDismissRequest = { confirmClearSongCache = false },
-            title = { Text(stringResource(R.string.clear_song_cache_title)) },
-            text = { Text(stringResource(R.string.clear_song_cache_warning)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClearSongCache = false
-                    AudioCache.clear {
-                        Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
+    confirming?.let { kind ->
+        FrostConfirmDialog(
+            title = stringResource(kind.title),
+            description = stringResource(kind.warning),
+            confirmLabel = stringResource(R.string.clear),
+            onDismiss = { confirming = null },
+            onConfirm = {
+                    confirming = null
+                    when (kind) {
+                        CacheKind.AUDIO -> AudioCache.clear {
+                            usageTick++
+                            Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
+                        }
+                        CacheKind.IMAGES -> {
+                            val loader = SingletonImageLoader.get(context)
+                            loader.memoryCache?.clear()
+                            loader.diskCache?.clear()
+                            usageTick++
+                            Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
+                        }
+                        CacheKind.CANVAS -> {
+                            CanvasCache.clear()
+                            usageTick++
+                            Toast.makeText(context, context.getString(R.string.canvas_cache_cleared), Toast.LENGTH_SHORT).show()
+                        }
+                        CacheKind.MATCHES -> {
+                            MatchCache.clear()
+                            usageTick++
+                            Toast.makeText(context, context.getString(R.string.match_cache_cleared), Toast.LENGTH_SHORT).show()
+                        }
                     }
-                }) {
-                    Text(stringResource(R.string.clear))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClearSongCache = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
             },
         )
     }
+}
+
+/** The caches the Storage page can empty, each with the question it asks first. */
+private enum class CacheKind(@androidx.annotation.StringRes val title: Int, @androidx.annotation.StringRes val warning: Int) {
+    AUDIO(R.string.clear_song_cache_title, R.string.clear_song_cache_warning),
+    IMAGES(R.string.clear_image_cache_title, R.string.clear_image_cache_warning),
+    CANVAS(R.string.clear_canvas_cache_title, R.string.clear_canvas_cache_warning),
+    MATCHES(R.string.clear_match_cache_title, R.string.clear_match_cache_warning),
 }
 
 @Composable
@@ -405,4 +466,12 @@ internal fun SettingsYourDataSection(
             },
         )
     }
+}
+
+/** A size in the unit that reads best: "0 B" up to "1.4 GB". */
+private fun formatBytes(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024 -> "${bytes / 1024} KB"
+    bytes < 1024L * 1024 * 1024 -> "%.1f MB".format(java.util.Locale.ROOT, bytes / (1024.0 * 1024))
+    else -> "%.1f GB".format(java.util.Locale.ROOT, bytes / (1024.0 * 1024 * 1024))
 }

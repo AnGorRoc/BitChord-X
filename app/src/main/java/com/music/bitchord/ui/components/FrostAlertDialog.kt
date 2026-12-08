@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -78,6 +80,54 @@ fun FrostAlertDialog(
                     confirmButton()
                 }
             }
+        }
+    }
+}
+
+/**
+ * A confirmation in the app's current alert style — centred title and explanation over stacked,
+ * full-width actions, as [ConfirmationAlert] draws it — in a window of its own, so it opens above
+ * sheets and the full player and needs no Haze state.
+ */
+@Composable
+fun FrostConfirmDialog(
+    title: String,
+    description: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
+        AlertScaffold(hazeState = remember { HazeState() }, onDismiss = onDismiss, frosted = false) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
+                    color = dialogInk(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Text(
+                    text = description,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    color = dialogInk().copy(alpha = 0.70f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+            AlertRule()
+            AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm)
+            AlertRule()
+            AlertAction(label = stringResource(com.music.bitchord.R.string.cancel), emphasised = false, onClick = onDismiss)
         }
     }
 }

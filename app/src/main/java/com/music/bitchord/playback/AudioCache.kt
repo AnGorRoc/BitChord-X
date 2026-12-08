@@ -350,6 +350,9 @@ object AudioCache {
     }
 
     /** Drops everything on disk. The listener asked; no grace period. */
+    /** What the audio cache holds on disk right now, for the storage page. */
+    fun usedBytes(): Long = if (::cache.isInitialized) runCatching { cache.cacheSpace }.getOrDefault(0L) else 0L
+
     fun clear(onComplete: () -> Unit = {}) {
         cancel()
         // The bookkeeping describes bytes that are about to stop existing: a
