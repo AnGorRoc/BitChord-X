@@ -80,4 +80,6 @@ dependencies {
     implementation("androidx.test.ext:junit:1.3.0")
     implementation("androidx.test.uiautomator:uiautomator:2.3.0")
     implementation("androidx.benchmark:benchmark-macro-junit4:1.3.4")
+    // SimpleCache and its index database, for CacheOpenCostTest.
+    implementation("androidx.media3:media3-exoplayer:1.11.0")
 }

@@ -40,3 +40,15 @@ and copy it over `app/src/main/baseline-prof.txt`. Then run `StartupBenchmark` a
 recorded profile only if `startupWithProfile` is at least as fast as before.
 
 Before swapping, record the numbers of the wildcard profile first: it is the baseline to beat.
+
+## Cost of opening the song cache
+
+`CacheOpenCostTest` builds caches of 0, 250, 1000 and 3000 songs and times the same steps
+`AudioCache.init` takes (open the `SimpleCache`, walk its keys). Results go to logcat:
+
+```
+./gradlew :benchmark:connectedDevBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.music.bitchord.benchmark.CacheOpenCostTest
+adb logcat -d -s CacheOpenCost:I
+```
+
+Measured on an SM-S721B: 12 ms empty, 38 ms at 250 songs, 85 ms at 1000, 175 ms at 3000.
