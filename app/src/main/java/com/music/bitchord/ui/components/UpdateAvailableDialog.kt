@@ -69,7 +69,7 @@ internal val ACTION_HEIGHT = 48.dp
  * blurring the wallpaper *behind* it too leaves nothing for the card to be
  * frosted against, which is what made this read as a grey box before.
  */
-internal val SCRIM_COLOR = Color.Black.copy(alpha = 0.28f)
+internal val SCRIM_COLOR = MODAL_SCRIM_COLOR
 
 private val DOWNLOAD_ROW_HEIGHT = 4.dp
 

@@ -45,6 +45,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -881,31 +882,16 @@ private fun ChoiceRow(
  * card of the dialog grey (or the now-playing card shade), its hairline edge and a pill-shaped main
  * button under the text.
  */
+/** The dim behind every modal, floating or bottom; see [AlertScaffold]. */
+internal val MODAL_SCRIM_COLOR = Color.Black.copy(alpha = 0.5f)
+
 /**
- * Asks the system to blur everything behind this dialog's window, and says
- * whether it will. Android 12 and up, and only while the device allows
- * cross-window blur (battery saver and some ROMs turn it off) — anywhere else
- * this is false and the caller keeps its scrim. No dim either way: the blur
- * replaces it, so the page keeps its own brightness.
+ * The surface of an app-level bottom sheet: the dialog card's shade, made opaque over the page so a
+ * see-through theme never lets the screen show through the sheet's own text.
  */
 @Composable
-internal fun blurBehindDialogWindow(enabled: Boolean): Boolean {
-    val view = LocalView.current
-    val window = (view.parent as? DialogWindowProvider)?.window ?: return false
-    if (!enabled || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return false
-    val manager = view.context.getSystemService(android.view.WindowManager::class.java)
-    if (manager?.isCrossWindowBlurEnabled != true) return false
-    val radiusPx = with(androidx.compose.ui.platform.LocalDensity.current) { DIALOG_BLUR_BEHIND.roundToPx() }
-    SideEffect {
-        window.setDimAmount(0f)
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-        window.attributes = window.attributes.apply { blurBehindRadius = radiusPx }
-    }
-    return true
-}
-
-/** Enough to take the page out of focus, not so much it turns to a wash of colour. */
-private val DIALOG_BLUR_BEHIND = 18.dp
+internal fun modalSheetContainer(): Color =
+    dialogCardFill().compositeOver(MaterialTheme.colorScheme.background)
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -923,36 +909,15 @@ internal fun AlertScaffold(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val fill = com.music.bitchord.ui.components.dialogCardFill()
-    // In a window of its own the system can blur what is behind it: the page
-    // goes soft at its own brightness instead of being dimmed. Only where it
-    // can — otherwise, and under Reduce dynamic blur, the flat scrim as before.
-    val blurredBehind = !frosted && blurBehindDialogWindow(enabled = !reduceDynamicBlur)
-    val dim = Color.Black.copy(alpha = if (isDark) 0.55f else 0.28f)
-    // Drawn in the app's own window, the page is blurred the way the card is,
-    // through Haze — softened at its own brightness rather than dimmed, to
-    // match the alerts that open in a window of their own.
-    val pageBlur = frosted && !reduceDynamicBlur
-    val pageColour = MaterialTheme.colorScheme.background
+    // The one backdrop every modal shares, floating or bottom: the page stays sharp under a flat
+    // dim, and only the card itself is frosted. A blurred page behind a frosted card read as two
+    // layers of blur, and no two modals agreed on how much.
+    val dim = MODAL_SCRIM_COLOR
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .then(
-                when {
-                    blurredBehind -> Modifier
-                    pageBlur -> Modifier.optimizedHazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-                            backgroundColor = pageColour,
-                            tints = emptyList(),
-                            blurRadius = DIALOG_BLUR_BEHIND,
-                            noiseFactor = 0f,
-                            fallbackTint = HazeTint(dim),
-                        ),
-                    )
-                    else -> Modifier.background(dim)
-                },
-            )
+            .background(dim)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },

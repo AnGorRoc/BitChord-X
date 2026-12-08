@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.playback.cast.CastController
+import com.music.bitchord.ui.player.PlayerDrawer
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
@@ -72,15 +73,21 @@ fun CastDialog(
         if (picked && cast.connectedName != null) onDismiss()
     }
 
-    AudioPopupCard(
+    // The bottom drawer the Connect sheet is: same shell, scrim and frost, so the two sheets
+    // off the output drawer are one family instead of a drawer and a floating card.
+    PlayerDrawer(
         hazeState = hazeState,
         title = stringResource(R.string.cast_dialog_title),
-        subtitle = stringResource(R.string.cast_dialog_subtitle),
-        doneLabel = stringResource(R.string.done),
         onDismiss = onDismiss,
         modifier = modifier,
     ) {
         Column(Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.cast_dialog_subtitle),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                color = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+            )
             PipelineRule(Modifier)
             if (cast.devices.isEmpty()) {
                 SearchingRow()

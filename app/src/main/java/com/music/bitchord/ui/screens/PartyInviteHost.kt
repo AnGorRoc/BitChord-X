@@ -248,7 +248,8 @@ internal fun PartyInviteHost() {
     ModalBottomSheet(
         onDismissRequest = { dismiss() },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = com.music.bitchord.ui.components.modalSheetContainer(),
+        scrimColor = com.music.bitchord.ui.components.MODAL_SCRIM_COLOR,
     ) {
         val current = preview
         when {

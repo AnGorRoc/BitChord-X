@@ -411,7 +411,8 @@ fun ListenTogetherScreen(
                 joinPlayHere = false
             },
             sheetState = sheetState,
-            containerColor = com.music.bitchord.ui.theme.pageBackground(),
+            containerColor = com.music.bitchord.ui.components.modalSheetContainer(),
+            scrimColor = com.music.bitchord.ui.components.MODAL_SCRIM_COLOR,
         ) {
             when (open) {
                 PartySheet.JoinCode -> JoinPartySheet(
