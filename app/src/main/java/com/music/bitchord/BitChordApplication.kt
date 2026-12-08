@@ -174,6 +174,13 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // Before AppSettings: its init may start a model download, which needs a directory.
         com.music.bitchord.playback.smart.AutomixModels.init(this)
         AppSettings.init(this, authStore)
+        // Opened beside everything below rather than ahead of it: the song cache
+        // opens its index database and walks its entries, which is the longest
+        // single step left on the main thread. It needs only the cache limit
+        // AppSettings has just loaded, and nothing before OfflineLibrary.start()
+        // reads it. One cache directory can only be opened once per process, and
+        // PlaybackService shares this one, hence here and not there.
+        val cacheInit = thread(name = "startup-audio-cache") { AudioCache.init(this) }
         // Durable scrobble queue: open before the first listen can be accepted.
         com.music.bitchord.data.scrobbling.ScrobbleRetry.install(this)
         // After AppSettings (the scan reads the Local Music folder and filter):
@@ -241,9 +248,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             BuildConfig.LISTEN_TOGETHER_SERVER.trim().ifEmpty { "https://bitchord.pymp.net" },
         )
         com.music.bitchord.data.stats.initAndroidBackup()
-        // One cache directory can only be opened once per process, and
-        // PlaybackService shares this one — so it's opened here, not there.
-        AudioCache.init(this)
+        // Joined before anything reads the song cache (see [cacheInit]).
+        cacheInit.join()
         com.music.bitchord.data.offline.OfflineLibrary.start()
         // The offscreen WebView that mints a Spotify access token from the
         // listener's own session cookie needs a Context, and nothing in the
