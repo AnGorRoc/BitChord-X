@@ -342,6 +342,7 @@ private fun GlassNowPlaying(
         fontSize = ACCESSORY_ARTIST_SIZE,
         letterSpacing = ACCESSORY_ARTIST_TRACKING,
     )
+    val sway = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val glyphSlot = if (isInline) 32.dp else 40.dp
     val glyphSize = if (isInline) 24.dp else EXPANDED_GLYPH_SIZE
 
@@ -372,6 +373,7 @@ private fun GlassNowPlaying(
                 },
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
+                swayState = sway,
             )
             .graphicsLayer {
                 scaleX = pressScale
@@ -407,6 +409,7 @@ private fun GlassNowPlaying(
             )
             Box(
                 modifier = Modifier
+                    .miniSway(sway)
                     .size(width = artWidth, height = ACCESSORY_ART_SIZE)
                     // Whichever of the two densities is on screen is the one
                     // the player flies to: only one is composed at rest.
@@ -430,7 +433,7 @@ private fun GlassNowPlaying(
             // small, openly spaced type (see [ACCESSORY_TITLE_SIZE]). The inline
             // row shares its width with the tab pill and the Search circle, so
             // a long line fades out at its end, as Apple's does.
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).miniSway(sway)) {
                 val secondary = contentColor.copy(alpha = 0.7f)
                 ExplicitSongTitle(
                     song = song,

@@ -551,6 +551,7 @@ fun MorphingBottomBar(
                 val inlineMiddleWidth = (maxInlineMiddleWidth * safeInlineProgress).coerceAtLeast(0.dp)
                 Spacer(Modifier.width(inlineSpacer))
 
+                val sway = remember { mutableFloatStateOf(0f) }
                 val middleAlpha = ((safeInlineProgress - 0.05f) / 0.95f).coerceIn(0f, 1f)
                 val middleScale = 0.85f + 0.15f * safeInlineProgress
 
@@ -570,6 +571,7 @@ fun MorphingBottomBar(
                             },
                             locked = controlsLocked,
                             onBlocked = onBlockedControl,
+                            swayState = sway,
                         )
                         .graphicsLayer {
                             alpha = middleAlpha
@@ -601,6 +603,7 @@ fun MorphingBottomBar(
                         ) {
                             Box(
                                 modifier = Modifier
+                                    .miniSway(sway)
                                     .size(38.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -611,7 +614,7 @@ fun MorphingBottomBar(
                             Spacer(Modifier.width(8.dp))
 
                             Column(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).miniSway(sway),
                                 verticalArrangement = Arrangement.Center,
                             ) {
                                 Text(

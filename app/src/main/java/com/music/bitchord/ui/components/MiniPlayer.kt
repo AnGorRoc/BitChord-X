@@ -232,6 +232,11 @@ internal fun Modifier.miniPlayerGestures(
     /** Listening in a party whose host holds the controls. Swipes say so instead of skipping. */
     locked: Boolean = false,
     onBlocked: () -> Unit = {},
+    /**
+     * Where the sideways lean goes. Given one, the bar itself stays put and the caller moves the
+     * cover and the title with it ([miniSway]); without, the whole bar leans.
+     */
+    swayState: androidx.compose.runtime.MutableFloatState? = null,
 ): Modifier {
     // Playback state updates can recompose the bar while a finger is down.
     // Keep the gesture coroutine alive through those updates while still
@@ -245,6 +250,11 @@ internal fun Modifier.miniPlayerGestures(
     // Read at draw only, in the layer below: a pull moves the bar without
     // recomposing it.
     val lift = remember { mutableFloatStateOf(0f) }
+    // How far the bar leans after a sideways finger, with resistance: the track change is answered
+    // while it is being made, not only when it lands. Springs home when the finger lets go.
+    val sway = swayState ?: remember { mutableFloatStateOf(0f) }
+    val swayOnBar = swayState == null
+    val swaySettle = remember { arrayOfNulls<Job>(1) }
     val settle = remember { arrayOfNulls<Job>(1) }
     return pointerInput(Unit) {
         val trackThreshold = TRACK_SWIPE_THRESHOLD.toPx()
@@ -276,10 +286,22 @@ internal fun Modifier.miniPlayerGestures(
 
             if (!vertical) {
                 var dragged = slopped.position.x - down.position.x
+                swaySettle[0]?.cancel()
+                val swayReach = trackThreshold * SWAY_REACH
+                sway.floatValue = swayOf(dragged, swayReach)
                 // Read before consuming: a consumed change reports no movement.
                 val finished = drag(pointer) { change ->
                     dragged += change.positionChange().x
                     change.consume()
+                    sway.floatValue = swayOf(dragged, swayReach)
+                }
+                val from = sway.floatValue
+                swaySettle[0] = scope.launch {
+                    animate(
+                        initialValue = from,
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+                    ) { value, _ -> sway.floatValue = value }
                 }
                 if (!finished) return@awaitEachGesture
                 val crossed = dragged <= -trackThreshold || dragged >= trackThreshold
@@ -327,8 +349,22 @@ internal fun Modifier.miniPlayerGestures(
                 ) { value, _ -> lift.floatValue = value }
             }
         }
-    }.graphicsLayer { translationY = -lift.floatValue }
+    }.graphicsLayer {
+        translationY = -lift.floatValue
+        if (swayOnBar) translationX = sway.floatValue
+    }
 }
+
+/** Moves a bar's cover and title with the sideways lean its [miniPlayerGestures] reports. */
+internal fun Modifier.miniSway(sway: androidx.compose.runtime.MutableFloatState): Modifier =
+    graphicsLayer { translationX = sway.floatValue }
+
+/** How far, in track-swipe thresholds, the bar's lean can travel at most. */
+private const val SWAY_REACH = 0.45f
+
+/** The bar's lean for a finger [dragged] px sideways: it follows, tiring towards [reach]. */
+private fun swayOf(dragged: Float, reach: Float): Float =
+    reach * kotlin.math.tanh(dragged / (reach * 2.2f))
 
 /**
  * The mini player's cover as one end of the player opening and closing — see
@@ -401,6 +437,7 @@ fun MiniPlayer(
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
     val shape = RoundedCornerShape(percent = 50)
+    val sway = remember { mutableFloatStateOf(0f) }
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -417,6 +454,7 @@ fun MiniPlayer(
                 },
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
+                swayState = sway,
             )
             .clip(shape)
             .then(
@@ -456,6 +494,7 @@ fun MiniPlayer(
             )
             Box(
                 modifier = Modifier
+                    .miniSway(sway)
                     .size(width = artWidth, height = 40.dp)
                     .playerDockArt(dock, ART_CORNER)
                     .clip(RoundedCornerShape(ART_CORNER))
@@ -477,7 +516,7 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).miniSway(sway)) {
                 // The badge in the artist line's colour and a long line faded
                 // out at its end, as on the glass bar's mini player.
                 ExplicitSongTitle(
