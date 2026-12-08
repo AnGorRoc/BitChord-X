@@ -443,7 +443,13 @@ private fun QuickChoiceSheet(
                 }
             }
             choice.options.forEachIndexed { index, option ->
-                if (index > 0) RowDivider()
+                if (index > 0) {
+                    androidx.compose.material3.HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = ROW_INSET),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
                 SettingsRow(
                     title = option.label,
                     subtitle = option.detail,
