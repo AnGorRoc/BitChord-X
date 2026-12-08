@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.rounded.Brightness4
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -398,12 +399,49 @@ private fun QuickChoiceSheet(
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding(),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 8.dp),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onColorThemes != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f))
+                            .clickable(onClick = onColorThemes)
+                            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Brightness4,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = com.music.bitchord.ui.theme.LocalActiveColorTheme.current.theme.displayName(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 6.dp, end = 2.dp),
+                        )
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
             choice.options.forEachIndexed { index, option ->
                 SettingsRow(
                     title = option.label,
@@ -425,15 +463,6 @@ private fun QuickChoiceSheet(
                         choice.onPick(index)
                         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
                     },
-                )
-            }
-            if (onColorThemes != null) {
-                Spacer(Modifier.height(8.dp))
-                SettingsRow(
-                    icon = Icons.Rounded.Brightness4,
-                    title = stringResource(R.string.theme),
-                    value = com.music.bitchord.ui.theme.LocalActiveColorTheme.current.theme.displayName(),
-                    onClick = onColorThemes,
                 )
             }
             Spacer(Modifier.height(16.dp))
