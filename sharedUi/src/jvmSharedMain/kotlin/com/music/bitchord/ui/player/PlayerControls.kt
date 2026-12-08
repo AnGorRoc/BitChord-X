@@ -10,7 +10,15 @@ import androidx.compose.ui.unit.isSpecified
 import com.music.bitchord.data.model.ArtistCredit
 import com.music.bitchord.data.model.CreditSegment
 import com.music.bitchord.data.model.creditSegments
+import com.music.bitchord.data.settings.ShuffleMode
+import com.music.bitchord.playback.smart.SmartShuffleStatus
 import com.music.bitchord.sharedui.resources.*
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.tween
 import com.music.bitchord.ui.components.touchTarget
 
@@ -784,7 +792,18 @@ internal fun PlayerActionRow(
     onOpenOutput: () -> Unit,
     /** Opens [ConnectSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
+    shuffleMode: ShuffleMode = if (shuffleEnabled) ShuffleMode.SHUFFLE else ShuffleMode.OFF,
+    shuffleAnalysisProgress: Float = 0f,
+    smartShuffleStatus: SmartShuffleStatus = SmartShuffleStatus(),
 ) {
+    var showSmartStatusDialog by remember { mutableStateOf(false) }
+    if (showSmartStatusDialog) {
+        SmartShuffleStatusDialog(
+            status = smartShuffleStatus,
+            hasActiveQueue = smartShuffleStatus.totalCount > 0,
+            onDismiss = { showSmartStatusDialog = false },
+        )
+    }
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
@@ -841,14 +860,32 @@ internal fun PlayerActionRow(
                     // Spaced the same as the output/party capsule, so the two
                     // read as one control growing a segment.
                     Pill {
+                        val smartAccent = Color(0xFF34D399)
                         PillSegment(
-                            icon = BitChordIcons.Shuffle,
-                            contentDescription = stringResource(
-                                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-                            ),
+                            icon = if (shuffleMode == ShuffleMode.SMART) {
+                                BitChordIcons.SmartShuffle
+                            } else {
+                                BitChordIcons.Shuffle
+                            },
+                            contentDescription = when (shuffleMode) {
+                                ShuffleMode.OFF -> stringResource(Res.string.shuffle_off)
+                                ShuffleMode.SHUFFLE -> stringResource(Res.string.shuffle_on)
+                                ShuffleMode.SMART -> stringResource(Res.string.shuffle_smart)
+                            },
                             onClick = onToggleShuffle,
-                            highlighted = shuffleEnabled,
-                            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                            onLongClick = if (shuffleMode == ShuffleMode.SMART) {
+                                { showSmartStatusDialog = true }
+                            } else {
+                                null
+                            },
+                            highlighted = shuffleMode != ShuffleMode.OFF,
+                            accentColor = if (shuffleMode == ShuffleMode.SMART) smartAccent else null,
+                            borderProgress = if (shuffleMode == ShuffleMode.SMART) shuffleAnalysisProgress else null,
+                            haptic = when (shuffleMode) {
+                                ShuffleMode.OFF -> Haptic.ToggleOn
+                                ShuffleMode.SHUFFLE -> Haptic.Select
+                                ShuffleMode.SMART -> Haptic.ToggleOff
+                            },
                             tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
                         )
                         PillDivider()
@@ -1402,21 +1439,105 @@ private fun PillSegment(
     width: Dp = PILL_SEGMENT_WIDTH,
     /** See [BottomGlyph], where the same flag means the same thing. */
     vibrant: Boolean = false,
+    accentColor: Color? = null,
+    borderProgress: Float? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val chrome = LocalPlayerChrome.current && !highlighted
+    val chrome = LocalPlayerChrome.current && !highlighted && accentColor == null
+    val animatedProgress by animateFloatAsState(
+        targetValue = (borderProgress ?: 0f).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 350),
+        label = "pillSegmentBorderProgress",
+    )
+    val segmentBg = when {
+        accentColor != null -> accentColor.copy(alpha = 0.16f)
+        highlighted -> Color.White.copy(alpha = 0.14f)
+        else -> Color.Transparent
+    }
+    val progressModifier = if (borderProgress != null) {
+        val trackColor = (accentColor ?: Color.White).copy(alpha = 0.22f)
+        val activeColor = accentColor ?: Color.White
+        val isAnalysing = borderProgress < 1f
+        val pulseTransition = rememberInfiniteTransition(label = "pillSmartPulse")
+        val pulseAlpha by pulseTransition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "pillSmartPulseAlpha",
+        )
+        val strokeAlpha = if (isAnalysing) pulseAlpha else 1f
+        Modifier.drawWithContent {
+            drawContent()
+            val strokePx = 2.2.dp.toPx()
+            val half = strokePx / 2f
+            val cornerR = (size.height / 2f - half).coerceAtLeast(0f)
+            val perimeter = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        left = half,
+                        top = half,
+                        right = size.width - half,
+                        bottom = size.height - half,
+                        topLeftCornerRadius = CornerRadius(cornerR, cornerR),
+                        bottomLeftCornerRadius = CornerRadius(cornerR, cornerR),
+                        topRightCornerRadius = CornerRadius.Zero,
+                        bottomRightCornerRadius = CornerRadius.Zero,
+                    ),
+                )
+            }
+            drawPath(
+                path = perimeter,
+                color = trackColor,
+                style = Stroke(width = strokePx),
+            )
+            if (animatedProgress > 0f) {
+                val measure = PathMeasure().apply { setPath(perimeter, forceClosed = true) }
+                val progressPath = Path()
+                measure.getSegment(
+                    startDistance = 0f,
+                    stopDistance = measure.length * animatedProgress,
+                    destination = progressPath,
+                    startWithMoveTo = true,
+                )
+                drawPath(
+                    path = progressPath,
+                    color = activeColor.copy(alpha = strokeAlpha),
+                    style = Stroke(
+                        width = strokePx,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
+                )
+            }
+        }
+    } else {
+        Modifier
+    }
     Box(
         modifier = Modifier
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
             // Round the highlight and both fades, not inside them — see [CircleGlyph].
             .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
-            .clickable(
+            .background(segmentBg)
+            .then(progressModifier)
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = !loading,
+                onLongClick = if (onLongClick != null) {
+                    {
+                        haptics.play(Haptic.Select)
+                        onLongClick()
+                    }
+                } else {
+                    null
+                },
             ) {
                 val now = uptimeMillis()
                 if (now - lastTap.longValue >= tapWindowMs) {
@@ -1428,14 +1549,12 @@ private fun PillSegment(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (vibrant && chrome) {
-            VibrantChromeInk
-        } else {
-            when {
-                !highlighted -> chromeWhite(0.75f)
-                chrome -> Color.White.copy(alpha = CHROME_FULL_ALPHA)
-                else -> Color.White
-            }
+        val tint = when {
+            accentColor != null -> accentColor
+            vibrant && chrome -> VibrantChromeInk
+            !highlighted -> chromeWhite(0.75f)
+            chrome -> Color.White.copy(alpha = CHROME_FULL_ALPHA)
+            else -> Color.White
         }
         Crossfade(
             targetState = loading,

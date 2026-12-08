@@ -7,9 +7,13 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,6 +31,14 @@ import com.music.bitchord.ui.components.SectionIndexer
 
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.R
+import com.music.bitchord.data.settings.ShuffleMode
+import com.music.bitchord.playback.QueueShuffle
+import com.music.bitchord.ui.player.SmartShuffleStatusDialog
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -41,6 +53,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import com.music.bitchord.ui.components.liquidGlassRim
 import com.music.bitchord.ui.components.continuous
@@ -361,7 +374,7 @@ fun DetailScreen(
     onShuffle: (List<Song>) -> Unit,
     onPlayAll: ((List<Song>) -> Unit)? = null,
     onSectionItemClick: (ShelfItem) -> Unit,
-    onArtistClick: (String, String) -> Unit,
+    onArtistClick: ((String, String) -> Unit)?,
     onAddSuggested: (Song) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -793,10 +806,11 @@ fun DetailScreen(
                         isCustomAlbumLogo = customAlbumLogoPath != null,
                         artistLogo = artistLogo,
                         songs = songs,
+                        currentSong = currentSong,
                         onPlay = { (onPlayAll ?: { onSongClick(it, 0) })(songs) },
                         onShuffle = { onShuffle(songs) },
                         // A folder's credit says where its tracks live, not who made them.
-                        onArtistClick = onArtistClick.takeIf { folder == null },
+                        onArtistClick = onArtistClick?.takeIf { folder == null },
                         onToggleLibrary = onToggleLibrary,
                         onDownloadAll = folder?.onDownload?.let { download -> { download(songs) } },
                         onDelete = onDelete,
@@ -824,6 +838,8 @@ fun DetailScreen(
                     ActionRow(
                         onPlay = { (onPlayAll ?: { onSongClick(it, 0) })(songs) },
                         onShuffle = { onShuffle(songs) },
+                        currentSong = currentSong,
+                        songs = songs,
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
                         onToggleSubscription = onToggleSubscription,
                         bottomSpace = 22.dp,
@@ -1159,6 +1175,7 @@ private fun ReleaseHeader(
     isCustomAlbumLogo: Boolean = false,
     artistLogo: AppleAlbumLogo? = null,
     songs: List<Song>,
+    currentSong: Song? = null,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onArtistClick: ((String, String) -> Unit)?,
@@ -1854,11 +1871,10 @@ private fun ReleaseHeader(
                     // Shuffle then Play, so the page reads the same wherever it comes from; only
                     // what follows differs.
                     if (songs.isNotEmpty()) {
-                        CircleIconButton(
-                            icon = BitChordIcons.Shuffle,
-                            contentDescription = stringResource(R.string.shuffle),
+                        ShuffleCircleButton(
+                            isPlayingThisList = currentSong != null && songs.any { it.videoId == currentSong.videoId },
+                            playlistSize = songs.size,
                             onClick = onShuffle,
-                            haptic = Haptic.Resume,
                             size = RELEASE_SIDE_BUTTON,
                         )
                         ActionPill(
@@ -1897,11 +1913,10 @@ private fun ReleaseHeader(
                     }
                     return@Row
                 }
-                CircleIconButton(
-                    icon = BitChordIcons.Shuffle,
-                    contentDescription = stringResource(R.string.shuffle),
+                ShuffleCircleButton(
+                    isPlayingThisList = currentSong != null && songs.any { it.videoId == currentSong.videoId },
+                    playlistSize = songs.size,
                     onClick = onShuffle,
-                    haptic = Haptic.Resume,
                     size = RELEASE_SIDE_BUTTON,
                 )
                 ActionPill(
@@ -2333,6 +2348,8 @@ private fun LazyListState.headerTop(artHeightPx: Float): Float =
 private fun ActionRow(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
+    currentSong: Song? = null,
+    songs: List<Song> = emptyList(),
     bottomSpace: Dp = 22.dp,
     /** The artist header's subscribe state, or null where it isn't offered. */
     subscription: SubscriptionState? = null,
@@ -2347,11 +2364,10 @@ private fun ActionRow(
         horizontalArrangement = Arrangement.spacedBy(ARTIST_ACTION_GAP, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CircleIconButton(
-            icon = BitChordIcons.Shuffle,
-            contentDescription = stringResource(R.string.shuffle),
+        ShuffleCircleButton(
+            isPlayingThisList = currentSong != null && (songs.isEmpty() || songs.any { it.videoId == currentSong.videoId }),
+            playlistSize = songs.size,
             onClick = onShuffle,
-            haptic = Haptic.Resume,
             size = ARTIST_SIDE_BUTTON,
         )
 
@@ -2492,6 +2508,140 @@ private fun PlayCircle(
             }
             .semantics { contentDescription = description },
     )
+}
+
+@Composable
+private fun ShuffleCircleButton(
+    isPlayingThisList: Boolean,
+    playlistSize: Int = 0,
+    onClick: () -> Unit,
+    size: Dp = 50.dp,
+) {
+    val haptics = rememberHaptics()
+    val shuffleMode by QueueShuffle.mode.collectAsStateWithLifecycle()
+    val queueProgress by QueueShuffle.analysisProgress.collectAsStateWithLifecycle()
+    val smartStatus by QueueShuffle.smartStatus.collectAsStateWithLifecycle()
+    var showSmartStatusDialog by remember { mutableStateOf(false) }
+
+    val showsPlaylistAnalysis = isPlayingThisList || (playlistSize > 0 && smartStatus.totalCount == playlistSize)
+
+    if (showSmartStatusDialog) {
+        SmartShuffleStatusDialog(
+            status = smartStatus,
+            hasActiveQueue = showsPlaylistAnalysis && smartStatus.totalCount > 0,
+            onDismiss = { showSmartStatusDialog = false },
+        )
+    }
+
+    // Single source of truth: mirror the active Smart Shuffle session whenever
+    // this playlist is playing OR currently being pre-analysed.
+    val rawProgress = if (shuffleMode == ShuffleMode.SMART && showsPlaylistAnalysis) {
+        queueProgress
+    } else {
+        0f
+    }
+    val animatedProgress by animateFloatAsState(
+        targetValue = rawProgress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 350),
+        label = "detailShuffleProgress",
+    )
+    val isActivelyAnalysing = shuffleMode == ShuffleMode.SMART && showsPlaylistAnalysis && rawProgress < 1f
+    val pulseTransition = rememberInfiniteTransition(label = "detailSmartPulse")
+    val pulseAlpha by pulseTransition.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "detailSmartPulseAlpha",
+    )
+    val activeArcAlpha = if (isActivelyAnalysing) pulseAlpha else 1f
+
+    val smartAccent = Color(0xFF34D399)
+    val icon = if (shuffleMode == ShuffleMode.SMART) BitChordIcons.SmartShuffle else BitChordIcons.Shuffle
+    val fillColor = when (shuffleMode) {
+        ShuffleMode.OFF -> Color.White.copy(alpha = LIGHT_FILL_ALPHA)
+        ShuffleMode.SHUFFLE -> Color.White.copy(alpha = 0.24f)
+        ShuffleMode.SMART -> smartAccent.copy(alpha = 0.18f)
+    }
+    val iconTint = when (shuffleMode) {
+        ShuffleMode.OFF -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+        ShuffleMode.SHUFFLE -> Color.White
+        ShuffleMode.SMART -> smartAccent
+    }
+    val borderColor = when (shuffleMode) {
+        ShuffleMode.OFF -> Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA)
+        ShuffleMode.SHUFFLE -> Color.White.copy(alpha = 0.65f)
+        ShuffleMode.SMART -> smartAccent.copy(alpha = 0.24f)
+    }
+
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(fillColor, CircleShape)
+            .liquidGlassRim(CircleShape)
+            .drawWithContent {
+                drawContent()
+                val strokePx = if (shuffleMode == ShuffleMode.SMART) 2.2.dp.toPx() else 1.dp.toPx()
+                val inset = strokePx / 2f
+                val arcSize = Size(this.size.width - strokePx, this.size.height - strokePx)
+                drawArc(
+                    color = borderColor,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width = strokePx),
+                )
+                if (shuffleMode == ShuffleMode.SMART && animatedProgress > 0f) {
+                    drawArc(
+                        color = smartAccent.copy(alpha = activeArcAlpha),
+                        startAngle = -90f,
+                        sweepAngle = 360f * animatedProgress,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            .combinedClickable(
+                onLongClick = if (shuffleMode == ShuffleMode.SMART) {
+                    {
+                        haptics.play(Haptic.Select)
+                        showSmartStatusDialog = true
+                    }
+                } else {
+                    null
+                },
+            ) {
+                haptics.play(
+                    when (shuffleMode) {
+                        ShuffleMode.OFF -> Haptic.Resume
+                        ShuffleMode.SHUFFLE -> Haptic.Select
+                        ShuffleMode.SMART -> Haptic.ToggleOff
+                    },
+                )
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedContent(
+            targetState = icon,
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) },
+            label = "detailShuffleIcon",
+        ) { currentIcon ->
+            Icon(
+                imageVector = currentIcon,
+                contentDescription = stringResource(R.string.shuffle),
+                tint = iconTint,
+                modifier = Modifier.size(size * 0.44f),
+            )
+        }
+    }
 }
 
 /**
@@ -3241,7 +3391,19 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
     val parts = subtitle.split("•", "·").map { it.trim() }.filter { it.isNotEmpty() }
     val year = parts.lastOrNull { it.length == 4 && it.all(Char::isDigit) }
     val kind = parts.firstOrNull { it.lowercase(Locale.ROOT) in KIND_WORDS }
-    val credit = parts.filter { it != year && it != kind }.joinToString(", ")
+    val localizedSingle = pluralStringResource(R.plurals.track_count_plural, 1, 1)
+        .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
+    val localizedPlural = pluralStringResource(R.plurals.track_count_plural, 2, 2)
+        .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
+    val credit = parts.filter { part ->
+        if (part == year || part == kind) return@filter false
+        val noun = TRACK_COUNT_REGEX.matchEntire(part)?.groupValues?.get(1)?.trim()?.lowercase(Locale.ROOT)
+        noun == null || (
+            noun !in TRACK_COUNT_WORDS &&
+                noun != localizedSingle &&
+                noun != localizedPlural
+            )
+    }.joinToString(", ")
     // Title case, "Playlist · 2022 · 10 Tracks · 38 min" — except the
     // playtime, whose "min" and "1h 25m" are units, not words.
     // An artist grouped out of a device folder is a plain track list, not an
@@ -3284,6 +3446,23 @@ private fun String.capitalizeWords(): String =
 /** Subtitle words that name what a page *is* rather than who made it. */
 private val KIND_WORDS = setOf(
     "album", "single", "ep", "playlist", "artist", "podcast", "episode", "song", "video", "radio",
+)
+
+private val TRACK_COUNT_REGEX = Regex("""^\d[\d,.]*\+?\s*([^\d\s].*)$""")
+private val TRACK_COUNT_WORDS = setOf(
+    "song", "songs",
+    "track", "tracks",
+    "video", "videos", "vídeo", "vídeos",
+    "episode", "episodes", "episodio", "episodios",
+    "canción", "cancion", "canciones",
+    "pista", "pistas",
+    "tema", "temas",
+    "música", "musica", "músicas", "musicas",
+    "faixa", "faixas",
+    "titre", "titres", "chanson", "chansons",
+    "titel", "lied", "lieder",
+    "brano", "brani", "canzone", "canzoni",
+    "item", "items", "elemento", "elementos",
 )
 
 @Composable

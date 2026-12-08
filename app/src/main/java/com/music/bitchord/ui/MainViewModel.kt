@@ -1080,7 +1080,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _playlistsLoading.value = true
         viewModelScope.launch {
-            YtMusicRepository.userPlaylists().onSuccess { if (identity == listenerKey()) _playlists.value = it }
+            YtMusicRepository.userPlaylists().onSuccess {
+                if (identity == listenerKey()) {
+                    _playlists.value = it
+                    if (!com.music.bitchord.data.spotify.SpotifySync.running &&
+                        com.music.bitchord.data.spotify.LocalPlaylistExporter.states.value.values.none { state ->
+                            state is com.music.bitchord.data.spotify.ExportState.Running ||
+                                state is com.music.bitchord.data.spotify.ExportState.Queued
+                        }
+                    ) {
+                        com.music.bitchord.data.spotify.YouTubeExportLedger.retainYoutubeIds(
+                            it.mapTo(HashSet()) { playlist -> playlist.playlistId },
+                        )
+                    }
+                }
+            }
             if (identity == listenerKey()) _playlistsLoading.value = false
         }
     }
@@ -1610,6 +1624,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             YtMusicRepository.deletePlaylist(playlist.playlistId).fold(
                 onSuccess = {
+                    com.music.bitchord.data.spotify.YouTubeExportLedger.removeByYoutubeId(playlist.playlistId)
                     _playlists.value = _playlists.value
                         .filterNot { it.playlistId == playlist.playlistId }
                     // The card in the library tab, which is the surface the
@@ -3792,9 +3807,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             type = resolved,
         )
         matchApplePlaylist(cleanBrowseId)
-        com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(cleanBrowseId)
-            ?.takeIf { com.music.bitchord.data.spotify.PlaylistRefresher.isStale(it) }
-            ?.let { refreshSourcePlaylist(it.browseId) }
+        val autoSync = AppSettings.spotifyAutoSync.value
+        val localSource = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(cleanBrowseId)
+        if (localSource != null && (
+                com.music.bitchord.data.spotify.PlaylistRefresher.isStale(localSource) ||
+                    (localSource.spotifyId != null && autoSync)
+                )
+        ) {
+            refreshSourcePlaylist(localSource.browseId)
+        } else if (autoSync && _signedIn.value && (cleanBrowseId.startsWith("VL") || cleanBrowseId.startsWith("PL"))) {
+            com.music.bitchord.data.spotify.YouTubeExportLedger.spotifyIdForYoutubeId(cleanBrowseId)?.let { spotifyId ->
+                val sp = SpotifyCache.getPlaylists()?.firstOrNull { it.id == spotifyId }
+                    ?: com.music.bitchord.data.spotify.SpotifyPlaylist(
+                        id = spotifyId,
+                        name = title,
+                        owner = null,
+                        imageUrl = thumbnailUrl,
+                    )
+                com.music.bitchord.data.spotify.SpotifySync.start(
+                    listOf(sp),
+                    com.music.bitchord.data.spotify.SyncTarget.YouTube(),
+                )
+            }
+        }
         viewModelScope.launch {
             var sections = emptyList<HomeShelf>()
             // Callers that open an artist from a track — the player, the
@@ -4481,6 +4516,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.value
             .filter { com.music.bitchord.data.spotify.PlaylistRefresher.isStale(it) }
             .forEach { refreshSourcePlaylist(it.browseId) }
+    }
+
+    /**
+     * Checks all Spotify-imported playlists (on device and on YouTube Music) for
+     * new songs when "Keep up to date" ([AppSettings.spotifyAutoSync]) is enabled.
+     */
+    private suspend fun syncKeepUpToDatePlaylists() {
+        if (!AppSettings.spotifyAutoSync.value) return
+        com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.value
+            .filter { it.spotifyId != null }
+            .forEach { refreshSourcePlaylist(it.browseId) }
+
+        if (_signedIn.value) {
+            val cached = SpotifyCache.getPlaylists()
+                ?: if (AppSettings.spotifySpdcToken.value.isNotBlank()) {
+                    runCatching { SpotifyLibrary.playlists() }.getOrNull()
+                        ?.also { SpotifyCache.savePlaylists(it) }
+                } else {
+                    null
+                }
+            val ytDue = cached.orEmpty().filter { com.music.bitchord.data.spotify.SpotifySync.isOnYouTube(it.id) }
+            if (ytDue.isNotEmpty()) {
+                com.music.bitchord.data.spotify.SpotifySync.start(
+                    ytDue,
+                    com.music.bitchord.data.spotify.SyncTarget.YouTube(),
+                )
+            }
+        }
     }
 
     private fun SpotifyTrack.asPendingSong() = Song(
@@ -5467,10 +5530,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             loadPlaylists()
         }
         viewModelScope.launch {
-            // Apple Music and Spotify copies are read again once a day; after
-            // launch has settled, so it doesn't compete with the first page.
-            kotlinx.coroutines.delay(APPLE_REFRESH_LAUNCH_DELAY_MS)
+            // Wait until launch has settled (home ready and initial shelves loaded),
+            // with a fallback timeout so slow/offline launches still proceed.
+            kotlinx.coroutines.withTimeoutOrNull(APPLE_REFRESH_LAUNCH_DELAY_MS) {
+                combine(homeReady, homeLoadingMore) { ready, loading -> ready && !loading }
+                    .first { it }
+            }
+            kotlinx.coroutines.delay(2_000L)
             refreshStaleSourcePlaylists()
+            if (AppSettings.spotifyAutoSync.value) {
+                syncKeepUpToDatePlaylists()
+            }
         }
         viewModelScope.launch {
             // drop(1): the current value is just the count so far, not a play.

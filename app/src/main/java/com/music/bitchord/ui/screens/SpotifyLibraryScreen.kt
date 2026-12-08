@@ -115,6 +115,7 @@ import com.music.bitchord.data.spotify.SpotifySyncState
 import com.music.bitchord.data.spotify.SyncErrorKind
 import com.music.bitchord.data.spotify.SyncPhase
 import com.music.bitchord.data.spotify.SyncTarget
+import com.music.bitchord.data.spotify.YouTubeExportLedger
 import com.music.bitchord.data.spotify.syncErrorKind
 import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.platform.LocalContext
@@ -262,6 +263,7 @@ fun SpotifyLibraryScreen(
     signedIn: Boolean = false,
     bottomBarsHeight: Dp = 0.dp,
     onOpenYouTubeSignIn: () -> Unit = {},
+    onRefreshYouTubePlaylists: () -> Unit = {},
 ) {
     val cookie by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -271,6 +273,10 @@ fun SpotifyLibraryScreen(
     // Bumped by a pull from the top of the list, to read the library again.
     var reload by remember { mutableIntStateOf(0) }
     val pullState = rememberPullToRefreshState()
+
+    LaunchedEffect(signedIn, reload) {
+        if (signedIn) onRefreshYouTubePlaylists()
+    }
 
     LaunchedEffect(cookie, reload) {
         if (cookie.isBlank()) {
@@ -324,10 +330,11 @@ fun SpotifyLibraryScreen(
 
     val sync by SpotifySync.state.collectAsStateWithLifecycle()
     val local by LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
+    val ledgerVersion by YouTubeExportLedger.version.collectAsStateWithLifecycle()
     val importedIds = remember(local) { local.mapNotNull { it.spotifyId }.toSet() }
     // Copies on the account are recorded as each one lands, so a finished run
-    // is what makes the list read them again.
-    val onYouTubeIds = remember(state.playlists, sync is SpotifySyncState.Running) {
+    // or a ledger change (e.g. deleted YouTube playlist) makes the list read them again.
+    val onYouTubeIds = remember(state.playlists, sync is SpotifySyncState.Running, ledgerVersion) {
         state.playlists.map { it.id }.filter { SpotifySync.isOnYouTube(it) }.toSet()
     }
     val failures = remember(sync) {
