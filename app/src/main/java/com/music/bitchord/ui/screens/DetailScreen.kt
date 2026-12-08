@@ -1081,7 +1081,16 @@ fun DetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                         ) {
-                            items(displayItems) { item ->
+                            // Keyed on the id plus the position: a shelf can repeat an
+                            // item, and a duplicate key would crash the row.
+                            items(
+                                count = displayItems.size,
+                                key = { i ->
+                                    val it = displayItems[i]
+                                    "${it.browseId ?: it.videoId ?: it.title}:$i"
+                                },
+                            ) { i ->
+                                val item = displayItems[i]
                                 SectionCard(
                                     item = item,
                                     palette = palette,
