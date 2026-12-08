@@ -58,7 +58,7 @@ object BrowseCache {
     }
 
     private const val TAG = "BitChord"
-    private const val SCHEMA = 1
+    private const val SCHEMA = 2
     private const val MEMORY_ENTRIES = 96
     /** Fewer collections than artists in memory: a long playlist is thousands of rows. */
     private const val MEMORY_COLLECTIONS = 24

@@ -157,10 +157,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import com.music.bitchord.data.LocalGroups
 import com.music.bitchord.data.OfflinePlaylists
+import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.matchesSearch
 import com.music.bitchord.data.sortedForLibrary
 import com.music.bitchord.data.useTrackTags
@@ -2697,6 +2699,11 @@ private fun ArtistAboutCard(
     val shape = remember { RoundedCornerShape(20.dp).continuous() }
     var expanded by remember(text) { mutableStateOf(false) }
     var clipped by remember(text) { mutableStateOf(false) }
+    // YouTube ends the blurb with "From Wikipedia (https://…) under Creative Commons…". That line is
+    // a credit, not part of the text: it comes off the body and goes below it as a link.
+    val credit = remember(text) { text?.let(::splitWikipediaCredit) }
+    val body = credit?.first ?: text
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
     Column(
         modifier = modifier
@@ -2717,10 +2724,10 @@ private fun ArtistAboutCard(
             stats()
         }
 
-        if (text != null) {
+        if (body != null) {
             Spacer(Modifier.height(if (stats != null) 14.dp else 12.dp))
             Text(
-                text = text,
+                text = body,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 lineHeight = 22.sp,
@@ -2738,16 +2745,51 @@ private fun ArtistAboutCard(
                     text = stringResource(if (expanded) R.string.less else R.string.more),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = palette.accent,
+                    color = Color.White,
                     modifier = Modifier
                         .clickable { expanded = !expanded }
                         .padding(vertical = 4.dp),
                 )
             }
+            if (credit?.second != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { runCatching { uriHandler.openUri(credit.second!!) } }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.about_from_wikipedia),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.onBackgroundVariant,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        tint = palette.onBackgroundVariant,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
         }
 
         footer?.invoke()
     }
+}
+
+/**
+ * Splits a trailing "From Wikipedia (url) under Creative Commons …" credit off a blurb: the text
+ * without it, and the article's address, when the credit states one. Null when there is no credit.
+ */
+private fun splitWikipediaCredit(text: String): Pair<String, String?>? {
+    val at = Regex("""(?is)\s*\(?\s*(from|source:?|via)\s+wikipedia""").find(text) ?: return null
+    val body = text.substring(0, at.range.first).trim()
+    if (body.isEmpty()) return null
+    val url = Regex("""https?://[^\s)]*wikipedia\.org[^\s)]*""").find(text, at.range.first)?.value
+    return body to url
 }
 
 @Composable
@@ -3245,8 +3287,11 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
         .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
     val localizedPlural = pluralStringResource(R.plurals.track_count_plural, 2, 2)
         .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
+    // Liked songs is nobody's playlist: YouTube bills it to "Auto playlist", which is no credit.
+    val noCredit = browseId == YtMusicRepository.LIKED_MUSIC || browseId == "LM" ||
+        OfflinePlaylists.isLikedPage(browseId)
     val credit = parts.filter { part ->
-        if (part == year || part == kind) return@filter false
+        if (noCredit || part == year || part == kind) return@filter false
         val noun = TRACK_COUNT_REGEX.matchEntire(part)?.groupValues?.get(1)?.trim()?.lowercase(Locale.ROOT)
         noun == null || (
             noun !in TRACK_COUNT_WORDS &&
