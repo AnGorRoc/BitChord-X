@@ -1797,7 +1797,7 @@ private fun BitChordApp(
                         selectedIndex = index,
                         contextSource = source,
                     )
-                    c.playSongs(result.timeline, result.startIndex)
+                    c.playSongs(result.timeline, result.startIndex, result.keptHistory)
                 }
             }
             // Start playback in the mini-player; the user opens the full view by tapping it.
@@ -1860,7 +1860,7 @@ private fun BitChordApp(
                 tappedSong = song,
                 source = source,
             )
-            c.playSongs(oneOffQueue.timeline, oneOffQueue.startIndex)
+            c.playSongs(oneOffQueue.timeline, oneOffQueue.startIndex, oneOffQueue.keptHistory)
             // Start radio in the mini-player; the user opens the full view by tapping it.
         }
     }
@@ -1939,7 +1939,7 @@ private fun BitChordApp(
                 } else {
                     activeRadioSeed = null
                     val kept = activeController.playedHistory()
-                    activeController.playSongs(kept + listOf(seed) + related, kept.size)
+                    activeController.playSongs(kept + listOf(seed) + related, kept.size, kept.size)
                 }
                 // Make this station — never the queue from before it — what a
                 // fresh process restores, even if it is killed immediately.
@@ -1992,7 +1992,7 @@ private fun BitChordApp(
                 activeRadioSeed = null
                 activeController.beginRadioQueue()
                 val kept = activeController.playedHistory()
-                activeController.playSongs(kept + station, kept.size)
+                activeController.playSongs(kept + station, kept.size, kept.size)
                 activeController.commitRadioQueue()
             }
         }

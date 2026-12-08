@@ -1066,7 +1066,11 @@ fun MediaController.playedHistory(): List<Song> {
     return QueueTimeline.playedHistory((0..at).map { getMediaItemAt(it).toSong() }, at)
 }
 
-suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
+/**
+ * [keptHistory] is how many rows at the front are what was already played, kept behind the new
+ * music: shuffle leaves them where they are and mixes only what comes after.
+ */
+suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int, keptHistory: Int = 0) {
     if (songs.isEmpty()) return
     if (routedToRemote(songs, startIndex)) return
     sendCustomCommand(
@@ -1084,7 +1088,12 @@ suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
         val contextEntries = songsWithIds.filter { it.queueTier == QueueTier.CONTEXT }
         val canonicalIndexMap = contextEntries.mapIndexed { idx, s -> s.queueEntryId!! to idx }.toMap()
 
-        val queue = if (shuffled) {
+        val frozen = keptHistory.coerceIn(0, songsWithIds.size)
+        val queue = if (shuffled && frozen < songsWithIds.size) {
+            val rest = songsWithIds.drop(frozen)
+            songsWithIds.take(frozen) +
+                QueueShuffle.startingOrder(rest, (startIndex - frozen).coerceIn(rest.indices))
+        } else if (shuffled) {
             QueueShuffle.startingOrder(songsWithIds, startIndex.coerceIn(songsWithIds.indices))
         } else {
             songsWithIds
@@ -1104,7 +1113,7 @@ suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
 
         mediaItems
     }
-    setMediaItems(items, queueStartIndex(startIndex, items.size, shuffled), 0L)
+    setMediaItems(items, if (shuffled) keptHistory.coerceIn(0, items.size - 1) else queueStartIndex(startIndex, items.size, false), 0L)
     prepare()
     play()
 }
