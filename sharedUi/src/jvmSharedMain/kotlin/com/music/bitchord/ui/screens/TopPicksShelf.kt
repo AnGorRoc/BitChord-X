@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.rememberClickPop
+import com.music.bitchord.ui.components.popClickable
 import com.music.bitchord.ui.components.bounceClickable
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1056,6 +1058,8 @@ private fun MoodArt(
     square: Boolean = false,
     /** Drawn at rest — see [stillPhase] — and never asks for a frame. */
     still: Boolean = false,
+    /** The emblem's own scale (a tap's pop); the background stays put and follows the tile's border. */
+    emblemScale: () -> Float = { 1f },
 ) {
     // Read only in the draw below, so a frame of the loop redraws this canvas
     // and recomposes nothing.
@@ -1075,7 +1079,14 @@ private fun MoodArt(
             Frame(left = (w - side) / 2f, top = h * 0.37f - side / 2f, side = side)
         }
         val stroke = cache.stroke((if (square) 2.dp else 2.5.dp).toPx())
-        drawEmblem(mood, f, loop?.value ?: mood.stillPhase(), style.stroke, stroke, cache)
+        val pop = emblemScale()
+        if (pop == 1f) {
+            drawEmblem(mood, f, loop?.value ?: mood.stillPhase(), style.stroke, stroke, cache)
+        } else {
+            withTransform({ scale(pop, pop, pivot = f.center) }) {
+                drawEmblem(mood, f, loop?.value ?: mood.stillPhase(), style.stroke, stroke, cache)
+            }
+        }
     }
 }
 
@@ -1667,7 +1678,8 @@ fun MoodGridPage(
 @Composable
 private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, modifier: Modifier) {
     val title = stringResource(mood.titleRes())
-    Column(modifier.bounceClickable { onClick(mood, title) }) {
+    val pop = rememberClickPop()
+    Column(modifier.popClickable(pop) { onClick(mood, title) }) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -1679,7 +1691,7 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
             // page under the glass bars redrawing — and the bars' blur with
             // it — for as long as the shelf was in view; the motion is Top
             // Picks' own, one card at a time.
-            MoodArt(mood, mood.style(), Modifier.fillMaxSize(), square = true, still = true)
+            MoodArt(mood, mood.style(), Modifier.fillMaxSize(), square = true, still = true, emblemScale = { pop.icon.value })
             Icon(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,

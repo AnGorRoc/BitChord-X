@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.rememberClickPop
+import com.music.bitchord.ui.components.popIcon
+import com.music.bitchord.ui.components.popClickable
 import com.music.bitchord.ui.components.bounceClickable
 
 import com.music.bitchord.ui.theme.pageBackdrop
@@ -1607,9 +1610,10 @@ fun BentoGlassCard(
             end = Offset(360f, 180f),
         )
     }
+    val pop = rememberClickPop()
     Box(
         modifier = modifier
-            .bounceClickable(onClick = onClick)
+            .popClickable(pop, onClick = onClick)
             .height(92.dp)
             .clip(EXPLORE_CARD_SHAPE)
             .background(backgroundBrush)
@@ -1624,7 +1628,8 @@ fun BentoGlassCard(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(if (isWide) 0.44f else 0.46f)
-                    .align(Alignment.CenterEnd),
+                    .align(Alignment.CenterEnd)
+                    .popIcon(pop),
             )
         }
 
