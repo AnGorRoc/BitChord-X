@@ -242,29 +242,27 @@ object AudioCache {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     /**
-     * Kept in the app's no-backup files directory, not its cache directory.
+     * Kept in the app's cache directory, so Android reports it as cache: the
+     * "Clear cache" button in the system's App info and Storage settings shows
+     * its size and empties it, and the system's storage accounting counts it
+     * as reclaimable rather than as the app's data.
      *
-     * It used to live in `cacheDir`, on the reasoning that it is disposable.
-     * It is not disposable to the listener any more: the Cached songs folder
-     * lists it, offline playback reads from it, and Settings lets it grow
-     * without a ceiling. Android treats `cacheDir` as its own to reclaim — it
-     * empties whole cache directories, largest-over-quota first, during idle
-     * maintenance whenever storage runs low — and a multi-gigabyte song cache
-     * is exactly the app it picks first. That is the "everything vanished
-     * overnight, all at once" report: the evictor never touched it, the system
-     * did. Here only [DynamicLruCacheEvictor], [clear] and the folder's own
-     * remove actions take anything out. No-backup rather than plain
-     * `filesDir` so gigabytes of audio are never offered to Auto Backup.
-     *
-     * [SimpleCache] still copes with files disappearing underneath it by
-     * dropping the spans that named them.
+     * It lived in the no-backup files directory for a while, to keep Android
+     * from reclaiming a multi-gigabyte song cache on its own when storage ran
+     * low. The listener preferred the cache to be manageable from the system,
+     * so it is back here; that trade-off comes with it, and [SimpleCache]
+     * copes with files disappearing underneath it by dropping the spans that
+     * named them. [cachedSongs] checks the disk rather than trusting the index.
+     * Nothing under `cacheDir` is offered to Auto Backup.
      */
     fun init(context: Context) {
         appContext = context.applicationContext
         evictor.maxBytes = AppSettings.audioCacheLimitBytes.value
-        val dir = File(context.noBackupFilesDir, CACHE_DIR_NAME)
+        val dir = File(context.cacheDir, CACHE_DIR_NAME)
         val databaseProvider = StandaloneDatabaseProvider(context)
-        migrateFromCacheDir(File(context.cacheDir, LEGACY_CACHE_DIR_NAME), dir, databaseProvider)
+        // The previous home, then the one before it.
+        migrateIntoCacheDir(File(context.noBackupFilesDir, CACHE_DIR_NAME), dir, databaseProvider)
+        migrateIntoCacheDir(File(context.cacheDir, LEGACY_CACHE_DIR_NAME), dir, databaseProvider)
         cacheDirectory = dir
         cache = SimpleCache(dir, evictor, databaseProvider)
         // Builds before album/explicit/video-aware and credit-aware matching
@@ -330,18 +328,19 @@ object AudioCache {
     }
 
     /**
-     * Moves a cache left in `cacheDir` by an older build to [dir], keeping
-     * every track in it. A rename within app storage, so instant and free; the
-     * index survives with it, because [SimpleCache] keys its database tables on
-     * the uid file inside the directory. Should the rename fail, the old copy
-     * is deleted rather than left for the system to find.
+     * Moves a song cache left in another directory by an older build to [dir],
+     * keeping every track in it. A rename within app storage, so instant and
+     * free; the index survives with it, because [SimpleCache] keys its database
+     * tables on the uid file inside the directory. Should the rename fail, or
+     * [dir] already exist, the old copy is deleted rather than left behind
+     * as stray data.
      */
-    private fun migrateFromCacheDir(legacy: File, dir: File, databaseProvider: StandaloneDatabaseProvider) {
+    private fun migrateIntoCacheDir(legacy: File, dir: File, databaseProvider: StandaloneDatabaseProvider) {
         if (!legacy.isDirectory) return
         if (!dir.exists()) {
             dir.parentFile?.mkdirs()
             if (legacy.renameTo(dir)) {
-                TrackLog.d(TAG, "moved the song cache out of the system-clearable cache directory")
+                TrackLog.d(TAG, "moved the song cache into the system cache directory")
                 return
             }
         }
