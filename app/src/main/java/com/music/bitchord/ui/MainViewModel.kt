@@ -1331,8 +1331,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         /** Told the new playlist's id once it exists, or null if it could not be made. */
         onResult: (String?) -> Unit = {},
     ) {
-        if (!requireSignIn()) { onResult(null); return }
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
+        if (!requireSignIn()) {
+            // No account: the playlist lives on this device, as the On Device shelf's do.
+            val local = com.music.bitchord.data.spotify.LocalPlaylistStore.savePlaylist(name, listOfNotNull(song))
+            onResult(local.browseId)
+            return
+        }
         viewModelScope.launch {
             YtMusicRepository.createPlaylist(
                 title = name,
