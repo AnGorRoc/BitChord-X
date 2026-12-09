@@ -654,7 +654,7 @@ fun NowPlayingScreen(
     val currentLyricsOffsetOpen by rememberUpdatedState(lyricsOffsetOpen)
     val overlayOpen = remember {
         derivedStateOf {
-            currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
+            currentMenuOpen() || showQueueModes || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
                 showLyricsProviders || showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen
         }
     }
