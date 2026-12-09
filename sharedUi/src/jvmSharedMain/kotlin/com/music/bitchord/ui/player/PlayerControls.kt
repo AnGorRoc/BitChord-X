@@ -765,11 +765,10 @@ internal fun VolumeRow(
 }
 
 /**
- * Lyrics, the capsule, and the queue — the row both layouts end on.
- *
- * The capsule is output and party, queue open or not. Shuffle, repeat,
- * autoplay and Automix live in the queue itself, under the playing song — see
- * [QueueModesRow] — as Apple Music has them.
+ * Lyrics, output, party and the queue — the row both layouts end on, as bare
+ * glyphs grouped in the middle. Shuffle, repeat, autoplay and Automix live in
+ * the queue itself, under the playing song — see [QueueModesRow] — as Apple
+ * Music has them.
  */
 @Composable
 internal fun PlayerActionRow(
@@ -781,71 +780,43 @@ internal fun PlayerActionRow(
     /** Opens [ConnectSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
 ) {
-    val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
-    val inParty = rememberPartyBadge().inParty
-    // Just the output glyph in the middle.
-    val compact = !showPartyButton && !inParty
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // A lone output glyph is spaced as though the two-up capsule held it —
-        // closer in, without crowding — and they part again when the party
-        // button joins it.
-        val edgeInset = ((maxWidth - BOTTOM_ACTION_SIZE * 2 - pillWidth(3)) / 4).coerceAtLeast(0.dp)
-        val compactInset = ((maxWidth - BOTTOM_ACTION_SIZE * 2 - pillWidth(2)) / 4).coerceAtLeast(0.dp)
-        val closeIn = compactInset - edgeInset
-        // Held as State and read only in the glyphs' placement, so the slide
-        // re-places two glyphs a frame rather than recomposing and remeasuring
-        // the row — the capsule's own animation included — on every one.
-        val compactness = animateFloatAsState(
-            targetValue = if (compact) 1f else 0f,
-            // In step with the capsule's own width change.
-            animationSpec = tween(220),
-            label = "actionRowCompact",
+    // Bare glyphs grouped in the middle, no capsule: lyrics, where it plays,
+    // the party when it is shown, and the queue.
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BOTTOM_ROW_GAP, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BottomGlyph(
+            icon = BitChordIcons.LyricsQuote,
+            contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
+            // Lyrics and the queue are two things to show in one place, so
+            // opening either closes the other; lit to say which is up.
+            onClick = onToggleLyrics,
+            highlighted = lyricsOpen,
+            vibrant = true,
         )
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = edgeInset),
-            contentAlignment = Alignment.Center,
+        // Measured so the output panel can hang over it.
+        Row(
+            modifier = Modifier.onGloballyPositioned { OutputPill.anchor.value = it.boundsInWindow() },
+            horizontalArrangement = Arrangement.spacedBy(BOTTOM_ROW_GAP),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset { IntOffset((closeIn.toPx() * compactness.value).roundToInt(), 0) },
-            ) {
-                BottomGlyph(
-                    icon = BitChordIcons.LyricsQuote,
-                    contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
-                    // Lyrics and the queue are two things to show in one place, so
-                    // opening either closes the other; lit to say which is up.
-                    onClick = onToggleLyrics,
-                    highlighted = lyricsOpen,
-                    vibrant = true,
-                )
-            }
-            // Measured so the output panel can hang over it.
-            Box(Modifier.onGloballyPositioned { OutputPill.anchor.value = it.boundsInWindow() }) {
-                OutputPartyPill(
-                    onOutput = onOpenOutput,
-                    onOpenMembers = onOpenListenTogetherMembers,
-                )
-            }
-            Box(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
-            ) {
-                BottomGlyph(
-                    icon = BitChordIcons.Queue,
-                    contentDescription = stringResource(Res.string.up_next),
-                    onClick = onToggleQueue,
-                    highlighted = queueOpen,
-                    haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
-                    vibrant = true,
-                )
-            }
+            OutputPartyGlyphs(
+                onOutput = onOpenOutput,
+                onOpenMembers = onOpenListenTogetherMembers,
+            )
         }
+        BottomGlyph(
+            icon = BitChordIcons.Queue,
+            contentDescription = stringResource(Res.string.up_next),
+            onClick = onToggleQueue,
+            highlighted = queueOpen,
+            haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
+            vibrant = true,
+        )
     }
 }
-
-
 /**
  * Shuffle, repeat, autoplay and — while Automix is on in Settings — Automix for
  * this queue, in a row under the playing song at the top of the queue, as
@@ -1193,6 +1164,9 @@ private val BOTTOM_ACTION_SIZE = 44.dp
 /** What the lyrics and queue glyphs are drawn at inside [BOTTOM_ACTION_SIZE]. */
 private val BOTTOM_ICON_SIZE = 26.dp
 
+/** Space between the glyphs of the player's bottom row. */
+private val BOTTOM_ROW_GAP = 26.dp
+
 /** Space between the glyphs of [QueueModesRow]. */
 private val QUEUE_MODES_GAP = 12.dp
 
@@ -1281,19 +1255,15 @@ private fun PillDivider() {
 }
 
 /**
- * The two ends of "where is this playing": the output capsule.
+ * Where it plays, and the party: two bare glyphs side by side.
  *
- * Both halves answer the same question and so belong to one control rather than
- * two glyphs that happen to sit side by side — the device the sound leaves by
- * (see [rememberOutputGlyph]), the party for which *people* it reaches.
- *
- * Video vs audio-only used to live here as a third segment; it now lives in
- * the player's own three-dot menu, beside Revert to original and Upgrade
- * quality — the same kind of choice, offered the same way. This capsule is
- * back to the two icons it always otherwise had, at their original spacing.
+ * The output glyph is the device the sound leaves by (see
+ * [rememberOutputGlyph]); the party glyph, shown when the setting asks for it
+ * or once in a party, opens who's in it. In a party it is lit and carries the
+ * member count beside it.
  */
 @Composable
-private fun OutputPartyPill(
+private fun OutputPartyGlyphs(
     onOutput: () -> Unit,
     /** Who's in it, before the settings page — see [ConnectSheet]. */
     onOpenMembers: () -> Unit,
@@ -1305,57 +1275,44 @@ private fun OutputPartyPill(
     val devices by PlayerPlatform.host.devices.collectAsStateWithLifecycle()
     val shown = settingShown || devices.others.any { it.connected }
     val output = rememberOutputGlyph()
-    // Party half hidden only outside a party: once in one, this is the way to
-    // who's in it. Without it the output glyph stands alone, drawn like the
-    // lyrics and queue glyphs either side rather than as half a capsule.
-    if (!shown && !badge.inParty) {
+    BottomGlyph(
+        icon = output.icon,
+        iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
+        contentDescription = stringResource(Res.string.audio_output),
+        onClick = onOutput,
+        // Lit while its panel is up, as the queue glyph is while the queue is.
+        highlighted = OutputPill.outputOpen.value,
+        vibrant = true,
+    )
+    // Hidden only outside a party: once in one, this is the way to who's in it.
+    if (!shown && !badge.inParty) return
+    Box(contentAlignment = Alignment.Center) {
         BottomGlyph(
-            icon = output.icon,
-            iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            // Lit while its panel is up, as the queue glyph is while the queue is.
-            highlighted = OutputPill.outputOpen.value,
-            vibrant = true,
-        )
-        return
-    }
-    Pill {
-        PillSegment(
-            icon = output.icon,
-            iconSize = output.size,
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            highlighted = OutputPill.outputOpen.value,
-            vibrant = true,
-        )
-        PillDivider()
-        PillSegment(
-            // Person rather than Groups: the three-person glyph is drawn half
-            // the height of Headphones and wider than the segment holding it,
-            // so the two halves of the capsule never looked like a pair.
             icon = Icons.Rounded.Person,
-            iconSize = PILL_PARTY_SIZE,
-            // The count is here and nowhere else: spoken, it is the whole
-            // point of the control; drawn, it would cost the capsule its
-            // symmetry for something the caption below already implies.
+            iconSize = PILL_PARTY_SIZE * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
             contentDescription = if (badge.inParty) {
                 stringResource(Res.string.listen_together_open_count, badge.members)
             } else {
                 stringResource(Res.string.listen_together_open)
             },
-            // Already in a party, this opens who's in it rather than the
-            // settings page directly; there is nothing to create or join once
-            // there is a party, so [onParty] only ever fires beforehand.
-            // Always the Connect sheet now: it holds the devices as well as the party.
+            // Always the Connect sheet: it holds the devices as well as the party.
             onClick = onOpenMembers,
             highlighted = badge.inParty || OutputPill.partyOpen.value,
-            trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
             vibrant = true,
         )
+        if (badge.inParty) {
+            Text(
+                text = badge.members.toString(),
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp, end = 2.dp),
+            )
+        }
     }
 }
-
 /**
  * What the output segment shows: the thing the music is coming out of, the way
  * Apple Music's AirPlay button does — the phone, buds, a speaker — rather than
