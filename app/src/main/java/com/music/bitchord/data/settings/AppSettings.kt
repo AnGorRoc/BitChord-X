@@ -366,7 +366,8 @@ object AppSettings {
      */
     val automixAnalyzeAhead = MutableStateFlow(true)
 
-    val skipSilence = MutableStateFlow(false)
+    /** On by default: a long silence at either end of a track is skipped. */
+    val skipSilence = MutableStateFlow(true)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
     val outputPcmMode = MutableStateFlow(OutputPcmMode.PCM_16)
@@ -1332,7 +1333,7 @@ object AppSettings {
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         automixSkipAlbums.value = prefs.getBoolean(KEY_AUTOMIX_SKIP_ALBUMS, true)
         automixAnalyzeAhead.value = prefs.getBoolean(KEY_AUTOMIX_ANALYZE_AHEAD, true)
-        skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
+        skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, true)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
                 prefs.getString(KEY_OUTPUT_PCM_MODE, OutputPcmMode.PCM_16.name)
