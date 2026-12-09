@@ -6,10 +6,13 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.smart.LocalAudioSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -24,13 +27,36 @@ import java.util.concurrent.Executors
  * decide qué canción analizar, en un hilo aparte, y el resultado queda en disco
  * (un archivo chiquito por canción, en la caché de la app) para no repetirlo.
  *
- * Se prende con [AppSettings.musicHaptics] (Ajustes › Audio y reproducción); la
- * vibración en sí la manda [MusicHapticsSync].
+ * Cuando la canción que suena ya está lista, analiza por adelantado las próximas
+ * [PREFETCH_AHEAD] de la cola apenas terminan de bajar, así empiezan a vibrar enseguida.
+ *
+ * Se prende con [AppSettings.musicHaptics] (Ajustes › Sonido); la vibración en sí la
+ * manda [MusicHapticsSync]. [status] dice en qué anda la canción actual, para su
+ * botón en el reproductor.
  */
 object MusicHaptics {
 
+    /** En qué anda la canción que suena. */
+    enum class Status {
+        /** Todavía no se sabe qué suena. */
+        IDLE,
+
+        /** Streaming: esperando que termine de bajar para analizarla. */
+        WAITING,
+
+        /** Analizándose (o en la fila, detrás de otra). */
+        ANALYZING,
+
+        /** Analizada: vibra con la música. */
+        READY,
+
+        /** No se pudo leer el audio. */
+        FAILED,
+    }
+
     private const val TAG = "MusicHaptics"
     private const val CACHE_DIR = "music_haptics"
+
     /** 2: además de graves y agudos, los rasgos de Percusión y Melodía. */
     private const val CACHE_VERSION = 2
 
@@ -43,6 +69,12 @@ object MusicHaptics {
     /** Una canción se da por completa si el análisis llega a 1 s del final. */
     private const val COMPLETE_SLACK_MS = 1_000L
 
+    /** Cuántas canciones de la cola se analizan por adelantado. */
+    private const val PREFETCH_AHEAD = 2
+
+    /** Cada cuánto se vuelve a mirar si las próximas ya bajaron. */
+    private const val PREFETCH_RETRY_MS = 10_000L
+
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "MusicHaptics").apply { priority = Thread.MIN_PRIORITY } }
 
@@ -54,16 +86,27 @@ object MusicHaptics {
     private var lastAttemptId: String? = null
     private var waitingId: String? = null
 
-    /** Canción que se está analizando; el hilo de fondo la mira para cortar si cambió. */
+    /** Canciones de la cola ya analizadas por adelantado (o que ya estaban en disco). */
+    private val prefetched = HashSet<String>()
+
+    /** Canción que suena; el hilo de fondo la mira para cortar si cambió. */
     @Volatile private var wantedId: String? = null
+
+    /** Si la canción que suena ya tiene patrón: un análisis por adelantado se corta si no. */
+    @Volatile private var currentReady = false
 
     /** Bandas de la última canción analizada, para rearmar el patrón si cambia la sensibilidad. */
     private var lastBands: Pair<String, MusicHapticsAnalyzer.Bands>? = null
     private var lastComplete = false
 
+    private val _status = MutableStateFlow(Status.IDLE)
+
+    /** En qué anda la canción que suena (para su botón en la fila de la cola). */
+    val status: StateFlow<Status> = _status
+
     private val enabled: Boolean get() = AppSettings.musicHaptics.value
 
-    /** Interruptor "Vibrar con la música" (desde Ajustes, hilo principal). */
+    /** Interruptor "Vibrar con la música" (desde Ajustes o el reproductor, hilo principal). */
     fun setEnabled(value: Boolean) {
         AppSettings.setMusicHaptics(value)
         if (value) resyncNow() else MusicHapticsSync.stop()
@@ -130,6 +173,11 @@ object MusicHaptics {
         MusicHapticsSync.setPattern(id, bands.startMs, pattern, complete)
     }
 
+    private fun idOf(item: MediaItem): String? {
+        val uri = item.localConfiguration?.uri ?: return null
+        return item.mediaId.ifEmpty { uri.toString() }
+    }
+
     /**
      * Analiza la canción actual si hace falta y no hay otro análisis andando.
      * Devuelve el id de la canción actual (o null si no se sabe todavía).
@@ -138,19 +186,32 @@ object MusicHaptics {
         val context = contextRef ?: return null
         val item = player.currentMediaItem ?: return null
         val uri = item.localConfiguration?.uri ?: return null
-        val id = item.mediaId.ifEmpty { uri.toString() }
+        val id = idOf(item) ?: return null
+        if (wantedId != id) {
+            wantedId = id
+            currentReady = false
+            _status.value = Status.ANALYZING
+        }
+        if (MusicHapticsSync.hasPattern(id)) {
+            currentReady = true
+            _status.value = Status.READY
+            prefetchNext(player)
+            return id
+        }
+        currentReady = false
         val durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: return id
-
-        wantedId = id
-        if (runningId != null || MusicHapticsSync.hasPattern(id)) return id
+        // Otro análisis andando: si es uno por adelantado, se corta solo (mira [currentReady]).
+        if (runningId != null) return id
         // Streaming: el analizador lee solo la caché, así que espera a que la canción
         // termine de bajar en vez de analizar un pedazo.
-        if (!LocalAudioSource.isLocal(uri) && readCache(context, id) == null && !AudioCache.isFullyCached(uri)) {
+        if (!LocalAudioSource.isLocal(uri) && !isCached(context, id) && !AudioCache.isFullyCached(uri)) {
+            _status.value = Status.WAITING
             waitForDownload(id)
             return id
         }
         if (id == lastAttemptId && SystemClock.elapsedRealtime() - lastAttemptAt < RETRY_MS) return id
 
+        _status.value = Status.ANALYZING
         runningId = id
         lastAttemptId = id
         lastAttemptAt = SystemClock.elapsedRealtime()
@@ -188,11 +249,14 @@ object MusicHaptics {
         durationMs: Long,
     ) {
         runningId = null
+        val current = wantedId == id
 
         if (bands == null) {
             Log.i(TAG, "$id: no se pudo leer el audio")
+            if (current) _status.value = Status.FAILED
         } else {
-            applyBands(id, bands, complete)
+            // Solo si sigue sonando: no pisar el patrón de la canción actual con uno viejo.
+            if (current) applyBands(id, bands, complete)
             Log.i(
                 TAG,
                 "$id: ${if (fromCache) "de la caché" else "analizada"} en $tookMs ms · " +
@@ -200,24 +264,88 @@ object MusicHaptics {
             )
         }
         // Si mientras tanto cambió la canción, analizar la nueva; si no, empezar a vibrar.
-        val player = playerRef?.get()
-        if (wantedId != id) {
-            player?.let { check(it) }
-        } else if (player != null && enabled) {
-            MusicHapticsSync.resync(context, player, id)
+        val player = playerRef?.get() ?: return
+        if (!current) {
+            check(player)
+        } else if (enabled) {
+            MusicHapticsSync.resync(context, player, check(player))
         }
-        if (wantedId == id && !complete) {
+        if (current && !complete) {
             main.postDelayed({ if (enabled) playerRef?.get()?.let { check(it) } }, RETRY_MS)
         }
     }
 
-    // ---- Caché en disco: versión, inicio, cantidad de bloques, graves y agudos. ----
+    // ---- Análisis por adelantado de la cola ----
+
+    private val prefetchRecheck = Runnable { if (enabled) playerRef?.get()?.let { prefetchNext(it) } }
+
+    /**
+     * Analiza la próxima canción de la cola que todavía no lo esté, si ya bajó entera
+     * (o es un archivo propio). De a una, y solo mientras la actual ya vibra: si cambiás
+     * a una canción sin analizar, lo de adelanto se corta para atenderla primero.
+     */
+    private fun prefetchNext(player: Player) {
+        val context = contextRef ?: return
+        if (!enabled || runningId != null || !currentReady) return
+        main.removeCallbacks(prefetchRecheck)
+
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return
+        var index = player.currentMediaItemIndex
+        var waitingForDownload = false
+        repeat(PREFETCH_AHEAD) {
+            // El orden real de la cola, respetando el aleatorio.
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
+            if (index == C.INDEX_UNSET) return@repeat
+            val item = player.getMediaItemAt(index)
+            val uri = item.localConfiguration?.uri ?: return@repeat
+            val id = idOf(item) ?: return@repeat
+            if (id in prefetched || id == wantedId) return@repeat
+            if (isCached(context, id)) {
+                prefetched += id
+                return@repeat
+            }
+            if (!LocalAudioSource.isLocal(uri) && !AudioCache.isFullyCached(uri)) {
+                waitingForDownload = true
+                return@repeat
+            }
+            startPrefetch(context, player, id, uri)
+            return
+        }
+        if (waitingForDownload) main.postDelayed(prefetchRecheck, PREFETCH_RETRY_MS)
+    }
+
+    private fun startPrefetch(context: Context, player: Player, id: String, uri: android.net.Uri) {
+        runningId = id
+        worker.execute {
+            val started = SystemClock.elapsedRealtime()
+            // Se corta si la que suena dejó de estar lista (salvo que justo sea esta).
+            val bands = MusicHapticsAnalyzer.analyze(context, uri) { !currentReady && wantedId != id }
+            val tookMs = SystemClock.elapsedRealtime() - started
+            if (bands != null) writeCache(context, id, bands)
+            main.post {
+                runningId = null
+                if (bands != null) prefetched += id
+                Log.i(TAG, "$id: por adelantado ${if (bands != null) "en $tookMs ms" else "cortado o sin audio"}")
+                // Si justo pasó a sonar esta, o la actual necesita análisis, atenderla ya.
+                if (wantedId == id || !currentReady) check(player) else prefetchNext(player)
+            }
+        }
+    }
+
+    // ---- Caché en disco: versión, inicio, cantidad de bloques y los 8 rasgos. ----
 
     private fun cacheFile(context: Context, id: String): File {
         val digest = MessageDigest.getInstance("SHA-1").digest(id.toByteArray())
         val name = digest.joinToString("") { "%02x".format(it) }
         return File(File(context.cacheDir, CACHE_DIR), "$name.bin")
     }
+
+    /** Si ya hay un análisis guardado de esta versión (lee solo el encabezado). */
+    private fun isCached(context: Context, id: String): Boolean = runCatching {
+        val file = cacheFile(context, id)
+        file.exists() && DataInputStream(file.inputStream()).use { it.readInt() == CACHE_VERSION }
+    }.getOrDefault(false)
 
     private fun readCache(context: Context, id: String): MusicHapticsAnalyzer.Bands? = runCatching {
         val file = cacheFile(context, id)
