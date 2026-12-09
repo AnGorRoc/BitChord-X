@@ -155,7 +155,7 @@ internal fun FrostedPlayerFrame(
 }
 
 /** A glass pop-up's slab: the white quality card needs a touch more charcoal than the menus' 30% to stay legible. */
-private const val GLASS_POPUP_SLAB_ALPHA = 0.40f
+const val GLASS_POPUP_SLAB_ALPHA = 0.40f
 
 /** Longer than any panel's exit, so none loses its frost on the way out. */
 private const val FROST_RELEASE_DELAY_MS = 400L

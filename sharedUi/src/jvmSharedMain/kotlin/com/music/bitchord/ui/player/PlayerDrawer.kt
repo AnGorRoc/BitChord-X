@@ -126,6 +126,12 @@ fun PlayerDrawer(
      */
     maxHeight: Dp = 640.dp,
     blurBackground: Boolean = true,
+    /**
+     * Drawn in Liquid Glass while that setting is on, where the platform has
+     * it: the drawers that were pop-ups over the player's buttons (output,
+     * Connect, Cast) keep the glass those pop-ups had. The rest stay frosted.
+     */
+    glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -282,6 +288,9 @@ fun PlayerDrawer(
                     // recorded for it, else the same look through the haze.
                     when {
                         !blurBackground || reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+                        glass && frost != null && frost.glass -> with(frost) {
+                            Modifier.glassPanel(DRAWER_SHAPE, MenuFrostDark.copy(alpha = GLASS_POPUP_SLAB_ALPHA))
+                        }
                         frost != null -> with(frost) {
                             Modifier.frostPanel(DRAWER_SHAPE, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
                         }

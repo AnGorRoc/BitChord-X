@@ -86,6 +86,10 @@ internal fun AudioPopupCard(
                     // these popups open from.
                     when {
                         reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+                        // Liquid Glass on: the glass the pipeline had as a pop-up.
+                        frost != null && frost.glass -> with(frost) {
+                            Modifier.glassPanel(POPUP_CARD_SHAPE, MenuFrostDark.copy(alpha = com.music.bitchord.ui.player.GLASS_POPUP_SLAB_ALPHA))
+                        }
                         frost != null -> with(frost) {
                             Modifier.frostPanel(POPUP_CARD_SHAPE, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
                         }

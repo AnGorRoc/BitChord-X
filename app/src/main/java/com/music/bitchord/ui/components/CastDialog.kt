@@ -80,6 +80,7 @@ fun CastDialog(
         title = stringResource(R.string.cast_dialog_title),
         onDismiss = onDismiss,
         modifier = modifier,
+        glass = true,
     ) {
         Column(Modifier.fillMaxWidth()) {
             Text(
