@@ -134,7 +134,6 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material.icons.rounded.GraphicEq
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.settings.TrackAnalysisState
@@ -897,7 +896,7 @@ internal fun PlayerActionRow(
                         if (queueAutomix != null) {
                             PillDivider()
                             PillSegment(
-                                icon = Icons.Rounded.GraphicEq,
+                                icon = BitChordIcons.Automix,
                                 contentDescription = stringResource(
                                     if (queueAutomix) Res.string.queue_automix_on else Res.string.queue_automix_off,
                                 ),

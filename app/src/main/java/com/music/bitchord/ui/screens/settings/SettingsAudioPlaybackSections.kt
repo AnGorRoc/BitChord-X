@@ -399,7 +399,7 @@ internal fun SettingsPlaybackSection(
         row(automixTitle, "crossfade", "smart fade", "mix") {
             BypassedByBitPerfect(bitPerfectReady) {
                 SettingsRow(
-                    icon = SfIcons.AutoAwesome,
+                    icon = com.music.bitchord.ui.icons.BitChordIcons.Automix,
                     title = automixTitle,
                     subtitle = when {
                         !smartFade -> stringResource(R.string.automix_disabled_subtitle)

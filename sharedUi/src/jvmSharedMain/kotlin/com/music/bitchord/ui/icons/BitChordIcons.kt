@@ -332,6 +332,31 @@ object BitChordIcons {
         }.build()
     }
 
+    /**
+     * Automix: two overlapping rings, the song that is ending drawn full weight
+     * and the one coming in lighter, crossing where the two play together.
+     */
+    val Automix: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_automix",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(stroke = stroke, strokeLineWidth = STROKE) {
+                moveTo(2.6f, 12f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12.4f, 0f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, -12.4f, 0f)
+                close()
+            }
+            path(stroke = stroke, strokeLineWidth = STROKE * 0.55f) {
+                moveTo(9f, 12f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12.4f, 0f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, -12.4f, 0f)
+                close()
+            }
+        }.build()
+    }
+
     /** Beamed pair of notes, for instrumental stretches in the lyrics. */
     val MusicNote: ImageVector by lazy {
         ImageVector.Builder(
