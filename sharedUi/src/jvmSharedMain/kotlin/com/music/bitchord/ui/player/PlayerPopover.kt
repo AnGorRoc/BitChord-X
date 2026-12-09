@@ -50,7 +50,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -135,12 +134,6 @@ internal val POPOVER_WIDTH = 256.dp
 /** What a popover grows to when a row opens a page of its own inside it. */
 internal val POPOVER_PAGE_WIDTH = 352.dp
 
-/** Where the queue glyph is, and whether its controls' pill is up — see [QueueModesPopover]. */
-internal object QueuePill {
-    val anchor = mutableStateOf<Rect?>(null)
-    val open = mutableStateOf(false)
-}
-
 /**
  * A player panel hung over the button that opened it, drawn as the ⋯ menu is:
  * the same slab, rim, shadow and scrim, by theme, grown out of the button and
@@ -158,8 +151,6 @@ internal fun PlayerPopover(
     open: MutableState<Boolean>,
     onDismiss: () -> Unit,
     width: Dp = POPOVER_WIDTH,
-    /** The panel's outline; a narrow one can be a capsule. */
-    shape: Shape = POPOVER_SHAPE,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -219,8 +210,8 @@ internal fun PlayerPopover(
                 Column(
                     Modifier
                         .pointerInput(Unit) {}
-                        .shadow(20.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
-                        .clip(shape)
+                        .shadow(20.dp, POPOVER_SHAPE, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+                        .clip(POPOVER_SHAPE)
                         .then(
                             when {
                                 reduceDynamicBlur -> Modifier.background(colors.fill)
@@ -228,13 +219,13 @@ internal fun PlayerPopover(
                                 // thinner slab so the player shows through it, and the
                                 // glass's own rim in place of the hairline.
                                 frost != null && frost.glass -> with(frost) {
-                                    Modifier.glassPanel(shape, colors.fill.copy(alpha = GLASS_SLAB_ALPHA))
+                                    Modifier.glassPanel(POPOVER_SHAPE, colors.fill.copy(alpha = GLASS_SLAB_ALPHA))
                                 }
-                                frost != null -> with(frost) { Modifier.frostPanel(shape, fill) }
+                                frost != null -> with(frost) { Modifier.frostPanel(POPOVER_SHAPE, fill) }
                                 else -> Modifier.liveMenuFrost(hazeState, colors.fill, alpha = colors.frostAlpha)
                             },
                         )
-                        .then(if (frost?.glass == true && !reduceDynamicBlur) Modifier else Modifier.border(0.5.dp, colors.rim, shape))
+                        .then(if (frost?.glass == true && !reduceDynamicBlur) Modifier else Modifier.border(0.5.dp, colors.rim, POPOVER_SHAPE))
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = 8.dp),
                     content = content,

@@ -392,8 +392,6 @@ fun NowPlayingScreen(
     // keeps only play/pause, which from here moves this device alone.
     val controlsLocked = rememberControlsLocked()
     var showListenTogetherMembers by remember { mutableStateOf(false) }
-    // The queue glyph held down: its controls in a pill over it.
-    var showQueueModes by remember { mutableStateOf(false) }
     // Who's actually in the party is worth a look before the settings page —
     // see [ConnectSheet]. Only meaningful once there is a party
     // to show, so the pill and the caption fall back to [onListenTogether]
@@ -654,7 +652,7 @@ fun NowPlayingScreen(
     val currentLyricsOffsetOpen by rememberUpdatedState(lyricsOffsetOpen)
     val overlayOpen = remember {
         derivedStateOf {
-            currentMenuOpen() || showQueueModes || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
+            currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
                 showLyricsProviders || showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen
         }
     }
@@ -1309,7 +1307,6 @@ fun NowPlayingScreen(
             onToggleQueue = toggleQueue,
             onOpenOutput = openAudioOutput,
             onOpenListenTogetherMembers = openListenTogetherMembers,
-            onLongPressQueue = { showQueueModes = true },
         )
         // Keep the current output caption visible in every state.
         Spacer(Modifier.height(14.dp))
@@ -1353,18 +1350,6 @@ fun NowPlayingScreen(
             lyricsShare = lyricsShare,
             onDismissLyricsShare = { lyricsShare = null },
         )
-        if (showQueueModes) {
-            QueueModesPopover(
-                hazeState = playerHaze,
-                shuffleEnabled = shuffleEnabled,
-                repeatMode = repeatMode,
-                autoplayEnabled = autoplayEnabled,
-                onToggleShuffle = onToggleShuffle,
-                onCycleRepeat = onCycleRepeat,
-                onToggleAutoplay = onToggleAutoplay,
-                onDismiss = { showQueueModes = false },
-            )
-        }
         // Kept in NowPlayingScreen (not NowPlayingSupport) so merging main's ConnectSheet stays isolated.
         if (showListenTogetherMembers) {
             ConnectSheet(
