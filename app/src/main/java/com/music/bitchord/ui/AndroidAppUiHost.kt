@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.AppleCatalogue
+import com.music.bitchord.data.LikeState
+import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.canvas.AppleArtistArtRepository
@@ -30,6 +32,19 @@ object AndroidAppUiHost : AppUiHost {
     override fun downloadedIds(): Set<String> {
         val saved by Downloads.saved.collectAsStateWithLifecycle()
         return saved.keys
+    }
+
+    /**
+     * The account's likes as this session knows them: Liked Music seeds
+     * [LikeState] when the library loads, and every tap since writes over it,
+     * so a star comes and goes with the heart without a refetch.
+     */
+    @Composable
+    override fun likedIds(): Set<String> {
+        val ratings by LikeState.overrides.collectAsStateWithLifecycle()
+        return remember(ratings) {
+            ratings.filterValues { it == LikeStatus.LIKE }.keys
+        }
     }
 
     @Composable

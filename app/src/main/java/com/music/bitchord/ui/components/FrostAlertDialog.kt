@@ -4,7 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,14 +42,7 @@ fun FrostAlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
 ) {
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        // The card draws its own scrim; the platform's would double it.
-        SideEffect { window?.setDimAmount(0f) }
-        AlertScaffold(hazeState = remember { HazeState() }, onDismiss = onDismissRequest, frosted = false) {
+    AlertWindow(onDismissRequest) {
             CompositionLocalProvider(LocalContentColor provides dialogInk()) {
                 Column(
                     modifier = Modifier
@@ -69,18 +62,35 @@ fun FrostAlertDialog(
                         ) { text() }
                     }
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+                // Stacked as every dialog's actions are: the main one, a pill,
+                // on top, and the way out as plain text under it. Pass
+                // [AlertAction]s.
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    dismissButton?.invoke()
                     confirmButton()
+                    dismissButton?.invoke()
                 }
             }
-        }
+    }
+}
+
+/**
+ * The window every dialog opens in: its own, so it sits above sheets and the
+ * full player, with the page behind blurred (or dimmed where the system can't)
+ * and the shared [AlertScaffold] card. [content] fills the card.
+ */
+@Composable
+internal fun AlertWindow(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        // The card draws its own scrim; the platform's would double it.
+        SideEffect { window?.setDimAmount(0f) }
+        AlertScaffold(hazeState = remember { HazeState() }, onDismiss = onDismiss, frosted = false, content = content)
     }
 }
 

@@ -714,8 +714,6 @@ class PlaybackService : MediaLibraryService() {
     private val equalizerProcessorB = EqualizerProcessor()
     private val transitionFilterA = TransitionFilterProcessor()
     private val transitionFilterB = TransitionFilterProcessor()
-    private val singProcessorA = VocalCutProcessor()
-    private val singProcessorB = VocalCutProcessor()
     private val replayGainA = ReplayGainAudioProcessor()
     private val replayGainB = ReplayGainAudioProcessor()
 
@@ -1040,6 +1038,10 @@ class PlaybackService : MediaLibraryService() {
         override fun onEvents(player: Player, events: Player.Events) {
             val activePlayer = this@PlaybackService.player ?: return
             if (player === activePlayer) updateAudioEffectSession(activePlayer)
+            // "Vibrar con la música" sigue al reproductor activo.
+            if (player === activePlayer) {
+                com.music.bitchord.playback.haptics.MusicHaptics.onPlayerEvents(this@PlaybackService, activePlayer)
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -2060,7 +2062,6 @@ class PlaybackService : MediaLibraryService() {
 
         configuredFloatOutput = shouldEnableFloatOutput()
         val exoPlayer = buildPlayer(
-            singProcessorA,
             spatialAudioProcessorA,
             equalizerProcessorA,
             transitionFilterA,
@@ -2070,7 +2071,6 @@ class PlaybackService : MediaLibraryService() {
             ownsSession = true,
         )
         val sparePlayer = buildPlayer(
-            singProcessorB,
             spatialAudioProcessorB,
             equalizerProcessorB,
             transitionFilterB,
@@ -2377,7 +2377,7 @@ class PlaybackService : MediaLibraryService() {
     private var autoMixArtworkGeneration: Long? = null
 
     private fun allowsAutoMixArtwork(generation: Long, mini: Boolean = false): Boolean =
-        AppSettings.autoMixArtwork.value.allows(AppSettings.smartFadeEnabled.value, generation, mini)
+        AppSettings.autoMixArtwork.value.allows(QueueAutomix.isOn(), generation, mini)
 
     private fun allowsAnyAutoMixArtwork(generation: Long): Boolean =
         allowsAutoMixArtwork(generation) || allowsAutoMixArtwork(generation, mini = true)
@@ -4503,7 +4503,6 @@ class PlaybackService : MediaLibraryService() {
      * re-resolving a stream URL for audio that is already local.
      */
     private fun buildPlayer(
-        sing: VocalCutProcessor,
         spatial: SpatialAudioProcessor,
         equalizer: EqualizerProcessor,
         filter: TransitionFilterProcessor,
@@ -4512,7 +4511,7 @@ class PlaybackService : MediaLibraryService() {
         tap: PcmTap,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(sing, spatial, equalizer, filter, replayGain, loudness, tap))
+        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, replayGain, loudness, tap))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -9539,7 +9538,6 @@ class PlaybackService : MediaLibraryService() {
      * `skipSilenceEnabled` keeps driving it as before.
      */
     private fun silenceSkippingRenderers(
-        sing: VocalCutProcessor,
         spatial: SpatialAudioProcessor,
         equalizer: EqualizerProcessor,
         transition: TransitionFilterProcessor,
@@ -9626,7 +9624,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(sing, spatial, equalizer, transition, replayGain, loudness)
+            val dspChain = DspChain(spatial, equalizer, transition, replayGain, loudness)
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -9895,7 +9893,6 @@ class PlaybackService : MediaLibraryService() {
         activeFilter = transitionFilterA
         spareFilter = transitionFilterB
         val newActive = buildPlayer(
-            singProcessorA,
             spatialAudioProcessorA,
             equalizerProcessorA,
             transitionFilterA,
@@ -9905,7 +9902,6 @@ class PlaybackService : MediaLibraryService() {
             ownsSession = true,
         )
         val newSpare = buildPlayer(
-            singProcessorB,
             spatialAudioProcessorB,
             equalizerProcessorB,
             transitionFilterB,
@@ -10121,15 +10117,6 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
-            AppSettings.singLevel.collect { applySingLevel() }
-        }
-        scope.launch {
-            AppSettings.singMethod.collect { method ->
-                singProcessorA.setMethod(method)
-                singProcessorB.setMethod(method)
-            }
-        }
-        scope.launch {
             var wasOffline = AppSettings.effectiveOffline.value
             AppSettings.effectiveOffline.collect { offline ->
                 if (wasOffline && !offline) {
@@ -10226,12 +10213,6 @@ class PlaybackService : MediaLibraryService() {
         val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
         spatialAudioProcessorA.enabled = enabled
         spatialAudioProcessorB.enabled = enabled
-    }
-
-    private fun applySingLevel() {
-        val level = AppSettings.singLevel.value
-        singProcessorA.level = level
-        singProcessorB.level = level
     }
 
     /**

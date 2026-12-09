@@ -21,9 +21,9 @@ import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
 import com.music.bitchord.ui.components.IosSwitch
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -120,19 +120,13 @@ fun AccountAndScrobblingScreen(
                         )
                     },
                     confirmButton = {
-                        TextButton(
-                            onClick = {
-                                AppSettings.setUserName(newName.trim())
-                                editingUserName = false
-                            },
-                        ) {
-                            Text(stringResource(R.string.save))
-                        }
+                        AlertAction(stringResource(R.string.save), emphasised = true, onClick = {
+                            AppSettings.setUserName(newName.trim())
+                            editingUserName = false
+                        })
                     },
                     dismissButton = {
-                        TextButton(onClick = { editingUserName = false }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                        AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = { editingUserName = false })
                     },
                 )
             }

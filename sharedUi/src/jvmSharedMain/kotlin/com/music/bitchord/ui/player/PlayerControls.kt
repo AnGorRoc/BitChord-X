@@ -111,7 +111,9 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -465,6 +467,42 @@ internal fun PlaybackQualityLabel(
         nerdStats = nerdStats,
         modifier = modifier,
     )
+}
+
+/**
+ * "Vibrar con la música" en la fila de la cola: apagado, atenuado como los otros
+ * botones sin prender; prendido, en blanco; y mientras la canción se analiza,
+ * prendido y latiendo. Sin vibrador (o en la PC) no se dibuja.
+ */
+@Composable
+internal fun MusicHapticsGlyph() {
+    val feed = PlayerPlatform.host.musicHapticsState ?: return
+    val state by feed.collectAsStateWithLifecycle()
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val pulse = if (state == MusicHapticsUi.PREPARING && !reduceAnimation) {
+        rememberInfiniteTransition(label = "hapticsPulse").animateFloat(
+            initialValue = 1f,
+            targetValue = UPGRADING_PULSE_LOW,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = UPGRADING_PULSE_MS, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "hapticsPulseAlpha",
+        )
+    } else {
+        null
+    }
+    val on = state != MusicHapticsUi.OFF
+    Box(Modifier.graphicsLayer { alpha = pulse?.value ?: 1f }) {
+        BottomGlyph(
+            icon = BitChordIcons.Haptics,
+            contentDescription = stringResource(Res.string.music_haptics_badge),
+            onClick = PlayerPlatform.host::toggleMusicHaptics,
+            highlighted = on,
+            haptic = if (on) Haptic.ToggleOff else Haptic.ToggleOn,
+            vibrant = true,
+        )
+    }
 }
 
 /**
@@ -825,152 +863,133 @@ internal fun VolumeRow(
 }
 
 /**
- * Lyrics, the capsule, and the queue — the row both layouts end on.
- *
- * The capsule swaps: output and party normally, the three playback modes while
- * the queue is up, since that is when they are what you are about to reach for.
- * It stays centred between the two glyphs either way.
+ * Lyrics, output, party and the queue — the row both layouts end on, as bare
+ * glyphs grouped in the middle. Shuffle, repeat, autoplay and Automix live in
+ * the queue itself, under the playing song — see [QueueModesRow] — as Apple
+ * Music has them.
  */
 @Composable
 internal fun PlayerActionRow(
     lyricsOpen: Boolean,
     queueOpen: Boolean,
-    shuffleEnabled: Boolean,
-    repeatMode: Int,
-    autoplayEnabled: Boolean,
     onToggleLyrics: () -> Unit,
     onToggleQueue: () -> Unit,
-    onToggleShuffle: () -> Unit,
-    onCycleRepeat: () -> Unit,
-    onToggleAutoplay: () -> Unit,
     onOpenOutput: () -> Unit,
     /** Opens [ConnectSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
 ) {
-    val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
-    val inParty = rememberPartyBadge().inParty
-    // Just the output glyph in the middle.
-    val compact = !queueOpen && !showPartyButton && !inParty
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Sized for the wider of the two capsules — the three-up one — whether
-        // that or the output/party one is up, so the lyrics and queue glyphs
-        // hold still as they swap. A lone output glyph is spaced as though the
-        // two-up capsule held it — closer in, without crowding — and they part
-        // again as the queue opens to make room.
-        val edgeInset = ((maxWidth - BOTTOM_ACTION_SIZE * 2 - pillWidth(3)) / 4).coerceAtLeast(0.dp)
-        val compactInset = ((maxWidth - BOTTOM_ACTION_SIZE * 2 - pillWidth(2)) / 4).coerceAtLeast(0.dp)
-        val closeIn = compactInset - edgeInset
-        // Held as State and read only in the glyphs' placement, so the slide
-        // re-places two glyphs a frame rather than recomposing and remeasuring
-        // the row — the capsule's own animation included — on every one.
-        val compactness = animateFloatAsState(
-            targetValue = if (compact) 1f else 0f,
-            // In step with the capsule's own width change.
-            animationSpec = tween(220),
-            label = "actionRowCompact",
+    // Bare glyphs grouped in the middle, no capsule: lyrics, where it plays,
+    // the party when it is shown, and the queue.
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(BOTTOM_ROW_GAP, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BottomGlyph(
+            icon = BitChordIcons.LyricsQuote,
+            contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
+            // Lyrics and the queue are two things to show in one place, so
+            // opening either closes the other; lit to say which is up.
+            onClick = onToggleLyrics,
+            highlighted = lyricsOpen,
+            vibrant = true,
         )
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = edgeInset),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset { IntOffset((closeIn.toPx() * compactness.value).roundToInt(), 0) },
-            ) {
-                BottomGlyph(
-                    icon = BitChordIcons.LyricsQuote,
-                    contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
-                    // Lyrics and the queue are two things to show in one place, so
-                    // opening either closes the other; lit to say which is up.
-                    onClick = onToggleLyrics,
-                    highlighted = lyricsOpen,
-                    vibrant = true,
-                )
-            }
-            AnimatedContent(
-                targetState = queueOpen,
-                transitionSpec = {
-                    (fadeIn(tween(180, delayMillis = 140)) togetherWith fadeOut(tween(140)))
-                        // Unclipped: the capsule's own rounded ends are what
-                        // the eye follows through the width change, and the
-                        // default clip cuts them square while it happens.
-                        .using(SizeTransform(clip = false) { _, _ -> tween(220) })
-                },
-                label = "playerBottomPill",
-            ) { showQueueModes ->
-                if (showQueueModes) {
-                    // Spaced the same as the output/party capsule, so the two
-                    // read as one control growing a segment.
-                    Pill {
-                        PillSegment(
-                            icon = BitChordIcons.Shuffle,
-                            contentDescription = stringResource(
-                                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-                            ),
-                            onClick = onToggleShuffle,
-                            highlighted = shuffleEnabled,
-                            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-                        )
-                        PillDivider()
-                        PillSegment(
-                            icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
-                            label = if (repeatMode == RepeatModes.ONE) "1" else null,
-                            contentDescription = when (repeatMode) {
-                                RepeatModes.ONE -> stringResource(Res.string.repeat_one)
-                                RepeatModes.ALL -> stringResource(Res.string.repeat_all)
-                                else -> stringResource(Res.string.repeat_off)
-                            },
-                            onClick = onCycleRepeat,
-                            highlighted = repeatMode != RepeatModes.OFF,
-                            // Three states, so the buzz tracks the edges of the
-                            // cycle: leaving off rises, returning to off falls,
-                            // and the step between the two repeat modes is just
-                            // a selection.
-                            haptic = when (repeatMode) {
-                                RepeatModes.OFF -> Haptic.ToggleOn
-                                RepeatModes.ONE -> Haptic.ToggleOff
-                                else -> Haptic.Select
-                            },
-                        )
-                        PillDivider()
-                        PillSegment(
-                            icon = BitChordIcons.Infinity,
-                            contentDescription = stringResource(
-                                if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-                            ),
-                            onClick = onToggleAutoplay,
-                            highlighted = autoplayEnabled,
-                            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
-                        )
-                    }
-                } else {
-                    OutputPartyPill(
-                        onOutput = onOpenOutput,
-                        onOpenMembers = onOpenListenTogetherMembers,
-                    )
-                }
-            }
-            Box(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
-            ) {
-                BottomGlyph(
-                    icon = BitChordIcons.Queue,
-                    contentDescription = stringResource(Res.string.up_next),
-                    onClick = onToggleQueue,
-                    highlighted = queueOpen,
-                    haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
-                    vibrant = true,
-                )
-            }
-        }
+        OutputPartyGlyphs(
+            onOutput = onOpenOutput,
+            onOpenMembers = onOpenListenTogetherMembers,
+        )
+        BottomGlyph(
+            icon = BitChordIcons.Queue,
+            contentDescription = stringResource(Res.string.up_next),
+            onClick = onToggleQueue,
+            highlighted = queueOpen,
+            haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
+            vibrant = true,
+        )
     }
 }
-
+/**
+ * Shuffle, repeat, autoplay and — while Automix is on in Settings — Automix for
+ * this queue, in a row under the playing song at the top of the queue, as
+ * Apple Music has them. Bare glyphs, no capsule: lit with the same cut-out tile
+ * as the bottom row's glyphs.
+ */
+@Composable
+internal fun QueueModesRow(
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    autoplayEnabled: Boolean,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleAutoplay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Null while Automix is off in Settings: then there is no fourth glyph.
+    val queueAutomix = PlayerPlatform.host.queueAutomix?.collectAsStateWithLifecycle()?.value
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        // Grouped in the middle rather than spread to the edges, so they read
+        // as one set of controls.
+        horizontalArrangement = Arrangement.spacedBy(QUEUE_MODES_GAP, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BottomGlyph(
+            icon = BitChordIcons.Shuffle,
+            contentDescription = stringResource(
+                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+            ),
+            onClick = onToggleShuffle,
+            highlighted = shuffleEnabled,
+            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            vibrant = true,
+        )
+        BottomGlyph(
+            icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
+            label = if (repeatMode == RepeatModes.ONE) "1" else null,
+            contentDescription = when (repeatMode) {
+                RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                else -> stringResource(Res.string.repeat_off)
+            },
+            onClick = onCycleRepeat,
+            highlighted = repeatMode != RepeatModes.OFF,
+            // Three states, so the buzz tracks the edges of the cycle: leaving
+            // off rises, returning to off falls, and the step between the two
+            // repeat modes is just a selection.
+            haptic = when (repeatMode) {
+                RepeatModes.OFF -> Haptic.ToggleOn
+                RepeatModes.ONE -> Haptic.ToggleOff
+                else -> Haptic.Select
+            },
+            vibrant = true,
+        )
+        BottomGlyph(
+            icon = BitChordIcons.Infinity,
+            contentDescription = stringResource(
+                if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+            ),
+            onClick = onToggleAutoplay,
+            highlighted = autoplayEnabled,
+            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+            vibrant = true,
+        )
+        if (queueAutomix != null) {
+            BottomGlyph(
+                icon = BitChordIcons.Automix,
+                contentDescription = stringResource(
+                    if (queueAutomix) Res.string.queue_automix_on else Res.string.queue_automix_off,
+                ),
+                onClick = PlayerPlatform.host::toggleQueueAutomix,
+                highlighted = queueAutomix,
+                haptic = if (queueAutomix) Haptic.ToggleOff else Haptic.ToggleOn,
+                vibrant = true,
+            )
+        }
+        MusicHapticsGlyph()
+    }
+}
 
 /** [CircleGlyph]'s icon: larger than it was inside its old disc, so it holds its own bare. */
 private val GLYPH_ICON_SIZE = 25.dp
@@ -1237,14 +1256,14 @@ private val BOTTOM_ACTION_SIZE = 44.dp
 /** What the lyrics and queue glyphs are drawn at inside [BOTTOM_ACTION_SIZE]. */
 private val BOTTOM_ICON_SIZE = 26.dp
 
-/**
- * The lit lyrics/queue tile, measured off Apple Music's: the glyph fills about
- * three quarters of it, its corners about a fifth, and it is the tint at a
- * little over half strength so the artwork still colours it.
- */
-private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
-private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
-private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
+/** Space between the glyphs of the player's bottom row. */
+private val BOTTOM_ROW_GAP = 26.dp
+
+/** Space between the glyphs of [QueueModesRow]. */
+private val QUEUE_MODES_GAP = 12.dp
+
+/** How far an unlit bottom or queue glyph is dimmed, so a lit one reads by contrast alone. */
+private const val BOTTOM_OFF_ALPHA = 0.45f
 
 /**
  * One half of the output capsule — wider than it is tall, so the capsule reads
@@ -1328,19 +1347,15 @@ private fun PillDivider() {
 }
 
 /**
- * The two ends of "where is this playing": the output capsule.
+ * Where it plays, and the party: two bare glyphs side by side.
  *
- * Both halves answer the same question and so belong to one control rather than
- * two glyphs that happen to sit side by side — the device the sound leaves by
- * (see [rememberOutputGlyph]), the party for which *people* it reaches.
- *
- * Video vs audio-only used to live here as a third segment; it now lives in
- * the player's own three-dot menu, beside Revert to original and Upgrade
- * quality — the same kind of choice, offered the same way. This capsule is
- * back to the two icons it always otherwise had, at their original spacing.
+ * The output glyph is the device the sound leaves by (see
+ * [rememberOutputGlyph]); the party glyph, shown when the setting asks for it
+ * or once in a party, opens who's in it. In a party it is lit and carries the
+ * member count beside it.
  */
 @Composable
-private fun OutputPartyPill(
+private fun OutputPartyGlyphs(
     onOutput: () -> Unit,
     /** Who's in it, before the settings page — see [ConnectSheet]. */
     onOpenMembers: () -> Unit,
@@ -1352,54 +1367,42 @@ private fun OutputPartyPill(
     val devices by PlayerPlatform.host.devices.collectAsStateWithLifecycle()
     val shown = settingShown || devices.others.any { it.connected }
     val output = rememberOutputGlyph()
-    // Party half hidden only outside a party: once in one, this is the way to
-    // who's in it. Without it the output glyph stands alone, drawn like the
-    // lyrics and queue glyphs either side rather than as half a capsule.
-    if (!shown && !badge.inParty) {
+    BottomGlyph(
+        icon = output.icon,
+        iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
+        contentDescription = stringResource(Res.string.audio_output),
+        onClick = onOutput,
+        vibrant = true,
+    )
+    // Hidden only outside a party: once in one, this is the way to who's in it.
+    if (!shown && !badge.inParty) return
+    Box(contentAlignment = Alignment.Center) {
         BottomGlyph(
-            icon = output.icon,
-            iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            vibrant = true,
-        )
-        return
-    }
-    Pill {
-        PillSegment(
-            icon = output.icon,
-            iconSize = output.size,
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            vibrant = true,
-        )
-        PillDivider()
-        PillSegment(
-            // Person rather than Groups: the three-person glyph is drawn half
-            // the height of Headphones and wider than the segment holding it,
-            // so the two halves of the capsule never looked like a pair.
             icon = Icons.Rounded.Person,
-            iconSize = PILL_PARTY_SIZE,
-            // The count is here and nowhere else: spoken, it is the whole
-            // point of the control; drawn, it would cost the capsule its
-            // symmetry for something the caption below already implies.
+            iconSize = PILL_PARTY_SIZE * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
             contentDescription = if (badge.inParty) {
                 stringResource(Res.string.listen_together_open_count, badge.members)
             } else {
                 stringResource(Res.string.listen_together_open)
             },
-            // Already in a party, this opens who's in it rather than the
-            // settings page directly; there is nothing to create or join once
-            // there is a party, so [onParty] only ever fires beforehand.
-            // Always the Connect sheet now: it holds the devices as well as the party.
+            // Always the Connect sheet: it holds the devices as well as the party.
             onClick = onOpenMembers,
             highlighted = badge.inParty,
-            trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
             vibrant = true,
         )
+        if (badge.inParty) {
+            Text(
+                text = badge.members.toString(),
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp, end = 2.dp),
+            )
+        }
     }
 }
-
 /**
  * What the output segment shows: the thing the music is coming out of, the way
  * Apple Music's AirPlay button does — the phone, buds, a speaker — rather than
@@ -1723,8 +1726,6 @@ private fun BottomGlyph(
     // costs no recomposition. Starts a full window in the past so the first tap
     // is never the one that gets swallowed.
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val tileColor = chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)
-    val tileChrome = LocalPlayerChrome.current
     // A tonal glyph answers a tap with one small ring spreading out from it and fading.
     val wave = remember { Animatable(1f) }
     val waveScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -1760,36 +1761,6 @@ private fun BottomGlyph(
                     Modifier
                 },
             )
-            // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
-            // artwork showing through. The glyph is drawn first and the tile over
-            // it with SrcOut, which keeps the tile only where the glyph is not.
-            // Offscreen only while lit, so an unlit glyph costs no extra layer.
-            // The blend's own layer serves as that offscreen when it is on.
-            .then(
-                if (highlighted && !tonal) {
-                    (
-                        if (tileChrome) {
-                            Modifier.additiveChrome(true)
-                        } else {
-                            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        }
-                    )
-                        .drawWithContent {
-                            drawContent()
-                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
-                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
-                            drawRoundRect(
-                                color = tileColor,
-                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                                size = Size(side, side),
-                                cornerRadius = CornerRadius(corner, corner),
-                                blendMode = BlendMode.SrcOut,
-                            )
-                        }
-                } else {
-                    Modifier
-                },
-            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1810,15 +1781,16 @@ private fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
-        // layer above, which is blended as a whole.
+        // Lit by the glyph itself, no tile behind it: full white and crisp when
+        // on, dim and blended into the artwork when off.
         val chrome = LocalPlayerChrome.current && (!highlighted || tonal)
         val tint = when {
             // Plain white at two strengths, never dodged: against a video or a canvas the dodge
             // drops away to almost nothing, and the backdrop's tone shows through the alpha anyway.
             tonal -> if (highlighted) Color.White.copy(alpha = 0.96f) else Color.White.copy(alpha = 0.4f)
-            vibrant && chrome -> VibrantChromeInk
-            else -> if (highlighted) Color.White else chromeWhite(0.75f)
+            highlighted -> Color.White
+            vibrant && chrome -> VibrantChromeInk.copy(alpha = VibrantChromeInk.alpha * BOTTOM_OFF_ALPHA)
+            else -> chromeWhite(BOTTOM_OFF_ALPHA)
         }
         val glyphChrome = when {
             tonal -> Modifier

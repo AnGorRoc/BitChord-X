@@ -30,11 +30,13 @@ import com.music.bitchord.playback.AutoMixVisualFeed
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.playback.audio.bitperfect.DacVolume
 import com.music.bitchord.playback.cast.CastController
+import com.music.bitchord.playback.haptics.MusicHaptics
 import com.music.bitchord.ui.components.backdrop.backdrops.SnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.ui.components.menuBackdropFrost
+import com.music.bitchord.ui.components.menuBackdropGlass
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,26 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override val autoMixVisualState get() = AutoMixVisualFeed.state
 
     override fun onAutoMixScrubIntent() = AutoMixVisualFeed.cancel()
+
+    // "Vibrar con la música": su botón en la fila de la cola. Sin vibrador no se muestra.
+    // Si la canción no se pudo analizar (FAILED) se ve como apagado: no va a vibrar.
+    override val musicHapticsState: StateFlow<MusicHapticsUi>? =
+        if (app.getSystemService(android.os.Vibrator::class.java)?.hasVibrator() == true) {
+            combine(AppSettings.musicHaptics, MusicHaptics.status) { on, status ->
+                when {
+                    !on -> MusicHapticsUi.OFF
+                    status == MusicHaptics.Status.WAITING || status == MusicHaptics.Status.ANALYZING -> MusicHapticsUi.PREPARING
+                    status == MusicHaptics.Status.FAILED -> MusicHapticsUi.OFF
+                    else -> MusicHapticsUi.READY
+                }
+            }.stateIn(scope, SharingStarted.Eagerly, MusicHapticsUi.OFF)
+        } else {
+            null
+        }
+
+    override fun toggleMusicHaptics() {
+        main.post { MusicHaptics.setEnabled(!AppSettings.musicHaptics.value) }
+    }
 
     @Composable
     override fun autoMixIncomingReveal(
@@ -105,7 +127,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showListenTogetherButton get() = AppSettings.showListenTogetherButton
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val automixDetail get() = AppSettings.automixDetail
-        override val smartFadeEnabled get() = AppSettings.smartFadeEnabled
+        // Lo de la cola que suena: un álbum arranca sin Automix aunque el ajuste esté prendido.
+        override val smartFadeEnabled get() = com.music.bitchord.playback.QueueAutomix.enabled
         override val autoMixArtwork get() = AppSettings.autoMixArtwork
         override val smartMixInProgress get() = AppSettings.smartMixInProgress
         override val smartMixBlend get() = AppSettings.smartMixBlend
@@ -153,6 +176,13 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override val musicVideoFrame get() = MusicVideoEngine.frame
 
     override fun setMusicVideoQuality(height: Int?) = MusicVideoEngine.setQuality(height)
+
+    // El botón de la cápsula de la cola solo aparece con Automix prendido en Configuración.
+    override val queueAutomix: StateFlow<Boolean?> =
+        combine(AppSettings.smartFadeEnabled, com.music.bitchord.playback.QueueAutomix.enabled) { setting, on -> on.takeIf { setting } }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
+    override fun toggleQueueAutomix() = com.music.bitchord.playback.QueueAutomix.toggle()
 
     @Composable
     override fun rememberRemoteArtworkUrl(song: Song?): String? =
@@ -431,4 +461,14 @@ private class BackdropPlayerFrost(private val backdrop: SnapshotBackdrop) : Play
     override fun release() = backdrop.release()
 
     override fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier = menuBackdropFrost(backdrop, shape, fill)
+
+    override val glass: Boolean get() = com.music.bitchord.data.settings.AppSettings.liquidGlass.value
+
+    // The nav bar's liquid glass, over the player's still rather than the page:
+    // the same vibrancy, blur and lens, the light-catching rim, and [tint] laid
+    // over the refraction so the rows on it can still be read.
+    override fun Modifier.glassPanel(shape: Shape, tint: Color): Modifier {
+        val corner = shape as? androidx.compose.foundation.shape.CornerBasedShape ?: return frostPanel(shape, tint)
+        return menuBackdropGlass(backdrop, corner, tint)
+    }
 }

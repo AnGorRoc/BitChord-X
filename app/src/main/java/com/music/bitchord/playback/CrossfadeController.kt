@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.QueueEntryIdentity
+import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.MixBlend
 import com.music.bitchord.data.settings.MixDeck
@@ -1064,7 +1065,11 @@ class CrossfadeController(
      * playing is left for the playing path to decide.
      */
     private fun refreshMarkerWhilePaused(player: ExoPlayer) {
-        if (!AppSettings.smartFadeEnabled.value) return
+        if (!QueueAutomix.isOn()) {
+            // Sin mezcla para este paso: una marca que quedó de otra cola no describe nada.
+            if (AppSettings.smartTransitionWindow.value != null) AppSettings.smartTransitionWindow.value = null
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         // The mix popup reads the same plan, and someone looking at it is
         // waiting on the next answer rather than glancing at a marker.
@@ -1148,6 +1153,15 @@ class CrossfadeController(
         val duration = player.duration
         if (duration == C.TIME_UNSET || duration <= 0L) return
 
+        // Entre dos temas del álbum no se mezcla (ver [QueueAutomix]); del último
+        // al autoplay, o a lo agregado a la cola, sí sigue el ajuste.
+        val nextForAlbum = player.nextMediaItemIndex
+        QueueAutomix.setAlbumPair(
+            nextForAlbum != C.INDEX_UNSET &&
+                player.currentMediaItem?.queueTier == QueueTier.CONTEXT &&
+                player.getMediaItemAt(nextForAlbum).queueTier == QueueTier.CONTEXT,
+        )
+
         // Repeating one track would crossfade it into itself, so nothing is
         // armed and no window is marked — but the queue behind the loop has not
         // moved, and what sits after it is still the track that plays next the
@@ -1175,10 +1189,15 @@ class CrossfadeController(
         // length: it decides its own duration from each pair of tracks (beats,
         // tempo, structure), so requiring a nonzero [AppSettings.crossfadeSeconds]
         // first would tie an automatic feature to a manual one it doesn't use.
-        if (AppSettings.smartFadeEnabled.value) {
+        if (QueueAutomix.isOn()) {
             considerSmartTransition(duration)
             return
         }
+        // Apagado solo para esta cola: se sigue midiendo por adelantado, así
+        // prenderlo desde el botón a mitad de un tema encuentra el análisis
+        // hecho. Medir recién ahí el tema que ya suena falla y no se reintenta.
+        if (AppSettings.smartFadeEnabled.value) requestAnalysisAround(player, duration)
+        if (AppSettings.smartTransitionWindow.value != null) AppSettings.smartTransitionWindow.value = null
 
         if (configuredFadeMs() <= 0L) return
         // Repeat-all over a one-item queue resolves "next" to the current item:
@@ -1340,21 +1359,22 @@ class CrossfadeController(
         // window that was already correct. Since the incoming track is now
         // routinely analysed from its opening long before it plays, that was
         // most of the time the marker was missing.
+        //
+        // Pedido de Pedro (2026-12-08): con Automix prendido la marca tiene que
+        // estar siempre, aunque el análisis no haya llegado (o haya fallado).
+        // Mientras tanto muestra el plan de respaldo, y se corre a su lugar
+        // cuando el análisis llega: preferible a una línea de tiempo sin nada.
         val markable = !plan.blocked &&
             plan.markerVisible &&
-            duration > 0L &&
-            analysisState.current == TrackAnalysisState.ANALYSED &&
-            analysisState.next in MEASURED_ENOUGH_TO_ENTER_ON &&
-            // Last, because it is the only one that can read the cache.
-            nextStreamReady(nextItem)
+            duration > 0L
+        val measured = analysisState.current == TrackAnalysisState.ANALYSED &&
+            analysisState.next in MEASURED_ENOUGH_TO_ENTER_ON
         val markerVerdict = when {
-            markable -> "shown"
+            markable && measured -> "shown"
+            markable -> "shown provisional: current ${analysisState.current}, next ${analysisState.next}"
             plan.blocked -> "hidden: plan blocked (${plan.reason})"
             !plan.markerVisible -> "hidden: plan has no marker (${plan.reason})"
-            duration <= 0L -> "hidden: no duration"
-            analysisState.current != TrackAnalysisState.ANALYSED -> "hidden: current is ${analysisState.current}"
-            analysisState.next !in MEASURED_ENOUGH_TO_ENTER_ON -> "hidden: next is ${analysisState.next}"
-            else -> "hidden: next stream not ready"
+            else -> "hidden: no duration"
         }
         if (markerVerdict != lastMarkerVerdict) {
             lastMarkerVerdict = markerVerdict
@@ -3235,7 +3255,7 @@ class CrossfadeController(
         val player = active()
         val item = player.currentMediaItem
         val text = when {
-            !AppSettings.smartFadeEnabled.value || item == null || ListenTogether.state.value.inParty -> null
+            !QueueAutomix.isOn() || item == null || ListenTogether.state.value.inParty -> null
             else -> describeAutomix(player, item)
         }
         if (AppSettings.automixDetail.value != text) AppSettings.automixDetail.value = text

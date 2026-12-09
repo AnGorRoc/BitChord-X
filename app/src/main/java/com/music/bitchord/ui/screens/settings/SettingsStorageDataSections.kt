@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.FrostConfirmDialog
 import android.content.Intent
@@ -452,17 +453,13 @@ internal fun SettingsYourDataSection(
             title = { Text(stringResource(R.string.import_backup_title)) },
             text = { Text(stringResource(R.string.import_backup_warning)) },
             confirmButton = {
-                TextButton(onClick = {
+                AlertAction(stringResource(R.string.choose_file), emphasised = true, onClick = {
                     confirmImport = false
                     importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
-                }) {
-                    Text(stringResource(R.string.choose_file))
-                }
+                })
             },
             dismissButton = {
-                TextButton(onClick = { confirmImport = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = { confirmImport = false })
             },
         )
     }

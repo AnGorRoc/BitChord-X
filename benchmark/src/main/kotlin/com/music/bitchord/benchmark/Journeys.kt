@@ -56,9 +56,15 @@ fun ensureOnboarded() {
     val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     device.pressHome()
     device.executeShellCommand("am start -n $TARGET_PACKAGE/com.music.bitchord.MainActivity")
+    val steps = listOf("Skip sign in", "Maybe later", "Choose what is sent", "Nothing is sent.", "Change anyway")
     repeat(20) {
-        if (device.wait(Until.hasObject(By.desc("Home")), 1_500)) return
-        val clicked = listOf("Skip sign in", "Maybe later", "Choose what is sent", "Nothing is sent.", "Change anyway")
+        // Home is composed under the first-run screens, its nav bar included, so
+        // seeing it says nothing until no first-run screen is left over it.
+        device.wait(Until.hasObject(By.desc("Home")), 1_500)
+        val firstRun = device.hasObject(By.text("What should we call you?")) ||
+            steps.any { device.hasObject(By.text(it)) }
+        if (!firstRun && device.hasObject(By.desc("Home"))) return
+        val clicked = steps
             .firstNotNullOfOrNull { text -> device.findObject(By.text(text))?.also { it.click() } }
         if (clicked == null && device.hasObject(By.text("What should we call you?"))) {
             // The name field has no accessible id: a tap in its place, then the name.
@@ -68,4 +74,5 @@ fun ensureOnboarded() {
         }
         device.waitForIdle()
     }
+    error("Still on the first-run screens: whatever ran next would measure them, not Home")
 }

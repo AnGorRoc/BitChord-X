@@ -59,13 +59,17 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user sliders. */
+/**
+ * Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user
+ * sliders — then thinned: half the blur and a lighter tint, so what is behind
+ * the glass reads through it as clear glass rather than frost.
+ */
 private const val VIBRANCY = 1f
-private const val BLUR_RADIUS_DP = 8f
+internal const val BLUR_RADIUS_DP = 4f
 private const val LENS_HEIGHT = 0.5f
 private const val LENS_AMOUNT = 0.5f
 private const val LENS_MAX_DP = 48f
-private const val SURFACE_OPACITY = 0.14f
+private const val SURFACE_OPACITY = 0.08f
 
 /**
  * Resolution fraction the glass surface records and processes its backdrop at.

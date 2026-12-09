@@ -257,7 +257,6 @@ import com.music.bitchord.ui.components.DownloadManagerPage
 import com.music.bitchord.ui.components.PlaylistPickerSheet
 import com.music.bitchord.ui.components.ReorderPlaylistPage
 import com.music.bitchord.ui.components.LongPressOrigin
-import com.music.bitchord.ui.components.SingSheet
 import com.music.bitchord.ui.components.MenuAnchor
 import com.music.bitchord.ui.components.IosMenuPopover
 import com.music.bitchord.ui.components.SongActionsMenu
@@ -824,7 +823,6 @@ private fun BitChordApp(
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
     var showLyricsOffset by remember { mutableStateOf(false) }
-    var showSing by remember { mutableStateOf(false) }
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -1736,6 +1734,7 @@ private fun BitChordApp(
         source: QueueSource,
         boundedContext: Boolean = false,
         continuationToken: String? = null,
+        album: Boolean = false,
     ) {
         // A Spotify page lists songs it has not found on YouTube Music yet (or
         // never will); those can't be queued, so play the rest in their order.
@@ -1752,6 +1751,8 @@ private fun BitChordApp(
         }
         playRequestGeneration++
         activeRadioSeed = null
+        // Un álbum arranca sin Automix; se prende desde la cápsula de la cola.
+        com.music.bitchord.playback.QueueAutomix.startQueue(album)
         scope.launch {
             if (refusedByHost()) return@launch
             val c = controller ?: return@launch
@@ -1847,6 +1848,7 @@ private fun BitChordApp(
      */
     val playRadio: (Song, QueueSource) -> Unit = { song, source ->
         playRequestGeneration++
+        com.music.bitchord.playback.QueueAutomix.startQueue(album = false)
         activeRadioSeed = null
         scope.launch {
             if (refusedByHost()) return@launch
@@ -4152,6 +4154,7 @@ private fun BitChordApp(
                                     source,
                                     boundedContext = useBounded,
                                     continuationToken = latestPage?.continuation ?: page.continuation,
+                                    album = page.type == BrowseType.ALBUM,
                                 )
                             }
                             val ownedPlaylists by viewModel.playlistOwned.collectAsStateWithLifecycle()
@@ -5524,7 +5527,7 @@ private fun BitChordApp(
                     },
                 // The sheet stays up for a rating: it shows the new state
                 // in place, and people often thumb a song and then queue it.
-                onToggleLike = if (fromPlayer) null else { { toggleLikeOf(song) } },
+                onToggleLike = { toggleLikeOf(song) },
                 onToggleDislike = {
                     val previousStatus = viewModel.toggleDislike(song.videoId)
                     if (
@@ -5603,6 +5606,8 @@ private fun BitChordApp(
                 // looked up as the menu opens — see `needsLinks` above.
                 resolvingLinks = if (fromPlayer) linksLoading else needsLinks && menuLinksLoading,
                 showSleepTimer = fromPlayer,
+                showCredits = fromPlayer,
+                playerLayout = fromPlayer,
                 // Offered for every playing track with a YouTube upload
                 // behind it, not only for one an upgrade visibly swapped:
                 // a source ranked above YouTube can be playing its own
@@ -5708,14 +5713,6 @@ private fun BitChordApp(
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }
-                    }
-                } else {
-                    null
-                },
-                onOpenSing = if (fromPlayer) {
-                    {
-                        songActions = null
-                        showSing = true
                     }
                 } else {
                     null
@@ -5934,14 +5931,13 @@ private fun BitChordApp(
         // ---- Share the Replay ----
         if (showReplayShare) {
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ModalBottomSheet(
+                com.music.bitchord.ui.components.AppSheet(
                     onDismissRequest = { showReplayShare = false },
                     // Straight to full height. The sheet is a picture and two
                     // buttons, and half-open it showed the picture with both
                     // buttons below the fold — a sheet whose only two controls
                     // need a drag to reach.
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    containerColor = com.music.bitchord.ui.theme.pageBackground(),
                 ) {
                     ReplayShareSheet(
                         summary = summary,
@@ -6554,13 +6550,12 @@ private fun BitChordApp(
             // here on a sheet of its own.
             browseActions?.takeIf { browseRenameInSheet }?.let { target ->
                 val editSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                ModalBottomSheet(
+                com.music.bitchord.ui.components.AppSheet(
                     onDismissRequest = {
                         browseActions = null
                         browseRenameInSheet = false
                     },
                     sheetState = editSheetState,
-                    containerColor = com.music.bitchord.ui.theme.pageBackground(),
                 ) {
                     browseMenuBody(target)
                 }
@@ -6854,17 +6849,6 @@ private fun BitChordApp(
                 },
                 onDismiss = { showWebDavEditor = false },
             )
-        }
-
-        if (showSing) {
-            BackHandler { showSing = false }
-            ModalBottomSheet(
-                onDismissRequest = { showSing = false },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = com.music.bitchord.ui.theme.pageBackground(),
-            ) {
-                SingSheet(onDismiss = { showSing = false })
-            }
         }
 
         if (showSmbEditor) {

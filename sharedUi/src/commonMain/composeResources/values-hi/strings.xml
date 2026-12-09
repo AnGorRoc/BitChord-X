@@ -119,6 +119,7 @@
     <string name="translating_lyrics_to">%1$s में अनुवाद हो रहा है…</string>
     <string name="up_next">आगे बजेगा</string>
     <string name="upgrading_quality">क्वालिटी अपग्रेड हो रही है</string>
+    <string name="music_haptics_badge">संगीत के साथ वाइब्रेट करें</string>
     <string name="waiting">प्रतीक्षा में</string>
     <string name="widget_next">अगला</string>
     <string name="widget_previous">पिछला</string>
@@ -302,6 +303,8 @@
     <string name="connect_view_party">पार्टी देखें</string>
     <string name="connect_in_party_of">%1$s की पार्टी में</string>
   <string name="automix_analyzing">मिक्स का विश्लेषण हो रहा है</string>
+  <string name="queue_automix_on">Automix चालू</string>
+  <string name="queue_automix_off">Automix बंद</string>
   <string name="automix_overview_unavailable">कोई Automix ट्रांज़िशन आने वाला नहीं है</string>
   <string name="trending_now">अभी ट्रेंडिंग</string>
   <string name="trending_subtitle">%1$s में सबसे ज़्यादा सुने गए</string>

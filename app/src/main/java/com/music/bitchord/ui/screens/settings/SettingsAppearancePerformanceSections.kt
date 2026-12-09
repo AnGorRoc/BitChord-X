@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -939,25 +939,19 @@ internal fun SettingsPerformanceSection(
             title = { Text(stringResource(R.string.high_performance_before_enabling)) },
             text = { Text(stringResource(R.string.high_performance_battery_warning)) },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceWarning = false
-                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = Uri.fromParts("package", context.packageName, null)
-                        }
-                        val settingsIntent = intent.takeIf {
-                            it.resolveActivity(context.packageManager) != null
-                        } ?: Intent(Settings.ACTION_SETTINGS)
-                        batterySettingsLauncher.launch(settingsIntent)
-                    },
-                ) {
-                    Text(stringResource(R.string.open_battery_settings))
-                }
+                AlertAction(stringResource(R.string.open_battery_settings), emphasised = true, onClick = {
+                    showPerformanceWarning = false
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                    }
+                    val settingsIntent = intent.takeIf {
+                        it.resolveActivity(context.packageManager) != null
+                    } ?: Intent(Settings.ACTION_SETTINGS)
+                    batterySettingsLauncher.launch(settingsIntent)
+                })
             },
             dismissButton = {
-                TextButton(onClick = { showPerformanceWarning = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = { showPerformanceWarning = false })
             },
         )
     }
@@ -968,19 +962,13 @@ internal fun SettingsPerformanceSection(
             title = { Text(stringResource(R.string.enable_high_performance_title)) },
             text = { Text(stringResource(R.string.enable_high_performance_confirmation)) },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceConfirmation = false
-                        AppSettings.setHighPerformanceMode(true)
-                    },
-                ) {
-                    Text(stringResource(R.string.enable))
-                }
+                AlertAction(stringResource(R.string.enable), emphasised = true, onClick = {
+                    showPerformanceConfirmation = false
+                    AppSettings.setHighPerformanceMode(true)
+                })
             },
             dismissButton = {
-                TextButton(onClick = { showPerformanceConfirmation = false }) {
-                    Text(stringResource(R.string.not_yet))
-                }
+                AlertAction(stringResource(R.string.not_yet), emphasised = false, onClick = { showPerformanceConfirmation = false })
             },
         )
     }

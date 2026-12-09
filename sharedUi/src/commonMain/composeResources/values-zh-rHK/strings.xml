@@ -119,6 +119,7 @@
     <string name="translating_lyrics_to">正在翻譯為%1$s…</string>
     <string name="up_next">接下來播放</string>
     <string name="upgrading_quality">正在升級音質</string>
+    <string name="music_haptics_badge">隨音樂震動</string>
     <string name="waiting">等待中</string>
     <string name="widget_next">下一首</string>
     <string name="widget_previous">上一首</string>
@@ -302,6 +303,8 @@
     <string name="connect_view_party">查看派對</string>
     <string name="connect_in_party_of">在 %1$s 的派對中</string>
   <string name="automix_analyzing">正在分析混音</string>
+  <string name="queue_automix_on">Automix 已開啟</string>
+  <string name="queue_automix_off">Automix 已關閉</string>
   <string name="automix_overview_unavailable">接下來沒有 Automix 轉場</string>
   <string name="trending_now">正在熱門</string>
   <string name="trending_subtitle">%1$s 播放最多</string>

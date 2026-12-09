@@ -123,6 +123,22 @@
     <string name="download_wifi_only">Descargar solo mediante Wi-Fi</string>
     <string name="spatial_audio">Audio espacial</string>
     <string name="spatial_audio_subtitle">Amplía las pistas estéreo para una experiencia más inmersiva</string>
+    <string name="music_haptics">Vibrar con la música</string>
+    <string name="music_haptics_subtitle">El celular vibra al ritmo: los graves se sienten continuos y los golpes como toques. Se pausa en modo silencio.</string>
+    <string name="music_haptics_intensity">Intensidad</string>
+    <string name="music_haptics_sensitivity">Sensibilidad</string>
+    <string name="music_haptics_sensitivity_subtitle">Más alta detecta golpes más suaves</string>
+    <string name="music_haptics_mode">Seguir</string>
+    <string name="music_haptics_mode_all">Todo</string>
+    <string name="music_haptics_mode_percussion">Percusión</string>
+    <string name="music_haptics_mode_melody">Melodía</string>
+    <string name="music_haptics_mode_all_subtitle">Graves como vibración continua y golpes agudos como toques</string>
+    <string name="music_haptics_mode_percussion_subtitle">Marca el ritmo: bombo, 808, caja y hats, cada uno por separado</string>
+    <string name="music_haptics_mode_melody_subtitle">Sigue sintes, pianos, guitarras y voces, con un toque en cada nota nueva</string>
+    <string name="music_haptics_kick">Bombo</string>
+    <string name="music_haptics_808">808 y bajo</string>
+    <string name="music_haptics_snare">Caja y aplausos</string>
+    <string name="music_haptics_hats">Hats</string>
     <string name="spatial_audio_atmos_subtitle">En pausa para esta pista: Dolby Atmos ya es espacial</string>
     <string name="animated_cover_cellular">Reproducir portada animada con datos móviles</string>
     <string name="replay">Resumen anual</string>
@@ -1432,6 +1448,8 @@
     <string name="song_info_unavailable">No disponible</string>
     <string name="song_info_error">No se pudo cargar parte de la información.</string>
     <string name="song_info_retry">Reintentar</string>
+    <string name="song_credits">Créditos</string>
+    <string name="song_credits_none">YouTube Music no tiene créditos para esta canción.</string>
     <string name="no_audio_version">No se encontró versión de solo audio para este vídeo</string>
     <string name="no_video_version">No se encontró versión de vídeo para esta canción</string>
     <string name="version_switch_in_party">Todos en Escuchar juntos oyen la misma versión</string>
@@ -1458,28 +1476,6 @@
     <string name="offline_mode_detected">Sin conexión</string>
     <string name="offline_mode_subtitle">Reproducir solo archivos descargados. Permanece activo hasta que lo desactives.</string>
 
-    <!-- Sing / Karaoke -->
-    <string name="sing">Cantar</string>
-    <string name="sing_title">Cantar</string>
-    <string name="sing_subtitle">Baja la voz principal para cantar sobre la pista</string>
-    <string name="sing_level_percent">Voces al %1$d%%</string>
-    <string name="sing_full_vocals">Voces completas</string>
-    <string name="sing_no_vocals">Sin voces</string>
-    <string name="sing_duet_note">A mitad de camino se conservan los coros mientras la voz principal disminuye.</string>
-    <string name="sing_turn_off">Desactivar</string>
-    <string name="sing_method_original">Clásico</string>
-    <string name="sing_method_band">Banda</string>
-    <string name="sing_method_gate">Inteligente</string>
-    <string name="sing_preset_karaoke">Karaoke</string>
-    <string name="sing_preset_duet">Dúo</string>
-    <string name="sing_preset_original">Original</string>
-    <string name="sing_mode_original">Voz original</string>
-    <string name="sing_mode_duet">Dúo (50%)</string>
-    <string name="sing_mode_karaoke">Karaoke (0%)</string>
-    <string name="sing_status_duet">Dúo (50%)</string>
-    <string name="sing_status_karaoke">Karaoke</string>
-    <string name="sing_engine_title">Motor acústico</string>
-    <string name="sing_method_gate_note">La misma banda, reconstruida como paso banda real con detector de voz para respetar los pasajes instrumentales.</string>
 
     <string name="replaygain_scan_no_tracks">No se encontraron pistas locales accesibles.</string>
     <string name="replaygain_scan_failed">No se pudo iniciar el análisis. Verifica el acceso al almacenamiento.</string>
@@ -1598,8 +1594,6 @@
     <string name="spotify_import_language_preference">Preferencia de idioma</string>
     <string name="spotify_import_language_hint">p. ej., punyabí, maratí, coreano…</string>
     <string name="yt_export_value_progress">%1$d / %2$d</string>
-    <string name="sing_method_original_note">Corte central simple, de la primera versión. Más rápido y limpio en grabaciones antiguas; en pistas modernas atenúa el bombo y la caja junto con la voz.</string>
-    <string name="sing_method_band_note">Corta únicamente de 150 Hz a 10 kHz y preserva la percusión. Deja una leve atenuación por fase de cruce.</string>
     <string name="replaygain">ReplayGain</string>
     <string name="replaygain_description">Ajusta el volumen de las pistas mediante etiquetas ReplayGain</string>
     <string name="replaygain_scan_description">Analiza pistas locales sin etiquetas ReplayGain. Los resultados se guardan en la app; no se modifican los archivos de audio.</string>

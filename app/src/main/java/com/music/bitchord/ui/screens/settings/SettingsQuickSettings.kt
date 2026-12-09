@@ -37,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +64,7 @@ import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.data.sources.DeviceCodecs
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.LocalLiquidGlassEnabled
 import com.music.bitchord.ui.components.isGlassSupported
@@ -129,7 +129,7 @@ internal enum class QuickSetting(@param:StringRes val title: Int, val page: Sett
         TINT -> if (on) Icons.Rounded.Palette else Icons.Outlined.Palette
         PLAYER_THEME -> SfIcons.Gradient
         LOUDNESS -> if (on) Icons.Rounded.GraphicEq else Icons.Outlined.Equalizer
-        AUTOMIX -> if (on) Icons.Rounded.AutoMode else Icons.Outlined.AutoMode
+        AUTOMIX -> com.music.bitchord.ui.icons.BitChordIcons.Automix
         SKIP_SILENCE -> if (on) Icons.Rounded.FastForward else Icons.Outlined.FastForward
         SPATIAL_AUDIO -> if (on) Icons.Rounded.SpatialAudio else Icons.Outlined.SpatialAudioOff
         DOLBY_ATMOS -> if (on) Icons.Rounded.SurroundSound else Icons.Outlined.SurroundSound
@@ -594,10 +594,10 @@ private fun QuickSettingsEditor(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onDone(draft) }) { Text(stringResource(R.string.done)) }
+            AlertAction(stringResource(R.string.done), emphasised = true, onClick = { onDone(draft) })
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
         },
     )
 }

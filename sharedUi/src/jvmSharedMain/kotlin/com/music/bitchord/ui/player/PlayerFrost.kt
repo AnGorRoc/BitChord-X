@@ -60,6 +60,16 @@ interface PlayerFrost {
      * [frostSource]'s still under it blurred, under [fill].
      */
     fun Modifier.frostPanel(shape: Shape, fill: Color): Modifier
+
+    /** Liquid glass is turned on, so a panel may be drawn as [glassPanel] instead. */
+    val glass: Boolean get() = false
+
+    /**
+     * Paints this as liquid glass over [frostSource]'s still — refracted at its
+     * rim, lightly blurred, under [tint] — where the platform has it; otherwise
+     * as [frostPanel].
+     */
+    fun Modifier.glassPanel(shape: Shape, tint: Color): Modifier = frostPanel(shape, tint)
 }
 
 /**
@@ -144,6 +154,9 @@ internal fun FrostedPlayerFrame(
     }
 }
 
+/** A glass pop-up's slab: the white quality card needs a touch more charcoal than the menus' 30% to stay legible. */
+private const val GLASS_POPUP_SLAB_ALPHA = 0.40f
+
 /** Longer than any panel's exit, so none loses its frost on the way out. */
 private const val FROST_RELEASE_DELAY_MS = 400L
 
@@ -204,6 +217,8 @@ internal fun Modifier.playerPopupSurface(shape: Shape): Modifier {
     return clip(shape).then(
         when {
             reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+            // Liquid Glass on: the same glass every other pop-up is in.
+            frost != null && frost.glass -> with(frost) { Modifier.glassPanel(shape, MenuFrostDark.copy(alpha = GLASS_POPUP_SLAB_ALPHA)) }
             frost != null -> with(frost) { Modifier.frostPanel(shape, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA)) }
             haze != null -> Modifier.liveMenuFrost(haze, MenuFrostDark)
             else -> Modifier.background(MenuFrostDark)

@@ -81,6 +81,7 @@ import com.music.bitchord.data.feedback.FeedbackStatus
 import com.music.bitchord.data.feedback.FeedbackTicket
 import com.music.bitchord.data.feedback.OutboxItem
 import com.music.bitchord.data.feedback.PreparedFile
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.PillTextField
@@ -697,16 +698,18 @@ fun FeedbackThreadScreen(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.feedback_delete)) },
             text = { Text(stringResource(R.string.feedback_delete_confirm), textAlign = TextAlign.Center) },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.feedback_cancel)) } },
+            dismissButton = {
+                AlertAction(stringResource(R.string.feedback_cancel), emphasised = false, onClick = { confirmDelete = false })
+            },
             confirmButton = {
-                TextButton(onClick = {
+                AlertAction(stringResource(R.string.feedback_delete_confirm_button), emphasised = true, destructive = true, onClick = {
                     confirmDelete = false
                     scope.launch {
                         center.delete(ticketId)
                         AndroidFeedback.syncSoon()
                         onDeleted()
                     }
-                }) { Text(stringResource(R.string.feedback_delete_confirm_button), color = MaterialTheme.colorScheme.error) }
+                })
             },
         )
     }

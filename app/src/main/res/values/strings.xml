@@ -189,6 +189,22 @@
     <string name="dolby_atmos_unavailable">This device can\'t play Atmos, so these songs play in their usual version</string>
     <string name="spatial_audio">Spatial audio</string>
     <string name="spatial_audio_subtitle">Widens stereo tracks for a more immersive feel</string>
+    <string name="music_haptics">Vibrate with the music</string>
+    <string name="music_haptics_subtitle">The phone vibrates to the beat: bass as a rumble, hits as taps. Pauses in silent mode.</string>
+    <string name="music_haptics_intensity">Intensity</string>
+    <string name="music_haptics_sensitivity">Sensitivity</string>
+    <string name="music_haptics_sensitivity_subtitle">Higher picks up softer beats</string>
+    <string name="music_haptics_mode">Follow</string>
+    <string name="music_haptics_mode_all">Everything</string>
+    <string name="music_haptics_mode_percussion">Percussion</string>
+    <string name="music_haptics_mode_melody">Melody</string>
+    <string name="music_haptics_mode_all_subtitle">Bass as a rumble, bright hits as taps</string>
+    <string name="music_haptics_mode_percussion_subtitle">Marks the beat: kick, 808, snare and hats, each one on its own</string>
+    <string name="music_haptics_mode_melody_subtitle">Follows synths, pianos, guitars and voices, with a tap on each new note</string>
+    <string name="music_haptics_kick">Kick</string>
+    <string name="music_haptics_808">808 and bass</string>
+    <string name="music_haptics_snare">Snare and claps</string>
+    <string name="music_haptics_hats">Hi-hats</string>
     <string name="spatial_audio_atmos_subtitle">Paused for this track — Dolby Atmos is already spatial</string>
     <string name="animated_cover_cellular">Play animated cover over cellular</string>
     <string name="replay">Replay</string>
@@ -1374,6 +1390,8 @@
     <string name="song_info_unavailable">Not available</string>
     <string name="song_info_error">Some information could not be loaded.</string>
     <string name="song_info_retry">Retry</string>
+    <string name="song_credits">Credits</string>
+    <string name="song_credits_none">YouTube Music has no credits for this song.</string>
     <!-- Settings: BitChord for Wear OS -->
     <string name="wear_os_section">BitChord for Wear OS</string>
     <string name="wear_os_page_title">Wear OS</string>
@@ -1423,32 +1441,8 @@
     <string name="offline_mode_detected">No connection</string>
     <string name="offline_mode_subtitle">Play downloaded files only. Stays on until you turn it off.</string>
 
-    <!-- Sing / Karaoke -->
-    <string name="sing">Sing</string>
-    <string name="sing_title">Sing</string>
-    <string name="sing_subtitle">Turn the lead vocal down and sing over the track</string>
-    <string name="sing_level_percent">Vocals at %1$d%%</string>
-    <string name="sing_full_vocals">Full vocals</string>
-    <string name="sing_no_vocals">No vocals</string>
-    <string name="sing_duet_note">Halfway down keeps the backing vocals while the lead steps back — that middle is the duet mix.</string>
-    <string name="sing_turn_off">Turn off</string>
-    <string name="sing_method_original">Classic</string>
-    <string name="sing_method_band">Band</string>
-    <string name="sing_method_gate">Smart</string>
-    <string name="sing_preset_karaoke">Karaoke</string>
-    <string name="sing_preset_duet">Duet</string>
-    <string name="sing_preset_original">Original</string>
-    <string name="sing_mode_original">Original Vocals</string>
-    <string name="sing_mode_duet">Duet (50%)</string>
-    <string name="sing_mode_karaoke">Karaoke (0%)</string>
-    <string name="sing_status_duet">Duet (50%)</string>
-    <string name="sing_status_karaoke">Karaoke</string>
-    <string name="sing_engine_title">Acoustic Engine</string>
-    <string name="sing_method_gate_note">The same band, rebuilt as a true bandpass, with a voice detector that leaves instrumentals alone and side makeup that replaces the removed energy.</string>
 
     
-    <string name="sing_method_original_note" translatable="false">The plain centre cut, from the first version. Fastest and cleanest on an old recording; takes the kick and snare with the vocal on anything modern.</string>
-    <string name="sing_method_band_note" translatable="false">Cuts only 150 Hz to 10 kHz and lets drum hits through. Leaves a faint thinning from the crossover phase.</string>
     <!-- ReplayGain -->
     <string name="replaygain" translatable="false">ReplayGain</string>
     <string name="replaygain_description" translatable="false">Adjust track loudness using ReplayGain tags</string>

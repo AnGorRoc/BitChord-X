@@ -8,6 +8,8 @@
     <string name="audio_pipeline">Canal de audio</string>
     <string name="automix_analysis_status">Automix · canción actual: %1$s · siguiente: %2$s</string>
     <string name="automix_analyzing">Analizando mezcla</string>
+    <string name="queue_automix_on">Automix activado</string>
+    <string name="queue_automix_off">Automix desactivado</string>
     <string name="automix_not_supported_video">Automix no es compatible con canciones en formato de vídeo</string>
     <string name="automix_stopped_in_party">Automix: detenido en Escuchar juntos</string>
     <string name="autoplay">Reproducción automática</string>
@@ -149,6 +151,7 @@
     <string name="translating_lyrics_to">Traduciendo al %1$s…</string>
     <string name="up_next">A continuación</string>
     <string name="upgrading_quality">Mejorando la calidad</string>
+    <string name="music_haptics_badge">Vibrar con la música</string>
     <string name="waiting">en espera</string>
     <string name="widget_next">Siguiente</string>
     <string name="widget_previous">Anterior</string>

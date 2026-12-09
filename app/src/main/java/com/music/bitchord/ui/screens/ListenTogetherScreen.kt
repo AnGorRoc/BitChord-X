@@ -3,6 +3,7 @@ package com.music.bitchord.ui.screens
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import com.music.bitchord.ui.components.OwnDevicePartyAlert
 import com.music.bitchord.data.listentogether.account.AccountDevice
@@ -67,7 +68,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.IosSwitch
@@ -188,8 +188,8 @@ private fun NameDialog(
                 placeholder = { Text(hint) },
             )
         },
-        confirmButton = { TextButton(onClick = { onSave(value.trim()) }) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { AlertAction(stringResource(R.string.save), emphasised = true, onClick = { onSave(value.trim()) }) },
+        dismissButton = { AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = onDismiss) },
     )
 }
 
@@ -401,7 +401,7 @@ fun ListenTogetherScreen(
     }
 
     sheet?.let { open ->
-        ModalBottomSheet(
+        com.music.bitchord.ui.components.AppSheet(
             onDismissRequest = {
                 sheet = null
                 // Closed with the message unread is still read: leaving it set
@@ -411,8 +411,6 @@ fun ListenTogetherScreen(
                 joinPlayHere = false
             },
             sheetState = sheetState,
-            containerColor = com.music.bitchord.ui.components.modalSheetContainer(),
-            scrimColor = com.music.bitchord.ui.components.MODAL_SCRIM_COLOR,
         ) {
             when (open) {
                 PartySheet.JoinCode -> JoinPartySheet(

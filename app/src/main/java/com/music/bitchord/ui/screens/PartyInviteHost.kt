@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.AlertAction
 import com.music.bitchord.ui.components.FrostAlertDialog
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -183,7 +183,9 @@ internal fun PartyInviteHost() {
                 )
             },
             confirmButton = {
-                TextButton(
+                AlertAction(
+                    stringResource(R.string.listen_together_custom_server_switch_and_join),
+                    emphasised = true,
                     onClick = {
                         // Same next step as any other invite: the confirm sheet, not an
                         // immediate join. This dialog is only consent to talk to a
@@ -195,18 +197,10 @@ internal fun PartyInviteHost() {
                         inviteServer = server
                         inviteCode = codeToJoin
                     },
-                ) {
-                    Text(
-                        stringResource(R.string.listen_together_custom_server_switch_and_join),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { pendingServerConsent = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                AlertAction(stringResource(R.string.cancel), emphasised = false, onClick = { pendingServerConsent = null })
             },
         )
     }
@@ -245,11 +239,9 @@ internal fun PartyInviteHost() {
         }
     }
 
-    ModalBottomSheet(
+    com.music.bitchord.ui.components.AppSheet(
         onDismissRequest = { dismiss() },
         sheetState = sheetState,
-        containerColor = com.music.bitchord.ui.components.modalSheetContainer(),
-        scrimColor = com.music.bitchord.ui.components.MODAL_SCRIM_COLOR,
     ) {
         val current = preview
         when {

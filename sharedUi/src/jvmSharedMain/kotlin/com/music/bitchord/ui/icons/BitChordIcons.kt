@@ -332,6 +332,71 @@ object BitChordIcons {
         }.build()
     }
 
+    /**
+     * Automix: two overlapping rings, the song that is ending drawn full weight
+     * and the one coming in lighter, crossing where the two play together.
+     */
+    val Automix: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_automix",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(stroke = stroke, strokeLineWidth = STROKE) {
+                moveTo(2.6f, 12f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12.4f, 0f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, -12.4f, 0f)
+                close()
+            }
+            path(stroke = stroke, strokeLineWidth = STROKE * 0.55f) {
+                moveTo(9f, 12f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12.4f, 0f)
+                arcToRelative(6.2f, 6.2f, 0f, isMoreThanHalf = true, isPositiveArc = true, -12.4f, 0f)
+                close()
+            }
+        }.build()
+    }
+
+    /**
+     * Vibrate with the music: a phone with a wave curving out on either side,
+     * the way the beat leaves it.
+     */
+    val Haptics: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_haptics",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke,
+                strokeLineWidth = STROKE,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // The phone
+                moveTo(10.2f, 4.4f)
+                lineTo(13.8f, 4.4f)
+                arcToRelative(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 1.8f, 1.8f)
+                lineTo(15.6f, 17.8f)
+                arcToRelative(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -1.8f, 1.8f)
+                lineTo(10.2f, 19.6f)
+                arcToRelative(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -1.8f, -1.8f)
+                lineTo(8.4f, 6.2f)
+                arcToRelative(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 1.8f, -1.8f)
+                close()
+                // Waves out of its sides
+                moveTo(5.4f, 9f)
+                curveTo(4.4f, 10.8f, 4.4f, 13.2f, 5.4f, 15f)
+                moveTo(18.6f, 9f)
+                curveTo(19.6f, 10.8f, 19.6f, 13.2f, 18.6f, 15f)
+                moveTo(2.6f, 7.4f)
+                curveTo(1f, 10.3f, 1f, 13.7f, 2.6f, 16.6f)
+                moveTo(21.4f, 7.4f)
+                curveTo(23f, 10.3f, 23f, 13.7f, 21.4f, 16.6f)
+            }
+        }.build()
+    }
+
     /** Beamed pair of notes, for instrumental stretches in the lyrics. */
     val MusicNote: ImageVector by lazy {
         ImageVector.Builder(
