@@ -2,6 +2,7 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +16,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
@@ -62,6 +64,15 @@ internal fun SongInfoBody(
     }
     Column(Modifier.fillMaxWidth()) {
         SongInfoStandardRows(info, song, accent, onOpenAlbum, onOpenArtist)
+        if (info == null) {
+            // Still loading: two credits' worth of stand-ins, the usual
+            // "Performed by" and "Written by", so the page doesn't grow under
+            // the finger when they land.
+            repeat(SKELETON_CREDITS) { index ->
+                AlertRule(Modifier.padding(start = 16.dp))
+                SongInfoCreditSkeleton(index)
+            }
+        }
         info?.credits?.takeIf { it.isNotEmpty() }?.forEach { credit ->
             AlertRule(Modifier.padding(start = 16.dp))
             SongInfoCreditRow(role = credit.role, names = credit.names, accent = accent, onName = openName)
@@ -88,6 +99,7 @@ private fun SongInfoStandardRows(
                 label = stringResource(R.string.song_info_artist),
                 value = song.artist,
                 accent = accent,
+                skeletonWidth = SkeletonValueWidths[0],
                 onClick = song.artistId?.let { id -> { onOpenArtist(id) } },
             )
             AlertRule(Modifier.padding(start = 16.dp))
@@ -96,6 +108,7 @@ private fun SongInfoStandardRows(
             label = stringResource(R.string.song_info_album),
             value = (info?.album ?: song.albumName) ?: unavailable.takeIf { info != null },
             accent = accent,
+            skeletonWidth = SkeletonValueWidths[1],
             onClick = song.albumId?.let { id -> { onOpenAlbum(id) } },
         )
         val rest = listOf(
@@ -104,24 +117,72 @@ private fun SongInfoStandardRows(
             R.string.song_info_likes to info?.likes,
             R.string.song_info_comments to info?.comments,
         )
-        rest.forEach { (label, value) ->
+        rest.forEachIndexed { index, (label, value) ->
             AlertRule(Modifier.padding(start = 16.dp))
             SongInfoRow(
                 label = stringResource(label),
                 value = value ?: unavailable.takeIf { info != null },
                 accent = accent,
+                skeletonWidth = SkeletonValueWidths[(index + 1) % SkeletonValueWidths.size],
             )
         }
     }
 }
 
+/** How many credits the page shows stand-ins for while it loads. */
+private const val SKELETON_CREDITS = 2
+
+/** Widths for the stand-ins, ragged so they read as text. */
+private val SkeletonValueWidths = listOf(72.dp, 96.dp, 52.dp, 44.dp, 40.dp)
+private val SkeletonNameFractions = listOf(0.42f, 0.7f)
+private val SkeletonLineShape = RoundedCornerShape(4.dp)
+
+/** A line of text still loading, in the panel's own ink rather than the page's grey. */
+@Composable
+private fun SongInfoSkeletonLine(modifier: Modifier) {
+    val ink = dialogInk()
+    ShimmerBox(
+        modifier = modifier,
+        shape = SkeletonLineShape,
+        base = ink.copy(alpha = 0.08f),
+        highlight = ink.copy(alpha = 0.16f),
+    )
+}
+
+/** A credit still loading: its role and a line of names, at the real row's height. */
+@Composable
+private fun SongInfoCreditSkeleton(index: Int) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        // The role's 17sp line and the names' 20sp one, each a bar with the
+        // rest of its line height as air around it.
+        SongInfoSkeletonLine(Modifier.padding(vertical = 3.dp).width(if (index == 0) 92.dp else 76.dp).height(11.dp))
+        SongInfoSkeletonLine(
+            Modifier
+                .padding(top = 2.dp)
+                .padding(vertical = 3.dp)
+                .fillMaxWidth(SkeletonNameFractions[index % SkeletonNameFractions.size])
+                .height(14.dp),
+        )
+    }
+}
+
 /**
- * Label on the left, value on the right; a small spinner stands in for the
+ * Label on the left, value on the right; a shimmering bar stands in for the
  * value while it loads. With [onClick] the whole row is the link: its value in
  * [accent], a chevron after it.
  */
 @Composable
-private fun SongInfoRow(label: String, value: String?, accent: Color, onClick: (() -> Unit)? = null) {
+private fun SongInfoRow(
+    label: String,
+    value: String?,
+    accent: Color,
+    skeletonWidth: Dp,
+    onClick: (() -> Unit)? = null,
+) {
     val onSurface = dialogInk()
     val link = onClick != null && value != null
     Row(
@@ -140,11 +201,7 @@ private fun SongInfoRow(label: String, value: String?, accent: Color, onClick: (
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (value == null) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    color = onSurface.copy(alpha = 0.5f),
-                    strokeWidth = 1.75.dp,
-                )
+                SongInfoSkeletonLine(Modifier.width(skeletonWidth).height(14.dp))
             } else {
                 Text(
                     text = value,

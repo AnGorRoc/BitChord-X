@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -61,11 +62,16 @@ private val SubtitleWidths = listOf(0.34f, 0.44f, 0.27f, 0.38f, 0.31f)
  * all any of them needs per frame is a fresh gradient.
  */
 @Composable
-fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
-    val base = MaterialTheme.colorScheme.surfaceVariant
-    val highlight = MaterialTheme.colorScheme.onSurfaceVariant
+fun ShimmerBox(
+    modifier: Modifier = Modifier,
+    shape: Shape = BlockShape,
+    /** The block's own colour; a panel that isn't the page's passes its ink faded. */
+    base: Color = MaterialTheme.colorScheme.surfaceVariant,
+    /** The band that sweeps across it. */
+    highlight: Color = MaterialTheme.colorScheme.onSurfaceVariant
         .copy(alpha = 0.16f)
-        .compositeOver(base)
+        .compositeOver(base),
+) {
     val sweep = rememberInfiniteTransition(label = "skeleton").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
