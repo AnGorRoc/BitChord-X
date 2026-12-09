@@ -302,6 +302,8 @@
     <string name="connect_view_party">Vedi party</string>
     <string name="connect_in_party_of">Nella party di %1$s</string>
   <string name="automix_analyzing">Analisi del mix in corso</string>
+  <string name="queue_automix_on">Automix attivo</string>
+  <string name="queue_automix_off">Automix disattivato</string>
   <string name="automix_overview_unavailable">Nessuna transizione Automix in arrivo</string>
   <string name="trending_now">Di tendenza ora</string>
   <string name="trending_subtitle">I più ascoltati in %1$s</string>

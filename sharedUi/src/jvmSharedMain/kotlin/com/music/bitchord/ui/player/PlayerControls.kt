@@ -134,6 +134,7 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.rounded.GraphicEq
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.settings.TrackAnalysisState
@@ -840,6 +841,11 @@ internal fun PlayerActionRow(
                 label = "playerBottomPill",
             ) { showQueueModes ->
                 if (showQueueModes) {
+                    // Automix de esta cola: un cuarto segmento, solo con Automix
+                    // prendido en Configuración. Un álbum arranca apagado.
+                    val queueAutomixFeed = PlayerPlatform.host.queueAutomix
+                    val queueAutomix = queueAutomixFeed?.collectAsStateWithLifecycle()?.value
+                    val segmentWidth = if (queueAutomix != null) PILL_FOUR_UP_WIDTH else PILL_SEGMENT_WIDTH
                     // Spaced the same as the output/party capsule, so the two
                     // read as one control growing a segment.
                     Pill {
@@ -852,9 +858,11 @@ internal fun PlayerActionRow(
                             highlighted = shuffleEnabled,
                             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                             tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+                            width = segmentWidth,
                         )
                         PillDivider()
                         PillSegment(
+                            width = segmentWidth,
                             icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
                             label = if (repeatMode == RepeatModes.ONE) "1" else null,
                             contentDescription = when (repeatMode) {
@@ -884,7 +892,21 @@ internal fun PlayerActionRow(
                             highlighted = autoplayEnabled,
                             haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                             tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+                            width = segmentWidth,
                         )
+                        if (queueAutomix != null) {
+                            PillDivider()
+                            PillSegment(
+                                icon = Icons.Rounded.GraphicEq,
+                                contentDescription = stringResource(
+                                    if (queueAutomix) Res.string.queue_automix_on else Res.string.queue_automix_off,
+                                ),
+                                onClick = PlayerPlatform.host::toggleQueueAutomix,
+                                highlighted = queueAutomix,
+                                haptic = if (queueAutomix) Haptic.ToggleOff else Haptic.ToggleOn,
+                                width = segmentWidth,
+                            )
+                        }
                     }
                 } else {
                     // Measured so the output panel can hang over it.
@@ -1196,6 +1218,9 @@ private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 // The count reserve is kept on both halves, so entering a party never makes
 // the capsule lopsided or shifts the queue control beside it.
 private val PILL_SEGMENT_WIDTH = 64.dp
+
+/** With Automix's segment the queue capsule has four, a little narrower so it still clears the queue button. */
+private val PILL_FOUR_UP_WIDTH = 54.dp
 
 /**
  * Optical sizes, not equal ones.

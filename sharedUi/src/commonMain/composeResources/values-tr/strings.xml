@@ -302,6 +302,8 @@
     <string name="connect_view_party">Partiyi gör</string>
     <string name="connect_in_party_of">%1$s kişisinin partisinde</string>
   <string name="automix_analyzing">Mix analiz ediliyor</string>
+  <string name="queue_automix_on">Automix açık</string>
+  <string name="queue_automix_off">Automix kapalı</string>
   <string name="automix_overview_unavailable">Yaklaşan Automix geçişi yok</string>
   <string name="trending_now">Şu An Trend</string>
   <string name="trending_subtitle">%1$s içinde en çok çalınanlar</string>

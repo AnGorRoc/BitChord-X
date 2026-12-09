@@ -302,6 +302,8 @@
     <string name="connect_view_party">パーティーを見る</string>
     <string name="connect_in_party_of">%1$s のパーティー中</string>
   <string name="automix_analyzing">ミックスを解析中</string>
+  <string name="queue_automix_on">Automix オン</string>
+  <string name="queue_automix_off">Automix オフ</string>
   <string name="automix_overview_unavailable">次のAutomixトランジションはありません</string>
   <string name="trending_now">今のトレンド</string>
   <string name="trending_subtitle">%1$sで最も再生された曲</string>

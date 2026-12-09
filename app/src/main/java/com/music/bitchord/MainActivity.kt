@@ -1723,6 +1723,7 @@ private fun BitChordApp(
         source: QueueSource,
         boundedContext: Boolean = false,
         continuationToken: String? = null,
+        album: Boolean = false,
     ) {
         // A Spotify page lists songs it has not found on YouTube Music yet (or
         // never will); those can't be queued, so play the rest in their order.
@@ -1739,6 +1740,8 @@ private fun BitChordApp(
         }
         playRequestGeneration++
         activeRadioSeed = null
+        // Un álbum arranca sin Automix; se prende desde la cápsula de la cola.
+        com.music.bitchord.playback.QueueAutomix.startQueue(album)
         scope.launch {
             if (refusedByHost()) return@launch
             val c = controller ?: return@launch
@@ -1834,6 +1837,7 @@ private fun BitChordApp(
      */
     val playRadio: (Song, QueueSource) -> Unit = { song, source ->
         playRequestGeneration++
+        com.music.bitchord.playback.QueueAutomix.startQueue(album = false)
         activeRadioSeed = null
         scope.launch {
             if (refusedByHost()) return@launch
@@ -4138,6 +4142,7 @@ private fun BitChordApp(
                                     source,
                                     boundedContext = useBounded,
                                     continuationToken = latestPage?.continuation ?: page.continuation,
+                                    album = page.type == BrowseType.ALBUM,
                                 )
                             }
                             val ownedPlaylists by viewModel.playlistOwned.collectAsStateWithLifecycle()

@@ -302,6 +302,8 @@
     <string name="connect_view_party">הצג מסיבה</string>
     <string name="connect_in_party_of">במסיבה של %1$s</string>
   <string name="automix_analyzing">מנתח את המיקס</string>
+  <string name="queue_automix_on">Automix פועל</string>
+  <string name="queue_automix_off">Automix כבוי</string>
   <string name="automix_overview_unavailable">אין מעבר Automix בקרוב</string>
   <string name="trending_now">בטרנד עכשיו</string>
   <string name="trending_subtitle">הכי מושמעים ב-%1$s</string>

@@ -107,6 +107,16 @@ interface PlayerHost {
     fun setMusicVideoQuality(height: Int?) = Unit
 
     /**
+     * Automix for the queue that is playing: an album starts with it off, the
+     * rest follow the setting. Null while Automix is off in Settings, or where
+     * the platform has none, and the queue's capsule leaves its button out.
+     */
+    val queueAutomix: StateFlow<Boolean?>? get() = null
+
+    /** Turns Automix on or off for the queue that is playing, not for the setting. */
+    fun toggleQueueAutomix() = Unit
+
+    /**
      * Artwork for [song], resolving covers that live inside a remote file
      * (WebDAV, SMB) where the platform can. Returns [Song.thumbnailUrl] otherwise.
      */

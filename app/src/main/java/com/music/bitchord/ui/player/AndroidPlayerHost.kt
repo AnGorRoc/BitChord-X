@@ -105,7 +105,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showListenTogetherButton get() = AppSettings.showListenTogetherButton
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val automixDetail get() = AppSettings.automixDetail
-        override val smartFadeEnabled get() = AppSettings.smartFadeEnabled
+        // Lo de la cola que suena: un álbum arranca sin Automix aunque el ajuste esté prendido.
+        override val smartFadeEnabled get() = com.music.bitchord.playback.QueueAutomix.enabled
         override val autoMixArtwork get() = AppSettings.autoMixArtwork
         override val smartMixInProgress get() = AppSettings.smartMixInProgress
         override val smartMixBlend get() = AppSettings.smartMixBlend
@@ -153,6 +154,13 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override val musicVideoFrame get() = MusicVideoEngine.frame
 
     override fun setMusicVideoQuality(height: Int?) = MusicVideoEngine.setQuality(height)
+
+    // El botón de la cápsula de la cola solo aparece con Automix prendido en Configuración.
+    override val queueAutomix: StateFlow<Boolean?> =
+        combine(AppSettings.smartFadeEnabled, com.music.bitchord.playback.QueueAutomix.enabled) { setting, on -> on.takeIf { setting } }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
+    override fun toggleQueueAutomix() = com.music.bitchord.playback.QueueAutomix.toggle()
 
     @Composable
     override fun rememberRemoteArtworkUrl(song: Song?): String? =

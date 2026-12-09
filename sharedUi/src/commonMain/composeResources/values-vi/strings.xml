@@ -302,6 +302,8 @@
     <string name="connect_view_party">Xem party</string>
     <string name="connect_in_party_of">Trong party của %1$s</string>
   <string name="automix_analyzing">Đang phân tích bản phối</string>
+  <string name="queue_automix_on">Automix bật</string>
+  <string name="queue_automix_off">Automix tắt</string>
   <string name="automix_overview_unavailable">Không có chuyển tiếp Automix sắp tới</string>
   <string name="trending_now">Đang thịnh hành</string>
   <string name="trending_subtitle">Nghe nhiều nhất ở %1$s</string>

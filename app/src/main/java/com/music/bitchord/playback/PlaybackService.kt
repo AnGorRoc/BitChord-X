@@ -2377,7 +2377,7 @@ class PlaybackService : MediaLibraryService() {
     private var autoMixArtworkGeneration: Long? = null
 
     private fun allowsAutoMixArtwork(generation: Long, mini: Boolean = false): Boolean =
-        AppSettings.autoMixArtwork.value.allows(AppSettings.smartFadeEnabled.value, generation, mini)
+        AppSettings.autoMixArtwork.value.allows(QueueAutomix.isOn(), generation, mini)
 
     private fun allowsAnyAutoMixArtwork(generation: Long): Boolean =
         allowsAutoMixArtwork(generation) || allowsAutoMixArtwork(generation, mini = true)

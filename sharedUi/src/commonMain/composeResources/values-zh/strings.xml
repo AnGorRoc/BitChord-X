@@ -302,6 +302,8 @@
     <string name="connect_view_party">查看派对</string>
     <string name="connect_in_party_of">在 %1$s 的派对中</string>
   <string name="automix_analyzing">正在分析混音</string>
+  <string name="queue_automix_on">Automix 已开启</string>
+  <string name="queue_automix_off">Automix 已关闭</string>
   <string name="automix_overview_unavailable">接下来没有 Automix 过渡</string>
   <string name="trending_now">正在热门</string>
   <string name="trending_subtitle">%1$s 播放最多</string>

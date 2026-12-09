@@ -302,6 +302,8 @@
     <string name="connect_view_party">ดูปาร์ตี้</string>
     <string name="connect_in_party_of">ในปาร์ตี้ของ %1$s</string>
   <string name="automix_analyzing">กำลังวิเคราะห์มิกซ์</string>
+  <string name="queue_automix_on">เปิด Automix</string>
+  <string name="queue_automix_off">ปิด Automix</string>
   <string name="automix_overview_unavailable">ไม่มีทรานซิชัน Automix ที่จะมาถึง</string>
   <string name="trending_now">กำลังมาแรง</string>
   <string name="trending_subtitle">เล่นมากที่สุดใน %1$s</string>
