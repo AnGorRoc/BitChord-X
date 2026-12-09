@@ -1246,6 +1246,7 @@
     <string name="signed_by">Ditandatangani oleh %1$s</string>
     <string name="song_info">Info lagu</string>
     <string name="song_info_album">Album</string>
+    <string name="song_info_artist">Artis</string>
     <string name="song_info_release_date">Tanggal rilis</string>
     <string name="song_info_views">Pemutaran / penayangan</string>
     <string name="song_info_likes">Suka</string>

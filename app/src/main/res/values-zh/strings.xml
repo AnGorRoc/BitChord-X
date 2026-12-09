@@ -1246,6 +1246,7 @@
     <string name="signed_by">由 %1$s 签名</string>
     <string name="song_info">歌曲信息</string>
     <string name="song_info_album">专辑</string>
+    <string name="song_info_artist">艺人</string>
     <string name="song_info_release_date">发行日期</string>
     <string name="song_info_views">播放 / 观看次数</string>
     <string name="song_info_likes">点赞数</string>

@@ -1299,6 +1299,7 @@
     <string name="signed_by">Подпись: %1$s</string>
     <string name="song_info">Информация о песне</string>
     <string name="song_info_album">Альбом</string>
+    <string name="song_info_artist">Исполнитель</string>
     <string name="song_info_release_date">Дата выпуска</string>
     <string name="song_info_views">Прослушивания / просмотры</string>
     <string name="song_info_likes">Отметки «Нравится»</string>

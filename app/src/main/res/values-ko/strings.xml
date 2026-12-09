@@ -1130,6 +1130,7 @@
     <string name="saved_on_this_device">이 기기에 저장됨</string>
     <string name="song_info">노래 정보</string>
     <string name="song_info_album">앨범</string>
+    <string name="song_info_artist">아티스트</string>
     <string name="song_info_release_date">발매일</string>
     <string name="song_info_views">재생수 / 조회수</string>
     <string name="song_info_likes">좋아요</string>

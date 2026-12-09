@@ -1252,6 +1252,7 @@
     <string name="signed_by">ลงนามโดย %1$s</string>
     <string name="song_info">ข้อมูลเพลง</string>
     <string name="song_info_album">อัลบั้ม</string>
+    <string name="song_info_artist">ศิลปิน</string>
     <string name="song_info_release_date">วันที่เผยแพร่</string>
     <string name="song_info_views">จำนวนการเล่น / การดู</string>
     <string name="song_info_likes">การกดชอบ</string>

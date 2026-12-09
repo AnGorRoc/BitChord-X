@@ -13,6 +13,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,7 +85,7 @@ private fun SongInfoStandardRows(
     Column {
         if (song.artist.isNotBlank()) {
             SongInfoRow(
-                label = stringResource(R.string.artist),
+                label = stringResource(R.string.song_info_artist),
                 value = song.artist,
                 accent = accent,
                 onClick = song.artistId?.let { id -> { onOpenArtist(id) } },
@@ -185,7 +186,9 @@ private fun SongInfoCreditRow(role: String, names: List<String>, accent: Color, 
         val text = if (onName == null) {
             buildAnnotatedString { append(names.joinToString(", ")) }
         } else {
-            val styles = TextLinkStyles(style = SpanStyle(color = accent))
+            // Underlined: the menu's accent is its neutral ink, so colour
+            // alone would not tell a name apart from the role above it.
+            val styles = TextLinkStyles(style = SpanStyle(color = accent, textDecoration = TextDecoration.Underline))
             buildAnnotatedString {
                 names.forEachIndexed { index, name ->
                     if (index > 0) append(", ")

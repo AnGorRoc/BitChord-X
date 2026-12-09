@@ -1305,6 +1305,7 @@
     <string name="signed_by">Assinado por %1$s</string>
     <string name="song_info">Informações da música</string>
     <string name="song_info_album">Álbum</string>
+    <string name="song_info_artist">Artista</string>
     <string name="song_info_release_date">Data de lançamento</string>
     <string name="song_info_views">Reproduções / visualizações</string>
     <string name="song_info_likes">Curtidas</string>

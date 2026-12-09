@@ -1310,6 +1310,7 @@
     <string name="signed_by">Podpisano przez %1$s</string>
     <string name="song_info">Informacje o utworze</string>
     <string name="song_info_album">Album</string>
+    <string name="song_info_artist">Wykonawca</string>
     <string name="song_info_release_date">Data wydania</string>
     <string name="song_info_views">Odtworzenia / wyświetlenia</string>
     <string name="song_info_likes">Polubienia</string>
