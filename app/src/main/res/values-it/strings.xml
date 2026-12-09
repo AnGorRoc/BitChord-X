@@ -1215,8 +1215,6 @@
     <string name="song_info_unavailable">Non disponibile</string>
     <string name="song_info_error">Impossibile caricare alcune informazioni.</string>
     <string name="song_info_retry">Riprova</string>
-    <string name="song_credits">Crediti</string>
-    <string name="song_credits_none">YouTube Music non ha i crediti di questo brano.</string>
     <string name="no_audio_version">Nessuna versione solo audio trovata per questo video</string>
     <string name="no_video_version">Nessuna versione video trovata per questo brano</string>
     <string name="version_switch_in_party">Tutti in Ascolta insieme ascoltano la stessa versione</string>

@@ -204,8 +204,6 @@ fun SongActionsMenu(
      * as before — present when the id is there, absent when it never was.
      */
     resolvingLinks: Boolean = false,
-    /** The player's own "Credits" row: who sang, wrote and produced the playing track. */
-    showCredits: Boolean = false,
     /**
      * The player's ⋯ lays the same actions out its own way: what you do *to*
      * the playing song as tiles, then where it leads, and no queue rows —
@@ -213,12 +211,12 @@ fun SongActionsMenu(
      */
     playerLayout: Boolean = false,
 ) {
-    // Song Info, Credits and the sleep timer open as pages of this same menu,
+    // Song Info and the sleep timer open as pages of this same menu,
     // which grows to hold them, rather than as a second popup on top of it.
     var page by remember(song.videoId) { mutableStateOf(MenuPage.Rows) }
     val wide = LocalIosMenuWide.current
     DisposableEffect(page, wide) {
-        wide?.value = page == MenuPage.SongInfo || page == MenuPage.Credits
+        wide?.value = page == MenuPage.SongInfo
         onDispose { wide?.value = false }
     }
     // Back steps out of a page before it closes the menu.
@@ -268,11 +266,6 @@ fun SongActionsMenu(
                 hasVersionRows = onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null,
                 goToRows = {
                     AlbumArtistRows(song, palette, resolvingLinks, onOpenAlbum, onOpenArtist)
-                    if (showCredits && !isOffline) {
-                        ActionRow(SfIcons.Groups, stringResource(R.string.song_credits), accent = palette.accent) {
-                            page = MenuPage.Credits
-                        }
-                    }
                     ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
                         page = MenuPage.SongInfo
                     }
@@ -413,11 +406,6 @@ fun SongActionsMenu(
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             page = MenuPage.SongInfo
         }
-        if (showCredits && !isOffline) {
-            ActionRow(SfIcons.Groups, stringResource(R.string.song_credits), accent = palette.accent) {
-                page = MenuPage.Credits
-            }
-        }
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
@@ -458,15 +446,6 @@ fun SongActionsMenu(
                                 onSearch = onSearch,
                             )
                         }
-                        MenuPage.Credits -> {
-                            SleepTimerHeader(
-                                title = stringResource(R.string.song_credits),
-                                subtitle = listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" · "),
-                                onBack = { page = MenuPage.Rows },
-                            )
-                            HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
-                            SongCreditsBody(song)
-                        }
                     }
                 }
             }
@@ -475,7 +454,7 @@ fun SongActionsMenu(
 }
 
 /** What the track menu is showing: its rows, or one of the pages they open in place. */
-private enum class MenuPage { Rows, SleepTimer, SongInfo, Credits }
+private enum class MenuPage { Rows, SleepTimer, SongInfo }
 
 /**
  * The player's ⋯, in its own order: the things done *to* the song as tiles,

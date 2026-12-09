@@ -1307,8 +1307,6 @@
     <string name="song_info_unavailable">Недоступно</string>
     <string name="song_info_error">Не удалось загрузить часть информации.</string>
     <string name="song_info_retry">Повторить</string>
-    <string name="song_credits">Авторы</string>
-    <string name="song_credits_none">В YouTube Music нет информации об авторах этой песни.</string>
     <string name="no_audio_version">Аудиоверсия для этого видео не найдена</string>
     <string name="no_video_version">Видеоверсия для этого трека не найдена</string>
     <string name="version_switch_in_party">Все участники «Слушать вместе» слышат одну и ту же версию</string>
