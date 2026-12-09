@@ -3901,6 +3901,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 com.music.bitchord.data.spotify.SpotifySync.start(
                     listOf(sp),
                     com.music.bitchord.data.spotify.SyncTarget.YouTube(),
+                    automatic = true,
                 )
             }
         }
@@ -4618,6 +4619,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 com.music.bitchord.data.spotify.SpotifySync.start(
                     ytDue,
                     com.music.bitchord.data.spotify.SyncTarget.YouTube(),
+                    automatic = true,
                 )
             }
         }

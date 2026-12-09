@@ -238,7 +238,13 @@ class SpotifyLibraryState {
 
     private fun launch(selected: List<SpotifyPlaylist>, target: SyncTarget) {
         SpotifySync.dismiss()
-        SpotifySync.start(selected, target)
+        // Only a first import is announced; bringing playlists that are already
+        // copied up to date is housekeeping, same as auto-sync.
+        val onDevice = LocalPlaylistStore.playlists.value.mapNotNull { it.spotifyId }.toSet()
+        val firstTime = selected.any {
+            if (target is SyncTarget.YouTube) !SpotifySync.isOnYouTube(it.id) else it.id !in onDevice
+        }
+        SpotifySync.start(selected, target, automatic = !firstTime)
     }
 }
 
