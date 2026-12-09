@@ -740,6 +740,10 @@
     <string name="automix_performance_subtitle">設定後臺分析可使用的 CPU 上限</string>
 
     <string name="automix_performance_warning">效能越高分析越快，但可能會更耗電並使裝置發熱。</string>
+    <string name="automix_skip_albums">專輯內不混音</string>
+    <string name="automix_skip_albums_subtitle">專輯中的曲目按原樣連續播放；專輯之後的內容仍會混音</string>
+    <string name="automix_analyze_ahead">提前分析</string>
+    <string name="automix_analyze_ahead_subtitle">在 Automix 不混音時（例如在專輯內）繼續分析接下來的曲目，讓稍後要求的混音立即就緒。</string>
 
     <string name="blur_unfocused_lyrics">虛化非焦點歌詞</string>
 

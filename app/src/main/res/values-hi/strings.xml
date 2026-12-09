@@ -758,6 +758,10 @@
     <string name="automix_performance_subtitle">तय करें कि बैकग्राउंड विश्लेषण कितना CPU उपयोग कर सकता है</string>
 
     <string name="automix_performance_warning">उच्च प्रदर्शन तेजी से विश्लेषण करता है लेकिन अधिक बैटरी की खपत करता है।</string>
+    <string name="automix_skip_albums">एल्बम के अंदर मिक्स न करें</string>
+    <string name="automix_skip_albums_subtitle">एल्बम के गाने जैसे रिलीज़ हुए वैसे ही एक के बाद एक बजते हैं; उसके बाद आने वाले अब भी मिक्स होते हैं</string>
+    <string name="automix_analyze_ahead">पहले से विश्लेषण करें</string>
+    <string name="automix_analyze_ahead_subtitle">जब Automix उन्हें मिक्स नहीं कर रहा हो, जैसे एल्बम के अंदर, तब भी अगले गानों का विश्लेषण जारी रखता है, ताकि बाद में माँगा गया मिक्स तुरंत तैयार हो।</string>
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 

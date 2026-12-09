@@ -1751,7 +1751,7 @@ private fun BitChordApp(
         }
         playRequestGeneration++
         activeRadioSeed = null
-        // Un álbum arranca sin Automix; se prende desde la cápsula de la cola.
+        // Un álbum no mezcla entre sus temas mientras "No mezclar dentro de un álbum" esté prendido.
         com.music.bitchord.playback.QueueAutomix.startQueue(album)
         scope.launch {
             if (refusedByHost()) return@launch

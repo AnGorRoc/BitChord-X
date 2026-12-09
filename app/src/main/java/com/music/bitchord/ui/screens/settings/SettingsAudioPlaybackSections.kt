@@ -438,6 +438,21 @@ internal fun SettingsPlaybackSection(
                 )
             }
         }
+        val skipAlbums by AppSettings.automixSkipAlbums.collectAsStateWithLifecycle()
+        val skipAlbumsTitle = stringResource(R.string.automix_skip_albums)
+        row(
+            skipAlbumsTitle, "automix", "album", "gapless", "mix",
+            divided = false,
+            visible = smartFade,
+        ) {
+            SettingsSubRow(
+                title = skipAlbumsTitle,
+                subtitle = stringResource(R.string.automix_skip_albums_subtitle),
+                checked = skipAlbums,
+                onCheckedChange = AppSettings::setAutomixSkipAlbums,
+                enabled = !bitPerfectReady,
+            )
+        }
         val artwork by AppSettings.autoMixArtwork.collectAsStateWithLifecycle()
         val artTransitionTitle = stringResource(R.string.automix_art_transition)
         row(

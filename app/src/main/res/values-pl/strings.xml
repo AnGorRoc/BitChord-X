@@ -794,6 +794,10 @@
     <string name="automix_performance_subtitle">Określa, ile procesora może używać analiza w tle</string>
 
     <string name="automix_performance_warning">Wyższa wydajność szybciej analizuje utwory, ale zużywa więcej baterii.</string>
+    <string name="automix_skip_albums">Nie miksuj w obrębie albumu</string>
+    <string name="automix_skip_albums_subtitle">Utwory z albumu grają jeden po drugim tak, jak zostały wydane; to, co po nim, nadal jest miksowane</string>
+    <string name="automix_analyze_ahead">Analizuj z wyprzedzeniem</string>
+    <string name="automix_analyze_ahead_subtitle">Nadal analizuje kolejne utwory, gdy Automix ich nie miksuje, na przykład w albumie, aby miks włączony później był od razu gotowy.</string>
 
     <string name="blur_unfocused_lyrics">Rozmywaj nieaktywne wersy</string>
 

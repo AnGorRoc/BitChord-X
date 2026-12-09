@@ -351,6 +351,21 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /**
+     * Automix leaves the step from one track of an album to the next alone:
+     * those are meant to run into each other as released. What comes after the
+     * album (autoplay, what was queued) still mixes. On by default.
+     */
+    val automixSkipAlbums = MutableStateFlow(true)
+
+    /**
+     * Keeps analysing the tracks ahead while Automix is on but is not mixing
+     * them (inside an album, see [automixSkipAlbums]), so a mix asked for
+     * halfway through a track finds its analysis done. On by default.
+     */
+    val automixAnalyzeAhead = MutableStateFlow(true)
+
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -1315,6 +1330,8 @@ object AppSettings {
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
+        automixSkipAlbums.value = prefs.getBoolean(KEY_AUTOMIX_SKIP_ALBUMS, true)
+        automixAnalyzeAhead.value = prefs.getBoolean(KEY_AUTOMIX_ANALYZE_AHEAD, true)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1853,6 +1870,16 @@ object AppSettings {
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
         automixPerformanceMode.value = value
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
+    }
+
+    fun setAutomixSkipAlbums(value: Boolean) {
+        automixSkipAlbums.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_SKIP_ALBUMS, value).apply()
+    }
+
+    fun setAutomixAnalyzeAhead(value: Boolean) {
+        automixAnalyzeAhead.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_ANALYZE_AHEAD, value).apply()
     }
 
     fun setSkipSilence(value: Boolean) {
@@ -3167,6 +3194,8 @@ object AppSettings {
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
+    private const val KEY_AUTOMIX_SKIP_ALBUMS = "automix_skip_albums"
+    private const val KEY_AUTOMIX_ANALYZE_AHEAD = "automix_analyze_ahead"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"

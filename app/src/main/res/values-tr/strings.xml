@@ -184,6 +184,10 @@
     <string name="automix_performance">Automix performansı</string>
     <string name="automix_performance_subtitle">Arka plan analizinin ne kadar CPU kullanabileceğini ayarlar</string>
     <string name="automix_performance_warning">Daha yüksek performans, parçaları daha hızlı analiz eder ancak daha fazla pil kullanabilir ve telefonu ısıtabilir.</string>
+    <string name="automix_skip_albums">Albüm içinde miksleme</string>
+    <string name="automix_skip_albums_subtitle">Bir albümün parçaları yayımlandığı gibi art arda çalar; albümden sonra gelenler yine mikslenir</string>
+    <string name="automix_analyze_ahead">Önceden analiz et</string>
+    <string name="automix_analyze_ahead_subtitle">Automix sonraki parçaları mikslemediği sırada da, örneğin bir albüm içinde, onları analiz etmeye devam eder; böylece sonradan istenen miks hemen hazır olur.</string>
     <string name="automix_mode_efficient">Verimli</string>
     <string name="automix_mode_efficient_subtitle">1 iş parçacığı · en düşük ısı ve pil kullanımı · analiz daha uzun sürebilir</string>
     <string name="automix_mode_balanced">Dengeli</string>

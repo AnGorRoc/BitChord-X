@@ -231,6 +231,10 @@
     <string name="automix_performance">자동 믹스 성능</string>
     <string name="automix_performance_subtitle">CPU 백그라운드 분석을 얼마나 가동할지 설정합니다</string>
     <string name="automix_performance_warning">성능이 높을수록 곡을 빠르게 분석하지만, 배터리를 더 사용하고 폰이 뜨거워질 수 있습니다.</string>
+    <string name="automix_skip_albums">앨범 안에서는 믹스하지 않기</string>
+    <string name="automix_skip_albums_subtitle">앨범의 곡은 발매된 그대로 이어서 재생되고, 앨범 다음에 오는 곡은 계속 믹스됩니다</string>
+    <string name="automix_analyze_ahead">미리 분석</string>
+    <string name="automix_analyze_ahead_subtitle">앨범 안처럼 Automix가 믹스하지 않는 동안에도 다음 곡을 계속 분석해, 나중에 요청한 믹스가 바로 준비되도록 합니다.</string>
     <string name="automix_mode_efficient">효율</string>
     <string name="automix_mode_efficient_subtitle">스레드 1개 · 최저 발열 및 배터리 사용 · 분석이 오래 걸릴 수 있음</string>
     <string name="automix_mode_balanced">균형</string>

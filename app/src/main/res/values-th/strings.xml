@@ -180,6 +180,10 @@
     <string name="automix_performance">ประสิทธิภาพ Automix</string>
     <string name="automix_performance_subtitle">กำหนดปริมาณ CPU ที่ใช้วิเคราะห์ในพื้นหลัง</string>
     <string name="automix_performance_warning">ประสิทธิภาพที่สูงขึ้นจะวิเคราะห์แทร็กได้เร็วขึ้น แต่อาจใช้แบตเตอรี่มากขึ้นและทำให้เครื่องร้อนขึ้น</string>
+    <string name="automix_skip_albums">ไม่มิกซ์ภายในอัลบั้ม</string>
+    <string name="automix_skip_albums_subtitle">เพลงในอัลบั้มจะเล่นต่อกันตามต้นฉบับ ส่วนที่ตามหลังอัลบั้มยังคงมิกซ์</string>
+    <string name="automix_analyze_ahead">วิเคราะห์ล่วงหน้า</string>
+    <string name="automix_analyze_ahead_subtitle">วิเคราะห์เพลงถัดไปต่อไปแม้ Automix ไม่ได้มิกซ์ เช่น ภายในอัลบั้ม เพื่อให้การมิกซ์ที่ขอทีหลังพร้อมทันที</string>
     <string name="automix_mode_efficient">ประหยัด</string>
     <string name="automix_mode_efficient_subtitle">1 เธรด · ใช้ความร้อนและแบตเตอรี่น้อยที่สุด · การวิเคราะห์อาจใช้เวลานานขึ้น</string>
     <string name="automix_mode_balanced">สมดุล</string>

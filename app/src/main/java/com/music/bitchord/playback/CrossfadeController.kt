@@ -1193,10 +1193,13 @@ class CrossfadeController(
             considerSmartTransition(duration)
             return
         }
-        // Apagado solo para esta cola: se sigue midiendo por adelantado, así
-        // prenderlo desde el botón a mitad de un tema encuentra el análisis
-        // hecho. Medir recién ahí el tema que ya suena falla y no se reintenta.
-        if (AppSettings.smartFadeEnabled.value) requestAnalysisAround(player, duration)
+        // Automix prendido pero sin mezclar este paso (dentro de un álbum): con
+        // "Analizar por adelantado" se sigue midiendo, así apagar la regla del
+        // álbum a mitad de un tema encuentra el análisis hecho. Medir recién
+        // ahí el tema que ya suena falla y no se reintenta.
+        if (AppSettings.smartFadeEnabled.value && AppSettings.automixAnalyzeAhead.value) {
+            requestAnalysisAround(player, duration)
+        }
         if (AppSettings.smartTransitionWindow.value != null) AppSettings.smartTransitionWindow.value = null
 
         if (configuredFadeMs() <= 0L) return

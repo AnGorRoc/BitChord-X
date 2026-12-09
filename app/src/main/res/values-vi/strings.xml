@@ -190,6 +190,10 @@
     <string name="automix_performance">Hiệu năng Automix</string>
     <string name="automix_performance_subtitle">Đặt mức sử dụng CPU cho phân tích nền</string>
     <string name="automix_performance_warning">Hiệu năng cao hơn phân tích nhanh hơn, nhưng có thể tốn pin hơn và làm máy ấm lên.</string>
+    <string name="automix_skip_albums">Không trộn trong một album</string>
+    <string name="automix_skip_albums_subtitle">Các bài trong album phát nối tiếp nhau như bản gốc; những gì phát sau album vẫn được trộn</string>
+    <string name="automix_analyze_ahead">Phân tích trước</string>
+    <string name="automix_analyze_ahead_subtitle">Tiếp tục phân tích các bài tiếp theo khi Automix không trộn chúng, chẳng hạn trong một album, để bản trộn được yêu cầu sau sẵn sàng ngay.</string>
     <string name="automix_mode_efficient">Tiết kiệm</string>
     <string name="automix_mode_efficient_subtitle">1 luồng · ít nóng và tốn ít pin nhất · phân tích có thể lâu hơn</string>
     <string name="automix_mode_balanced">Cân bằng</string>

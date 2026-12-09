@@ -758,6 +758,10 @@
     <string name="automix_performance_subtitle">Legt fest, wie viel CPU die Hintergrundanalyse nutzen darf</string>
 
     <string name="automix_performance_warning">Höhere Leistung analysiert schneller, verbraucht aber mehr Akku.</string>
+    <string name="automix_skip_albums">Innerhalb eines Albums nicht mixen</string>
+    <string name="automix_skip_albums_subtitle">Die Titel eines Albums laufen so ineinander, wie sie veröffentlicht wurden; was danach kommt, wird weiter gemixt</string>
+    <string name="automix_analyze_ahead">Im Voraus analysieren</string>
+    <string name="automix_analyze_ahead_subtitle">Analysiert die nächsten Titel weiter, solange Automix sie nicht mixt, etwa innerhalb eines Albums, damit ein später gewünschter Mix sofort bereit ist.</string>
 
     <string name="blur_unfocused_lyrics">Nicht aktive Songtexte weichzeichnen</string>
 
