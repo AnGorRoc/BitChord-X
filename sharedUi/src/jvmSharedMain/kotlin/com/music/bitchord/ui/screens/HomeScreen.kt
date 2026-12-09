@@ -433,11 +433,17 @@ fun HomeScreen(
                 val layout = listState.layoutInfo
                 (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
             }.collect { (lastVisible, total) ->
-                if (!isOffline && !loadingMore && total > 0 && lastVisible >= total - 3) loadMore()
+                if (!isOffline && !loadingMore && total > 0 && lastVisible >= total - LOAD_MORE_LOOKAHEAD) loadMore()
             }
         }
     }
 }
+
+/**
+ * How many items short of the end the next page of shelves is asked for. Far enough ahead that it has
+ * landed by the time the tail scrolls into view, instead of building itself in front of the reader.
+ */
+private const val LOAD_MORE_LOOKAHEAD = 8
 
 /**
  * Recents mirrors the artist page's top-tracks pager. Any other lead shelf keeps
@@ -1767,6 +1773,6 @@ internal fun NewShelfListRow(
 }
 
 /** The Library's list style: a cover about as big as Spotify's, so it reads at a glance. */
-private val LIST_COVER_SIZE = 64.dp
-private val LIST_COVER_RADIUS = 8.dp
+internal val LIST_COVER_SIZE = 64.dp
+internal val LIST_COVER_RADIUS = 8.dp
 private const val LIST_COVER_ART_PX = 256

@@ -561,6 +561,9 @@ private fun scrollLead(lines: List<LyricLine>, positionMs: Long): Long {
  */
 private val CONTROLS_SCROLL_SLOP = 20.dp
 
+/** How long the lyric list's height has to hold still before the panel re-centres against it. */
+private const val VIEWPORT_SETTLE_MS = 70L
+
 /**
  * The scroll back up that brings the controls out over the lyrics or the
  * queue: about a third of a phone screen of finger travel, in one go or
@@ -2096,10 +2099,28 @@ internal fun LyricsPanel(
     // browse on their own terms.
     // A newer line replaces an unfinished automatic scroll. Only a user's
     // browsing gesture should suspend following, not our own animation.
-    LaunchedEffect(focusLine, browsing, controlsOpen, active) {
+    //
+    // [viewportHeight] is a key too: the control deck opening or closing under the panel resizes the
+    // list, and a run that measured its distance against the old height ended where the deck had
+    // moved the line from — the panel then stood still, off its line, until the next one began.
+    var settledViewport by remember(trackKey) { mutableIntStateOf(0) }
+    LaunchedEffect(focusLine, browsing, controlsOpen, active, viewportHeight) {
         if (active && isSynced && !browsing &&
             focusLine >= 0 && focusLine in lines.indices
         ) {
+            if (placed && viewportHeight != settledViewport) {
+                // The deck is still sliding: let the height stop changing, then place against it.
+                var height = listState.layoutInfo.viewportSize.height
+                while (true) {
+                    delay(VIEWPORT_SETTLE_MS)
+                    val now = listState.layoutInfo.viewportSize.height
+                    if (now == height) break
+                    height = now
+                }
+                settledViewport = height
+            } else if (!placed) {
+                settledViewport = viewportHeight
+            }
             // Centred, the top padding is the anchor, and it only exists a frame
             // after the viewport and the panel's place on screen do. Placing
             // against the frame before it lands would leave the line that whole

@@ -316,6 +316,16 @@ private fun FullBlurImage(bitmap: ImageBitmap, modifier: Modifier) {
  * keeps sending fresh ones gets a backdrop that follows the clip; see
  * [CanvasArtworkPlayer]'s `frameCapturePx` for what one of them costs.
  */
+/** The mesh the player's backdrop last settled on; see `carryOver`. */
+private var lastPlayerMesh: ArtworkMesh? = null
+
+/** What the player's backdrop last showed for each track, so a swipe's neighbour and the real thing agree. */
+private val trackMeshes: MutableMap<String, ArtworkMesh> = Collections.synchronizedMap(
+    object : LinkedHashMap<String, ArtworkMesh>(0, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<String, ArtworkMesh>) = size > 16
+    },
+)
+
 @Composable
 fun rememberArtworkMesh(
     imageUrl: String?,
@@ -337,11 +347,22 @@ internal fun rememberArtworkMesh(
     artPx: Int,
     seed: ArtworkMesh?,
     clipKey: Any? = imageUrl,
+    /**
+     * Start from the last mesh the player showed when this track's own is not
+     * ready yet, so it fades to it rather than the backdrop sitting on the
+     * fallback colour and cutting once the cover arrives.
+     */
+    carryOver: Boolean = false,
+    /** The track this backdrop is for, so a neighbour that already showed its mesh hands it over. */
+    trackId: String? = null,
 ): ArtworkMesh? {
     val context = LocalPlatformContext.current
     val heldMesh = remember { mutableStateOf<ArtworkMesh?>(null) }
     var mesh by remember(imageUrl, clipKey) {
-        mutableStateOf(seed ?: clipMeshFor(clipKey) ?: imageUrl?.let { meshCache[it] } ?: heldMesh.value)
+        mutableStateOf(
+            seed ?: clipMeshFor(clipKey) ?: imageUrl?.let { meshCache[it] } ?: heldMesh.value
+                ?: (if (carryOver) trackId?.let { trackMeshes[it] } ?: lastPlayerMesh else null),
+        )
     }
     var meshUrl by remember(imageUrl, clipKey) {
         mutableStateOf(
@@ -352,7 +373,14 @@ internal fun rememberArtworkMesh(
             },
         )
     }
-    LaunchedEffect(mesh) { heldMesh.value = mesh }
+    LaunchedEffect(mesh) {
+        heldMesh.value = mesh
+        if (carryOver && mesh != null) {
+            lastPlayerMesh = mesh
+            // Only the track's own mesh, never the one carried in while it was being read.
+            if (trackId != null && meshUrl == imageUrl) trackMeshes[trackId] = mesh!!
+        }
+    }
 
     LaunchedEffect(imageUrl, artPx, clipKey) {
         if (imageUrl == null || meshUrl == imageUrl) return@LaunchedEffect
@@ -438,6 +466,8 @@ internal fun ArtworkMeshBackdrop(
     currentIsOutgoing: Boolean = false,
     directSelection: Pair<Long, QueueEntryIdentity>? = null,
     directStill: Boolean = false,
+    /** A swipe already brought this mesh in beside the old one: swap to it without a fade back through the old. */
+    snap: Boolean = false,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
@@ -448,10 +478,28 @@ internal fun ArtworkMeshBackdrop(
     var useShared by remember { mutableStateOf(false) }
     var appliedDirect by remember { mutableStateOf<Pair<Long, QueueEntryIdentity>?>(null) }
     val immediate = directSelection != null && (appliedDirect != directSelection || directStill)
+    // Latched: the swipe's flag drops a frame before the track's own mesh arrives.
+    val snapLatch = remember { mutableStateOf(false) }
+    if (snap) snapLatch.value = true
+    LaunchedEffect(snap) {
+        if (snap) {
+            delay(SNAP_LATCH_MS)
+            snapLatch.value = false
+        }
+    }
 
-    LaunchedEffect(mesh, mix, reduceAnimation, directSelection, directStill) {
+    LaunchedEffect(mesh, mix, reduceAnimation, directSelection, directStill, snap) {
         if (mix != null) return@LaunchedEffect
         val next = mesh
+        if (snapLatch.value && next != null && next !== shown) {
+            // The swipe carried this track in a frame before its mesh was read off it.
+            snapLatch.value = false
+            shown = next
+            incoming = null
+            fadingToFallback = false
+            useShared = false
+            return@LaunchedEffect
+        }
         if (immediate) {
             shown = next
             incoming = null
@@ -507,9 +555,11 @@ internal fun ArtworkMeshBackdrop(
             mix.prepared?.mesh?.let { drawMesh(it, seamY, alpha = mix.ease()) }
         } else {
             drawn.wasDrawn = true
-            drawn.base = if (immediate) mesh else shown
-            drawn.baseAlpha = if (!immediate && fadingToFallback) 1f - fade.value else 1f
-            drawn.overlay = incoming.takeUnless { immediate }
+            // A swipe already showed this mesh: draw it this very frame, not once the effect has moved `shown`.
+            val snapped = snapLatch.value && mesh != null
+            drawn.base = if (immediate || snapped) mesh else shown
+            drawn.baseAlpha = if (!immediate && !snapped && fadingToFallback) 1f - fade.value else 1f
+            drawn.overlay = incoming.takeUnless { immediate || snapped }
             drawn.alpha = if (useShared) sharedProgress?.invoke() ?: 1f else fade.value
             drawn.base?.let { drawMesh(it, seamY, alpha = drawn.baseAlpha) }
             drawn.overlay?.let { drawMesh(it, seamY, alpha = drawn.alpha) }
@@ -666,6 +716,28 @@ private val meshCache: MutableMap<String, ArtworkMesh> = Collections.synchronize
     }
 )
 
+/**
+ * Works out [imageUrl]'s mesh ahead of its turn, into the cache the backdrop reads, so a track a
+ * swipe is about to bring in has its blurred backdrop ready the moment it slides into view rather
+ * than filling in after it has landed.
+ */
+@Composable
+internal fun PreloadArtworkMesh(imageUrl: String?, artPx: Int = ART_PX) {
+    val context = LocalPlatformContext.current
+    LaunchedEffect(imageUrl, artPx) {
+        if (imageUrl == null || meshCache[imageUrl] != null) return@LaunchedEffect
+        val request = artworkPixelsRequest(context, imageUrl, artPx, MESH_PX)
+        repeat(MESH_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(MESH_RETRY_DELAY_MS)
+            val bitmap = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toImageBitmap()
+            if (bitmap != null) {
+                cacheStillMesh(imageUrl, bitmap)
+                return@LaunchedEffect
+            }
+        }
+    }
+}
+
 private suspend fun cacheStillMesh(imageUrl: String, bitmap: ImageBitmap): ArtworkMesh? {
     val found = withContext(Dispatchers.Default) { meshOf(bitmap, imageUrl.hashCode()) }
     if (found != null) meshCache[imageUrl] = found
@@ -682,6 +754,8 @@ private fun clipMeshFor(key: Any?): ArtworkMesh? =
     lastClipMesh?.takeIf { it.key == key }?.mesh
 
 /** A session's worth of covers, at four kilobytes of texture each. */
+private const val SNAP_LATCH_MS = 1_500L
+
 private const val MESH_CACHE_ENTRIES = 64
 
 /**

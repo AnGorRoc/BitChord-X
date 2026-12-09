@@ -159,25 +159,9 @@ private fun AboutHero(version: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(R.drawable.about_logo_icon),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(TITLE_ICON)
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = RoundedCornerShape(TITLE_ICON * ICON_CORNER),
-                        clip = false,
-                        spotColor = BRAND_RED[1],
-                        ambientColor = BRAND_RED[1],
-                    ),
-            )
-            Spacer(Modifier.width(TITLE_ICON * LOGO_GAP))
-            Image(
-                painter = painterResource(R.drawable.about_logo_wordmark),
+            com.music.bitchord.ui.components.AppLogo(
                 contentDescription = "BitChord",
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-                modifier = Modifier.height(TITLE_ICON * LOGO_WORDMARK_HEIGHT),
+                modifier = Modifier.height(TITLE_ICON),
             )
         }
         Spacer(Modifier.height(16.dp))

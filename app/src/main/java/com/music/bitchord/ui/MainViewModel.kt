@@ -24,6 +24,7 @@ import com.music.bitchord.data.FeedCache
 import com.music.bitchord.data.AppleArtistPhotos
 import com.music.bitchord.data.AppleCatalogue
 import com.music.bitchord.data.canvas.AppleArtistArtRepository
+import com.music.bitchord.data.model.USER_PAGE_SUBTITLE
 import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.TopPick
 import com.music.bitchord.data.stats.ListeningStats
@@ -1238,6 +1239,66 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Tells [onFound] each of [playlists] that already holds [song], as it finds out: the device's
+     * own at once, the account's one read at a time (a list already open or kept costs nothing).
+     */
+    private val holdingEntries = HashMap<String, Song>()
+
+    /** What each account playlist held when the picker last read it, so reopening it does not read them all again. */
+    private val playlistReads = HashMap<String, Pair<Long, List<Song>>>()
+    private val PLAYLIST_READ_TTL_MS = 5 * 60_000L
+
+    /** Takes [song] out of each of [playlists] that holds it; told how many went and how many did not. */
+    fun removeFromPlaylists(playlists: List<UserPlaylist>, song: Song, onResult: (removed: Int, failed: Int) -> Unit) {
+        viewModelScope.launch {
+            var removed = 0
+            var failed = 0
+            for (playlist in playlists) {
+                if (com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId) != null) {
+                    com.music.bitchord.data.spotify.LocalPlaylistStore.removeSong(playlist.playlistId, song.videoId)
+                    removed++
+                    continue
+                }
+                val entry = holdingEntries["${playlist.playlistId}|${song.videoId}"]
+                val setVideoId = entry?.setVideoId
+                if (setVideoId == null || !requireSignIn()) { failed++; continue }
+                YtMusicRepository.removeFromPlaylist(playlist.playlistId, listOf(setVideoId to song.videoId)).fold(
+                    onSuccess = {
+                        libraryStale = true
+                        playlistReads.remove(playlist.playlistId)
+                        _detailStack.value = _detailStack.value.map { page ->
+                            val songs = (page.songs as? UiState.Success)?.data
+                            if (page.browseId != playlist.browseId || songs == null) page
+                            else page.copy(songs = UiState.Success(songs.filterNot { it.setVideoId == setVideoId }))
+                        }
+                        removed++
+                    },
+                    onFailure = { failed++ },
+                )
+            }
+            onResult(removed, failed)
+        }
+    }
+
+    suspend fun findPlaylistsHolding(song: Song, playlists: List<UserPlaylist>, onFound: (String) -> Unit) {
+        for (playlist in playlists) {
+            val local = com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId)
+            val songs = if (local != null) {
+                local.songs
+            } else {
+                (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }?.songs as? UiState.Success)?.data
+                    ?: playlistReads[playlist.playlistId]?.takeIf { System.currentTimeMillis() - it.first < PLAYLIST_READ_TTL_MS }?.second
+                    ?: YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+                        ?.also { playlistReads[playlist.playlistId] = System.currentTimeMillis() to it }
+                    ?: continue
+            }
+            val entry = songs.firstOrNull { it.videoId == song.videoId } ?: continue
+            holdingEntries["${playlist.playlistId}|${song.videoId}"] = entry
+            onFound(playlist.playlistId)
+        }
+    }
+
     private enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
 
     /** [addOne] for a playlist in the app's own store: no request, no wait. */
@@ -1255,6 +1316,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return YtMusicRepository.addToPlaylist(playlist.playlistId, listOf(song.videoId)).fold(
             onSuccess = { added ->
                 libraryStale = true
+                playlistReads.remove(playlist.playlistId)
                 // The playlist's page may be open behind the picker — it is
                 // reachable from a row's own menu on it — so the track goes
                 // into it for the same reason [addSuggestedSong] does.
@@ -1271,9 +1333,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * track's menu — one request, so it can't half-succeed into an empty
      * playlist the user has to add to again.
      */
-    fun createPlaylist(title: String, privacy: PlaylistPrivacy, song: Song? = null) {
-        if (!requireSignIn()) return
+    fun createPlaylist(
+        title: String,
+        privacy: PlaylistPrivacy,
+        song: Song? = null,
+        /** Told the new playlist's id once it exists, or null if it could not be made. */
+        onResult: (String?) -> Unit = {},
+    ) {
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
+        if (!requireSignIn()) {
+            // No account: the playlist lives on this device, as the On Device shelf's do.
+            val local = com.music.bitchord.data.spotify.LocalPlaylistStore.savePlaylist(name, listOfNotNull(song))
+            onResult(local.browseId)
+            return
+        }
         viewModelScope.launch {
             YtMusicRepository.createPlaylist(
                 title = name,
@@ -1315,8 +1388,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             ),
                         ) + items.filterNot { it.browseId == created.browseId }
                     }
+                    onResult(playlistId)
                 },
-                onFailure = {},
+                onFailure = { onResult(null) },
             )
         }
     }
@@ -3827,6 +3901,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 com.music.bitchord.data.spotify.SpotifySync.start(
                     listOf(sp),
                     com.music.bitchord.data.spotify.SyncTarget.YouTube(),
+                    automatic = true,
                 )
             }
         }
@@ -4065,7 +4140,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }.fold(
                 onSuccess = { page ->
                     applyArtistPage(browseId, initialThumbnail, page, whole = true)
-                    if (AppleArtistArtRepository.cached(browseId) == null) {
+                    if (subtitle != USER_PAGE_SUBTITLE && AppleArtistArtRepository.cached(browseId) == null) {
                         val catalogue = AppleCatalogue.titlesOf(page)
                         val apple = AppleArtistArtRepository.artFor(browseId, page.name ?: title) { catalogue }
                         apple?.heroUrl?.let { hero ->
@@ -4093,6 +4168,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val songsState: UiState<List<Song>>? = when {
             page.songs.isNotEmpty() -> UiState.Success(page.songs.withArtwork(thumbnailUrl ?: page.thumbnailUrl))
             // A landing with no songs may still be followed by a list that has some.
+            // A person's page is their playlists; having no songs of its own is no failure.
+            whole && _detailStack.value.any { it.browseId == browseId && it.subtitle == USER_PAGE_SUBTITLE } ->
+                UiState.Success(emptyList())
             whole -> UiState.Error(text(R.string.no_tracks_here))
             else -> null
         }
@@ -4541,6 +4619,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 com.music.bitchord.data.spotify.SpotifySync.start(
                     ytDue,
                     com.music.bitchord.data.spotify.SyncTarget.YouTube(),
+                    automatic = true,
                 )
             }
         }

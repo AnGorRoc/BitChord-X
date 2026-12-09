@@ -51,6 +51,10 @@ class DesktopPersistence {
             com.music.bitchord.data.stats.ArtistFacts.init(baseDir.resolve("artist_facts").toFile())
             com.music.bitchord.data.DailyDiscovery.init(baseDir.resolve("daily_discovery").toFile())
             com.music.bitchord.data.BrowseCache.init(baseDir.resolve("browse_cache").toFile())
+            com.music.bitchord.data.MatchCache.init(baseDir.resolve("match_cache").toFile())
+            com.music.bitchord.data.MatchCache.useServer(
+                System.getProperty("bitchord.feedback.server")?.trim().orEmpty().ifEmpty { "https://bitchord.pymp.net" },
+            )
         } catch (_: Throwable) {}
     }
 

@@ -39,6 +39,10 @@ internal fun chromeWhite(alpha: Float): Color =
  */
 internal val VibrantChromeInk = Color(0xFF999999).copy(alpha = 1f - CHROME_ALPHA_DROP)
 
+/** [VibrantChromeInk] a step lighter, for a toggle that is on, and a step dimmer for one that is off. */
+internal val VibrantChromeInkLit = Color(0xFFB4B4B4).copy(alpha = 1f - CHROME_ALPHA_DROP)
+internal val VibrantChromeInkDim = Color(0xFF4F4F4F).copy(alpha = 1f - CHROME_ALPHA_DROP)
+
 /**
  * Dodge multiplies, and nothing times black is still black. Laid under the dodge
  * so a glyph on a pure black backdrop is lifted with it rather than vanishing.

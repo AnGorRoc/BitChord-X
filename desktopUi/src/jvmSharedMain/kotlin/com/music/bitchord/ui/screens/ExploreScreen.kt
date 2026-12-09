@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.rememberClickPop
+import com.music.bitchord.ui.components.popIcon
+import com.music.bitchord.ui.components.popClickable
+import com.music.bitchord.ui.components.bounceClickable
 import com.music.bitchord.sharedui.resources.*
 import androidx.compose.foundation.shape.CircleShape
 import org.jetbrains.compose.resources.StringResource
@@ -674,13 +678,6 @@ fun ExploreScreen(
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(16.dp),
                                         )
                                     }
                                 }
@@ -1521,8 +1518,10 @@ fun BentoGlassCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pop = rememberClickPop()
     Box(
         modifier = modifier
+            .popClickable(pop, onClick = onClick)
             .height(92.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(
@@ -1539,8 +1538,7 @@ fun BentoGlassCard(
             .border(
                 BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
                 RoundedCornerShape(16.dp),
-            )
-            .clickable(onClick = onClick),
+            ),
     ) {
         // Portada nítida en el sector derecho sin velos opacos que tapen la imagen
         item.thumbnailUrl?.let { artwork ->
@@ -1551,7 +1549,8 @@ fun BentoGlassCard(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(if (isWide) 0.44f else 0.46f)
-                    .align(Alignment.CenterEnd),
+                    .align(Alignment.CenterEnd)
+                    .popIcon(pop),
             )
         }
 

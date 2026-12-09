@@ -239,7 +239,13 @@ class SpotifyLibraryState {
 
     private fun launch(selected: List<SpotifyPlaylist>, target: SyncTarget) {
         SpotifySync.dismiss()
-        SpotifySync.start(selected, target)
+        // Only a first import is announced; bringing playlists that are already
+        // copied up to date is housekeeping, same as auto-sync.
+        val onDevice = LocalPlaylistStore.playlists.value.mapNotNull { it.spotifyId }.toSet()
+        val firstTime = selected.any {
+            if (target is SyncTarget.YouTube) !SpotifySync.isOnYouTube(it.id) else it.id !in onDevice
+        }
+        SpotifySync.start(selected, target, automatic = !firstTime)
     }
 }
 
@@ -325,7 +331,7 @@ fun SpotifyLibraryScreen(
         val imported = LocalPlaylistStore.playlists.value.mapNotNull { it.spotifyId }.toSet()
         val due = state.playlists.filter { it.id in imported }
         if (due.isEmpty()) return@LaunchedEffect
-        SpotifySync.start(due)
+        SpotifySync.start(due, automatic = true)
         SpotifyCache.markAutoSynced()
     }
 
@@ -1212,12 +1218,6 @@ internal fun SpotifyLibraryIntroDialog(
                 Text(
                     text = stringResource(R.string.spotify_library_intro_start_selecting),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
                 )
             }
 

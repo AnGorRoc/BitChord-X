@@ -156,6 +156,30 @@ object LocalPlaylistStore {
         return playlist
     }
 
+    /** The playlist a heart lands in without an account: an ordinary device playlist with a fixed id. */
+    const val LIKED_ID = "liked_on_device"
+
+    /** The videoIds hearted on this device. */
+    fun likedVideoIds(playlists: List<LocalPlaylist>): Set<String> =
+        playlists.firstOrNull { it.id == LIKED_ID }?.songs?.mapTo(HashSet()) { it.videoId }.orEmpty()
+
+    /** Hearts or un-hearts [song] on this device; returns whether it is liked now. */
+    fun toggleLike(song: Song, title: String): Boolean {
+        var nowLiked = false
+        mutate { list ->
+            val existing = list.firstOrNull { it.id == LIKED_ID }
+            val held = existing?.songs.orEmpty()
+            nowLiked = held.none { it.videoId == song.videoId }
+            val songs = if (nowLiked) listOf(song) + held else held.filterNot { it.videoId == song.videoId }
+            when {
+                existing == null -> if (nowLiked) listOf(LocalPlaylist(id = LIKED_ID, title = title, songs = songs)) + list else list
+                songs.isEmpty() -> list.filterNot { it.id == LIKED_ID }
+                else -> list.map { if (it.id == LIKED_ID) it.copy(songs = songs) else it }
+            }
+        }
+        return nowLiked
+    }
+
     fun findBySpotifyId(spotifyId: String): LocalPlaylist? =
         _playlists.value.firstOrNull { it.spotifyId == spotifyId }
 

@@ -237,7 +237,7 @@ object InnertubeParser {
         return BrowseItem(
             browseId = browseId,
             title = title,
-            subtitle = subtitle,
+            subtitle = subtitle.withoutAudienceWord(),
             thumbnailUrl = renderer.o("thumbnail").o("musicThumbnailRenderer")
                 .o("thumbnail").a("thumbnails").best(),
             type = when {
@@ -904,7 +904,13 @@ object InnertubeParser {
                 ?: "Unknown artist",
             thumbnailUrl = thumbnails.best(),
             durationText = duration,
-            plays = parts.firstOrNull { it.matches(TALLY) },
+            // Where the row states it alone — "1.2B", no word — it can sit in any column after the
+            // title, depending on the page, so every one is read rather than one fixed place.
+            plays = parts.firstOrNull { it.matches(TALLY) }
+                ?: columns.drop(1).firstNotNullOfOrNull { column ->
+                    column.o("musicResponsiveListItemFlexColumnRenderer").o("text").runs()
+                        .trim().takeIf { it.matches(BARE_TALLY) || (it.matches(TALLY) && (it.contains("play", true) || it.contains("view", true))) }
+                }?.let { if (it.matches(BARE_TALLY)) "$it plays" else it },
             artistId = credits.artistId ?: fallback.artistId,
             artists = completeArtistCredits(artist.orEmpty(), credits.artists.ifEmpty { fallback.artists }),
             albumId = credits.albumId ?: fallback.albumId,
@@ -1102,7 +1108,7 @@ object InnertubeParser {
         return BrowseItem(
             browseId = browseId,
             title = title,
-            subtitle = subtitle,
+            subtitle = subtitle.withoutAudienceWord(),
             thumbnailUrl = renderer.o("thumbnail").o("musicThumbnailRenderer")
                 .o("thumbnail").a("thumbnails").best(),
             type = when {
@@ -1143,7 +1149,7 @@ object InnertubeParser {
             .o("thumbnail").a("thumbnails")
         return ShelfItem(
             title = title,
-            subtitle = subtitle,
+            subtitle = subtitle.withoutAudienceWord(),
             thumbnailUrl = thumbnails.best(),
             videoId = null,
             browseId = browseId,
@@ -1912,7 +1918,7 @@ object InnertubeParser {
         }
         return ShelfItem(
             title = title,
-            subtitle = subtitle,
+            subtitle = subtitle.withoutAudienceWord(),
             thumbnailUrl = thumbnails.best(),
             videoId = videoId,
             browseId = resolvedBrowseId,
@@ -1993,6 +1999,11 @@ object InnertubeParser {
             """hours?|minutes?|seconds?)\b.*""",
         RegexOption.IGNORE_CASE,
     )
+    /** "206M monthly audience" reads as "206M monthly": the word adds nothing. */
+    private fun String.withoutAudienceWord(): String =
+        replace(Regex("""(?i)(monthly)\s+audience"""), "$1")
+    /** The tally an artist's Top songs row states alone in its third column: "1.2B"; no word. */
+    private val BARE_TALLY = Regex("""[\d.,]+\s*[KMB]""", RegexOption.IGNORE_CASE)
     /** Header words that mark a page as a release, whose rows share its credit. */
     private val RELEASE_WORDS = setOf("album", "single", "ep")
     private val HEADER_RENDERERS = listOf(

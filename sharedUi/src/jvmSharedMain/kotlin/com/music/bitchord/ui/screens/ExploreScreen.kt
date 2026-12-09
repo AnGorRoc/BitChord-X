@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.rememberClickPop
+import com.music.bitchord.ui.components.popIcon
+import com.music.bitchord.ui.components.popClickable
+import com.music.bitchord.ui.components.bounceClickable
+
 import com.music.bitchord.ui.theme.pageBackdrop
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -632,13 +637,6 @@ fun ExploreScreen(
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(16.dp),
                                         )
                                     }
                                 }
@@ -1609,13 +1607,14 @@ fun BentoGlassCard(
             end = Offset(360f, 180f),
         )
     }
+    val pop = rememberClickPop()
     Box(
         modifier = modifier
+            .popClickable(pop, onClick = onClick)
             .height(92.dp)
             .clip(EXPLORE_CARD_SHAPE)
             .background(backgroundBrush)
-            .border(BENTO_CARD_BORDER, EXPLORE_CARD_SHAPE)
-            .clickable(onClick = onClick),
+            .border(BENTO_CARD_BORDER, EXPLORE_CARD_SHAPE),
     ) {
         // Portada nítida en el sector derecho sin velos opacos que tapen la imagen
         item.thumbnailUrl?.let { artwork ->
@@ -1626,7 +1625,8 @@ fun BentoGlassCard(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(if (isWide) 0.44f else 0.46f)
-                    .align(Alignment.CenterEnd),
+                    .align(Alignment.CenterEnd)
+                    .popIcon(pop),
             )
         }
 

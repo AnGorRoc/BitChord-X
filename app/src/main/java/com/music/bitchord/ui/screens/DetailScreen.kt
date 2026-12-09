@@ -155,10 +155,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import com.music.bitchord.data.LocalGroups
 import com.music.bitchord.data.OfflinePlaylists
+import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.matchesSearch
 import com.music.bitchord.data.sortedForLibrary
 import com.music.bitchord.data.useTrackTags
@@ -178,6 +180,7 @@ import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasSource
 import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.data.model.USER_PAGE_SUBTITLE
 import com.music.bitchord.data.model.DetailPage
 import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.HEADER_ART_PX
@@ -356,6 +359,8 @@ fun DetailScreen(
     onSongSwipe: (Song) -> Unit,
     onSongSwipeAction: ((Song, SongSwipeAction) -> Unit)? = null,
     onSongHoldPlaylist: ((Song) -> Unit)? = null,
+    /** A tap on a playlist's name: its edit sheet, in place of the logo menu an album's name opens. */
+    onEditPlaylist: (() -> Unit)? = null,
     onShuffle: (List<Song>) -> Unit,
     onPlayAll: ((List<Song>) -> Unit)? = null,
     onSectionItemClick: (ShelfItem) -> Unit,
@@ -458,6 +463,8 @@ fun DetailScreen(
         rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.trackNumber else null) ?: (i + 1)) }
     }
     val isArtist = page.type == BrowseType.ARTIST
+    // A person's page, reached from the credit of a playlist they made: their playlists, not a catalogue.
+    val isUser = isArtist && page.subtitle == USER_PAGE_SUBTITLE
     // Whether the top release card's album is already saved isn't on the shelf
     // item; it is read off the album once, as soon as the card is known.
     val topReleaseId = if (isArtist) page.sections.topRelease()?.browseId else null
@@ -792,6 +799,7 @@ fun DetailScreen(
                     ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
                 } else {
                     ReleaseHeader(
+                        onEditPlaylist = onEditPlaylist,
                         page = page,
                         palette = palette,
                         sleeveSize = sleeveSize,
@@ -875,7 +883,7 @@ fun DetailScreen(
                 if (!showAbout) return
                 item(key = "about") {
                     ArtistAboutCard(
-                        title = stringResource(if (isArtist) R.string.about_artist else R.string.about_album),
+                        title = stringResource(if (isUser) R.string.about_user else if (isArtist) R.string.about_artist else R.string.about_album),
                         text = description?.takeIf { it.isNotBlank() },
                         stats = if (hasStats) {
                             {
@@ -925,7 +933,7 @@ fun DetailScreen(
                         onSongSwipeAction = onSongSwipeAction,
                         onSongHoldPlaylist = onSongHoldPlaylist,
                     )
-                } else if (isArtist) {
+                } else if (isArtist && !isUser) {
                     // An artist's full song list would bury the album shelves, so
                     // it pages sideways four at a time and stops at twenty.
                     item {
@@ -1082,7 +1090,16 @@ fun DetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                         ) {
-                            items(displayItems) { item ->
+                            // Keyed on the id plus the position: a shelf can repeat an
+                            // item, and a duplicate key would crash the row.
+                            items(
+                                count = displayItems.size,
+                                key = { i ->
+                                    val it = displayItems[i]
+                                    "${it.browseId ?: it.videoId ?: it.title}:$i"
+                                },
+                            ) { i ->
+                                val item = displayItems[i]
                                 SectionCard(
                                     item = item,
                                     palette = palette,
@@ -1175,6 +1192,7 @@ private fun ReleaseHeader(
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    onEditPlaylist: (() -> Unit)? = null,
 ) {
     val (credit, meta) = page.headerLines(songs.size, songs.playtime())
     // Every row on a release carries the same credit — see [pageCredit] — so
@@ -1698,7 +1716,11 @@ private fun ReleaseHeader(
 
         Spacer(Modifier.height(20.dp))
         val canEditLogo = page.type == BrowseType.ALBUM || isPlaylist
-        val titleClickModifier = if (canEditLogo) {
+        val titleClickModifier = if (isPlaylist && onEditPlaylist != null) {
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { onEditPlaylist() }
+        } else if (canEditLogo) {
             Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .clickable { showAlbumLogoMenu = true }
@@ -2709,6 +2731,11 @@ private fun ArtistAboutCard(
     val shape = remember { RoundedCornerShape(20.dp).continuous() }
     var expanded by remember(text) { mutableStateOf(false) }
     var clipped by remember(text) { mutableStateOf(false) }
+    // YouTube ends the blurb with "From Wikipedia (https://…) under Creative Commons…". That line is
+    // a credit, not part of the text: it comes off the body and goes below it as a link.
+    val credit = remember(text) { text?.let(::splitWikipediaCredit) }
+    val body = credit?.first ?: text
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
     Column(
         modifier = modifier
@@ -2729,10 +2756,10 @@ private fun ArtistAboutCard(
             stats()
         }
 
-        if (text != null) {
+        if (body != null) {
             Spacer(Modifier.height(if (stats != null) 14.dp else 12.dp))
             Text(
-                text = text,
+                text = body,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 lineHeight = 22.sp,
@@ -2750,16 +2777,51 @@ private fun ArtistAboutCard(
                     text = stringResource(if (expanded) R.string.less else R.string.more),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = palette.accent,
+                    color = Color.White,
                     modifier = Modifier
                         .clickable { expanded = !expanded }
                         .padding(vertical = 4.dp),
                 )
             }
+            if (credit?.second != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { runCatching { uriHandler.openUri(credit.second!!) } }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.about_from_wikipedia),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.onBackgroundVariant,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        tint = palette.onBackgroundVariant,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
         }
 
         footer?.invoke()
     }
+}
+
+/**
+ * Splits a trailing "From Wikipedia (url) under Creative Commons …" credit off a blurb: the text
+ * without it, and the article's address, when the credit states one. Null when there is no credit.
+ */
+private fun splitWikipediaCredit(text: String): Pair<String, String?>? {
+    val at = Regex("""(?is)\s*\(?\s*(from|source:?|via)\s+wikipedia""").find(text) ?: return null
+    val body = text.substring(0, at.range.first).trim()
+    if (body.isEmpty()) return null
+    val url = Regex("""https?://[^\s)]*wikipedia\.org[^\s)]*""").find(text, at.range.first)?.value
+    return body to url
 }
 
 @Composable
@@ -3257,8 +3319,11 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
         .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
     val localizedPlural = pluralStringResource(R.plurals.track_count_plural, 2, 2)
         .replace(Regex("""[\d\s,.]+"""), "").lowercase(Locale.ROOT)
-    val credit = parts.filter { part ->
-        if (part == year || part == kind) return@filter false
+    // Liked songs is nobody's playlist: YouTube bills it to "Auto playlist", which is no credit.
+    val noCredit = browseId == YtMusicRepository.LIKED_MUSIC || browseId == "LM" ||
+        OfflinePlaylists.isLikedPage(browseId)
+    val credit = parts.map { it.replace(PLAY_COUNT_REGEX, "").trim() }.filter { part ->
+        if (part.isEmpty() || noCredit || part == year || part == kind) return@filter false
         val noun = TRACK_COUNT_REGEX.matchEntire(part)?.groupValues?.get(1)?.trim()?.lowercase(Locale.ROOT)
         noun == null || (
             noun !in TRACK_COUNT_WORDS &&
@@ -3310,6 +3375,11 @@ private val KIND_WORDS = setOf(
     "album", "single", "ep", "playlist", "artist", "podcast", "episode", "song", "video", "radio",
 )
 
+// "1.2M views", "12K reproducciones", "3,4 mil escuchas": a play tally is no part of anyone's name.
+private val PLAY_COUNT_REGEX = Regex(
+    """\s*\d[\d.,]*\s*(?:[kmbKMB]|mil|mill[oó]n(?:es)?|mio|mln|tsd)?\s*(?:views?|plays?|listens?|listeners?|streams?|visualizaciones|reproducciones|escuchas|oyentes|visualiza[cç][õo]es|reprodu[cç][õo]es|ouvintes|vues|[ée]coutes|auditeurs|aufrufe|wiedergaben|h[öo]rer|visualizzazioni|riproduzioni|ascoltatori).*$""",
+    RegexOption.IGNORE_CASE,
+)
 private val TRACK_COUNT_REGEX = Regex("""^\d[\d,.]*\+?\s*([^\d\s].*)$""")
 private val TRACK_COUNT_WORDS = setOf(
     "song", "songs",

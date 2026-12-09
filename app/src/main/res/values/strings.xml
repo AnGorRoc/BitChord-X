@@ -419,6 +419,22 @@
     <string name="lossless_from_start_subtitle">Wait for lossless instead of starting in lower quality</string>
     <string name="clear_song_cache">Clear song cache</string>
     <string name="clear_song_cache_subtitle">Frees space used by downloaded audio</string>
+    <string name="cache_audio_header">Audio cache</string>
+    <string name="cache_clear_header">Clear cache</string>
+    <string name="clear_image_cache_title">Clear image cache?</string>
+    <string name="clear_image_cache_warning">Album artwork will be downloaded again the next time it is shown.</string>
+    <string name="clear_canvas_cache_title">Clear canvas clips?</string>
+    <string name="clear_canvas_cache_warning">The looping cover videos will be downloaded again the next time they play.</string>
+    <string name="clear_match_cache_title">Forget song matches?</string>
+    <string name="clear_match_cache_warning">Imported songs will be searched for again the next time you import them.</string>
+    <string name="cache_artwork_header">Artwork and canvas</string>
+    <string name="cache_matches_header">Song matches</string>
+    <string name="clear_canvas_cache">Clear canvas clips</string>
+    <string name="clear_canvas_cache_subtitle">Frees space used by looping cover videos</string>
+    <string name="canvas_cache_cleared">Canvas clips cleared</string>
+    <string name="clear_match_cache">Forget song matches</string>
+    <string name="clear_match_cache_subtitle">%1$d imported songs remembered, so they are not searched again</string>
+    <string name="match_cache_cleared">Song matches cleared</string>
     <string name="clear_image_cache">Clear image cache</string>
     <string name="clear_image_cache_subtitle">Frees space used by album artwork</string>
     <string name="play_next_on_swipe">Play next on swipe</string>
@@ -618,6 +634,8 @@
     <string name="your_playlists">Your playlists</string>
     <string name="who_can_see_it">Who can see it</string>
     <string name="about_artist">About the artist</string>
+    <string name="about_user">About this user</string>
+    <string name="about_from_wikipedia">From Wikipedia</string>
     <string name="recent_album">Recent Album</string>
     <string name="recent_single">Recent Single</string>
     <string name="recent_ep">Recent EP</string>
@@ -691,6 +709,7 @@
     <string name="remove">Remove</string>
     <string name="remove_from_liked">Remove from Liked Music</string>
     <string name="remove_from_playlist">Remove from this playlist</string>
+    <string name="song_removed_from_playlist">Removed from the playlist</string>
     <string name="rename_playlist">Rename playlist</string>
     <string name="reorder_songs">Reorder songs</string>
     <string name="reorder_failed">Couldn\'t save the new order</string>
@@ -1811,8 +1830,15 @@
         <item quantity="other">Removed %1$d songs</item>
     </plurals>
     <string name="queue_undo_action">Undo</string>
-    <string name="player_controls_animation">Controls animation</string>
-    <string name="player_controls_animation_subtitle">How play, pause and skip move when tapped</string>
+    <string name="player_controls_animation">Controls</string>
+    <string name="player_controls_animation_subtitle">How the playback buttons move and where they sit</string>
+    <string name="player_controls_animation_header">Animation</string>
+    <string name="player_controls_style_header">Style</string>
+    <string name="player_controls_layout_standard">Standard</string>
+    <string name="player_controls_layout_spotify">Spotify</string>
+    <string name="player_controls_layout_spotify_hint">Shuffle and repeat sit either side of back and next</string>
+    <string name="mini_player_preview_title">Song name</string>
+    <string name="mini_player_preview_artist">Artist name</string>
     <string name="player_controls_full_player">Full player</string>
     <string name="player_controls_mini_player">Mini player</string>
     <string name="player_controls_classic">Classic</string>

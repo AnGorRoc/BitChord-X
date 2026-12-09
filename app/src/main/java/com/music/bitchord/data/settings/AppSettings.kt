@@ -618,6 +618,7 @@ object AppSettings {
 
     /** The full player's transport keeps its original press-and-swap animations instead of the new ones. */
     val classicPlayerControls = MutableStateFlow(false)
+    val spotifyPlayerControls = MutableStateFlow(false)
 
     /** The mini player's play and next keep their original, plain glyphs instead of the new animations. */
     val classicMiniPlayerControls = MutableStateFlow(false)
@@ -1389,6 +1390,7 @@ object AppSettings {
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
         classicPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_PLAYER_CONTROLS, false)
+        spotifyPlayerControls.value = prefs.getBoolean(KEY_SPOTIFY_PLAYER_CONTROLS, false)
         classicMiniPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_MINI_PLAYER_CONTROLS, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         swipeRightAction.value = prefs.getString(KEY_SWIPE_RIGHT_ACTION, null)
@@ -2106,6 +2108,11 @@ object AppSettings {
     fun setClassicPlayerControls(value: Boolean) {
         classicPlayerControls.value = value
         prefs.edit().putBoolean(KEY_CLASSIC_PLAYER_CONTROLS, value).apply()
+    }
+
+    fun setSpotifyPlayerControls(value: Boolean) {
+        spotifyPlayerControls.value = value
+        prefs.edit().putBoolean(KEY_SPOTIFY_PLAYER_CONTROLS, value).apply()
     }
 
     fun setClassicMiniPlayerControls(value: Boolean) {
@@ -3230,6 +3237,7 @@ object AppSettings {
     private const val KEY_SHOW_TOTAL_DURATION = "show_total_duration"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_CLASSIC_PLAYER_CONTROLS = "classic_player_controls"
+    private const val KEY_SPOTIFY_PLAYER_CONTROLS = "spotify_player_controls"
     private const val KEY_CLASSIC_MINI_PLAYER_CONTROLS = "classic_mini_player_controls"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_SWIPE_RIGHT_ACTION = "swipe_right_action"

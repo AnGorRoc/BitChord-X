@@ -120,14 +120,6 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                                 )
                             }
                         }
-                        if (creditsScroll.canScrollForward) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = onSurface.copy(alpha = 0.35f),
-                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).size(16.dp),
-                            )
-                        }
                     }
                 }.first().measure(Constraints.fixed(constraints.maxWidth, rowsHeight))
                 layout(constraints.maxWidth, rowsHeight) { body.place(0, 0) }

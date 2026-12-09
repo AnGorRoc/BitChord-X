@@ -34,6 +34,10 @@ private const val SIDEWAYS_DOMINANCE = 1.5f
  * sideways is left alone.
  */
 suspend fun PointerInputScope.detectSidewaysDragGestures(
+    /** Where a press may begin a swipe; one that begins elsewhere is left to whatever is there. */
+    startsHere: (Offset) -> Boolean = { true },
+    /** How much more sideways than vertical the drag has to be; 1 is "any more sideways than not". */
+    dominance: Float = SIDEWAYS_DOMINANCE,
     onDragStart: (Offset) -> Unit = {},
     onDragEnd: () -> Unit = {},
     onDragCancel: () -> Unit = {},
@@ -41,6 +45,7 @@ suspend fun PointerInputScope.detectSidewaysDragGestures(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        if (!startsHere(down.position)) return@awaitEachGesture
         val slop = viewConfiguration.touchSlop
         var total = Offset.Zero
         var start: PointerInputChange
@@ -52,7 +57,7 @@ suspend fun PointerInputScope.detectSidewaysDragGestures(
             val x = abs(total.x)
             val y = abs(total.y)
             if (x < slop && y < slop) continue
-            if (x < y * SIDEWAYS_DOMINANCE) return@awaitEachGesture
+            if (x < y * dominance) return@awaitEachGesture
             start = change
             break
         }

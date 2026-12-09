@@ -344,12 +344,17 @@ fun SpotifyImportAlert(
                 progressTotal = tracks.size
                 statusText = context.getString(R.string.spotify_import_matching, 0, tracks.size)
 
+                val run = coroutineContext[Job]
                 val (songs, missed) = SpotifyImporter.resolveToSongs(tracks, effectiveLanguage) { done, total ->
+                    // A cancelled import must not move the bar of the screen it left.
+                    if (run?.isActive == false) return@resolveToSongs
                     progressCompleted = done
                     progressTotal = total
                     statusText = context.getString(R.string.spotify_import_matching, done, total)
                 }
 
+                // Matching that does not yield to cancellation still ends here, not in the library.
+                if (run?.isActive == false) throw CancellationException("import cancelled")
                 if (songs.isEmpty()) {
                     errorMessage = context.getString(R.string.spotify_import_none)
                     currentStep = SpotifyImportStep.INPUT
@@ -382,12 +387,11 @@ fun SpotifyImportAlert(
     val dialogFill = com.music.bitchord.ui.components.dialogCardFill()
     val dialogBorder = if (isDark) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR
     val dialogAlpha = if (isDark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA
-    val scrimAlpha = if (isDark) 0.55f else 0.28f
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = scrimAlpha))
+            .background(MODAL_SCRIM_COLOR)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -620,12 +624,6 @@ private fun IntroStepView(
             Text(
                 text = stringResource(R.string.spotify_import_continue),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
             )
         }
 
@@ -1007,12 +1005,6 @@ private fun InputStepView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Icon(
-                imageVector = if (showAdvancedOptions) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
         }
 
         AnimatedVisibility(

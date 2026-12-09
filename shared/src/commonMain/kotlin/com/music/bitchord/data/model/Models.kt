@@ -800,6 +800,9 @@ data class LibraryPage(
 }
 
 /** A browsed album / artist / playlist page. */
+/** The subtitle of a page opened for a person (a playlist's creator) rather than an artist. */
+const val USER_PAGE_SUBTITLE = "User"
+
 data class DetailPage(
     val browseId: String,
     val title: String,

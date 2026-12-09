@@ -1955,6 +1955,121 @@
     <string name="sleep_timer_fade_out_hint">Senkt die Lautstärke kurz vor dem Pausieren langsam ab</string>
     <string name="show_explore_tab">Entdecken-Tab anzeigen</string>
     <string name="show_explore_tab_subtitle">Entdecken in der Navigationsleiste und beim Wischen anzeigen</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <string name="sing">Singen</string>
+    <string name="sing_duet_note">In der Mitte bleiben die Backing-Vocals erhalten, während die Hauptstimme zurücktritt – diese Mitte ist der Duett-Mix.</string>
+    <string name="sing_full_vocals">Volle Vocals</string>
+    <string name="sing_level_percent">Gesang bei %1$d%%</string>
+    <string name="sing_method_band">Band</string>
+    <string name="sing_method_gate">Smart</string>
+    <string name="sing_method_gate_note">Dasselbe Band, als echter Bandpass neu aufgebaut, mit einem Stimmdetektor, der Instrumentals in Ruhe lässt, und seitlichem Ausgleich, der die entfernte Energie ersetzt.</string>
+    <string name="sing_method_original">Klassisch</string>
+    <string name="sing_no_vocals">Keine Vocals</string>
+    <string name="sing_subtitle">Hauptstimme leiser stellen und über den Titel singen</string>
+    <string name="sing_title">Singen</string>
+    <string name="sing_turn_off">Ausschalten</string>
+    <string name="sing_method_original_note">Der einfache Mittenausschnitt der ersten Version. Am schnellsten und saubersten bei alten Aufnahmen; entfernt bei modernen Tracks auch Kick und Snare mit dem Gesang.</string>
+    <string name="sing_method_band_note">Schneidet nur 150 Hz bis 10 kHz ab und lässt Drums durch. Hinterlässt eine leichte Ausdünnung durch die Phasenüberblendung.</string>
+    <!-- Spotify Import & Sing Mode -->
+    <string name="sing_preset_karaoke">Karaoke</string>
+    <string name="sing_preset_duet">Duett</string>
+    <string name="sing_preset_original">Original</string>
+    <string name="sing_mode_original">Original-Gesang</string>
+    <string name="sing_mode_duet">Duett (50%)</string>
+    <string name="sing_mode_karaoke">Karaoke (0%)</string>
+    <string name="sing_status_duet">Duett (50%)</string>
+    <string name="sing_status_karaoke">Karaoke</string>
+    <string name="sing_engine_title">Akustik-Engine</string>
+
+    <!-- Spotify Onboarding -->
+
+
     <string name="pipeline_detail_below_youtube">Schlechter als YouTubes eigene Kopie</string>
     <string name="pipeline_status_awaits_lossless_output">Wartet auf eine verlustfreie Ausgabe</string>
     <string name="pipeline_status_interrupted">Unterbrochen</string>
@@ -2086,4 +2201,30 @@
     <string name="music_haptics_808">808 und Bass</string>
     <string name="music_haptics_snare">Snare und Claps</string>
     <string name="music_haptics_hats">Hi-Hats</string>
+    <string name="about_from_wikipedia">Von Wikipedia</string>
+    <string name="about_user">Über diesen Nutzer</string>
+    <string name="cache_artwork_header">Cover und Canvas</string>
+    <string name="cache_audio_header">Audio-Cache</string>
+    <string name="cache_clear_header">Cache leeren</string>
+    <string name="cache_matches_header">Song-Zuordnungen</string>
+    <string name="canvas_cache_cleared">Canvas-Clips gelöscht</string>
+    <string name="clear_canvas_cache">Canvas-Clips löschen</string>
+    <string name="clear_canvas_cache_subtitle">Gibt den Speicher der Endlos-Covervideos frei</string>
+    <string name="clear_canvas_cache_title">Canvas-Clips löschen?</string>
+    <string name="clear_canvas_cache_warning">Die Endlos-Covervideos werden beim nächsten Abspielen erneut geladen.</string>
+    <string name="clear_image_cache_title">Bild-Cache leeren?</string>
+    <string name="clear_image_cache_warning">Cover werden beim nächsten Anzeigen erneut geladen.</string>
+    <string name="clear_match_cache">Song-Zuordnungen vergessen</string>
+    <string name="clear_match_cache_subtitle">%1$d importierte Songs gemerkt, damit sie nicht erneut gesucht werden</string>
+    <string name="clear_match_cache_title">Song-Zuordnungen vergessen?</string>
+    <string name="clear_match_cache_warning">Importierte Songs werden beim nächsten Import erneut gesucht.</string>
+    <string name="match_cache_cleared">Song-Zuordnungen gelöscht</string>
+    <string name="mini_player_preview_artist">Künstlername</string>
+    <string name="mini_player_preview_title">Songname</string>
+    <string name="player_controls_animation_header">Animation</string>
+    <string name="player_controls_layout_spotify">Spotify</string>
+    <string name="player_controls_layout_spotify_hint">Zufall und Wiederholung beiderseits von Zurück und Weiter</string>
+    <string name="player_controls_layout_standard">Standard</string>
+    <string name="player_controls_style_header">Stil</string>
+    <string name="song_removed_from_playlist">Aus der Playlist entfernt</string>
 </resources>

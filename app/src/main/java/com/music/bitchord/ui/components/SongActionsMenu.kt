@@ -116,6 +116,8 @@ fun SongActionsMenu(
     song: Song,
     signedIn: Boolean,
     likeStatus: LikeStatus,
+    /** A guest's like and playlists are kept on the device, so those rows show without an account. */
+    localLikes: Boolean = false,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onStartRadio: () -> Unit,
@@ -235,7 +237,7 @@ fun SongActionsMenu(
         // group is empty doesn't end on a stray line.
         var drawnAny = false
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
-        val canRate = isOffline || signedIn
+        val canRate = isOffline || signedIn || localLikes
         val likeAction = onToggleLike?.takeIf { canRate }
         val dislikeVisible = signedIn && !isOffline
         val shareAction = onShare?.takeIf { !isOffline }
@@ -1259,7 +1261,9 @@ internal fun ActionRow(
  */
 @Composable
 private fun LoadingActionRow(icon: ImageVector, label: String, palette: ArtworkPalette) {
-    IosMenuRow(label = label, icon = icon, onClick = null, enabled = false) {
+    // The loaded row names where it leads under its label, so this one holds that second line's
+    // height in advance (a no-break space has the line's metrics) and the rows below do not jump.
+    IosMenuRow(label = label, icon = icon, onClick = null, enabled = false, description = " ") {
         CircularProgressIndicator(
             color = palette.onBackgroundVariant,
             strokeWidth = 2.dp,

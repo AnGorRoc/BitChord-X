@@ -426,9 +426,9 @@ internal class CoverSwap {
     var alpha by mutableFloatStateOf(1f)
 
     /** Called in composition the moment the artwork changes, so no frame shows the new cover un-faded. */
-    fun onNewCover(newUrl: String?) {
+    fun onNewCover(newUrl: String?, instant: Boolean = false) {
         val previous = cur
-        if (previous != null && newUrl != null) {
+        if (previous != null && newUrl != null && !instant) {
             under = previous
             alpha = 0f
         } else {

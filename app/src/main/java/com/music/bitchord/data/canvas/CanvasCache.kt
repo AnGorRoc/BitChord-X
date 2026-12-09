@@ -53,6 +53,15 @@ object CanvasCache {
         )
     }
 
+    /** What the clips hold on disk right now, for the storage page. */
+    fun usedBytes(): Long = if (::cache.isInitialized) runCatching { cache.cacheSpace }.getOrDefault(0L) else 0L
+
+    /** Throws every kept clip away; the next play fetches its clip afresh. */
+    fun clear() {
+        if (!::cache.isInitialized) return
+        runCatching { cache.keys.toList().forEach { runCatching { cache.removeResource(it) } } }
+    }
+
     /**
      * [upstream] wrapped so a clip already on disk never touches the
      * network again — see the class doc for why that is the whole point.

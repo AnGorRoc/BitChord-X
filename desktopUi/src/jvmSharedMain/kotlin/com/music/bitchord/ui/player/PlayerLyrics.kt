@@ -493,6 +493,9 @@ private fun scrollLead(lines: List<LyricLine>, positionMs: Long): Long {
  */
 private val CONTROLS_SCROLL_SLOP = 20.dp
 
+/** How long the lyric list's height has to hold still before the panel re-centres against it. */
+private const val VIEWPORT_SETTLE_MS = 70L
+
 private const val LYRICS_UNAVAILABLE_HOLD_MS = 5_000L
 private const val LYRICS_UNAVAILABLE_FADE_MS = 900
 internal sealed interface LyricsTranslationUiState {
@@ -1981,10 +1984,25 @@ internal fun LyricsPanel(
     // browse on their own terms.
     // A newer line replaces an unfinished automatic scroll. Only a user's
     // browsing gesture should suspend following, not our own animation.
-    LaunchedEffect(focusLine, browsing, controlsOpen, active) {
+    // [viewportHeight] is a key too: the control deck opening or closing resizes the list, and a
+    // run that measured against the old height ended off its line until the next one began.
+    var settledViewport by remember(trackKey) { mutableIntStateOf(0) }
+    LaunchedEffect(focusLine, browsing, controlsOpen, active, viewportHeight) {
         if (active && isSynced && !browsing &&
             focusLine >= 0 && focusLine in lines.indices
         ) {
+            if (placed && viewportHeight != settledViewport) {
+                var height = listState.layoutInfo.viewportSize.height
+                while (true) {
+                    delay(VIEWPORT_SETTLE_MS)
+                    val now = listState.layoutInfo.viewportSize.height
+                    if (now == height) break
+                    height = now
+                }
+                settledViewport = height
+            } else if (!placed) {
+                settledViewport = viewportHeight
+            }
             // Centred, the top padding is half the viewport, and it only exists
             // a frame after the viewport does. Placing against the frame before
             // it lands would leave the line that whole padding off centre.

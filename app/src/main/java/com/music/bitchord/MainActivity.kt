@@ -1101,10 +1101,16 @@ private fun BitChordApp(
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
     val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+    val localPlaylists by com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
+    val deviceLikedIds = remember(localPlaylists) {
+        com.music.bitchord.data.spotify.LocalPlaylistStore.likedVideoIds(localPlaylists)
+    }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
         when {
             uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
+            // No account: the heart is the device's own Liked songs.
+            !signedIn -> if (song.videoId in deviceLikedIds) LikeStatus.LIKE else LikeStatus.INDIFFERENT
             // Its other version when that is what is in Likes, or liked because
             // it plays out of Liked Music under an id nothing recorded.
             else -> likeStatuses[LikeState.ratedIdOf(song.videoId) { it in likeStatuses }]
@@ -1113,7 +1119,13 @@ private fun BitChordApp(
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLikeOf(song)
+        when {
+            song.localUri != null -> OfflinePlaylists.toggleLike(song)
+            !signedIn -> com.music.bitchord.data.spotify.LocalPlaylistStore.toggleLike(
+                song, context.getString(R.string.auto_liked),
+            )
+            else -> viewModel.toggleLikeOf(song)
+        }
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.
@@ -1147,7 +1159,6 @@ private fun BitChordApp(
     }
     // Playlists imported without (or instead of) a YouTube Music account live
     // in the app's own store, and sit on the same shelf as the downloaded ones.
-    val localPlaylists by com.music.bitchord.data.spotify.LocalPlaylistStore.playlists.collectAsStateWithLifecycle()
     val localPlaylistItems = localPlaylists.map { playlist ->
         ShelfItem(
             title = playlist.title,
@@ -1787,7 +1798,7 @@ private fun BitChordApp(
                         selectedIndex = index,
                         contextSource = source,
                     )
-                    c.playSongs(result.timeline, result.startIndex)
+                    c.playSongs(result.timeline, result.startIndex, result.keptHistory)
                 }
             }
             // Start playback in the mini-player; the user opens the full view by tapping it.
@@ -1851,7 +1862,7 @@ private fun BitChordApp(
                 tappedSong = song,
                 source = source,
             )
-            c.playSongs(oneOffQueue.timeline, oneOffQueue.startIndex)
+            c.playSongs(oneOffQueue.timeline, oneOffQueue.startIndex, oneOffQueue.keptHistory)
             // Start radio in the mini-player; the user opens the full view by tapping it.
         }
     }
@@ -1930,7 +1941,7 @@ private fun BitChordApp(
                 } else {
                     activeRadioSeed = null
                     val kept = activeController.playedHistory()
-                    activeController.playSongs(kept + listOf(seed) + related, kept.size)
+                    activeController.playSongs(kept + listOf(seed) + related, kept.size, kept.size)
                 }
                 // Make this station — never the queue from before it — what a
                 // fresh process restores, even if it is killed immediately.
@@ -1983,7 +1994,7 @@ private fun BitChordApp(
                 activeRadioSeed = null
                 activeController.beginRadioQueue()
                 val kept = activeController.playedHistory()
-                activeController.playSongs(kept + station, kept.size)
+                activeController.playSongs(kept + station, kept.size, kept.size)
                 activeController.commitRadioQueue()
             }
         }
@@ -3149,6 +3160,7 @@ private fun BitChordApp(
             shuffleEnabled = shuffleEnabled,
             autoplayEnabled = autoplayEnabled,
             signedIn = signedIn,
+            localLikes = true,
             likeStatus = likeStatusOf(song),
             onToggleLike = { toggleLikeOf(song) },
             onHoldLike = { onSongHoldPlaylist(song) },
@@ -4222,6 +4234,23 @@ private fun BitChordApp(
                                 onSongSwipe = { onSongSwipe(withAlbum(it)) },
                                 onSongSwipeAction = { song, action -> onSongSwipeAction(withAlbum(song), action) },
                                 onSongHoldPlaylist = { song -> onSongHoldPlaylist(withAlbum(song)) },
+                                onEditPlaylist = {
+                                    openBrowseMenu(
+                                        BrowseTarget(
+                                            browseId = page.browseId,
+                                            title = page.title,
+                                            subtitle = page.subtitle,
+                                            thumbnailUrl = page.thumbnailUrl,
+                                            type = page.type,
+                                            songs = (page.songs as? UiState.Success)?.data.orEmpty(),
+                                            fromCard = false,
+                                            downloadId = downloadIdFor(page.browseId),
+                                        ),
+                                    )
+                                    browseMenuOrigin = null
+                                    browseMenuAnchor = null
+                                    browseRenameInSheet = true
+                                },
                                 onShuffle = { songs ->
                                     if (songs.isNotEmpty()) {
                                         // Shuffle goes on first so the queue is built shuffled
@@ -4262,7 +4291,11 @@ private fun BitChordApp(
                                             ownedPlaylists[page.browseId] == null &&
                                             account?.name?.let { name.equals(it, ignoreCase = true) } == true
                                         if (!isSelfCreator) {
-                                            viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
+                                            viewModel.openDetail(
+                                                id, name,
+                                                if (page.type == BrowseType.PLAYLIST) com.music.bitchord.data.model.USER_PAGE_SUBTITLE else "Artist",
+                                                null, BrowseType.ARTIST,
+                                            )
                                         }
                                     }
                                 },
@@ -5461,6 +5494,7 @@ private fun BitChordApp(
             SongActionsMenu(
                 song = song,
                 signedIn = signedIn,
+                localLikes = true,
                 likeStatus = likeStatusOf(song),
                 onPlayNext = { playNext(song); songActions = null },
                 onAddToQueue = { addToQueue(song); songActions = null },
@@ -5995,8 +6029,27 @@ private fun BitChordApp(
                     thumbnailUrl = local.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
                 )
             }
+            // Which of them already hold the track, filled in as each is read.
+            var holding by remember(target?.videoId) { mutableStateOf(emptySet<String>()) }
+            val choices = localChoices + playlists
+            LaunchedEffect(target?.videoId, choices.map { it.playlistId }) {
+                if (target != null && targetSongs == null) {
+                    viewModel.findPlaylistsHolding(target, choices) { id -> holding = holding + id }
+                }
+            }
             PlaylistPickerSheet(
-                playlists = localChoices + playlists,
+                alreadyIn = holding,
+                onRemove = if (target != null && targetSongs == null) {
+                    { gone ->
+                        viewModel.removeFromPlaylists(gone, target) { removed, failed ->
+                            showQueueNotice(
+                                if (removed > 0 && failed == 0) context.getString(R.string.song_removed_from_playlist)
+                                else context.getString(R.string.failed),
+                            )
+                        }
+                    }
+                } else null,
+                playlists = choices,
                 loading = playlistsLoading,
                 song = target,
                 songs = targetSongs,
@@ -6036,6 +6089,11 @@ private fun BitChordApp(
                         }
                     }
                 },
+                // From a track's own menu the new playlist joins the list ticked and the sheet stays
+                // open; the track goes in with the rest of the ticks.
+                onCreateInPlace = if (target != null && targetSongs == null) {
+                    { title, privacy, done -> viewModel.createPlaylist(title, privacy, null, done) }
+                } else null,
                 onCreate = { title, privacy ->
                     if (targetSongs != null) {
                         viewModel.createPlaylistWithVideoIds(
@@ -6277,7 +6335,7 @@ private fun BitChordApp(
                     playlistTarget = null
                     playlistTargetSongs = songs
                     playlistTargetDefaultTitle = target.title
-                }.takeIf { target.type == BrowseType.ALBUM && target.browseId != null && signedIn },
+                }.takeIf { target.type == BrowseType.ALBUM && target.browseId != null },
                 onPlay = act { songs ->
                     QueueShuffle.disableForNextQueue()
                     play(songs, 0)

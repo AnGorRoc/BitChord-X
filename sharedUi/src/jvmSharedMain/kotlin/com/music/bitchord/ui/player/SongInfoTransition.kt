@@ -20,9 +20,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 private const val SONG_INFO_SLIDE_MS = 280
 private const val SONG_INFO_CONFIRM_MS = 1_000L
+
+/** How far (viewport widths) a pull against the end of the queue may ever travel. */
+private const val RUBBER_MAX = 0.18f
 
 /** Queue occurrences, not just recordings: the same recording can appear twice. */
 private fun Song.infoKey(): Pair<String, String?> = videoId to queueEntryId
@@ -55,7 +59,13 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
     private var previous: Song? = null
     private var dragStarts = emptyList<Pair<SongInfoLayer, Float>>()
     private var drag = 0f
-    var width = 0f
+    /** The player's own width when it is known: the one pitch every layer of the carousel travels by. */
+    var viewport = 0f
+    var infoWidth = 0f
+    val width: Float get() = if (viewport > 0f) viewport else infoWidth
+
+    /** True while a committed swipe is carrying [song] in: its cover is already on screen, so nothing dissolves. */
+    fun carries(song: Song): Boolean = actionDispatched && target?.infoKey() == song.infoKey()
     var layers by mutableStateOf<List<SongInfoLayer>>(emptyList())
         private set
 
@@ -96,8 +106,11 @@ internal class SongInfoTransition(private val scope: CoroutineScope) {
         if (width <= 0f) return
         val neighbour = if (total < 0f) next else previous
         if (neighbour == null) {
-            drag = 0f
-            for ((layer, start) in dragStarts) layer.x = start
+            // Nothing to pull in: the layer gives a little, with growing resistance, and springs back.
+            val pull = total / width
+            val sign = if (pull < 0f) -1f else 1f
+            drag = sign * RUBBER_MAX * (1f - 1f / (1f + abs(pull) / RUBBER_MAX))
+            for ((layer, start) in dragStarts) layer.x = start + drag
             layers = dragStarts.map { it.first }
             return
         }
@@ -197,10 +210,10 @@ internal fun SlidingSongInfo(
     modifier: Modifier = Modifier,
     content: @Composable (Song) -> Unit,
 ) {
-    Box(modifier.onSizeChanged { transition.width = it.width.toFloat() }.clipToBounds()) {
+    Box(modifier.onSizeChanged { transition.infoWidth = it.width.toFloat() }.clipToBounds()) {
         for (layer in transition.visibleLayers(song)) {
             key(layer.song.infoKey()) {
-                Box(Modifier.fillMaxWidth().graphicsLayer { translationX = layer.x * size.width }) {
+                Box(Modifier.fillMaxWidth().graphicsLayer { translationX = layer.x * transition.width }) {
                     content(if (layer.song.infoKey() == song.infoKey()) song else layer.song)
                 }
             }

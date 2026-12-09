@@ -214,14 +214,33 @@ object SpotifySync {
     /** The title of the account playlist recorded under [ledgerKey], while this run knows it. */
     fun uploadTitle(ledgerKey: String): String? = uploadTitles[ledgerKey]
 
-    /** Copies [playlists] in the background; ignored while a run is already going. */
+    /**
+     * Whether the current (or last) run was started by auto-sync rather than by
+     * the user. Such a run gets no foreground service, so no progress or result
+     * notification: nobody asked for it, so nobody is waiting on it.
+     */
+    @Volatile
+    var automatic: Boolean = false
+        private set
+
+    /**
+     * Copies [playlists] in the background; ignored while a run is already going.
+     * [automatic] marks a run the app started on its own.
+     */
     @Synchronized
-    fun start(playlists: List<SpotifyPlaylist>, target: SyncTarget = SyncTarget.Device) {
+    fun start(
+        playlists: List<SpotifyPlaylist>,
+        target: SyncTarget = SyncTarget.Device,
+        automatic: Boolean = false,
+    ) {
         if (running || playlists.isEmpty()) return
+        this.automatic = automatic
         lastTarget = target
         _state.value = SpotifySyncState.Running(1, playlists.size, playlists.first(), 0, 0, emptyList(), target)
         job = scope.launch { run(playlists, target) }
-        keepAlive()
+        // Nobody started an automatic run, so nothing in the shade announces it
+        // either; it goes on only while the process lives.
+        if (!automatic) keepAlive()
     }
 
     /** Stops the run; playlists already saved stay. */

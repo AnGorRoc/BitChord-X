@@ -6559,22 +6559,13 @@ private fun DesktopSidebar(
                     Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.logo_mark),
+                    // Logo.png whole: the mark and the name together.
+                    com.music.bitchord.ui.components.AppLogo(
                         contentDescription = "BitChord",
-                        // The mark is drawn white; in the ink, so it reads on a light window too.
-                        colorFilter = ColorFilter.tint(Ink),
-                        modifier = Modifier.size(width = 28.dp, height = 18.dp),
+                        wordColor = Ink,
+                        modifier = Modifier.height(24.dp),
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "BitChord",
-                        color = Ink,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                    )
+                    Spacer(Modifier.weight(1f))
                     DesktopToolbarButton(onClick = onBack, enabled = canGoBack, size = 28.dp) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,

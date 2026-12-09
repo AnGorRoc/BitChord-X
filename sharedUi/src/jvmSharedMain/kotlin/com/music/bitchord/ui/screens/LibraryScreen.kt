@@ -134,6 +134,7 @@ fun LibraryScreen(
 ) {
     val isOffline = AppUi.host.isOffline()
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
+    val listLayout = AppUi.host.libraryViewType.collectAsStateWithLifecycle().value == LibraryViewType.LIST
     val onDevice = stringResource(Res.string.on_device)
     val successLibrary = (state as? UiState.Success)?.data
     if (successLibrary != null) {
@@ -212,7 +213,9 @@ fun LibraryScreen(
                 return@LazyColumn
             }
             when (state) {
-                is UiState.Loading -> if (!isOffline) librarySkeleton()
+                is UiState.Loading -> if (!isOffline) librarySkeleton(
+                    list = listLayout,
+                )
                 is UiState.Error -> if (!isOffline) item {
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }
