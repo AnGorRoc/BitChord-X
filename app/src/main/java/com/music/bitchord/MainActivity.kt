@@ -5527,7 +5527,8 @@ private fun BitChordApp(
                     },
                 // The sheet stays up for a rating: it shows the new state
                 // in place, and people often thumb a song and then queue it.
-                onToggleLike = { toggleLikeOf(song) },
+                // Not in the player's: its own heart already rates the track.
+                onToggleLike = if (fromPlayer) null else { { toggleLikeOf(song) } },
                 onToggleDislike = {
                     val previousStatus = viewModel.toggleDislike(song.videoId)
                     if (
