@@ -767,22 +767,16 @@ internal fun VolumeRow(
 /**
  * Lyrics, the capsule, and the queue — the row both layouts end on.
  *
- * The capsule swaps: output and party normally, the three playback modes while
- * the queue is up, since that is when they are what you are about to reach for.
- * It stays centred between the two glyphs either way.
+ * The capsule is output and party, queue open or not. Shuffle, repeat,
+ * autoplay and Automix live in the queue itself, under the playing song — see
+ * [QueueModesRow] — as Apple Music has them.
  */
 @Composable
 internal fun PlayerActionRow(
     lyricsOpen: Boolean,
     queueOpen: Boolean,
-    shuffleEnabled: Boolean,
-    repeatMode: Int,
-    autoplayEnabled: Boolean,
     onToggleLyrics: () -> Unit,
     onToggleQueue: () -> Unit,
-    onToggleShuffle: () -> Unit,
-    onCycleRepeat: () -> Unit,
-    onToggleAutoplay: () -> Unit,
     onOpenOutput: () -> Unit,
     /** Opens [ConnectSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
@@ -790,13 +784,11 @@ internal fun PlayerActionRow(
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
-    val compact = !queueOpen && !showPartyButton && !inParty
+    val compact = !showPartyButton && !inParty
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Sized for the wider of the two capsules — the three-up one — whether
-        // that or the output/party one is up, so the lyrics and queue glyphs
-        // hold still as they swap. A lone output glyph is spaced as though the
-        // two-up capsule held it — closer in, without crowding — and they part
-        // again as the queue opens to make room.
+        // A lone output glyph is spaced as though the two-up capsule held it —
+        // closer in, without crowding — and they part again when the party
+        // button joins it.
         val edgeInset = ((maxWidth - BOTTOM_ACTION_SIZE * 2 - pillWidth(3)) / 4).coerceAtLeast(0.dp)
         val compactInset = ((maxWidth - BOTTOM_ACTION_SIZE * 2 - pillWidth(2)) / 4).coerceAtLeast(0.dp)
         val closeIn = compactInset - edgeInset
@@ -828,94 +820,12 @@ internal fun PlayerActionRow(
                     vibrant = true,
                 )
             }
-            AnimatedContent(
-                targetState = queueOpen,
-                transitionSpec = {
-                    (fadeIn(tween(180, delayMillis = 140)) togetherWith fadeOut(tween(140)))
-                        // Unclipped: the capsule's own rounded ends are what
-                        // the eye follows through the width change, and the
-                        // default clip cuts them square while it happens.
-                        .using(SizeTransform(clip = false) { _, _ -> tween(220) })
-                },
-                label = "playerBottomPill",
-            ) { showQueueModes ->
-                if (showQueueModes) {
-                    // Automix de esta cola: un cuarto segmento, solo con Automix
-                    // prendido en Configuración. Un álbum arranca apagado.
-                    val queueAutomixFeed = PlayerPlatform.host.queueAutomix
-                    val queueAutomix = queueAutomixFeed?.collectAsStateWithLifecycle()?.value
-                    val segmentWidth = if (queueAutomix != null) PILL_FOUR_UP_WIDTH else PILL_SEGMENT_WIDTH
-                    // Spaced the same as the output/party capsule, so the two
-                    // read as one control growing a segment.
-                    Pill {
-                        PillSegment(
-                            icon = BitChordIcons.Shuffle,
-                            contentDescription = stringResource(
-                                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-                            ),
-                            onClick = onToggleShuffle,
-                            highlighted = shuffleEnabled,
-                            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-                            width = segmentWidth,
-                        )
-                        PillDivider()
-                        PillSegment(
-                            width = segmentWidth,
-                            icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
-                            label = if (repeatMode == RepeatModes.ONE) "1" else null,
-                            contentDescription = when (repeatMode) {
-                                RepeatModes.ONE -> stringResource(Res.string.repeat_one)
-                                RepeatModes.ALL -> stringResource(Res.string.repeat_all)
-                                else -> stringResource(Res.string.repeat_off)
-                            },
-                            onClick = onCycleRepeat,
-                            highlighted = repeatMode != RepeatModes.OFF,
-                            // Three states, so the buzz tracks the edges of the
-                            // cycle: leaving off rises, returning to off falls,
-                            // and the step between the two repeat modes is just
-                            // a selection.
-                            haptic = when (repeatMode) {
-                                RepeatModes.OFF -> Haptic.ToggleOn
-                                RepeatModes.ONE -> Haptic.ToggleOff
-                                else -> Haptic.Select
-                            },
-                        )
-                        PillDivider()
-                        PillSegment(
-                            icon = BitChordIcons.Infinity,
-                            contentDescription = stringResource(
-                                if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-                            ),
-                            onClick = onToggleAutoplay,
-                            highlighted = autoplayEnabled,
-                            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
-                            width = segmentWidth,
-                        )
-                        if (queueAutomix != null) {
-                            PillDivider()
-                            PillSegment(
-                                icon = BitChordIcons.Automix,
-                                contentDescription = stringResource(
-                                    if (queueAutomix) Res.string.queue_automix_on else Res.string.queue_automix_off,
-                                ),
-                                onClick = PlayerPlatform.host::toggleQueueAutomix,
-                                highlighted = queueAutomix,
-                                haptic = if (queueAutomix) Haptic.ToggleOff else Haptic.ToggleOn,
-                                width = segmentWidth,
-                            )
-                        }
-                    }
-                } else {
-                    // Measured so the output panel can hang over it.
-                    Box(Modifier.onGloballyPositioned { OutputPill.anchor.value = it.boundsInWindow() }) {
-                        OutputPartyPill(
-                            onOutput = onOpenOutput,
-                            onOpenMembers = onOpenListenTogetherMembers,
-                        )
-                    }
-                }
+            // Measured so the output panel can hang over it.
+            Box(Modifier.onGloballyPositioned { OutputPill.anchor.value = it.boundsInWindow() }) {
+                OutputPartyPill(
+                    onOutput = onOpenOutput,
+                    onOpenMembers = onOpenListenTogetherMembers,
+                )
             }
             Box(
                 Modifier
@@ -935,6 +845,86 @@ internal fun PlayerActionRow(
     }
 }
 
+
+/**
+ * Shuffle, repeat, autoplay and — while Automix is on in Settings — Automix for
+ * this queue, in a row under the playing song at the top of the queue, as
+ * Apple Music has them. Bare glyphs, no capsule: lit with the same cut-out tile
+ * as the bottom row's glyphs.
+ */
+@Composable
+internal fun QueueModesRow(
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    autoplayEnabled: Boolean,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleAutoplay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Null while Automix is off in Settings: then there is no fourth glyph.
+    val queueAutomix = PlayerPlatform.host.queueAutomix?.collectAsStateWithLifecycle()?.value
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BottomGlyph(
+            icon = BitChordIcons.Shuffle,
+            contentDescription = stringResource(
+                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+            ),
+            onClick = onToggleShuffle,
+            highlighted = shuffleEnabled,
+            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            vibrant = true,
+        )
+        BottomGlyph(
+            icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
+            label = if (repeatMode == RepeatModes.ONE) "1" else null,
+            contentDescription = when (repeatMode) {
+                RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                else -> stringResource(Res.string.repeat_off)
+            },
+            onClick = onCycleRepeat,
+            highlighted = repeatMode != RepeatModes.OFF,
+            // Three states, so the buzz tracks the edges of the cycle: leaving
+            // off rises, returning to off falls, and the step between the two
+            // repeat modes is just a selection.
+            haptic = when (repeatMode) {
+                RepeatModes.OFF -> Haptic.ToggleOn
+                RepeatModes.ONE -> Haptic.ToggleOff
+                else -> Haptic.Select
+            },
+            vibrant = true,
+        )
+        BottomGlyph(
+            icon = BitChordIcons.Infinity,
+            contentDescription = stringResource(
+                if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+            ),
+            onClick = onToggleAutoplay,
+            highlighted = autoplayEnabled,
+            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+            vibrant = true,
+        )
+        if (queueAutomix != null) {
+            BottomGlyph(
+                icon = BitChordIcons.Automix,
+                contentDescription = stringResource(
+                    if (queueAutomix) Res.string.queue_automix_on else Res.string.queue_automix_off,
+                ),
+                onClick = PlayerPlatform.host::toggleQueueAutomix,
+                highlighted = queueAutomix,
+                haptic = if (queueAutomix) Haptic.ToggleOff else Haptic.ToggleOn,
+                vibrant = true,
+            )
+        }
+    }
+}
 
 /** [CircleGlyph]'s icon: larger than it was inside its old disc, so it holds its own bare. */
 private val GLYPH_ICON_SIZE = 25.dp
@@ -1217,9 +1207,6 @@ private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 // The count reserve is kept on both halves, so entering a party never makes
 // the capsule lopsided or shifts the queue control beside it.
 private val PILL_SEGMENT_WIDTH = 64.dp
-
-/** With Automix's segment the queue capsule has four, a little narrower so it still clears the queue button. */
-private val PILL_FOUR_UP_WIDTH = 54.dp
 
 /**
  * Optical sizes, not equal ones.

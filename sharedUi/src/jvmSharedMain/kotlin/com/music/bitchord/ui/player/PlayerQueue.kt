@@ -371,6 +371,8 @@ internal fun InlineQueue(
     collapsePlayerOnScroll: Boolean = false,
     onRevealPlayer: () -> Unit = {},
     onHidePlayer: () -> Unit = {},
+    /** Shuffle, repeat, autoplay and Automix, drawn above the list; null leaves them out. */
+    modesRow: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -504,6 +506,11 @@ internal fun InlineQueue(
     }
 
     Column(modifier.fillMaxWidth()) {
+        // Right under the playing song, as Apple Music has them.
+        if (modesRow != null) {
+            modesRow()
+            Spacer(Modifier.height(8.dp))
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
