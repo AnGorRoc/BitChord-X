@@ -135,17 +135,6 @@ internal val POPOVER_WIDTH = 256.dp
 /** What a popover grows to when a row opens a page of its own inside it. */
 internal val POPOVER_PAGE_WIDTH = 352.dp
 
-/**
- * Where the output-and-party pill is, in window coordinates, and which of its
- * halves has its popover up — so the panel can hang over it and the half that
- * opened it can stay lit while it is.
- */
-internal object OutputPill {
-    val anchor = mutableStateOf<Rect?>(null)
-    val outputOpen = mutableStateOf(false)
-    val partyOpen = mutableStateOf(false)
-}
-
 /** Where the queue glyph is, and whether its controls' pill is up — see [QueueModesPopover]. */
 internal object QueuePill {
     val anchor = mutableStateOf<Rect?>(null)

@@ -220,17 +220,6 @@ interface PlayerHost {
     fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
 
     /**
-     * The receivers alone, in [ink], for the output panel that grows into
-     * them in place. [onClose] once a picked receiver has connected.
-     */
-    @Composable
-    fun CastPanel(ink: Color, onClose: () -> Unit) = Unit
-
-    /** The signal-chain readout alone, in [ink] over [backing], for the output panel's own page. */
-    @Composable
-    fun AudioPipelinePanel(isPlaying: Boolean, ink: Color, backing: Color) = Unit
-
-    /**
      * The ⋯ menu's frost for the player's drawers and popups — see
      * [PlayerFrost]. Null where the platform can't draw it, and the drawers
      * fall back to the player's haze.

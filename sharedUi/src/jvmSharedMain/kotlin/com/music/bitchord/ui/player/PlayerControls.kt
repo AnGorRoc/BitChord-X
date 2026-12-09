@@ -896,17 +896,10 @@ internal fun PlayerActionRow(
             highlighted = lyricsOpen,
             vibrant = true,
         )
-        // Measured so the output panel can hang over it.
-        Row(
-            modifier = Modifier.onGloballyPositioned { OutputPill.anchor.value = it.boundsInWindow() },
-            horizontalArrangement = Arrangement.spacedBy(BOTTOM_ROW_GAP),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutputPartyGlyphs(
-                onOutput = onOpenOutput,
-                onOpenMembers = onOpenListenTogetherMembers,
-            )
-        }
+        OutputPartyGlyphs(
+            onOutput = onOpenOutput,
+            onOpenMembers = onOpenListenTogetherMembers,
+        )
         // Measured so the queue controls' pill can hang over it.
         Box(Modifier.onGloballyPositioned { QueuePill.anchor.value = it.boundsInWindow() }) {
             BottomGlyph(
@@ -1553,8 +1546,6 @@ private fun OutputPartyGlyphs(
         iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
         contentDescription = stringResource(Res.string.audio_output),
         onClick = onOutput,
-        // Lit while its panel is up, as the queue glyph is while the queue is.
-        highlighted = OutputPill.outputOpen.value,
         vibrant = true,
     )
     // Hidden only outside a party: once in one, this is the way to who's in it.
@@ -1570,7 +1561,7 @@ private fun OutputPartyGlyphs(
             },
             // Always the Connect sheet: it holds the devices as well as the party.
             onClick = onOpenMembers,
-            highlighted = badge.inParty || OutputPill.partyOpen.value,
+            highlighted = badge.inParty,
             vibrant = true,
         )
         if (badge.inParty) {

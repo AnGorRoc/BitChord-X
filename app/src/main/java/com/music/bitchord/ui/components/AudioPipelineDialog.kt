@@ -32,9 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -51,7 +49,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -184,27 +181,6 @@ fun AudioPipelineDialog(
     modifier: Modifier = Modifier,
     isPlaying: Boolean = false,
 ) {
-    AudioPopupCard(
-        hazeState = hazeState,
-        title = stringResource(R.string.audio_pipeline),
-        subtitle = stringResource(R.string.audio_pipeline_subtitle),
-        doneLabel = stringResource(R.string.done),
-        onDismiss = onDismiss,
-        modifier = modifier,
-    ) {
-        AudioPipelinePanelContent(isPlaying = isPlaying, ink = Color.White, backing = Color(0xFF131315))
-    }
-}
-
-/** What the stages are drawn in: white in the dark card, the theme's label colour in the output panel. */
-private val LocalPipelineInk = staticCompositionLocalOf { Color.White }
-
-/**
- * The stages themselves, in [ink] over a panel of [backing] — the card above,
- * or the output panel that grows into this readout in place.
- */
-@Composable
-fun AudioPipelinePanelContent(isPlaying: Boolean, ink: Color, backing: Color) {
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
     val bitPerfect by BitPerfectOutput.status.collectAsStateWithLifecycle()
@@ -276,8 +252,14 @@ fun AudioPipelinePanelContent(isPlaying: Boolean, ink: Color, backing: Color) {
         if (stageCenters[idx] != center) stageCenters[idx] = center
     }
 
-    CompositionLocalProvider(LocalPipelineInk provides ink) {
-    Box(Modifier.fillMaxWidth()) {
+    AudioPopupCard(
+        hazeState = hazeState,
+        title = stringResource(R.string.audio_pipeline),
+        subtitle = stringResource(R.string.audio_pipeline_subtitle),
+        doneLabel = stringResource(R.string.done),
+        onDismiss = onDismiss,
+        modifier = modifier,
+    ) {
         // The signal flow redraws every frame while playing. On its own
         // layer, each frame re-records just these lines rather than every
         // stage row and the frosted card they sit on.
@@ -286,7 +268,7 @@ fun AudioPipelinePanelContent(isPlaying: Boolean, ink: Color, backing: Color) {
                 .matchParentSize()
                 .graphicsLayer {}
                 .drawBehind {
-                    drawSignalFlow(stageCenters, flowAlpha, pulseProgress, interactionRadiusPx, ink, backing)
+                    drawSignalFlow(stageCenters, flowAlpha, pulseProgress, interactionRadiusPx)
                 },
         )
         Column(
@@ -669,7 +651,6 @@ fun AudioPipelinePanelContent(isPlaying: Boolean, ink: Color, backing: Color) {
             }
         }
     }
-    }
 }
 
 /** The signal bus, the travelling pulse and the node rings behind the five stage icons. */
@@ -678,8 +659,6 @@ private fun DrawScope.drawSignalFlow(
     flowAlpha: Float,
     pulseProgress: Float,
     interactionRadiusPx: Float,
-    ink: Color,
-    backing: Color,
 ) {
     val maxStage = stageCenters.keys.maxOrNull() ?: return
     if (maxStage < 4) return
@@ -708,7 +687,7 @@ private fun DrawScope.drawSignalFlow(
         val yEnd = stagePoints[i + 1].y - nodeRadius
         if (yEnd > yStart) {
             drawLine(
-                color = ink.copy(alpha = busAlpha),
+                color = Color.White.copy(alpha = busAlpha),
                 start = Offset(xCenter, yStart),
                 end = Offset(xCenter, yEnd),
                 strokeWidth = busStroke,
@@ -718,7 +697,7 @@ private fun DrawScope.drawSignalFlow(
             // Subtle ambient under-glow along the bus when powered
             if (currentFlowAlpha > 0f) {
                 drawLine(
-                    color = ink.copy(alpha = 0.05f * currentFlowAlpha),
+                    color = Color.White.copy(alpha = 0.05f * currentFlowAlpha),
                     start = Offset(xCenter, yStart),
                     end = Offset(xCenter, yEnd),
                     strokeWidth = 4.5.dp.toPx(),
@@ -756,8 +735,8 @@ private fun DrawScope.drawSignalFlow(
                     val haloBrush = Brush.verticalGradient(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
-                            0.60f to ink.copy(alpha = 0.14f * pulseVisibility),
-                            0.88f to ink.copy(alpha = 0.28f * pulseVisibility),
+                            0.60f to Color.White.copy(alpha = 0.14f * pulseVisibility),
+                            0.88f to Color.White.copy(alpha = 0.28f * pulseVisibility),
                             1.0f to Color.Transparent,
                         ),
                         startY = yPulse - tailLength,
@@ -775,8 +754,8 @@ private fun DrawScope.drawSignalFlow(
                     val coreBrush = Brush.verticalGradient(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
-                            0.50f to ink.copy(alpha = 0.45f * pulseVisibility),
-                            0.86f to ink.copy(alpha = 0.98f * pulseVisibility),
+                            0.50f to Color.White.copy(alpha = 0.45f * pulseVisibility),
+                            0.86f to Color.White.copy(alpha = 0.98f * pulseVisibility),
                             1.0f to Color.Transparent,
                         ),
                         startY = yPulse - tailLength,
@@ -796,7 +775,7 @@ private fun DrawScope.drawSignalFlow(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    ink.copy(alpha = 0.35f * pulseVisibility),
+                                    Color.White.copy(alpha = 0.35f * pulseVisibility),
                                     Color.Transparent,
                                 ),
                                 center = headCenter,
@@ -806,7 +785,7 @@ private fun DrawScope.drawSignalFlow(
                             center = headCenter,
                         )
                         drawCircle(
-                            color = ink.copy(alpha = 0.98f * pulseVisibility),
+                            color = Color.White.copy(alpha = 0.98f * pulseVisibility),
                             radius = 1.75.dp.toPx(),
                             center = headCenter,
                         )
@@ -823,7 +802,7 @@ private fun DrawScope.drawSignalFlow(
 
         // A. Dark Backing Base (Seamless with card, guarantees zero bleed into icon interior)
         drawCircle(
-            color = backing,
+            color = Color(0xFF131315),
             radius = nodeRadius,
             center = stageCenter,
         )
@@ -833,8 +812,8 @@ private fun DrawScope.drawSignalFlow(
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to ink.copy(alpha = haloAlpha * 0.40f),
-                    0.45f to ink.copy(alpha = haloAlpha),
+                    0.0f to Color.White.copy(alpha = haloAlpha * 0.40f),
+                    0.45f to Color.White.copy(alpha = haloAlpha),
                     1.0f to Color.Transparent,
                 ),
                 center = stageCenter,
@@ -847,7 +826,7 @@ private fun DrawScope.drawSignalFlow(
         // C. Active Outer Luminous Flare Ring (When pulse arrives)
         if (currentFlowAlpha > 0f && act > 0.02f) {
             drawCircle(
-                color = ink.copy(alpha = 0.20f * act * currentFlowAlpha),
+                color = Color.White.copy(alpha = 0.20f * act * currentFlowAlpha),
                 radius = nodeRadius + 1.2.dp.toPx(),
                 center = stageCenter,
                 style = Stroke(width = 2.dp.toPx()),
@@ -857,7 +836,7 @@ private fun DrawScope.drawSignalFlow(
         // D. Precision White Outline Micro-Ring (Crisp hardware boundary)
         val ringAlpha = (0.35f + 0.55f * act * currentFlowAlpha).coerceIn(0f, 1f)
         drawCircle(
-            color = ink.copy(alpha = ringAlpha),
+            color = Color.White.copy(alpha = ringAlpha),
             radius = nodeRadius,
             center = stageCenter,
             style = Stroke(width = 1.dp.toPx()),
@@ -866,7 +845,7 @@ private fun DrawScope.drawSignalFlow(
         // E. High-Luminance Core Edge (When peak active)
         if (currentFlowAlpha > 0f && act > 0.05f) {
             drawCircle(
-                color = ink.copy(alpha = 0.60f * act * currentFlowAlpha),
+                color = Color.White.copy(alpha = 0.60f * act * currentFlowAlpha),
                 radius = nodeRadius,
                 center = stageCenter,
                 style = Stroke(width = 1.5.dp.toPx()),
@@ -923,7 +902,6 @@ private fun PipelineSection(
     content: @Composable () -> Unit,
 ) {
     var iconCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val ink = LocalPipelineInk.current
 
     fun reportCenter(child: LayoutCoordinates?, parent: LayoutCoordinates?) {
         if (child == null || parent == null || !child.isAttached || !parent.isAttached) return
@@ -952,7 +930,7 @@ private fun PipelineSection(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ink,
+                tint = Color.White,
                 modifier = Modifier
                     .size(15.dp)
                     .onGloballyPositioned { coords ->
@@ -982,7 +960,7 @@ private fun PipelineSection(
                     fontWeight = FontWeight.W600,
                     letterSpacing = 0.5.sp,
                 ),
-                color = ink,
+                color = Color.White,
                 modifier = Modifier
                     .padding(top = 3.dp)
                     .graphicsLayer {
@@ -998,17 +976,16 @@ private fun PipelineSection(
 
 @Composable
 private fun PipelineRow(label: String, value: String) {
-    val ink = LocalPipelineInk.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 1.dp),
     ) {
         val text = buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = ink)) {
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color.White)) {
                 append("$label: ")
             }
-            withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = ink.copy(alpha = 0.82f))) {
+            withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = Color.White.copy(alpha = 0.82f))) {
                 append(value)
             }
         }
@@ -1034,12 +1011,8 @@ private fun PipelineSourceStatusRow(
             .padding(vertical = 1.5.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        val ink = LocalPipelineInk.current
-        // The light greens read on the dark card; on a light panel they wash
-        // out, so the panel's dark ink gets the deep ones.
-        val darkInk = ink.luminance() < 0.5f
-        val labelColor = if (isWinner) Color(if (darkInk) 0xFF2E7D32 else 0xFF81C784) else ink
-        val valueColor = if (isWinner) Color(if (darkInk) 0xFF1B5E20 else 0xFFC8E6C9) else ink.copy(alpha = 0.82f)
+        val labelColor = if (isWinner) Color(0xFF81C784) else Color.White
+        val valueColor = if (isWinner) Color(0xFFC8E6C9) else Color.White.copy(alpha = 0.82f)
         val text = buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = labelColor)) {
                 append("$name: ")
@@ -1060,27 +1033,53 @@ private fun PipelineSourceStatusRow(
 
 /** Hairline separator between stages, indented to align with the text column and clear the signal lane. */
 @Composable
-internal fun PipelineRule(
-    modifier: Modifier = Modifier.padding(start = 52.dp, end = 16.dp),
-    color: Color = LocalPipelineInk.current.copy(alpha = 0.14f),
-) {
+internal fun PipelineRule(modifier: Modifier = Modifier.padding(start = 52.dp, end = 16.dp)) {
     Box(
         modifier
             .fillMaxWidth()
             .height(0.5.dp)
-            .background(color),
+            .background(Color.White.copy(alpha = 0.14f)),
     )
+}
+
+/** Full-bleed closing action, [AlertAction]'s shape fixed to this screen's white-on-dark palette. */
+@Composable
+internal fun PipelineDoneAction(label: String, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(ACTION_HEIGHT)
+            .background(
+                if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent,
+            )
+            .clickable(
+                indication = null,
+                interactionSource = interactionSource,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 17.sp,
+                fontWeight = FontWeight.W600,
+            ),
+            color = Color.White,
+        )
+    }
 }
 
 @Composable
 private fun PipelineNote(text: String) {
-    val ink = LocalPipelineInk.current
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall.copy(
             fontSize = 11.sp,
             lineHeight = 14.sp,
-            color = ink.copy(alpha = 0.60f),
+            color = Color.White.copy(alpha = 0.60f),
         ),
         modifier = Modifier
             .fillMaxWidth()
