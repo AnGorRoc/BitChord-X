@@ -190,9 +190,8 @@ fun PlaylistPickerSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                // Nearly full height, like every sheet: under the status bar
-                // with the page dimmed above it, so it reads as a sheet and not
-                // a page.
+                // A bottom modal that stops short of the status bar, so what is
+                // behind still shows above it.
                 .fillMaxHeight(PICKER_HEIGHT_FRACTION)
                 // No dragging the sheet by its content: it took a scroll that
                 // reached the list's top — or one started on the header or
@@ -312,8 +311,8 @@ fun PlaylistPickerSheet(
     }
 }
 
-/** Leaves the status bar and a strip of the dimmed page showing above the sheet, list or form. */
-private const val PICKER_HEIGHT_FRACTION = 0.94f
+/** How much of the screen's height the picker takes: the same whether it shows the list or the form. */
+private const val PICKER_HEIGHT_FRACTION = 0.86f
 
 /** Takes whatever a scroll or fling has left over, so the sheet never sees it. */
 private object SwallowLeftoverScroll : NestedScrollConnection {
