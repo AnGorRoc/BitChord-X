@@ -593,6 +593,16 @@ fun DetailScreen(
     // qualifies and the badge would be decoration rather than information.
     val downloadedTint = palette.accent.takeUnless { page.browseId.startsWith("local:") || page.browseId.startsWith("radio:") }
 
+    // The star on a liked track, as Apple Music marks one in an album or a
+    // playlist. Not in Liked Music itself, or its device and Spotify copies,
+    // where every row is liked and the star would say nothing.
+    val likedTint = palette.accent.takeUnless {
+        page.browseId.removePrefix("VL") == "LM" ||
+            OfflinePlaylists.isLikedPage(page.browseId) ||
+            com.music.bitchord.data.spotify.isSpotifyLikedCopy(page.browseId) ||
+            page.browseId.startsWith("radio:")
+    }
+
     // Animated cover art on the header, the same feature the player has.
     // Albums only: a playlist's artwork is a collage and an artist page's is a
     // photograph, and neither is something a label publishes a canvas for.
@@ -998,6 +1008,7 @@ fun DetailScreen(
                             trackNumber = originalTrackNumbers[song.videoId].takeIf { numbered },
                             subtitleColor = palette.onBackgroundVariant,
                             downloadedTint = downloadedTint,
+                            likedTint = likedTint,
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             activeTint = palette.accent,

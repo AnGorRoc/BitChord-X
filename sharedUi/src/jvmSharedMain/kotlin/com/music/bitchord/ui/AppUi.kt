@@ -43,6 +43,13 @@ interface AppUiHost {
     fun downloadedIds(): Set<String>
 
     /**
+     * Video ids of the tracks the account has liked, for the star on their rows
+     * in an album or a playlist. Empty where the host keeps no ratings.
+     */
+    @Composable
+    fun likedIds(): Set<String> = emptySet()
+
+    /**
      * True while the app is in offline mode (either manually or detected network loss).
      */
     @Composable
