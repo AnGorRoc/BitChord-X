@@ -134,6 +134,8 @@ fun SongActionsMenu(
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Looks a name up in search: what a person in Song Info's credits leads to. Null leaves them plain text. */
+    onSearch: ((String) -> Unit)? = null,
     /** Null hides the heart: the player has one of its own right above this menu. */
     onToggleLike: (() -> Unit)? = null,
     /** Files the playing queue, or the radio it came from, as a new playlist. */
@@ -448,7 +450,13 @@ fun SongActionsMenu(
                                 onBack = { page = MenuPage.Rows },
                             )
                             HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
-                            SongInfoBody(song)
+                            SongInfoBody(
+                                song = song,
+                                accent = palette.accent,
+                                onOpenAlbum = onOpenAlbum,
+                                onOpenArtist = onOpenArtist,
+                                onSearch = onSearch,
+                            )
                         }
                         MenuPage.Credits -> {
                             SleepTimerHeader(

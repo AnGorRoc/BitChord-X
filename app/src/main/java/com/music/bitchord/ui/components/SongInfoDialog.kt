@@ -1,23 +1,19 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
@@ -25,133 +21,49 @@ import com.music.bitchord.data.SongInfo
 import com.music.bitchord.data.SongInfoRepository
 import com.music.bitchord.data.compactCount
 import com.music.bitchord.data.model.Song
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-
-// Body height adapts to the 5 standard rows (measured), so it fits any phone/font like before.
+import com.music.bitchord.ui.icons.SfIcons
 
 /**
- * The shared dialog card ([AlertWindow]): centred title, a pill to close.
+ * Song Info as a page of the track menu, which grows to hold it: the rows and
+ * credits at their full height — the menu scrolls — with a retry in place of
+ * the error when the lookup failed.
  *
- * In a window of its own because it opens from the song actions menu, which
- * can sit inside the player's own window; an in-tree overlay would be drawn
- * underneath it.
+ * What names a place in the app leads there, drawn in [accent]: the artist
+ * and the album open their pages, and every name in the credits is looked up
+ * with [onSearch] — or opens the artist's page, when it is the track's own
+ * artist and the track knows where that is.
  */
 @Composable
-internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
+internal fun SongInfoBody(
+    song: Song,
+    accent: Color,
+    onOpenAlbum: (String) -> Unit,
+    onOpenArtist: (String) -> Unit,
+    onSearch: ((String) -> Unit)?,
+) {
     var retry by remember(song.videoId) { mutableIntStateOf(0) }
     val info by produceState<SongInfo?>(null, song, retry) {
         value = null
         value = SongInfoRepository.load(song)
     }
-    val creditsScroll = rememberScrollState()
-    val onSurface = dialogInk()
-    val surface = dialogCardFill()
-
-    AlertWindow(onDismiss) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(R.string.song_info),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
-                    color = onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = song.title,
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                    color = onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (song.artist.isNotBlank()) {
-                    Text(
-                        text = song.artist,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                        color = onSurface.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+    val openName: ((String) -> Unit)? = run {
+        val artistId = song.artistId
+        when {
+            artistId == null && onSearch == null -> null
+            else -> { name: String ->
+                if (artistId != null && name.equals(song.artist, ignoreCase = true)) {
+                    onOpenArtist(artistId)
+                } else {
+                    onSearch?.invoke(name)
                 }
             }
-
-            AlertRule()
-            SubcomposeLayout(Modifier.fillMaxWidth()) { constraints ->
-                val rowsHeight = subcompose("rows") { SongInfoStandardRows(info, song) }
-                    .first().measure(constraints).height
-                val body = subcompose("content") {
-                    Box(Modifier.fillMaxWidth().height(rowsHeight.toDp())) {
-                        Column(
-                            Modifier
-                                .fillMaxSize()
-                                .verticalScroll(creditsScroll)
-                                .drawWithContent {
-                                    drawContent()
-                                    if (creditsScroll.canScrollForward) {
-                                        drawRect(
-                                            Brush.verticalGradient(
-                                                0f to Color.Transparent,
-                                                1f to surface,
-                                                startY = size.height - 28.dp.toPx(),
-                                                endY = size.height,
-                                            )
-                                        )
-                                    }
-                                },
-                        ) {
-                            SongInfoStandardRows(info, song)
-                            info?.credits?.takeIf { it.isNotEmpty() }?.forEach { credit ->
-                                AlertRule(Modifier.padding(start = 16.dp))
-                                SongInfoCreditRow(role = credit.role, names = credit.text)
-                            }
-                            if (info?.failed == true) {
-                                Text(
-                                    text = stringResource(R.string.song_info_error),
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    }
-                }.first().measure(Constraints.fixed(constraints.maxWidth, rowsHeight))
-                layout(constraints.maxWidth, rowsHeight) { body.place(0, 0) }
-            }
-
-            AlertRule()
-            if (info?.failed == true) {
-                AlertAction(label = stringResource(R.string.song_info_retry), emphasised = false, onClick = { retry++ })
-                AlertRule()
-            }
-            AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)
-            Spacer(Modifier.height(6.dp))
-    }
-}
-
-/**
- * Song Info as a page of the track menu, which grows to hold it: the same
- * rows and credits as the card, at their full height — the menu scrolls —
- * with a retry in place of the error when the lookup failed.
- */
-@Composable
-internal fun SongInfoBody(song: Song) {
-    var retry by remember(song.videoId) { mutableIntStateOf(0) }
-    val info by produceState<SongInfo?>(null, song, retry) {
-        value = null
-        value = SongInfoRepository.load(song)
+        }
     }
     Column(Modifier.fillMaxWidth()) {
-        SongInfoStandardRows(info, song)
+        SongInfoStandardRows(info, song, accent, onOpenAlbum, onOpenArtist)
         info?.credits?.takeIf { it.isNotEmpty() }?.forEach { credit ->
             AlertRule(Modifier.padding(start = 16.dp))
-            SongInfoCreditRow(role = credit.role, names = credit.text)
+            SongInfoCreditRow(role = credit.role, names = credit.names, accent = accent, onName = openName)
         }
         if (info?.failed == true) {
             AlertRule()
@@ -161,34 +73,60 @@ internal fun SongInfoBody(song: Song) {
 }
 
 @Composable
-private fun SongInfoStandardRows(info: SongInfo?, song: Song) {
+private fun SongInfoStandardRows(
+    info: SongInfo?,
+    song: Song,
+    accent: Color,
+    onOpenAlbum: (String) -> Unit,
+    onOpenArtist: (String) -> Unit,
+) {
     val unavailable = stringResource(R.string.song_info_unavailable)
-    val rows = listOf(
-        R.string.song_info_album to (info?.album ?: song.albumName),
-        R.string.song_info_release_date to (info?.releaseDate ?: info?.releaseYear),
-        R.string.song_info_views to info?.views?.let(::compactCount),
-        R.string.song_info_likes to info?.likes,
-        R.string.song_info_comments to info?.comments,
-    )
     Column {
-        rows.forEachIndexed { index, (label, value) ->
-            if (index > 0) AlertRule(Modifier.padding(start = 16.dp))
+        if (song.artist.isNotBlank()) {
+            SongInfoRow(
+                label = stringResource(R.string.artist),
+                value = song.artist,
+                accent = accent,
+                onClick = song.artistId?.let { id -> { onOpenArtist(id) } },
+            )
+            AlertRule(Modifier.padding(start = 16.dp))
+        }
+        SongInfoRow(
+            label = stringResource(R.string.song_info_album),
+            value = (info?.album ?: song.albumName) ?: unavailable.takeIf { info != null },
+            accent = accent,
+            onClick = song.albumId?.let { id -> { onOpenAlbum(id) } },
+        )
+        val rest = listOf(
+            R.string.song_info_release_date to (info?.releaseDate ?: info?.releaseYear),
+            R.string.song_info_views to info?.views?.let(::compactCount),
+            R.string.song_info_likes to info?.likes,
+            R.string.song_info_comments to info?.comments,
+        )
+        rest.forEach { (label, value) ->
+            AlertRule(Modifier.padding(start = 16.dp))
             SongInfoRow(
                 label = stringResource(label),
                 value = value ?: unavailable.takeIf { info != null },
+                accent = accent,
             )
         }
     }
 }
 
-/** Label on the left, value on the right; a small spinner stands in for the value while it loads. */
+/**
+ * Label on the left, value on the right; a small spinner stands in for the
+ * value while it loads. With [onClick] the whole row is the link: its value in
+ * [accent], a chevron after it.
+ */
 @Composable
-private fun SongInfoRow(label: String, value: String?) {
-    val isDarkDialog = MaterialTheme.colorScheme.background.luminance() < 0.5f
+private fun SongInfoRow(label: String, value: String?, accent: Color, onClick: (() -> Unit)? = null) {
     val onSurface = dialogInk()
+    val link = onClick != null && value != null
     Row(
         Modifier
             .fillMaxWidth()
+            .then(if (link) Modifier.clickable(onClick = onClick!!) else Modifier)
             .heightIn(min = ACTION_HEIGHT)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -210,16 +148,29 @@ private fun SongInfoRow(label: String, value: String?) {
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
-                    color = onSurface,
+                    color = if (link) accent else onSurface,
                     textAlign = TextAlign.End,
                 )
             }
         }
+        if (link) {
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                SfIcons.ChevronRight,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(13.dp),
+            )
+        }
     }
 }
 
+/**
+ * A role, then its names as they were credited, comma-separated. With [onName]
+ * each name is a link of its own, in [accent].
+ */
 @Composable
-private fun SongInfoCreditRow(role: String, names: String) {
+private fun SongInfoCreditRow(role: String, names: List<String>, accent: Color, onName: ((String) -> Unit)?) {
     val onSurface = dialogInk()
     Column(
         Modifier
@@ -231,8 +182,21 @@ private fun SongInfoCreditRow(role: String, names: String) {
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
             color = onSurface.copy(alpha = 0.6f),
         )
+        val text = if (onName == null) {
+            buildAnnotatedString { append(names.joinToString(", ")) }
+        } else {
+            val styles = TextLinkStyles(style = SpanStyle(color = accent))
+            buildAnnotatedString {
+                names.forEachIndexed { index, name ->
+                    if (index > 0) append(", ")
+                    withLink(LinkAnnotation.Clickable(tag = name, styles = styles) { onName(name) }) {
+                        append(name)
+                    }
+                }
+            }
+        }
         Text(
-            text = names,
+            text = text,
             modifier = Modifier.padding(top = 2.dp),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
             color = onSurface,

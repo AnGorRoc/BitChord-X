@@ -5603,6 +5603,15 @@ private fun BitChordApp(
                 onOpenArtist = { id ->
                     openPage(id, song.artist, context.getString(R.string.artist), BrowseType.ARTIST)
                 },
+                // A name out of Song Info's credits carries no page of its own,
+                // so it is looked for, the player taken down as [openPage] does.
+                onSearch = { query ->
+                    songActions = null
+                    dismissPlayer()
+                    navigator.clear()
+                    selectedTab = TAB_SEARCH
+                    viewModel.searchFor(query)
+                },
                 // The player backfills its own track; any other row is
                 // looked up as the menu opens — see `needsLinks` above.
                 resolvingLinks = if (fromPlayer) linksLoading else needsLinks && menuLinksLoading,

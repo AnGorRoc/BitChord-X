@@ -619,8 +619,15 @@ fun <T : Any> IosMenuPopover(
         val shadowPlate = measurables[1].measure(Constraints.fixed(panel.width, panel.height))
         val anchorBounds = menuAnchor?.translate(-overlayOffset)
         val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
-        val panelX = (right - panel.width)
+        val anchoredX = (right - panel.width)
             .coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
+        // A page (Song Info, Credits) is read rather than picked from, so the
+        // panel ends centred on the screen: it slides there as it widens, in
+        // step with the width, instead of growing leftwards off the ⋯ and
+        // settling hard against one edge.
+        val pageness = ((panelWidthDp - IosMenuWidth) / (IosMenuPageWidth - IosMenuWidth)).coerceIn(0f, 1f)
+        val centredX = (width - panel.width) / 2
+        val panelX = lerp(anchoredX.toFloat(), centredX.toFloat(), pageness).roundToInt()
         val lowest = (bottom - panel.height).coerceAtLeast(top)
         val hangsDown = anchorBounds != null && anchorBounds.center.y < height / 2f
         val panelY = if (hangsDown) anchorBounds.top.roundToInt().coerceIn(top, lowest) else lowest
