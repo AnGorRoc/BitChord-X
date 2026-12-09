@@ -2076,4 +2076,20 @@
     <string name="color_theme_sample_row">אקולייזר</string>
     <string name="full_screen_detail_cover">עטיפת אלבום/פלייליסט במסך מלא</string>
     <string name="full_screen_detail_cover_subtitle">מותח את עטיפות האלבומים והפלייליסטים עד לקצוות העמוד במקום מסגרת מרובעת</string>
+    <string name="music_haptics">רטט עם המוזיקה</string>
+    <string name="music_haptics_subtitle">הטלפון רוטט לפי הקצב: הבס כרעם, המכות כהקשות. מושהה במצב שקט.</string>
+    <string name="music_haptics_intensity">עוצמה</string>
+    <string name="music_haptics_sensitivity">רגישות</string>
+    <string name="music_haptics_sensitivity_subtitle">גבוהה יותר קולטת מקצבים עדינים יותר</string>
+    <string name="music_haptics_mode">לעקוב אחרי</string>
+    <string name="music_haptics_mode_all">הכול</string>
+    <string name="music_haptics_mode_percussion">כלי הקשה</string>
+    <string name="music_haptics_mode_melody">מלודיה</string>
+    <string name="music_haptics_mode_all_subtitle">הבס כרעם, מכות חדות כהקשות</string>
+    <string name="music_haptics_mode_percussion_subtitle">מסמן את הקצב: תוף בס, 808, סנר והיי-האט, כל אחד בנפרד</string>
+    <string name="music_haptics_mode_melody_subtitle">עוקב אחרי סינתים, פסנתרים, גיטרות וקולות, עם הקשה בכל צליל חדש</string>
+    <string name="music_haptics_kick">תוף בס</string>
+    <string name="music_haptics_808">808 ובס</string>
+    <string name="music_haptics_snare">סנר ומחיאות כפיים</string>
+    <string name="music_haptics_hats">היי-האט</string>
 </resources>

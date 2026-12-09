@@ -2046,4 +2046,20 @@
     <string name="color_theme_sample_row">均衡器</string>
     <string name="full_screen_detail_cover">專輯/播放清單全螢幕封面</string>
     <string name="full_screen_detail_cover_subtitle">將專輯和播放清單封面延伸至頁面邊緣，而非方形邊框</string>
+    <string name="music_haptics">隨音樂震動</string>
+    <string name="music_haptics_subtitle">手機隨節拍震動：低音為持續震動，敲擊為輕觸。靜音模式下暫停。</string>
+    <string name="music_haptics_intensity">強度</string>
+    <string name="music_haptics_sensitivity">靈敏度</string>
+    <string name="music_haptics_sensitivity_subtitle">越高越能捕捉較輕的節拍</string>
+    <string name="music_haptics_mode">跟隨</string>
+    <string name="music_haptics_mode_all">全部</string>
+    <string name="music_haptics_mode_percussion">打擊樂</string>
+    <string name="music_haptics_mode_melody">旋律</string>
+    <string name="music_haptics_mode_all_subtitle">低音為持續震動，清脆的敲擊為輕觸</string>
+    <string name="music_haptics_mode_percussion_subtitle">標記節奏：大鼓、808、小鼓和腳踏鈸，各自獨立</string>
+    <string name="music_haptics_mode_melody_subtitle">跟隨合成器、鋼琴、吉他和人聲，每個新音符輕觸一下</string>
+    <string name="music_haptics_kick">大鼓</string>
+    <string name="music_haptics_808">808 和貝斯</string>
+    <string name="music_haptics_snare">小鼓和拍手</string>
+    <string name="music_haptics_hats">腳踏鈸</string>
 </resources>

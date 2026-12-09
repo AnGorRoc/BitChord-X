@@ -1992,4 +1992,20 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="color_theme_sample_row">Bộ chỉnh âm</string>
     <string name="full_screen_detail_cover">Ảnh bìa toàn màn hình cho album/danh sách phát</string>
     <string name="full_screen_detail_cover_subtitle">Mở rộng ảnh bìa album và danh sách phát ra các cạnh của trang thay vì khung vuông</string>
+    <string name="music_haptics">Rung theo nhạc</string>
+    <string name="music_haptics_subtitle">Điện thoại rung theo nhịp: tiếng bass thành rung kéo dài, tiếng gõ thành chạm nhẹ. Tạm dừng ở chế độ im lặng.</string>
+    <string name="music_haptics_intensity">Cường độ</string>
+    <string name="music_haptics_sensitivity">Độ nhạy</string>
+    <string name="music_haptics_sensitivity_subtitle">Cao hơn sẽ bắt được các nhịp nhẹ hơn</string>
+    <string name="music_haptics_mode">Theo</string>
+    <string name="music_haptics_mode_all">Tất cả</string>
+    <string name="music_haptics_mode_percussion">Bộ gõ</string>
+    <string name="music_haptics_mode_melody">Giai điệu</string>
+    <string name="music_haptics_mode_all_subtitle">Bass thành rung kéo dài, tiếng gõ rõ thành chạm nhẹ</string>
+    <string name="music_haptics_mode_percussion_subtitle">Đánh dấu nhịp: trống kick, 808, snare và hi-hat, mỗi loại riêng</string>
+    <string name="music_haptics_mode_melody_subtitle">Theo synth, piano, guitar và giọng hát, chạm nhẹ ở mỗi nốt mới</string>
+    <string name="music_haptics_kick">Trống kick</string>
+    <string name="music_haptics_808">808 và bass</string>
+    <string name="music_haptics_snare">Snare và vỗ tay</string>
+    <string name="music_haptics_hats">Hi-hat</string>
 </resources>

@@ -2071,4 +2071,20 @@
     <string name="color_theme_sample_row">Égaliseur</string>
     <string name="full_screen_detail_cover">Pochette plein écran sur album/playlist</string>
     <string name="full_screen_detail_cover_subtitle">Étend les pochettes d\'albums et de playlists jusqu\'aux bords de la page au lieu d\'un cadre carré</string>
+    <string name="music_haptics">Vibrer avec la musique</string>
+    <string name="music_haptics_subtitle">Le téléphone vibre au rythme : les basses en grondement, les frappes en petits coups. En pause en mode silencieux.</string>
+    <string name="music_haptics_intensity">Intensité</string>
+    <string name="music_haptics_sensitivity">Sensibilité</string>
+    <string name="music_haptics_sensitivity_subtitle">Plus élevée, elle capte les temps plus doux</string>
+    <string name="music_haptics_mode">Suivre</string>
+    <string name="music_haptics_mode_all">Tout</string>
+    <string name="music_haptics_mode_percussion">Percussions</string>
+    <string name="music_haptics_mode_melody">Mélodie</string>
+    <string name="music_haptics_mode_all_subtitle">Les basses en grondement, les frappes claires en petits coups</string>
+    <string name="music_haptics_mode_percussion_subtitle">Marque le rythme : grosse caisse, 808, caisse claire et charleston, chacun séparément</string>
+    <string name="music_haptics_mode_melody_subtitle">Suit les synthés, pianos, guitares et voix, avec un petit coup à chaque nouvelle note</string>
+    <string name="music_haptics_kick">Grosse caisse</string>
+    <string name="music_haptics_808">808 et basse</string>
+    <string name="music_haptics_snare">Caisse claire et clap</string>
+    <string name="music_haptics_hats">Charleston</string>
 </resources>

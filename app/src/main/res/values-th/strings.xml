@@ -2052,4 +2052,20 @@
     <string name="color_theme_sample_row">อีควอไลเซอร์</string>
     <string name="full_screen_detail_cover">ปกอัลบั้ม/เพลย์ลิสต์เต็มจอ</string>
     <string name="full_screen_detail_cover_subtitle">ขยายปกอัลบั้มและเพลย์ลิสต์จนสุดขอบหน้าแทนกรอบสี่เหลี่ยมจัตุรัส</string>
+    <string name="music_haptics">สั่นตามเพลง</string>
+    <string name="music_haptics_subtitle">โทรศัพท์สั่นตามจังหวะ: เสียงเบสเป็นการสั่นต่อเนื่อง เสียงกระแทกเป็นการแตะสั้นๆ หยุดในโหมดเงียบ</string>
+    <string name="music_haptics_intensity">ความแรง</string>
+    <string name="music_haptics_sensitivity">ความไว</string>
+    <string name="music_haptics_sensitivity_subtitle">ยิ่งสูงยิ่งจับจังหวะที่เบาได้</string>
+    <string name="music_haptics_mode">ติดตาม</string>
+    <string name="music_haptics_mode_all">ทั้งหมด</string>
+    <string name="music_haptics_mode_percussion">เครื่องเคาะ</string>
+    <string name="music_haptics_mode_melody">ทำนอง</string>
+    <string name="music_haptics_mode_all_subtitle">เสียงเบสเป็นการสั่นต่อเนื่อง เสียงกระแทกชัดๆ เป็นการแตะ</string>
+    <string name="music_haptics_mode_percussion_subtitle">ให้จังหวะ: กลองเบส 808 สแนร์ และไฮแฮต แยกกันแต่ละอย่าง</string>
+    <string name="music_haptics_mode_melody_subtitle">ตามซินธ์ เปียโน กีตาร์ และเสียงร้อง แตะหนึ่งครั้งในแต่ละโน้ตใหม่</string>
+    <string name="music_haptics_kick">กลองเบส</string>
+    <string name="music_haptics_808">808 และเบส</string>
+    <string name="music_haptics_snare">สแนร์และเสียงปรบมือ</string>
+    <string name="music_haptics_hats">ไฮแฮต</string>
 </resources>

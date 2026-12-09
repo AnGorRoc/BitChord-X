@@ -2027,4 +2027,20 @@
     <string name="color_theme_sample_row">Ekolayzır</string>
     <string name="full_screen_detail_cover">Tam ekran albüm/çalma listesi kapağı</string>
     <string name="full_screen_detail_cover_subtitle">Albüm ve çalma listesi kapaklarını kare çerçeve yerine sayfanın kenarlarına kadar uzatır</string>
+    <string name="music_haptics">Müzikle titret</string>
+    <string name="music_haptics_subtitle">Telefon ritme göre titrer: bas uğultu, vuruşlar kısa dokunuş olarak. Sessiz modda durur.</string>
+    <string name="music_haptics_intensity">Yoğunluk</string>
+    <string name="music_haptics_sensitivity">Hassasiyet</string>
+    <string name="music_haptics_sensitivity_subtitle">Yüksek olunca daha yumuşak vuruşları da yakalar</string>
+    <string name="music_haptics_mode">Takip et</string>
+    <string name="music_haptics_mode_all">Tümü</string>
+    <string name="music_haptics_mode_percussion">Perküsyon</string>
+    <string name="music_haptics_mode_melody">Melodi</string>
+    <string name="music_haptics_mode_all_subtitle">Bas uğultu, net vuruşlar dokunuş olarak</string>
+    <string name="music_haptics_mode_percussion_subtitle">Ritmi işaretler: kick, 808, trampet ve hi-hat, her biri ayrı</string>
+    <string name="music_haptics_mode_melody_subtitle">Synth, piyano, gitar ve vokalleri takip eder, her yeni notada bir dokunuş</string>
+    <string name="music_haptics_kick">Kick</string>
+    <string name="music_haptics_808">808 ve bas</string>
+    <string name="music_haptics_snare">Trampet ve el çırpma</string>
+    <string name="music_haptics_hats">Hi-hat</string>
 </resources>

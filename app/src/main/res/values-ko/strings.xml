@@ -1905,4 +1905,20 @@
     <string name="color_theme_sample_row">이퀄라이저</string>
     <string name="full_screen_detail_cover">앨범/플레이리스트 전체화면 커버</string>
     <string name="full_screen_detail_cover_subtitle">정사각형 액자 대신 페이지 가장자리까지 커버를 확장합니다</string>
+    <string name="music_haptics">음악에 맞춰 진동</string>
+    <string name="music_haptics_subtitle">휴대폰이 박자에 맞춰 진동합니다. 저음은 울림으로, 타격음은 짧은 탭으로. 무음 모드에서는 멈춥니다.</string>
+    <string name="music_haptics_intensity">강도</string>
+    <string name="music_haptics_sensitivity">감도</string>
+    <string name="music_haptics_sensitivity_subtitle">높을수록 약한 박자도 잡아냅니다</string>
+    <string name="music_haptics_mode">따라가기</string>
+    <string name="music_haptics_mode_all">전체</string>
+    <string name="music_haptics_mode_percussion">타악기</string>
+    <string name="music_haptics_mode_melody">멜로디</string>
+    <string name="music_haptics_mode_all_subtitle">저음은 울림으로, 선명한 타격음은 탭으로</string>
+    <string name="music_haptics_mode_percussion_subtitle">킥, 808, 스네어, 하이햇을 각각 따로 리듬으로 표시합니다</string>
+    <string name="music_haptics_mode_melody_subtitle">신스, 피아노, 기타, 보컬을 따라가며 새 음마다 탭합니다</string>
+    <string name="music_haptics_kick">킥</string>
+    <string name="music_haptics_808">808 및 베이스</string>
+    <string name="music_haptics_snare">스네어 및 박수</string>
+    <string name="music_haptics_hats">하이햇</string>
 </resources>

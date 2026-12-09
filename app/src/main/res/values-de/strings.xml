@@ -2070,4 +2070,20 @@
     <string name="color_theme_sample_row">Equalizer</string>
     <string name="full_screen_detail_cover">Vollbild-Cover bei Alben/Playlists</string>
     <string name="full_screen_detail_cover_subtitle">Zieht Album- und Playlist-Cover bis an die Seitenränder statt sie gerahmt darzustellen</string>
+    <string name="music_haptics">Mit der Musik vibrieren</string>
+    <string name="music_haptics_subtitle">Das Handy vibriert im Takt: Bässe als Grollen, Schläge als kurze Impulse. Pausiert im Lautlos-Modus.</string>
+    <string name="music_haptics_intensity">Intensität</string>
+    <string name="music_haptics_sensitivity">Empfindlichkeit</string>
+    <string name="music_haptics_sensitivity_subtitle">Höher erfasst auch leisere Schläge</string>
+    <string name="music_haptics_mode">Folgen</string>
+    <string name="music_haptics_mode_all">Alles</string>
+    <string name="music_haptics_mode_percussion">Percussion</string>
+    <string name="music_haptics_mode_melody">Melodie</string>
+    <string name="music_haptics_mode_all_subtitle">Bässe als Grollen, helle Schläge als kurze Impulse</string>
+    <string name="music_haptics_mode_percussion_subtitle">Markiert den Takt: Kick, 808, Snare und Hi-Hats, jeweils einzeln</string>
+    <string name="music_haptics_mode_melody_subtitle">Folgt Synths, Klavieren, Gitarren und Stimmen, mit einem Impuls bei jeder neuen Note</string>
+    <string name="music_haptics_kick">Kick</string>
+    <string name="music_haptics_808">808 und Bass</string>
+    <string name="music_haptics_snare">Snare und Claps</string>
+    <string name="music_haptics_hats">Hi-Hats</string>
 </resources>

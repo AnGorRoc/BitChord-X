@@ -2070,4 +2070,20 @@
     <string name="color_theme_sample_row">इक्वलाइज़र</string>
     <string name="full_screen_detail_cover">फ़ुल-स्क्रीन एल्बम/प्लेलिस्ट कवर</string>
     <string name="full_screen_detail_cover_subtitle">चौकोर फ़्रेम के बजाय एल्बम और प्लेलिस्ट कवर को पेज के किनारों तक ले जाता है</string>
+    <string name="music_haptics">संगीत के साथ वाइब्रेट करें</string>
+    <string name="music_haptics_subtitle">फ़ोन ताल पर वाइब्रेट करता है: बेस गड़गड़ाहट की तरह, थाप हल्के टैप की तरह। साइलेंट मोड में रुक जाता है।</string>
+    <string name="music_haptics_intensity">तीव्रता</string>
+    <string name="music_haptics_sensitivity">संवेदनशीलता</string>
+    <string name="music_haptics_sensitivity_subtitle">ज़्यादा होने पर हल्की थाप भी पकड़ता है</string>
+    <string name="music_haptics_mode">किसके साथ</string>
+    <string name="music_haptics_mode_all">सब कुछ</string>
+    <string name="music_haptics_mode_percussion">परकशन</string>
+    <string name="music_haptics_mode_melody">मेलोडी</string>
+    <string name="music_haptics_mode_all_subtitle">बेस गड़गड़ाहट की तरह, तेज़ थाप टैप की तरह</string>
+    <string name="music_haptics_mode_percussion_subtitle">ताल दिखाता है: किक, 808, स्नेयर और हाई-हैट, हर एक अलग से</string>
+    <string name="music_haptics_mode_melody_subtitle">सिंथ, पियानो, गिटार और आवाज़ों के साथ चलता है, हर नए सुर पर एक टैप</string>
+    <string name="music_haptics_kick">किक</string>
+    <string name="music_haptics_808">808 और बेस</string>
+    <string name="music_haptics_snare">स्नेयर और ताली</string>
+    <string name="music_haptics_hats">हाई-हैट</string>
 </resources>

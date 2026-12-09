@@ -2105,4 +2105,20 @@
     <string name="color_theme_sample_row">Эквалайзер</string>
     <string name="full_screen_detail_cover">Полноэкранная обложка альбома/плейлиста</string>
     <string name="full_screen_detail_cover_subtitle">Растягивает обложки альбомов и плейлистов до краёв страницы вместо квадратной рамки</string>
+    <string name="music_haptics">Вибрация под музыку</string>
+    <string name="music_haptics_subtitle">Телефон вибрирует в такт: бас — гулом, удары — короткими толчками. Пауза в беззвучном режиме.</string>
+    <string name="music_haptics_intensity">Интенсивность</string>
+    <string name="music_haptics_sensitivity">Чувствительность</string>
+    <string name="music_haptics_sensitivity_subtitle">Чем выше, тем больше тихих ударов</string>
+    <string name="music_haptics_mode">Следовать</string>
+    <string name="music_haptics_mode_all">Всё</string>
+    <string name="music_haptics_mode_percussion">Ударные</string>
+    <string name="music_haptics_mode_melody">Мелодия</string>
+    <string name="music_haptics_mode_all_subtitle">Бас — гулом, чёткие удары — толчками</string>
+    <string name="music_haptics_mode_percussion_subtitle">Отмечает ритм: бочка, 808, малый барабан и хай-хэты, каждый отдельно</string>
+    <string name="music_haptics_mode_melody_subtitle">Следует за синтезаторами, фортепиано, гитарами и голосами, толчок на каждой новой ноте</string>
+    <string name="music_haptics_kick">Бочка</string>
+    <string name="music_haptics_808">808 и бас</string>
+    <string name="music_haptics_snare">Малый барабан и хлопки</string>
+    <string name="music_haptics_hats">Хай-хэты</string>
 </resources>

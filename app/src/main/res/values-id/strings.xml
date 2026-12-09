@@ -2046,4 +2046,20 @@
     <string name="color_theme_sample_row">Equalizer</string>
     <string name="full_screen_detail_cover">Sampul layar penuh untuk album/playlist</string>
     <string name="full_screen_detail_cover_subtitle">Memperluas sampul album dan playlist hingga tepi halaman alih-alih bingkai persegi</string>
+    <string name="music_haptics">Bergetar mengikuti musik</string>
+    <string name="music_haptics_subtitle">Ponsel bergetar mengikuti irama: bass sebagai dengung, pukulan sebagai ketukan. Berhenti saat mode senyap.</string>
+    <string name="music_haptics_intensity">Intensitas</string>
+    <string name="music_haptics_sensitivity">Sensitivitas</string>
+    <string name="music_haptics_sensitivity_subtitle">Lebih tinggi menangkap ketukan yang lebih lembut</string>
+    <string name="music_haptics_mode">Ikuti</string>
+    <string name="music_haptics_mode_all">Semua</string>
+    <string name="music_haptics_mode_percussion">Perkusi</string>
+    <string name="music_haptics_mode_melody">Melodi</string>
+    <string name="music_haptics_mode_all_subtitle">Bass sebagai dengung, pukulan tajam sebagai ketukan</string>
+    <string name="music_haptics_mode_percussion_subtitle">Menandai irama: kick, 808, snare, dan hi-hat, masing-masing terpisah</string>
+    <string name="music_haptics_mode_melody_subtitle">Mengikuti synth, piano, gitar, dan vokal, dengan ketukan di setiap nada baru</string>
+    <string name="music_haptics_kick">Kick</string>
+    <string name="music_haptics_808">808 dan bass</string>
+    <string name="music_haptics_snare">Snare dan tepuk tangan</string>
+    <string name="music_haptics_hats">Hi-hat</string>
 </resources>

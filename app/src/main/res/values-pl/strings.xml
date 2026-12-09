@@ -2116,4 +2116,20 @@
     <string name="color_theme_sample_row">Equalizer</string>
     <string name="full_screen_detail_cover">Pełnoekranowa okładka albumu/playlisty</string>
     <string name="full_screen_detail_cover_subtitle">Rozciąga okładki albumów i playlist do krawędzi strony zamiast kwadratowej ramki</string>
+    <string name="music_haptics">Wibruj z muzyką</string>
+    <string name="music_haptics_subtitle">Telefon wibruje w rytm: bas jako dudnienie, uderzenia jako stuknięcia. Wstrzymane w trybie cichym.</string>
+    <string name="music_haptics_intensity">Intensywność</string>
+    <string name="music_haptics_sensitivity">Czułość</string>
+    <string name="music_haptics_sensitivity_subtitle">Wyższa wyłapuje cichsze uderzenia</string>
+    <string name="music_haptics_mode">Śledź</string>
+    <string name="music_haptics_mode_all">Wszystko</string>
+    <string name="music_haptics_mode_percussion">Perkusja</string>
+    <string name="music_haptics_mode_melody">Melodia</string>
+    <string name="music_haptics_mode_all_subtitle">Bas jako dudnienie, wyraźne uderzenia jako stuknięcia</string>
+    <string name="music_haptics_mode_percussion_subtitle">Wyznacza rytm: stopa, 808, werbel i hi-haty, każde osobno</string>
+    <string name="music_haptics_mode_melody_subtitle">Śledzi syntezatory, pianina, gitary i głosy, ze stuknięciem przy każdej nowej nucie</string>
+    <string name="music_haptics_kick">Stopa</string>
+    <string name="music_haptics_808">808 i bas</string>
+    <string name="music_haptics_snare">Werbel i klaśnięcia</string>
+    <string name="music_haptics_hats">Hi-haty</string>
 </resources>

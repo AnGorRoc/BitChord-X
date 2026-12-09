@@ -2047,4 +2047,20 @@
     <string name="color_theme_sample_row">イコライザー</string>
     <string name="full_screen_detail_cover">アルバム／プレイリストの全画面カバー</string>
     <string name="full_screen_detail_cover_subtitle">正方形の枠ではなくページの端までカバーアートを広げます</string>
+    <string name="music_haptics">音楽に合わせて振動</string>
+    <string name="music_haptics_subtitle">ビートに合わせて振動します。低音はうなり、打撃音は短いタップに。マナーモード中は停止します。</string>
+    <string name="music_haptics_intensity">強さ</string>
+    <string name="music_haptics_sensitivity">感度</string>
+    <string name="music_haptics_sensitivity_subtitle">高くすると弱いビートも拾います</string>
+    <string name="music_haptics_mode">対象</string>
+    <string name="music_haptics_mode_all">すべて</string>
+    <string name="music_haptics_mode_percussion">パーカッション</string>
+    <string name="music_haptics_mode_melody">メロディ</string>
+    <string name="music_haptics_mode_all_subtitle">低音はうなり、はっきりした打撃音はタップに</string>
+    <string name="music_haptics_mode_percussion_subtitle">キック、808、スネア、ハイハットをそれぞれ個別にリズムとして刻みます</string>
+    <string name="music_haptics_mode_melody_subtitle">シンセ、ピアノ、ギター、ボーカルに合わせ、新しい音ごとにタップします</string>
+    <string name="music_haptics_kick">キック</string>
+    <string name="music_haptics_808">808とベース</string>
+    <string name="music_haptics_snare">スネアとクラップ</string>
+    <string name="music_haptics_hats">ハイハット</string>
 </resources>

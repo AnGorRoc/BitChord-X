@@ -2075,4 +2075,20 @@
     <string name="color_theme_sample_row">Equalizador</string>
     <string name="full_screen_detail_cover">Capa em tela cheia em álbum/playlist</string>
     <string name="full_screen_detail_cover_subtitle">Estende as capas de álbuns e playlists até as bordas da página em vez de uma moldura quadrada</string>
+    <string name="music_haptics">Vibrar com a música</string>
+    <string name="music_haptics_subtitle">O celular vibra no ritmo: graves como um ronco, batidas como toques. Pausa no modo silencioso.</string>
+    <string name="music_haptics_intensity">Intensidade</string>
+    <string name="music_haptics_sensitivity">Sensibilidade</string>
+    <string name="music_haptics_sensitivity_subtitle">Mais alta capta batidas mais suaves</string>
+    <string name="music_haptics_mode">Seguir</string>
+    <string name="music_haptics_mode_all">Tudo</string>
+    <string name="music_haptics_mode_percussion">Percussão</string>
+    <string name="music_haptics_mode_melody">Melodia</string>
+    <string name="music_haptics_mode_all_subtitle">Graves como um ronco, batidas nítidas como toques</string>
+    <string name="music_haptics_mode_percussion_subtitle">Marca o ritmo: bumbo, 808, caixa e chimbal, cada um separado</string>
+    <string name="music_haptics_mode_melody_subtitle">Segue sintetizadores, pianos, guitarras e vozes, com um toque a cada nova nota</string>
+    <string name="music_haptics_kick">Bumbo</string>
+    <string name="music_haptics_808">808 e baixo</string>
+    <string name="music_haptics_snare">Caixa e palmas</string>
+    <string name="music_haptics_hats">Chimbal</string>
 </resources>
