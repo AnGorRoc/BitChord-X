@@ -1283,19 +1283,6 @@ fun NowPlayingScreen(
     val onVolumeChange: (Float) -> Unit = volume::drag
     val onVolumeChangeFinished: () -> Unit = volume::release
 
-    // Shuffle, repeat, autoplay and Automix: at the top of the queue, under the
-    // playing song, rather than swapped into the bottom capsule.
-    val queueModes: @Composable () -> Unit = {
-        QueueModesRow(
-            shuffleEnabled = shuffleEnabled,
-            repeatMode = repeatMode,
-            autoplayEnabled = autoplayEnabled,
-            onToggleShuffle = onToggleShuffle,
-            onCycleRepeat = onCycleRepeat,
-            onToggleAutoplay = onToggleAutoplay,
-        )
-    }
-
     // Lyrics, output and queue, with the output name under them — the row both
     // layouts end on, and the only thing in the landscape player's left column
     // besides the sleeve.
@@ -1303,8 +1290,14 @@ fun NowPlayingScreen(
         PlayerActionRow(
             lyricsOpen = lyricsOpen,
             queueOpen = queueOpen,
+            shuffleEnabled = shuffleEnabled,
+            repeatMode = repeatMode,
+            autoplayEnabled = autoplayEnabled,
             onToggleLyrics = toggleLyrics,
             onToggleQueue = toggleQueue,
+            onToggleShuffle = onToggleShuffle,
+            onCycleRepeat = onCycleRepeat,
+            onToggleAutoplay = onToggleAutoplay,
             onOpenOutput = openAudioOutput,
             onOpenListenTogetherMembers = openListenTogetherMembers,
         )
@@ -2014,7 +2007,6 @@ fun NowPlayingScreen(
                             onRemoveSelected = onQueueRemoveEntries,
                             onAddAllToPlaylist = onQueueAddAllToPlaylist,
                             onDragActiveChange = onQueueDragActiveChange,
-                            modesRow = queueModes,
                             modifier = Modifier.fillMaxSize(),
                         )
                     },
@@ -3807,7 +3799,6 @@ fun NowPlayingScreen(
                                     onAddAllToPlaylist = onQueueAddAllToPlaylist,
                                     onDragActiveChange = onQueueDragActiveChange,
                                     collapsePlayerOnScroll = true,
-                                    modesRow = queueModes,
                                     onRevealPlayer = { if (!queueSelection.active) queueControlsOpen = true },
                                     onHidePlayer = { queueControlsOpen = false },
                                     modifier = Modifier.weight(1f),

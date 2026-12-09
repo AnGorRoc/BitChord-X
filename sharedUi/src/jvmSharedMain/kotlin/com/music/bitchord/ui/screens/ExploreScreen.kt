@@ -332,8 +332,11 @@ fun ExploreScreen(
 
     // Modal Sheet de Opciones de Tendencias y Selección de País
     if (showChartOptionsModal) {
-        com.music.bitchord.ui.components.AppSheet(
+        ModalBottomSheet(
             onDismissRequest = { showChartOptionsModal = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = com.music.bitchord.ui.theme.pageBackground(),
+            dragHandle = { BottomSheetDefaults.DragHandle() },
         ) {
             ChartOptionsModalContent(
                 currentRegion = chartsRegion,

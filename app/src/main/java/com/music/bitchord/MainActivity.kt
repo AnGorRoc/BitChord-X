@@ -5931,13 +5931,14 @@ private fun BitChordApp(
         // ---- Share the Replay ----
         if (showReplayShare) {
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                com.music.bitchord.ui.components.AppSheet(
+                ModalBottomSheet(
                     onDismissRequest = { showReplayShare = false },
                     // Straight to full height. The sheet is a picture and two
                     // buttons, and half-open it showed the picture with both
                     // buttons below the fold — a sheet whose only two controls
                     // need a drag to reach.
                     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    containerColor = com.music.bitchord.ui.theme.pageBackground(),
                 ) {
                     ReplayShareSheet(
                         summary = summary,
@@ -6550,12 +6551,13 @@ private fun BitChordApp(
             // here on a sheet of its own.
             browseActions?.takeIf { browseRenameInSheet }?.let { target ->
                 val editSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                com.music.bitchord.ui.components.AppSheet(
+                ModalBottomSheet(
                     onDismissRequest = {
                         browseActions = null
                         browseRenameInSheet = false
                     },
                     sheetState = editSheetState,
+                    containerColor = com.music.bitchord.ui.theme.pageBackground(),
                 ) {
                     browseMenuBody(target)
                 }

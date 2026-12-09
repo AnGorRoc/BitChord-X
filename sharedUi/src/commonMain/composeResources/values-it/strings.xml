@@ -119,7 +119,6 @@
     <string name="translating_lyrics_to">Traduzione in %1$s…</string>
     <string name="up_next">In arrivo</string>
     <string name="upgrading_quality">Aggiornamento qualità</string>
-    <string name="music_haptics_badge">Vibra con la musica</string>
     <string name="waiting">in attesa</string>
     <string name="widget_next">Successivo</string>
     <string name="widget_previous">Precedente</string>
@@ -303,8 +302,6 @@
     <string name="connect_view_party">Vedi party</string>
     <string name="connect_in_party_of">Nella party di %1$s</string>
   <string name="automix_analyzing">Analisi del mix in corso</string>
-  <string name="queue_automix_on">Automix attivo</string>
-  <string name="queue_automix_off">Automix disattivato</string>
   <string name="automix_overview_unavailable">Nessuna transizione Automix in arrivo</string>
   <string name="trending_now">Di tendenza ora</string>
   <string name="trending_subtitle">I più ascoltati in %1$s</string>

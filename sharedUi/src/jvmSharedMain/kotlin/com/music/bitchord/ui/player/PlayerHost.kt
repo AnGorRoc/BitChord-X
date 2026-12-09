@@ -2,7 +2,6 @@ package com.music.bitchord.ui.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntSize
@@ -25,9 +24,6 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Lo que muestra el botón de "Vibrar con la música": apagado, analizando o lista. */
-enum class MusicHapticsUi { OFF, PREPARING, READY }
-
 /**
  * Everything the player takes from the application it is drawn in.
  *
@@ -43,12 +39,6 @@ interface PlayerHost {
 
     /** Optional in-process feed; platforms without AutoMix leave it absent. */
     val autoMixVisualState: StateFlow<AutoMixVisualState?>? get() = null
-
-    /** "Vibrar con la música": estado para su botón en la fila de la cola. Sin vibrador (o en la PC) queda null y no se muestra. */
-    val musicHapticsState: StateFlow<MusicHapticsUi>? get() = null
-
-    /** Prende o apaga "Vibrar con la música" desde el reproductor. */
-    fun toggleMusicHaptics() = Unit
 
     /** Visual-only seek intent, before the scrubber dispatches its transport command. */
     fun onAutoMixScrubIntent() = Unit
@@ -114,16 +104,6 @@ interface PlayerHost {
 
     /** Holds the picture at [height] from now on, or lets it choose with null. Remembered. */
     fun setMusicVideoQuality(height: Int?) = Unit
-
-    /**
-     * Automix for the queue that is playing: an album starts with it off, the
-     * rest follow the setting. Null while Automix is off in Settings, or where
-     * the platform has none, and the queue's capsule leaves its button out.
-     */
-    val queueAutomix: StateFlow<Boolean?>? get() = null
-
-    /** Turns Automix on or off for the queue that is playing, not for the setting. */
-    fun toggleQueueAutomix() = Unit
 
     /**
      * Artwork for [song], resolving covers that live inside a remote file

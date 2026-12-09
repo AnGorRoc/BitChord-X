@@ -14,12 +14,13 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,6 +46,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -70,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
@@ -174,10 +177,15 @@ fun PlaylistPickerSheet(
         }
     }
 
-    AppSheet(
-        // Closing it any way files the ticks; see [finish].
+    ModalBottomSheet(
         onDismissRequest = finish,
         sheetState = sheetState,
+        // A bottom modal like the Connect sheet: rounded top, the shared scrim and sheet surface, a
+        // grab handle. It stops short of the status bar, so what is behind still shows above it.
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = modalSheetContainer(),
+        scrimColor = MODAL_SCRIM_COLOR,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         // Back is this sheet's to carry out, below: left to M3 it closes the whole
         // sheet from either panel, and takes the ticks with it.
@@ -190,13 +198,11 @@ fun PlaylistPickerSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                // A bottom modal that stops short of the status bar, so what is
-                // behind still shows above it.
                 .fillMaxHeight(PICKER_HEIGHT_FRACTION)
-                // No dragging the sheet by its content: it took a scroll that
-                // reached the list's top — or one started on the header or
-                // search box — as pulling it down, closing it mid-scroll and
-                // taking the ticks with it. Only the handle drags it. What the
+                // No dragging the sheet itself: it is full height with its own
+                // close, and it took a scroll that reached the list's top — or
+                // one started on the header or search box — as pulling it down,
+                // closing it mid-scroll and taking the ticks with it. What the
                 // list leaves of a scroll or fling stops here, and so does a
                 // drag on anything that isn't the list.
                 .nestedScroll(SwallowLeftoverScroll)

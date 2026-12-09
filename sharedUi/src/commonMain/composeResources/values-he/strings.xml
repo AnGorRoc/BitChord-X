@@ -119,7 +119,6 @@
     <string name="translating_lyrics_to">מתרגם ל%1$s…</string>
     <string name="up_next">הבא בתור</string>
     <string name="upgrading_quality">משדרג איכות</string>
-    <string name="music_haptics_badge">רטט עם המוזיקה</string>
     <string name="waiting">ממתין</string>
     <string name="widget_next">הבא</string>
     <string name="widget_previous">הקודם</string>
@@ -303,8 +302,6 @@
     <string name="connect_view_party">הצג מסיבה</string>
     <string name="connect_in_party_of">במסיבה של %1$s</string>
   <string name="automix_analyzing">מנתח את המיקס</string>
-  <string name="queue_automix_on">Automix פועל</string>
-  <string name="queue_automix_off">Automix כבוי</string>
   <string name="automix_overview_unavailable">אין מעבר Automix בקרוב</string>
   <string name="trending_now">בטרנד עכשיו</string>
   <string name="trending_subtitle">הכי מושמעים ב-%1$s</string>

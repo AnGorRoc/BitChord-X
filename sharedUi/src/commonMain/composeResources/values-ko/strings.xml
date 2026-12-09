@@ -122,7 +122,6 @@
     <string name="translating_lyrics_to">%1$s 번역 중…</string>
     <string name="up_next">다음 곡</string>
     <string name="upgrading_quality">음질 업그레이드 중</string>
-    <string name="music_haptics_badge">음악에 맞춰 진동</string>
     <string name="waiting">대기 중</string>
     <string name="widget_next">다음</string>
     <string name="widget_previous">이전</string>
@@ -304,8 +303,6 @@
     <string name="connect_view_party">파티 보기</string>
     <string name="connect_in_party_of">%1$s의 파티 중</string>
   <string name="automix_analyzing">믹스 분석 중</string>
-  <string name="queue_automix_on">Automix 켜짐</string>
-  <string name="queue_automix_off">Automix 꺼짐</string>
   <string name="automix_overview_unavailable">예정된 Automix 전환이 없습니다</string>
   <string name="trending_now">지금 인기</string>
   <string name="trending_subtitle">%1$s에서 가장 많이 재생됨</string>
