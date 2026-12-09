@@ -866,7 +866,9 @@ internal fun QueueModesRow(
     val queueAutomix = PlayerPlatform.host.queueAutomix?.collectAsStateWithLifecycle()?.value
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        // Grouped in the middle rather than spread to the edges, so they read
+        // as one set of controls.
+        horizontalArrangement = Arrangement.spacedBy(QUEUE_MODES_GAP, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BottomGlyph(
@@ -1190,6 +1192,9 @@ private val BOTTOM_ACTION_SIZE = 44.dp
 
 /** What the lyrics and queue glyphs are drawn at inside [BOTTOM_ACTION_SIZE]. */
 private val BOTTOM_ICON_SIZE = 26.dp
+
+/** Space between the glyphs of [QueueModesRow]. */
+private val QUEUE_MODES_GAP = 12.dp
 
 /** How far an unlit bottom or queue glyph is dimmed, so a lit one reads by contrast alone. */
 private const val BOTTOM_OFF_ALPHA = 0.45f
