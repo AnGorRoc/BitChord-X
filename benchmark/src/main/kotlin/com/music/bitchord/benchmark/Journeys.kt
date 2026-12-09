@@ -1,8 +1,10 @@
 package com.music.bitchord.benchmark
 
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
 /** The package under test: the `benchmark` build of :app for the flavour this module was built with. */
@@ -38,6 +40,32 @@ fun MacrobenchmarkScope.scrollFirstList() {
     }
     repeat(3) {
         list.fling(Direction.UP)
+        device.waitForIdle()
+    }
+}
+
+/**
+ * Gets a freshly installed app past its first-run screens — name, the two sign-in
+ * offers and the telemetry consent — to the empty-account Home, which loads songs
+ * and scrolls. Gradle removes the app after every run, so every run starts here.
+ *
+ * Telemetry is turned off, so a benchmark run sends nothing. Matched by the
+ * English text of the screens; a device in another language needs its own words.
+ */
+fun ensureOnboarded() {
+    val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    device.pressHome()
+    device.executeShellCommand("am start -n $TARGET_PACKAGE/com.music.bitchord.MainActivity")
+    repeat(20) {
+        if (device.wait(Until.hasObject(By.desc("Home")), 1_500)) return
+        val clicked = listOf("Skip sign in", "Maybe later", "Choose what is sent", "Nothing is sent.", "Change anyway")
+            .firstNotNullOfOrNull { text -> device.findObject(By.text(text))?.also { it.click() } }
+        if (clicked == null && device.hasObject(By.text("What should we call you?"))) {
+            // The name field has no accessible id: a tap in its place, then the name.
+            device.click(device.displayWidth / 2, device.displayHeight * 77 / 100)
+            device.executeShellCommand("input text bench")
+            device.findObject(By.text("Next"))?.click()
+        }
         device.waitForIdle()
     }
 }
