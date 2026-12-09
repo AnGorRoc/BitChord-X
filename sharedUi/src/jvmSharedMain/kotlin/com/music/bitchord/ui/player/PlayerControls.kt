@@ -877,6 +877,8 @@ internal fun PlayerActionRow(
     onOpenOutput: () -> Unit,
     /** Opens [ConnectSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
+    /** The queue glyph held down: its controls in a pill over it. */
+    onLongPressQueue: (() -> Unit)? = null,
 ) {
     // Bare glyphs grouped in the middle, no capsule: lyrics, where it plays,
     // the party when it is shown, and the queue.
@@ -905,21 +907,29 @@ internal fun PlayerActionRow(
                 onOpenMembers = onOpenListenTogetherMembers,
             )
         }
-        BottomGlyph(
-            icon = BitChordIcons.Queue,
-            contentDescription = stringResource(Res.string.up_next),
-            onClick = onToggleQueue,
-            highlighted = queueOpen,
-            haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
-            vibrant = true,
-        )
+        // Measured so the queue controls' pill can hang over it.
+        Box(Modifier.onGloballyPositioned { QueuePill.anchor.value = it.boundsInWindow() }) {
+            BottomGlyph(
+                icon = BitChordIcons.Queue,
+                contentDescription = stringResource(Res.string.up_next),
+                onClick = onToggleQueue,
+                // Lit while its controls' pill is up, too.
+                highlighted = queueOpen || QueuePill.open.value,
+                haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
+                vibrant = true,
+                // Held: shuffle, repeat, autoplay and the rest, without opening the queue.
+                onLongClick = onLongPressQueue,
+            )
+        }
     }
 }
+
 /**
  * Shuffle, repeat, autoplay and — while Automix is on in Settings — Automix for
  * this queue, in a row under the playing song at the top of the queue, as
- * Apple Music has them. Bare glyphs, no capsule: lit with the same cut-out tile
- * as the bottom row's glyphs.
+ * Apple Music has them. Bare glyphs, no capsule: lit by the glyph itself, as
+ * the bottom row's are. The same controls stand in a pill over the queue glyph
+ * when it is held — see [QueueModesPopover].
  */
 @Composable
 internal fun QueueModesRow(
@@ -997,6 +1007,170 @@ internal fun QueueModesRow(
         MusicHapticsGlyph()
     }
 }
+
+/**
+ * The queue glyph held down: [QueueModesRow]'s controls standing in a narrow
+ * pill hung over it, drawn as the player's other pop-ups are — Liquid Glass
+ * when it is on, the frosted slab when not — so they can be flipped without
+ * opening the queue. With the Spotify layout, shuffle and repeat already sit
+ * beside the transport, so the pill leaves them out.
+ */
+@Composable
+internal fun QueueModesPopover(
+    hazeState: dev.chrisbanes.haze.HazeState,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    autoplayEnabled: Boolean,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleAutoplay: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val spotify by PlayerSettings.spotifyPlayerControls.collectAsStateWithLifecycle()
+    val queueAutomix = PlayerPlatform.host.queueAutomix?.collectAsStateWithLifecycle()?.value
+    val hapticsFeed = PlayerPlatform.host.musicHapticsState
+    PlayerPopover(
+        hazeState = hazeState,
+        anchor = QueuePill.anchor.value,
+        open = QueuePill.open,
+        onDismiss = onDismiss,
+        width = QUEUE_PILL_WIDTH,
+        shape = RoundedCornerShape(percent = 50),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(QUEUE_PILL_GAP),
+        ) {
+            if (!spotify) {
+                PillToggle(
+                    icon = BitChordIcons.Shuffle,
+                    contentDescription = stringResource(
+                        if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+                    ),
+                    lit = shuffleEnabled,
+                    haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                    tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+                    onClick = onToggleShuffle,
+                )
+                PillToggle(
+                    icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
+                    label = if (repeatMode == RepeatModes.ONE) "1" else null,
+                    contentDescription = when (repeatMode) {
+                        RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                        RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                        else -> stringResource(Res.string.repeat_off)
+                    },
+                    lit = repeatMode != RepeatModes.OFF,
+                    haptic = when (repeatMode) {
+                        RepeatModes.OFF -> Haptic.ToggleOn
+                        RepeatModes.ONE -> Haptic.ToggleOff
+                        else -> Haptic.Select
+                    },
+                    onClick = onCycleRepeat,
+                )
+            }
+            PillToggle(
+                icon = BitChordIcons.Infinity,
+                contentDescription = stringResource(
+                    if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                ),
+                lit = autoplayEnabled,
+                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+                onClick = onToggleAutoplay,
+            )
+            if (queueAutomix != null) {
+                PillToggle(
+                    icon = BitChordIcons.Automix,
+                    contentDescription = stringResource(
+                        if (queueAutomix) Res.string.queue_automix_on else Res.string.queue_automix_off,
+                    ),
+                    lit = queueAutomix,
+                    haptic = if (queueAutomix) Haptic.ToggleOff else Haptic.ToggleOn,
+                    onClick = PlayerPlatform.host::toggleQueueAutomix,
+                )
+            }
+            if (hapticsFeed != null) {
+                val state by hapticsFeed.collectAsStateWithLifecycle()
+                val on = state != MusicHapticsUi.OFF
+                PillToggle(
+                    icon = BitChordIcons.Haptics,
+                    contentDescription = stringResource(Res.string.music_haptics_badge),
+                    lit = on,
+                    haptic = if (on) Haptic.ToggleOff else Haptic.ToggleOn,
+                    pulsing = state == MusicHapticsUi.PREPARING,
+                    onClick = PlayerPlatform.host::toggleMusicHaptics,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One control in [QueueModesPopover]: the glyph in the pop-up's own ink, full
+ * when on and dimmed when off — no tile, as everywhere else in the player.
+ */
+@Composable
+private fun PillToggle(
+    icon: ImageVector?,
+    contentDescription: String,
+    lit: Boolean,
+    haptic: Haptic,
+    onClick: () -> Unit,
+    label: String? = null,
+    tapWindowMs: Long = 0L,
+    /** Breathes while the thing it turns on is still getting ready. */
+    pulsing: Boolean = false,
+) {
+    val haptics = rememberHaptics()
+    val ink = LocalPopoverColors.current.label
+    val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val pulse = if (pulsing && !reduceAnimation) {
+        rememberInfiniteTransition(label = "pillPulse").animateFloat(
+            initialValue = 1f,
+            targetValue = UPGRADING_PULSE_LOW,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = UPGRADING_PULSE_MS, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "pillPulseAlpha",
+        )
+    } else {
+        null
+    }
+    val tint = ink.copy(alpha = ink.alpha * if (lit) 1f else BOTTOM_OFF_ALPHA)
+    Box(
+        modifier = Modifier
+            .size(QUEUE_PILL_CELL)
+            .graphicsLayer { alpha = pulse?.value ?: 1f }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                val now = uptimeMillis()
+                if (now - lastTap.longValue >= tapWindowMs) {
+                    lastTap.longValue = now
+                    haptics.play(haptic)
+                    onClick()
+                }
+            }
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(BOTTOM_ICON_SIZE))
+        } else if (label != null) {
+            Text(text = label, color = tint, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** [QueueModesPopover]'s width, cells and the space between them. */
+private val QUEUE_PILL_WIDTH = 60.dp
+private val QUEUE_PILL_CELL = 48.dp
+private val QUEUE_PILL_GAP = 2.dp
 
 /** [CircleGlyph]'s icon: larger than it was inside its old disc, so it holds its own bare. */
 private val GLYPH_ICON_SIZE = 25.dp
@@ -1729,6 +1903,8 @@ private fun BottomGlyph(
      * backdrop's own tone when on and a dimmer one when off.
      */
     tonal: Boolean = false,
+    /** Held down: a second action, such as the queue glyph's controls. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
     // Read only from the click handler, never during composition, so writing it
@@ -1770,9 +1946,15 @@ private fun BottomGlyph(
                     Modifier
                 },
             )
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                onLongClick = onLongClick?.let { action ->
+                    {
+                        haptics.play(Haptic.Expand)
+                        action()
+                    }
+                },
             ) {
                 val now = uptimeMillis()
                 if (now - lastTap.longValue >= tapWindowMs) {
