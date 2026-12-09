@@ -119,6 +119,7 @@
     <string name="translating_lyrics_to">Traduzione in %1$s…</string>
     <string name="up_next">In arrivo</string>
     <string name="upgrading_quality">Aggiornamento qualità</string>
+    <string name="music_haptics_badge">Vibra con la musica</string>
     <string name="waiting">in attesa</string>
     <string name="widget_next">Successivo</string>
     <string name="widget_previous">Precedente</string>

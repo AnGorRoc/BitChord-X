@@ -468,6 +468,42 @@ internal fun PlaybackQualityLabel(
 }
 
 /**
+ * "Vibrar con la música" en la fila de la cola: apagado, atenuado como los otros
+ * botones sin prender; prendido, en blanco; y mientras la canción se analiza,
+ * prendido y latiendo. Sin vibrador (o en la PC) no se dibuja.
+ */
+@Composable
+internal fun MusicHapticsGlyph() {
+    val feed = PlayerPlatform.host.musicHapticsState ?: return
+    val state by feed.collectAsStateWithLifecycle()
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val pulse = if (state == MusicHapticsUi.PREPARING && !reduceAnimation) {
+        rememberInfiniteTransition(label = "hapticsPulse").animateFloat(
+            initialValue = 1f,
+            targetValue = UPGRADING_PULSE_LOW,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = UPGRADING_PULSE_MS, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "hapticsPulseAlpha",
+        )
+    } else {
+        null
+    }
+    val on = state != MusicHapticsUi.OFF
+    Box(Modifier.graphicsLayer { alpha = pulse?.value ?: 1f }) {
+        BottomGlyph(
+            icon = BitChordIcons.Haptics,
+            contentDescription = stringResource(Res.string.music_haptics_badge),
+            onClick = PlayerPlatform.host::toggleMusicHaptics,
+            highlighted = on,
+            haptic = if (on) Haptic.ToggleOff else Haptic.ToggleOn,
+            vibrant = true,
+        )
+    }
+}
+
+/**
  * The foot of the sleeve: stats for nerds while that setting is on.
  * With the setting off, nothing is drawn.
  */
@@ -896,6 +932,7 @@ internal fun QueueModesRow(
                 vibrant = true,
             )
         }
+        MusicHapticsGlyph()
     }
 }
 

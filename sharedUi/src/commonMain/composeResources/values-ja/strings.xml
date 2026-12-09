@@ -119,6 +119,7 @@
     <string name="translating_lyrics_to">%1$sに翻訳中…</string>
     <string name="up_next">次の曲</string>
     <string name="upgrading_quality">音質をアップグレード中</string>
+    <string name="music_haptics_badge">音楽に合わせて振動</string>
     <string name="waiting">待機中</string>
     <string name="widget_next">次へ</string>
     <string name="widget_previous">前へ</string>

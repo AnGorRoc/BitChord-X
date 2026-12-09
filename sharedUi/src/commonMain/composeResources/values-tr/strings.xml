@@ -119,6 +119,7 @@
     <string name="translating_lyrics_to">%1$s diline çevriliyor…</string>
     <string name="up_next">Sıradaki</string>
     <string name="upgrading_quality">Kalite yükseltiliyor</string>
+    <string name="music_haptics_badge">Müzikle titret</string>
     <string name="waiting">bekliyor</string>
     <string name="widget_next">Sonraki</string>
     <string name="widget_previous">Önceki</string>

@@ -30,6 +30,7 @@ import com.music.bitchord.playback.AutoMixVisualFeed
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.playback.audio.bitperfect.DacVolume
 import com.music.bitchord.playback.cast.CastController
+import com.music.bitchord.playback.haptics.MusicHaptics
 import com.music.bitchord.ui.components.backdrop.backdrops.SnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
@@ -64,6 +65,26 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override val autoMixVisualState get() = AutoMixVisualFeed.state
 
     override fun onAutoMixScrubIntent() = AutoMixVisualFeed.cancel()
+
+    // "Vibrar con la música": su botón en la fila de la cola. Sin vibrador no se muestra.
+    // Si la canción no se pudo analizar (FAILED) se ve como apagado: no va a vibrar.
+    override val musicHapticsState: StateFlow<MusicHapticsUi>? =
+        if (app.getSystemService(android.os.Vibrator::class.java)?.hasVibrator() == true) {
+            combine(AppSettings.musicHaptics, MusicHaptics.status) { on, status ->
+                when {
+                    !on -> MusicHapticsUi.OFF
+                    status == MusicHaptics.Status.WAITING || status == MusicHaptics.Status.ANALYZING -> MusicHapticsUi.PREPARING
+                    status == MusicHaptics.Status.FAILED -> MusicHapticsUi.OFF
+                    else -> MusicHapticsUi.READY
+                }
+            }.stateIn(scope, SharingStarted.Eagerly, MusicHapticsUi.OFF)
+        } else {
+            null
+        }
+
+    override fun toggleMusicHaptics() {
+        main.post { MusicHaptics.setEnabled(!AppSettings.musicHaptics.value) }
+    }
 
     @Composable
     override fun autoMixIncomingReveal(

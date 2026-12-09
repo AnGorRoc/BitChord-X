@@ -25,6 +25,9 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** Lo que muestra el botón de "Vibrar con la música": apagado, analizando o lista. */
+enum class MusicHapticsUi { OFF, PREPARING, READY }
+
 /**
  * Everything the player takes from the application it is drawn in.
  *
@@ -40,6 +43,12 @@ interface PlayerHost {
 
     /** Optional in-process feed; platforms without AutoMix leave it absent. */
     val autoMixVisualState: StateFlow<AutoMixVisualState?>? get() = null
+
+    /** "Vibrar con la música": estado para su botón en la fila de la cola. Sin vibrador (o en la PC) queda null y no se muestra. */
+    val musicHapticsState: StateFlow<MusicHapticsUi>? get() = null
+
+    /** Prende o apaga "Vibrar con la música" desde el reproductor. */
+    fun toggleMusicHaptics() = Unit
 
     /** Visual-only seek intent, before the scrubber dispatches its transport command. */
     fun onAutoMixScrubIntent() = Unit
