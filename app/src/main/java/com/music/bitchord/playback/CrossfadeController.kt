@@ -1359,21 +1359,22 @@ class CrossfadeController(
         // window that was already correct. Since the incoming track is now
         // routinely analysed from its opening long before it plays, that was
         // most of the time the marker was missing.
+        //
+        // Pedido de Pedro (2026-12-08): con Automix prendido la marca tiene que
+        // estar siempre, aunque el análisis no haya llegado (o haya fallado).
+        // Mientras tanto muestra el plan de respaldo, y se corre a su lugar
+        // cuando el análisis llega: preferible a una línea de tiempo sin nada.
         val markable = !plan.blocked &&
             plan.markerVisible &&
-            duration > 0L &&
-            analysisState.current == TrackAnalysisState.ANALYSED &&
-            analysisState.next in MEASURED_ENOUGH_TO_ENTER_ON &&
-            // Last, because it is the only one that can read the cache.
-            nextStreamReady(nextItem)
+            duration > 0L
+        val measured = analysisState.current == TrackAnalysisState.ANALYSED &&
+            analysisState.next in MEASURED_ENOUGH_TO_ENTER_ON
         val markerVerdict = when {
-            markable -> "shown"
+            markable && measured -> "shown"
+            markable -> "shown provisional: current ${analysisState.current}, next ${analysisState.next}"
             plan.blocked -> "hidden: plan blocked (${plan.reason})"
             !plan.markerVisible -> "hidden: plan has no marker (${plan.reason})"
-            duration <= 0L -> "hidden: no duration"
-            analysisState.current != TrackAnalysisState.ANALYSED -> "hidden: current is ${analysisState.current}"
-            analysisState.next !in MEASURED_ENOUGH_TO_ENTER_ON -> "hidden: next is ${analysisState.next}"
-            else -> "hidden: next stream not ready"
+            else -> "hidden: no duration"
         }
         if (markerVerdict != lastMarkerVerdict) {
             lastMarkerVerdict = markerVerdict
