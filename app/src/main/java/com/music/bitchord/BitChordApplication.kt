@@ -69,6 +69,14 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // The encrypted stores take the Keystore's time to open, the longest single
+        // step of startup, and nothing until [authStore] is read below needs them. Opened
+        // beside the hooks and platform installs that come first and joined where it is
+        // used. Opening is synchronized inside [EncryptedPrefs], so the one master key
+        // is still created by one thread, and the thread below that opens the other
+        // encrypted store starts only after this is joined.
+        var openedAuthStore: AuthStore? = null
+        val authInit = thread(name = "startup-auth") { openedAuthStore = AuthStore(this) }
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
@@ -114,7 +122,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         LyricsCache.cacheDir = cacheDir
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
-        authStore = AuthStore(this)
+        authInit.join()
+        authStore = openedAuthStore!!
         // Opened off the main thread, alongside everything below: none of these
         // reads a setting or the session, and between them they are the slowest
         // opens at startup — SourceRegistry's encrypted store most of all.
@@ -134,6 +143,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             // all — it is the fix for canvas clips re-fetching the same few
             // seconds of video from the network on every loop.
             CanvasCache.init(this)
+            // A small JSON file read, which Explore's daily cards ask of later.
+            com.music.bitchord.data.DailyDiscovery.init(java.io.File(filesDir, "daily_discovery"))
         }
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
@@ -238,8 +249,6 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         ArtistFacts.userAgentProvider = { "BitChord/${BuildConfig.VERSION_NAME}" }
         com.music.bitchord.data.lyrics.LrcLib.clientVersion = BuildConfig.VERSION_NAME
         ArtistFacts.init(this)
-        // Which kinds of Explore's daily cards the listener opens, so the row leans their way.
-        com.music.bitchord.data.DailyDiscovery.init(java.io.File(filesDir, "daily_discovery"))
         // Artist, album and playlist pages already read once, so they open at once next time.
         com.music.bitchord.data.BrowseCache.init(java.io.File(filesDir, "browse_cache"))
         // What other services' songs matched to on YouTube Music, so a playlist import never asks twice.
