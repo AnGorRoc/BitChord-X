@@ -97,6 +97,9 @@ fun <T : Any> HeldContextMenu(
     val shown = requested ?: last ?: return
     val (menuItem, heldItem) = shown
     val open = requested != null
+    // Liquid Glass on: the plate and the menu are the nav bar's glass over a
+    // still of the window, taken before any of this is drawn.
+    val glass = rememberModalGlass()
 
     val context = LocalContext.current
     val appReduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -148,6 +151,7 @@ fun <T : Any> HeldContextMenu(
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { overlayOffset = it.positionInWindow() }
+            .hiddenUntilReady(glass)
             // Once it is on its way out nothing on it answers any more — a
             // second tap on a row mid-exit would run its action twice.
             .then(if (open) Modifier else Modifier.pointerInput(Unit) { swallowAll() }),
@@ -181,8 +185,9 @@ fun <T : Any> HeldContextMenu(
                         fill = fill,
                         borderColor = hairline,
                         alpha = if (dark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA,
+                        glass = glass,
                     )
-                    .border(DIALOG_EDGE_WIDTH, hairline, cardShape)
+                    .then(if (glass == null) Modifier.border(DIALOG_EDGE_WIDTH, hairline, cardShape) else Modifier)
                     .then(
                         if (onPreviewClick != null) {
                             Modifier.clickable(enabled = open) { onPreviewClick(menuItem) }
@@ -207,7 +212,13 @@ fun <T : Any> HeldContextMenu(
                     .pointerInput(Unit) {}
                     // The same frosted plate the held item sits on, so the
                     // item and its menu read as one thing lifted off the page.
-                    .iosMenuPanel(translucent = true, hazeState = hazeState, rimOverride = hairline, shape = cardShape)
+                    .iosMenuPanel(
+                        translucent = true,
+                        backdrop = glass?.backdrop,
+                        hazeState = hazeState,
+                        rimOverride = hairline,
+                        shape = cardShape,
+                    )
                     .padding(vertical = 8.dp),
             ) {
                 actions(menuItem)

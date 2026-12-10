@@ -128,6 +128,8 @@ import com.music.bitchord.ui.components.DIALOG_FROST_ALPHA
 import com.music.bitchord.ui.components.DIALOG_LIGHT_EDGE_COLOR
 import com.music.bitchord.ui.components.DIALOG_LIGHT_FROST_ALPHA
 import com.music.bitchord.ui.components.dialogInk
+import com.music.bitchord.ui.components.hiddenUntilReady
+import com.music.bitchord.ui.components.rememberModalGlass
 import com.music.bitchord.ui.components.dialogInkInverse
 import com.music.bitchord.ui.components.DestinationOptionCard
 import com.music.bitchord.ui.components.PAGE_GUTTER
@@ -1100,10 +1102,13 @@ internal fun SpotifyLibraryIntroDialog(
     val dialogBorder = if (isDark) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR
     val dialogAlpha = if (isDark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA
     val scrimAlpha = if (isDark) 0.55f else 0.28f
+    // Liquid Glass on: the card is the nav bar's glass over a still of the window.
+    val glass = rememberModalGlass()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .hiddenUntilReady(glass)
             .background(Color.Black.copy(alpha = scrimAlpha))
             .clickable(
                 indication = null,
@@ -1124,6 +1129,7 @@ internal fun SpotifyLibraryIntroDialog(
                     fill = dialogFill,
                     borderColor = dialogBorder,
                     alpha = dialogAlpha,
+                    glass = glass,
                 )
                 .clickable(
                     indication = null,
@@ -1254,10 +1260,13 @@ internal fun SpotifyLikedChoiceDialog(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val dialogFill = com.music.bitchord.ui.components.dialogCardFill()
     var asLikes by remember { mutableStateOf(true) }
+    // Liquid Glass on: the card is the nav bar's glass over a still of the window.
+    val glass = rememberModalGlass()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .hiddenUntilReady(glass)
             .background(Color.Black.copy(alpha = if (isDark) 0.55f else 0.28f))
             .clickable(
                 indication = null,
@@ -1278,6 +1287,7 @@ internal fun SpotifyLikedChoiceDialog(
                     fill = dialogFill,
                     borderColor = if (isDark) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR,
                     alpha = if (isDark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA,
+                    glass = glass,
                 )
                 .clickable(
                     indication = null,

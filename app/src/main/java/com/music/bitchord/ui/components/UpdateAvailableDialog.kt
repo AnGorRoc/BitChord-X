@@ -109,6 +109,8 @@ fun UpdateAvailableDialog(
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    // Liquid Glass on: the card is the nav bar's glass over a still of the window.
+    val glass = rememberModalGlass()
     val appReduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(ALERT_CORNER)
@@ -169,6 +171,7 @@ fun UpdateAvailableDialog(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .hiddenUntilReady(glass)
             .background(Color.Black.copy(alpha = scrimAlpha))
             // Tapping the scrim reads the same as Remind Me Later — nothing
             // about this update is mandatory, so backing out of it should be as
@@ -198,6 +201,7 @@ fun UpdateAvailableDialog(
                     fill = dialogFill,
                     borderColor = if (isDark) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR,
                     alpha = if (isDark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA,
+                    glass = glass,
                 )
                 // Swallows the tap before it reaches the scrim behind, so
                 // touching the card itself never dismisses it.

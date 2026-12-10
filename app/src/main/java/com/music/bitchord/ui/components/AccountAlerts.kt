@@ -913,10 +913,15 @@ internal fun AlertScaffold(
     // dim, and only the card itself is frosted. A blurred page behind a frosted card read as two
     // layers of blur, and no two modals agreed on how much.
     val dim = MODAL_SCRIM_COLOR
+    // Liquid Glass on: the card is the nav bar's glass over a still of the
+    // window, and nothing of the alert is drawn until that still is taken.
+    // Unfrosted is an alert in a window of its own — see [frosted].
+    val glass = rememberModalGlass(ownWindow = !frosted)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .hiddenUntilReady(glass)
             .background(dim)
             .clickable(
                 indication = null,
@@ -937,6 +942,7 @@ internal fun AlertScaffold(
                     fill = fill,
                     borderColor = if (isDark) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR,
                     alpha = if (isDark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA,
+                    glass = glass,
                 )
                 .clickable(
                     indication = null,

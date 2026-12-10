@@ -131,24 +131,80 @@ fun Modifier.snapshotBackdropSource(backdrop: SnapshotBackdrop): Modifier {
             val request = backdrop.requests
             if (request == backdrop.handled) return@drawWithContent
             backdrop.handled = request
-            if (size.width < 1f || size.height < 1f) return@drawWithContent
-            val layer = graphicsContext.createGraphicsLayer()
-            val width = (size.width * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
-            val height = (size.height * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
-            layer.record(size = IntSize(width, height)) {
-                scale(SNAPSHOT_SCALE, pivot = Offset.Zero) { this@drawWithContent.drawContent() }
-            }
-            val generation = backdrop.generation
-            scope.launch {
-                try {
-                    // Only if nothing asked again, or let go, in the meantime.
-                    val still = layer.toImageBitmap()
-                    if (backdrop.handled == request && backdrop.generation == generation) backdrop.image = still
-                } finally {
-                    graphicsContext.releaseGraphicsLayer(layer)
+            recordStill(graphicsContext, scope, listOf(backdrop to request))
+        }
+}
+
+/**
+ * Any number of [SnapshotBackdrop]s, each with a still of its own, taken of the
+ * one source [snapshotBackdropHub] marks: one panel's still is not changed under
+ * it by another panel opening over it. A backdrop is added for as long as its
+ * panel is up.
+ */
+@Stable
+class SnapshotBackdropHub {
+    internal val backdrops = androidx.compose.runtime.mutableStateListOf<SnapshotBackdrop>()
+    internal var coordinates: LayoutCoordinates? = null
+
+    fun add(backdrop: SnapshotBackdrop) {
+        backdrop.sourceCoordinates = coordinates
+        backdrops += backdrop
+    }
+
+    fun remove(backdrop: SnapshotBackdrop) {
+        backdrops -= backdrop
+    }
+}
+
+/** Makes this what every backdrop in [hub] takes its stills of; see [snapshotBackdropSource]. */
+@Composable
+fun Modifier.snapshotBackdropHub(hub: SnapshotBackdropHub): Modifier {
+    val graphicsContext = LocalGraphicsContext.current
+    val scope = rememberCoroutineScope()
+    return this
+        .onGloballyPositioned { coordinates ->
+            hub.coordinates = coordinates
+            hub.backdrops.forEach { it.sourceCoordinates = coordinates }
+        }
+        .drawWithContent {
+            drawContent()
+            var pending: MutableList<Pair<SnapshotBackdrop, Int>>? = null
+            hub.backdrops.forEach { backdrop ->
+                val request = backdrop.requests
+                if (request != backdrop.handled) {
+                    backdrop.handled = request
+                    (pending ?: mutableListOf<Pair<SnapshotBackdrop, Int>>().also { pending = it }) += backdrop to request
                 }
             }
+            pending?.let { recordStill(graphicsContext, scope, it) }
         }
+}
+
+/** Records this source small, once, and hands the picture to each of [to] still waiting for it. */
+private fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.recordStill(
+    graphicsContext: androidx.compose.ui.graphics.GraphicsContext,
+    scope: kotlinx.coroutines.CoroutineScope,
+    to: List<Pair<SnapshotBackdrop, Int>>,
+) {
+    if (size.width < 1f || size.height < 1f) return
+    val layer = graphicsContext.createGraphicsLayer()
+    val width = (size.width * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
+    val height = (size.height * SNAPSHOT_SCALE).roundToInt().coerceAtLeast(1)
+    layer.record(size = IntSize(width, height)) {
+        scale(SNAPSHOT_SCALE, pivot = Offset.Zero) { this@recordStill.drawContent() }
+    }
+    val generations = to.map { (backdrop, _) -> backdrop.generation }
+    scope.launch {
+        try {
+            val still = layer.toImageBitmap()
+            to.forEachIndexed { i, (backdrop, request) ->
+                // Only if nothing asked again, or let go, in the meantime.
+                if (backdrop.handled == request && backdrop.generation == generations[i]) backdrop.image = still
+            }
+        } finally {
+            graphicsContext.releaseGraphicsLayer(layer)
+        }
+    }
 }
 
 /**

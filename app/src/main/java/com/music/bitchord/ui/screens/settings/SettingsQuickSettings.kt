@@ -384,7 +384,7 @@ private fun QuickChoiceSheet(
     val haptics = rememberHaptics()
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    androidx.compose.material3.ModalBottomSheet(
+    com.music.bitchord.ui.components.AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

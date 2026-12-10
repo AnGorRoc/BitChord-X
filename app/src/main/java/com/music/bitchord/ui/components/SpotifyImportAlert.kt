@@ -163,7 +163,14 @@ fun Modifier.dialogFrostBackground(
     fill: Color = DIALOG_DARK_GREY,
     borderColor: Color = DIALOG_EDGE_COLOR,
     alpha: Float = DIALOG_FROST_ALPHA,
-): Modifier = shadow(
+    /**
+     * The modal's glass, from [rememberModalGlass]: while Liquid Glass is on the
+     * card is drawn in it, with the glass's own rim in place of the hairline.
+     */
+    glass: ModalGlass? = null,
+): Modifier = if (glass != null) {
+    modalGlassSurface(glass, shape, fill, castsShadow = true)
+} else shadow(
     // No cast shadow under a see-through card: the platform draws the shadow
     // beneath the whole outline, and through a translucent fill it shows as a
     // square patch inside the card.
@@ -387,10 +394,13 @@ fun SpotifyImportAlert(
     val dialogFill = com.music.bitchord.ui.components.dialogCardFill()
     val dialogBorder = if (isDark) DIALOG_EDGE_COLOR else DIALOG_LIGHT_EDGE_COLOR
     val dialogAlpha = if (isDark) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA
+    // Liquid Glass on: the card is the nav bar's glass over a still of the window.
+    val glass = rememberModalGlass()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .hiddenUntilReady(glass)
             .background(MODAL_SCRIM_COLOR)
             .clickable(
                 indication = null,
@@ -411,6 +421,7 @@ fun SpotifyImportAlert(
                     fill = dialogFill,
                     borderColor = dialogBorder,
                     alpha = dialogAlpha,
+                    glass = glass,
                 )
                 .clickable(
                     indication = null,

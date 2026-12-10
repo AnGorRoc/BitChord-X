@@ -290,6 +290,8 @@ import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropSource
+import com.music.bitchord.ui.components.backdrop.backdrops.snapshotBackdropHub
+import com.music.bitchord.ui.components.modalGlassSurface
 import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceKind
@@ -546,6 +548,9 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
+                // The whole window, page and player both, for an alert, sheet or
+                // pop-up to take a still of as it opens — see [rememberModalGlass].
+                val modalStills = remember { com.music.bitchord.ui.components.backdrop.backdrops.SnapshotBackdropHub() }
                 ProvideSwipeSettings {
                     CompositionLocalProvider(
                         // A swiped row shows the ⋮ menu's own icon for the action it stands for.
@@ -553,6 +558,7 @@ class MainActivity : AppCompatActivity() {
                         LocalOverscrollFactory provides stretchOverscrollFactory,
                         LocalLiquidGlassEnabled provides liquidGlassEnabled,
                         LocalAppBackdrop provides appBackdrop,
+                        com.music.bitchord.ui.components.LocalModalStills provides modalStills,
                     ) {
                         // The window's width, measured rather than asked for.
                         //
@@ -565,7 +571,11 @@ class MainActivity : AppCompatActivity() {
                         // longer exists and a page squeezed to a sliver to pay for it.
                         // A measured constraint cannot be stale — it is the very width
                         // the split is about to be laid out in.
-                        BoxWithConstraints(Modifier.fillMaxSize()) {
+                        BoxWithConstraints(
+                            Modifier
+                                .fillMaxSize()
+                                .snapshotBackdropHub(modalStills),
+                        ) {
                             BitChordApp(
                                 darkTheme = darkTheme,
                                 windowWidth = maxWidth,
@@ -4740,9 +4750,21 @@ private fun BitChordApp(
                                                     tint = MaterialTheme.colorScheme.onSurface,
                                                 )
                                             }
+                                            // Liquid Glass on: the menu is the nav bar's glass.
+                                            val sortGlass =
+                                                if (librarySortMenuOpen) com.music.bitchord.ui.components.rememberModalGlass(ownWindow = true) else null
+                                            val sortMenuShape = MaterialTheme.shapes.extraSmall
+                                            val sortMenuFill = androidx.compose.material3.MenuDefaults.containerColor
                                             DropdownMenu(
                                                 expanded = librarySortMenuOpen,
                                                 onDismissRequest = { librarySortMenuOpen = false },
+                                                modifier = if (sortGlass != null) {
+                                                    Modifier.modalGlassSurface(sortGlass, sortMenuShape, sortMenuFill)
+                                                } else {
+                                                    Modifier
+                                                },
+                                                shape = sortMenuShape,
+                                                containerColor = if (sortGlass != null) Color.Transparent else sortMenuFill,
                                             ) {
                                                 LibrarySort.entries.forEach { option ->
                                                     DropdownMenuItem(
@@ -5940,7 +5962,7 @@ private fun BitChordApp(
         // ---- Share the Replay ----
         if (showReplayShare) {
             replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ModalBottomSheet(
+                com.music.bitchord.ui.components.AppModalBottomSheet(
                     onDismissRequest = { showReplayShare = false },
                     // Straight to full height. The sheet is a picture and two
                     // buttons, and half-open it showed the picture with both
@@ -6560,7 +6582,7 @@ private fun BitChordApp(
             // here on a sheet of its own.
             browseActions?.takeIf { browseRenameInSheet }?.let { target ->
                 val editSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                ModalBottomSheet(
+                com.music.bitchord.ui.components.AppModalBottomSheet(
                     onDismissRequest = {
                         browseActions = null
                         browseRenameInSheet = false
