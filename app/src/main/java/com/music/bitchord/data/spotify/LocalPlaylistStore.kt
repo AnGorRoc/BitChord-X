@@ -159,6 +159,9 @@ object LocalPlaylistStore {
     /** The playlist a heart lands in without an account: an ordinary device playlist with a fixed id. */
     const val LIKED_ID = "liked_on_device"
 
+    /** The page id of the device's Liked list in the detail stack. */
+    const val likedBrowseId = "local:playlist:$LIKED_ID"
+
     /** The videoIds hearted on this device. */
     fun likedVideoIds(playlists: List<LocalPlaylist>): Set<String> =
         playlists.firstOrNull { it.id == LIKED_ID }?.songs?.mapTo(HashSet()) { it.videoId }.orEmpty()

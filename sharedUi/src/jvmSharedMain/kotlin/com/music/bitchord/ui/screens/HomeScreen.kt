@@ -1554,6 +1554,7 @@ internal fun ShelfCard(
                 val gridTiles = item.browseId?.takeIf { it.startsWith("local:playlist:") || it.startsWith("local:offline:") }
                     ?.let { AppUi.host.localPlaylistCoverArtworks(it) }
                     .orEmpty()
+                val deviceLiked = AppUi.host.isDeviceLikedCover(item.browseId)
                 val greenLiked = AppUi.host.isGreenLikedCover(item.browseId)
                 Box(
                     modifier = Modifier
@@ -1563,7 +1564,9 @@ internal fun ShelfCard(
                         .thumbnailBorder(cardShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
-                    if (greenLiked) {
+                    if (deviceLiked) {
+                        AppUi.host.DeviceLikedCover(Modifier.fillMaxSize())
+                    } else if (greenLiked) {
                         GreenLikedCover(Modifier.fillMaxSize())
                     } else if (gridTiles.isNotEmpty()) {
                         ArtworkGrid(List(4) { gridTiles[it % gridTiles.size] }, Modifier.fillMaxSize())
@@ -1656,6 +1659,7 @@ internal fun ShelfListRow(
         val gridTiles = item.browseId?.takeIf { it.startsWith("local:playlist:") || it.startsWith("local:offline:") }
             ?.let { AppUi.host.localPlaylistCoverArtworks(it) }
             .orEmpty()
+        val deviceLiked = AppUi.host.isDeviceLikedCover(item.browseId)
         val greenLiked = AppUi.host.isGreenLikedCover(item.browseId)
         Box(
             modifier = Modifier
@@ -1664,7 +1668,9 @@ internal fun ShelfListRow(
                 .thumbnailBorder(shape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            if (greenLiked) {
+            if (deviceLiked) {
+                AppUi.host.DeviceLikedCover(Modifier.fillMaxSize())
+            } else if (greenLiked) {
                 GreenLikedCover(Modifier.fillMaxSize(), iconSize = 24.dp)
             } else if (gridTiles.isNotEmpty()) {
                 ArtworkGrid(

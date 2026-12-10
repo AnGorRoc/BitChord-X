@@ -904,6 +904,8 @@ private fun BitChordApp(
     var offlinePlaylistTarget by remember { mutableStateOf<Song?>(null) }
     var creatingOfflinePlaylist by remember { mutableStateOf(false) }
     var showSpotifyImportDialog by remember { mutableStateOf(false) }
+    // The dialog that likes the device's own Liked songs on the account.
+    var showDeviceLikesImport by remember { mutableStateOf(false) }
     // The Spotify page's playlists and its import selection, here so the top
     // bar's import button can start the selection on the page.
     val spotifyLibraryState = remember { SpotifyLibraryState() }
@@ -6227,6 +6229,18 @@ private fun BitChordApp(
             )
         }
 
+        if (showDeviceLikesImport) {
+            BackHandler { showDeviceLikesImport = false }
+            val deviceLikedSongs = com.music.bitchord.data.spotify.LocalPlaylistStore
+                .getPlaylist(com.music.bitchord.data.spotify.LocalPlaylistStore.likedBrowseId)
+                ?.songs.orEmpty()
+            com.music.bitchord.ui.components.DeviceLikesImportAlert(
+                hazeState = hazeState,
+                songs = deviceLikedSongs,
+                onDismiss = { showDeviceLikesImport = false },
+            )
+        }
+
         if (showSpotifyImportDialog) {
             BackHandler { showSpotifyImportDialog = false }
             SpotifyImportAlert(
@@ -6320,6 +6334,8 @@ private fun BitChordApp(
             val exportStates by com.music.bitchord.data.spotify.LocalPlaylistExporter.states
                 .collectAsStateWithLifecycle()
             val sourceRefreshing by viewModel.sourceRefreshing.collectAsStateWithLifecycle()
+            val deviceLikesState by com.music.bitchord.data.spotify.DeviceLikesImporter.state
+                .collectAsStateWithLifecycle()
             val exportable = target.browseId
                 ?.takeIf { it.startsWith("local:playlist:") }
                 ?.let { com.music.bitchord.data.spotify.LocalPlaylistStore.getPlaylist(it) }
@@ -6537,7 +6553,18 @@ private fun BitChordApp(
                         scope.launch { Downloads.deleteCollection(context, id) }
                     }
                 },
-                onExport = exportable?.let { p ->
+                // The device's own Liked list is not sent as a playlist: its
+                // hearts become likes on the account, through a dialog of its own.
+                onImportLikes = exportable
+                    ?.takeIf { signedIn && it.id == com.music.bitchord.data.spotify.LocalPlaylistStore.LIKED_ID }
+                    ?.let {
+                        {
+                            browseActions = null
+                            showDeviceLikesImport = true
+                        }
+                    },
+                importState = deviceLikesState,
+                onExport = exportable?.takeIf { it.id != com.music.bitchord.data.spotify.LocalPlaylistStore.LIKED_ID }?.let { p ->
                     {
                         browseActions = null
                         val exporter = com.music.bitchord.data.spotify.LocalPlaylistExporter

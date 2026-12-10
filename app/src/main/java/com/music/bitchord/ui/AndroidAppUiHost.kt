@@ -133,6 +133,14 @@ object AndroidAppUiHost : AppUiHost {
         }
     }
 
+    @Composable
+    override fun isDeviceLikedCover(browseId: String?): Boolean =
+        browseId == com.music.bitchord.data.spotify.LocalPlaylistStore.likedBrowseId
+
+    @Composable
+    override fun DeviceLikedCover(modifier: androidx.compose.ui.Modifier) =
+        com.music.bitchord.ui.components.DeviceLikedCover(modifier)
+
     override suspend fun releaseMotion(album: String, artist: String): CanvasArtwork? {
         if (!AppSettings.animatedCanvas.value || album.isBlank() || artist.isBlank()) return null
         return CanvasRepository.canvasForAlbum(album, artist)

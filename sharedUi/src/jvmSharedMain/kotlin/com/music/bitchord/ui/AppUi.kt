@@ -92,6 +92,18 @@ interface AppUiHost {
     fun isGreenLikedCover(browseId: String?): Boolean = false
 
     /**
+     * Whether [browseId] is the Liked songs list kept on this device for use
+     * without an account, drawn with
+     * [DeviceLikedCover][com.music.bitchord.ui.components.DeviceLikedCover].
+     */
+    @Composable
+    fun isDeviceLikedCover(browseId: String?): Boolean = false
+
+    /** The cover [isDeviceLikedCover] asks for: YouTube's liked image with a phone over its corner. */
+    @Composable
+    fun DeviceLikedCover(modifier: androidx.compose.ui.Modifier) {}
+
+    /**
      * A release's motion cover, for Home's Top Picks — the same lookup the
      * album page makes. Null is the normal answer, and the only one where the
      * user has animated artwork off or the platform has no lookup.

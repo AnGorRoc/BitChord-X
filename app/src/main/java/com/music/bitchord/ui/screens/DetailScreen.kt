@@ -1231,6 +1231,7 @@ private fun ReleaseHeader(
     // A copy of Spotify's Liked Songs kept apart from the account's likes wears
     // the green liked cover rather than a collage of its songs.
     val greenLikedCover = com.music.bitchord.ui.AppUi.host.isGreenLikedCover(page.browseId)
+    val deviceLikedCover = com.music.bitchord.ui.AppUi.host.isDeviceLikedCover(page.browseId)
     var artFailed by remember(page.thumbnailUrl) { mutableStateOf(false) }
 
     val context = LocalPlatformContext.current
@@ -1545,6 +1546,8 @@ private fun ReleaseHeader(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.matchParentSize(),
                     )
+                } else if (deviceLikedCover) {
+                    com.music.bitchord.ui.components.DeviceLikedCover(Modifier.matchParentSize())
                 } else if (greenLikedCover) {
                     com.music.bitchord.ui.components.GreenLikedCover(
                         modifier = Modifier.matchParentSize(),

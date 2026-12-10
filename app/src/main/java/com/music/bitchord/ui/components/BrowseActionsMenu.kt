@@ -19,6 +19,7 @@ import com.music.bitchord.R
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.UserPlaylist
+import com.music.bitchord.data.spotify.DeviceLikesState
 import com.music.bitchord.data.spotify.ExportState
 import com.music.bitchord.download.DownloadState
 import com.music.bitchord.download.Downloads
@@ -163,6 +164,13 @@ fun BrowseActionsMenu(
     exportState: ExportState? = null,
     exported: Boolean = false,
     /**
+     * Opens the dialog that likes the songs hearted on this device on the
+     * signed-in account. Set only on the device's own Liked list, in place of
+     * [onExport]; [importState] is where that hand-over stands.
+     */
+    onImportLikes: (() -> Unit)? = null,
+    importState: DeviceLikesState = DeviceLikesState.Idle,
+    /**
      * Reads a playlist copied from Apple Music or Spotify again, picking up
      * what was added or removed there. Set only for those, with [refreshFrom]
      * naming the service; [refreshing] while it runs.
@@ -283,6 +291,25 @@ fun BrowseActionsMenu(
                     },
                     tint = if (failed) MaterialTheme.colorScheme.error else null,
                     onClick = if (sending) onCancelExport ?: {} else onExport,
+                )
+            }
+            onImportLikes?.let { open ->
+                ActionRow(
+                    icon = when (importState) {
+                        is DeviceLikesState.Running -> SfIcons.Clock
+                        is DeviceLikesState.Done -> SfIcons.Check
+                        else -> SfIcons.FileUpload
+                    },
+                    label = stringResource(R.string.device_likes_import_action),
+                    value = when (importState) {
+                        is DeviceLikesState.Running ->
+                            stringResource(R.string.yt_export_value_progress, importState.done, importState.total)
+                        is DeviceLikesState.Failed -> stringResource(R.string.yt_export_value_retry)
+                        is DeviceLikesState.Done -> stringResource(R.string.yt_export_value_done)
+                        DeviceLikesState.Idle -> null
+                    },
+                    tint = if (importState is DeviceLikesState.Failed) MaterialTheme.colorScheme.error else null,
+                    onClick = open,
                 )
             }
             onRefresh?.let {
