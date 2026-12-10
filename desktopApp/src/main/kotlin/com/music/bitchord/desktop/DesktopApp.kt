@@ -5484,10 +5484,14 @@ fun BitChordDesktopApp() {
                                 loadingMore = collectionLoadingMore,
                                 onLoadMore = ::loadMoreCollectionSongs,
                                 onRename = { overlays.rename = true }.takeIf { canEditPlaylist },
-                                // An album's credit is its artist; a playlist's is a person the
-                                // page gives no id for, so it stays a label.
+                                // As on the phone, the credit opens whoever the first row names — an
+                                // album's artist, or the person behind a playlist that is not the
+                                // account's own.
                                 onOpenCredit = collection
-                                    .takeIf { it.type == BrowseType.ALBUM }
+                                    .takeIf {
+                                        it.type == BrowseType.ALBUM ||
+                                            (it.type == BrowseType.PLAYLIST && !canEditPlaylist && !isLocalPlaylist && !isSpotifyPlaylist)
+                                    }
                                     ?.let { album ->
                                         val id = album.songs.firstNotNullOfOrNull { it.artistId }
                                         val name = album.songs.firstOrNull()?.artist
