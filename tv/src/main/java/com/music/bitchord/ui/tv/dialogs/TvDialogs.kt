@@ -95,7 +95,6 @@ import com.music.bitchord.ui.tv.components.TvButton
 import com.music.bitchord.ui.tv.components.TvDialog
 import com.music.bitchord.ui.tv.components.TvDialogButton
 import com.music.bitchord.ui.tv.components.TvListRow
-import com.music.bitchord.ui.tv.components.TvTextField
 import com.music.bitchord.ui.tv.components.tvClick
 import com.music.bitchord.ui.tv.components.tvInitialFocus
 import com.music.bitchord.ui.tv.components.tvLift
@@ -1135,38 +1134,6 @@ private fun TvGoogleSignIn(viewModel: MainViewModel, onBack: () -> Unit, onSigne
                 )
             }
         }
-    }
-}
-
-@Composable
-fun TvDiscordDialog(onDismiss: () -> Unit) {
-    val enabled by AppSettings.discordRpcEnabled.collectAsState()
-    val savedToken by AppSettings.discordToken.collectAsState()
-    var token by remember { mutableStateOf(savedToken) }
-
-    TvDialog(
-        title = "Discord",
-        message = "Show what you're listening to in your Discord status.",
-        onDismissRequest = onDismiss,
-    ) {
-        TvTextField(
-            value = token,
-            onValueChange = { token = it },
-            placeholder = "Discord Token",
-            modifier = Modifier.tvInitialFocus(),
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        TvDialogButton(
-            text = if (enabled) "Turn Off" else "Turn On",
-            enabled = enabled || token.isNotBlank(),
-            onClick = {
-                AppSettings.setDiscordToken(token)
-                AppSettings.setDiscordRpcEnabled(!enabled)
-                onDismiss()
-            },
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        TvDialogButton(text = "Cancel", onClick = onDismiss)
     }
 }
 
