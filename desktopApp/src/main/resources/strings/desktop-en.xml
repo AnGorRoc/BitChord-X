@@ -252,7 +252,6 @@
     <string name="d_equalizer_track_gain">Track Gain</string>
     <string name="d_equalizer_album_gain">Album Gain</string>
     <string name="d_equalizer_prevent_clipping">Prevent Clipping</string>
-    <string name="d_equalizer_dsp_algorithm">DSP Algorithm:</string>
     <string name="d_lyrics_share_title">Share Lyrics</string>
     <string name="d_lyrics_share_rendering">Rendering...</string>
     <string name="d_lyrics_share_save_png">Save PNG</string>
@@ -435,7 +434,6 @@
     <string name="show_audio_quality">Show audio quality</string>
     <string name="show_audio_quality_subtitle">Hi-Res, lossless and Dolby specs on the presence card</string>
     <string name="show_queue_history_subtitle">Shows tracks already played above the current song in the queue</string>
-    <string name="sing_karaoke">Sing (Karaoke) &amp; Equalizer</string>
     <string name="sort_playlist">Sort playlist</string>
     <string name="source_tidal_label">Hi-Res Lossless</string>
     <string name="spotify_library_subtitle">Your playlists and Liked Songs</string>

@@ -251,7 +251,6 @@
     <string name="d_equalizer_track_gain">Parça Kazancı</string>
     <string name="d_equalizer_album_gain">Albüm Kazancı</string>
     <string name="d_equalizer_prevent_clipping">Kırpılmayı (Clipping) Önle</string>
-    <string name="d_equalizer_dsp_algorithm">DSP Algoritması:</string>
     <string name="d_lyrics_share_title">Şarkı Sözlerini Paylaş</string>
     <string name="d_lyrics_share_rendering">Oluşturuluyor...</string>
     <string name="d_lyrics_share_save_png">PNG Olarak Kaydet</string>
@@ -434,7 +433,6 @@
     <string name="show_audio_quality">Ses kalitesini göster</string>
     <string name="show_audio_quality_subtitle">Durum kartında Hi-Res, kayıpsız ve Dolby bilgileri</string>
     <string name="show_queue_history_subtitle">Kuyrukta önceden çalınan parçaları geçerli şarkının üstünde gösterir</string>
-    <string name="sing_karaoke">Söyle (Karaoke) ve Ekolayzır</string>
     <string name="sort_playlist">Çalma listesini sırala</string>
     <string name="spotify_library_subtitle">Çalma listelerin ve Beğenilen şarkılar</string>
     <string name="unpin_playlist">Çalma listesinin sabitlemesini kaldır</string>

@@ -251,7 +251,6 @@
     <string name="d_equalizer_track_gain">ट्रैक गेन</string>
     <string name="d_equalizer_album_gain">एल्बम गेन</string>
     <string name="d_equalizer_prevent_clipping">क्लिपिंग रोकें</string>
-    <string name="d_equalizer_dsp_algorithm">DSP एल्गोरिदम:</string>
     <string name="d_lyrics_share_title">गीत के बोल साझा करें</string>
     <string name="d_lyrics_share_rendering">रेंडर हो रहा है...</string>
     <string name="d_lyrics_share_save_png">PNG सहेजें</string>
@@ -434,7 +433,6 @@
     <string name="show_audio_quality">ऑडियो क्वालिटी दिखाएं</string>
     <string name="show_audio_quality_subtitle">प्रेज़ेंस कार्ड पर Hi-Res, lossless और Dolby जानकारी</string>
     <string name="show_queue_history_subtitle">कतार में मौजूदा गाने के ऊपर पहले चल चुके ट्रैक दिखाता है</string>
-    <string name="sing_karaoke">गाएं (कराओके) और इक्वलाइज़र</string>
     <string name="sort_playlist">प्लेलिस्ट क्रमबद्ध करें</string>
     <string name="spotify_library_subtitle">आपकी प्लेलिस्ट और पसंद किए गए गाने</string>
     <string name="unpin_playlist">प्लेलिस्ट अनपिन करें</string>

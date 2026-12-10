@@ -8,11 +8,6 @@ import com.music.bitchord.data.settings.SmartAnalysis
 import com.music.bitchord.data.settings.TrackAnalysisState
 import com.music.bitchord.data.settings.TransitionWindow
 import com.music.bitchord.playback.EqCurve
-import com.music.bitchord.playback.SingEngine
-import com.music.bitchord.playback.SingMethod
-import com.music.bitchord.playback.VocalCutDsp
-import com.music.bitchord.playback.VocalCutOriginal
-import com.music.bitchord.playback.VocalCutBandLimited
 import kotlin.math.pow
 import com.music.bitchord.playback.TransitionFilter
 import com.music.bitchord.playback.smart.CrossfadeMode
@@ -784,10 +779,6 @@ class DesktopPlaybackEngine(
     private var equalizer = DesktopEqualizer()
     private var equalizerIncoming = DesktopEqualizer()
     private var silence: DesktopSilenceSkipper? = null
-    private var singCutEngine: SingEngine = VocalCutDsp()
-    private var singCutEngineIncoming: SingEngine = VocalCutDsp()
-    @Volatile private var singLevel: Float = 0f
-    @Volatile private var singMethod: SingMethod = SingMethod.VOICE_GATE
 
     @Volatile private var replayGainEnabled: Boolean = false
     @Volatile private var replayGainPreampDb: Float = 0f
@@ -953,8 +944,7 @@ class DesktopPlaybackEngine(
     /** Mixes the outgoing track with the one coming in, filtering each side. */
     private fun blend(track: Track, block: FloatArray, count: Int): Pair<FloatArray, Int> {
         val incoming = upcoming
-        // Sing vocal cut, replay gain, spatial widen and equaliser
-        singCut(singCutEngine, block, count)
+        // Spatial widen, replay gain and equaliser
         widen(spatial, track, block, count)
         replayGainApply(block, count)
         equalise(equalizer, block, count)
@@ -966,7 +956,6 @@ class DesktopPlaybackEngine(
         val incomingRate = deckRate(incoming)
         incomingSourceFrames += otherCount.toDouble() / sink.format.channels.coerceAtLeast(1) * incomingRate
         if (other != null) {
-            singCut(singCutEngineIncoming, other, otherCount)
             widen(spatialIncoming, incoming, other, otherCount)
             replayGainApply(other, otherCount)
             equalise(equalizerIncoming, other, otherCount)
@@ -1231,10 +1220,6 @@ class DesktopPlaybackEngine(
         val promoted = equalizerIncoming
         equalizerIncoming = equalizer
         equalizer = promoted
-        val promotedSing = singCutEngineIncoming
-        singCutEngineIncoming = singCutEngine
-        singCutEngine = promotedSing
-        singCutEngineIncoming.reset()
         // Whichever is now idle starts the next incoming track clean.
         equalizerIncoming.reset()
         upcoming = null
@@ -1498,8 +1483,6 @@ class DesktopPlaybackEngine(
         spatial = DesktopSpatialAudio(sink.format.channels, sink.format.sampleRate)
         spatialIncoming = DesktopSpatialAudio(sink.format.channels, sink.format.sampleRate)
         equalizer.configure(sink.format.channels, sink.format.sampleRate)
-        singCutEngine.configure(sink.format.sampleRate)
-        singCutEngineIncoming.configure(sink.format.sampleRate)
         equalizerIncoming.configure(sink.format.channels, sink.format.sampleRate)
         silence = DesktopSilenceSkipper(sink.format.channels, sink.format.sampleRate)
             .apply { enabled = skippingSilence() }
@@ -1536,8 +1519,6 @@ class DesktopPlaybackEngine(
         spatial = DesktopSpatialAudio(sink.format.channels, sink.format.sampleRate)
         spatialIncoming = DesktopSpatialAudio(sink.format.channels, sink.format.sampleRate)
         equalizer.configure(sink.format.channels, sink.format.sampleRate)
-        singCutEngine.configure(sink.format.sampleRate)
-        singCutEngineIncoming.configure(sink.format.sampleRate)
         equalizerIncoming.configure(sink.format.channels, sink.format.sampleRate)
         silence = DesktopSilenceSkipper(sink.format.channels, sink.format.sampleRate)
             .apply { enabled = skippingSilence() }
@@ -1588,8 +1569,6 @@ class DesktopPlaybackEngine(
         // first moments of the new position.
         equalizer.reset()
         equalizerIncoming.reset()
-        singCutEngine.reset()
-        singCutEngineIncoming.reset()
         silence?.reset()
         resetPlayhead(track, millis * 1_000)
         // Cleared by [play] once the first of the new position's audio is on its way out.
@@ -1934,37 +1913,6 @@ class DesktopPlaybackEngine(
     }
 
     /** Android's "Spatial audio". */
-    /**
-     * Aims the equaliser.
-     *
-     * The curve is rendered by the caller because working out the make-up attenuation walks the
-     * whole response ([EqCurve]), and the audio thread is the one place that must not do that.
-     */
-    fun setSingLevel(level: Float) {
-        singLevel = level.coerceIn(0f, 1f)
-    }
-
-    fun setSingMethod(method: SingMethod) {
-        if (singMethod == method) return
-        singMethod = method
-        val rate = sink.format.sampleRate
-        singCutEngine = createSingEngine(method, rate)
-        singCutEngineIncoming = createSingEngine(method, rate)
-    }
-
-    private fun createSingEngine(method: SingMethod, sampleRate: Int): SingEngine = when (method) {
-        SingMethod.ORIGINAL -> VocalCutOriginal()
-        SingMethod.BAND_LIMITED -> VocalCutBandLimited()
-        SingMethod.VOICE_GATE -> VocalCutDsp()
-    }.apply { configure(sampleRate) }
-
-    private fun singCut(engine: SingEngine, samples: FloatArray, count: Int) {
-        val level = singLevel
-        if (level > 0.001f) {
-            engine.processSpan(samples, count, level)
-        }
-    }
-
     fun setReplayGain(enabled: Boolean, preampDb: Float, albumMode: Boolean, preventClipping: Boolean) {
         replayGainEnabled = enabled
         replayGainPreampDb = preampDb.coerceIn(-24f, 12f)
@@ -1986,6 +1934,12 @@ class DesktopPlaybackEngine(
         }
     }
 
+    /**
+     * Aims the equaliser.
+     *
+     * The curve is rendered by the caller because working out the make-up attenuation walks the
+     * whole response ([EqCurve]), and the audio thread is the one place that must not do that.
+     */
     fun setEqualizer(enabled: Boolean, curve: EqCurve, balance: Float) {
         equalizerCurve = curve
         equalizerBalance = balance.coerceIn(-1f, 1f)

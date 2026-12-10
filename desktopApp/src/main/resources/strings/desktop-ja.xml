@@ -251,7 +251,6 @@
     <string name="d_equalizer_track_gain">トラックゲイン</string>
     <string name="d_equalizer_album_gain">アルバムゲイン</string>
     <string name="d_equalizer_prevent_clipping">音割れ防止 (クリッピング防止)</string>
-    <string name="d_equalizer_dsp_algorithm">DSPアルゴリズム:</string>
     <string name="d_lyrics_share_title">歌詞を共有</string>
     <string name="d_lyrics_share_rendering">生成中...</string>
     <string name="d_lyrics_share_save_png">PNGを保存</string>
@@ -434,7 +433,6 @@
     <string name="show_audio_quality">音質を表示</string>
     <string name="show_audio_quality_subtitle">プレゼンスカードに Hi-Res、ロスレス、Dolby の情報を表示</string>
     <string name="show_queue_history_subtitle">キューで再生済みの曲を現在の曲の上に表示します</string>
-    <string name="sing_karaoke">歌う（カラオケ）とイコライザー</string>
     <string name="sort_playlist">プレイリストを並べ替え</string>
     <string name="spotify_library_subtitle">あなたのプレイリストと高く評価した曲</string>
     <string name="unpin_playlist">プレイリストの固定を解除</string>

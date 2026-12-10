@@ -427,9 +427,6 @@ internal fun DesktopSongMenu(
         DesktopMenuRow(Icons.Rounded.Radio, DesktopStrings["start_radio", "Start radio"], onClick = onStartRadio)
         DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistPlay, DesktopStrings["play_next", "Play next"], onClick = onPlayNext)
         DesktopMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, DesktopStrings["add_to_queue", "Add to queue"], onClick = onAddToQueue)
-        onOpenEqualizer?.let {
-            DesktopMenuRow(Icons.Rounded.Mic, DesktopStrings["sing_karaoke", "Sing (Karaoke) & Equalizer"], onClick = it)
-        }
         // What the player's content column shows, and the ways of reading the
         // lyrics: one row switches the column between the sheet and the queue,
         // named for whichever is not on screen; the translation the overflow used

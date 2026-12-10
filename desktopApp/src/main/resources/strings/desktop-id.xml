@@ -251,7 +251,6 @@
     <string name="d_equalizer_track_gain">Penguatan Trek</string>
     <string name="d_equalizer_album_gain">Penguatan Album</string>
     <string name="d_equalizer_prevent_clipping">Cegah Distorsi (Clipping)</string>
-    <string name="d_equalizer_dsp_algorithm">Algoritma DSP:</string>
     <string name="d_lyrics_share_title">Bagikan Lirik</string>
     <string name="d_lyrics_share_rendering">Merender...</string>
     <string name="d_lyrics_share_save_png">Simpan PNG</string>
@@ -434,7 +433,6 @@
     <string name="show_audio_quality">Tampilkan kualitas audio</string>
     <string name="show_audio_quality_subtitle">Info Hi-Res, lossless, dan Dolby di kartu status</string>
     <string name="show_queue_history_subtitle">Menampilkan lagu yang sudah diputar di atas lagu saat ini dalam antrean</string>
-    <string name="sing_karaoke">Bernyanyi (Karaoke) &amp; Equalizer</string>
     <string name="sort_playlist">Urutkan playlist</string>
     <string name="spotify_library_subtitle">Playlist dan Lagu yang disukai Anda</string>
     <string name="unpin_playlist">Lepas sematan playlist</string>

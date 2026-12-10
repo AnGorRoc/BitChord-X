@@ -2326,18 +2326,11 @@ fun BitChordDesktopApp() {
     val replayGainAlbum by DesktopEqualizerSettings.replayGainAlbum.collectAsState()
     val replayGainPreventClipping by DesktopEqualizerSettings.replayGainPreventClipping.collectAsState()
 
-    val singLevel by DesktopEqualizerSettings.singLevel.collectAsState()
-    val singMethod by DesktopEqualizerSettings.singMethod.collectAsState()
-
     LaunchedEffect(eqEnabled, eqMode, eqToneX, eqToneY, eqFocused, eqBalance, eqBands) {
         playbackEngine.setEqualizer(eqEnabled, DesktopEqualizerSettings.curve(), eqBalance)
     }
     LaunchedEffect(replayGainEnabled, replayGainPreamp, replayGainAlbum, replayGainPreventClipping) {
         playbackEngine.setReplayGain(replayGainEnabled, replayGainPreamp, replayGainAlbum, replayGainPreventClipping)
-    }
-    LaunchedEffect(singLevel, singMethod) {
-        playbackEngine.setSingLevel(singLevel)
-        playbackEngine.setSingMethod(singMethod)
     }
     LaunchedEffect(spatialAudio, skipSilence, outputPrecision) {
         playbackEngine.setSpatialAudio(spatialAudio)

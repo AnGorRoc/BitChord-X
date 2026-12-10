@@ -251,7 +251,6 @@
     <string name="d_equalizer_track_gain">单曲增益</string>
     <string name="d_equalizer_album_gain">专辑增益</string>
     <string name="d_equalizer_prevent_clipping">防止削波失真</string>
-    <string name="d_equalizer_dsp_algorithm">DSP 算法：</string>
     <string name="d_lyrics_share_title">分享歌词</string>
     <string name="d_lyrics_share_rendering">正在渲染…</string>
     <string name="d_lyrics_share_save_png">保存为 PNG</string>
@@ -434,7 +433,6 @@
     <string name="show_audio_quality">显示音质</string>
     <string name="show_audio_quality_subtitle">在状态卡片上显示 Hi-Res、无损和杜比信息</string>
     <string name="show_queue_history_subtitle">在队列中当前歌曲上方显示已播放的曲目</string>
-    <string name="sing_karaoke">演唱（卡拉 OK）与均衡器</string>
     <string name="sort_playlist">排序播放列表</string>
     <string name="spotify_library_subtitle">你的播放列表和喜欢的歌曲</string>
     <string name="unpin_playlist">取消置顶播放列表</string>

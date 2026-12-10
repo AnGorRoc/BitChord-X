@@ -250,7 +250,6 @@
     <string name="d_equalizer_track_gain">Ganancia de pista</string>
     <string name="d_equalizer_album_gain">Ganancia de álbum</string>
     <string name="d_equalizer_prevent_clipping">Evitar distorsión (clipping)</string>
-    <string name="d_equalizer_dsp_algorithm">Algoritmo DSP:</string>
     <string name="d_lyrics_share_title">Compartir letra</string>
     <string name="d_lyrics_share_rendering">Generando imagen...</string>
     <string name="d_lyrics_share_save_png">Guardar PNG</string>
@@ -433,7 +432,6 @@
     <string name="show_audio_quality">Mostrar la calidad de audio</string>
     <string name="show_audio_quality_subtitle">Datos Hi-Res, lossless y Dolby en la tarjeta de presencia</string>
     <string name="show_queue_history_subtitle">Muestra las canciones ya escuchadas encima de la actual en la cola</string>
-    <string name="sing_karaoke">Cantar (karaoke) y ecualizador</string>
     <string name="sort_playlist">Ordenar playlist</string>
     <string name="spotify_library_subtitle">Tus playlists y Canciones que te gustan</string>
     <string name="unpin_playlist">Dejar de fijar playlist</string>

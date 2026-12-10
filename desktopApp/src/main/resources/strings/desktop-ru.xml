@@ -251,7 +251,6 @@
     <string name="d_equalizer_track_gain">Громкость трека</string>
     <string name="d_equalizer_album_gain">Громкость альбома</string>
     <string name="d_equalizer_prevent_clipping">Предотвращать клиппинг</string>
-    <string name="d_equalizer_dsp_algorithm">Алгоритм DSP:</string>
     <string name="d_lyrics_share_title">Поделиться текстом</string>
     <string name="d_lyrics_share_rendering">Рендеринг...</string>
     <string name="d_lyrics_share_save_png">Сохранить PNG</string>
@@ -434,7 +433,6 @@
     <string name="show_audio_quality">Показывать качество звука</string>
     <string name="show_audio_quality_subtitle">Данные Hi-Res, lossless и Dolby в карточке статуса</string>
     <string name="show_queue_history_subtitle">Показывает уже прослушанные треки над текущим в очереди</string>
-    <string name="sing_karaoke">Петь (караоке) и эквалайзер</string>
     <string name="sort_playlist">Сортировать плейлист</string>
     <string name="spotify_library_subtitle">Ваши плейлисты и Любимые треки</string>
     <string name="unpin_playlist">Открепить плейлист</string>

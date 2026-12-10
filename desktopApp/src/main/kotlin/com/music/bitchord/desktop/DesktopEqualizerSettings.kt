@@ -1,7 +1,6 @@
 package com.music.bitchord.desktop
 
 import com.music.bitchord.playback.EqLayout
-import com.music.bitchord.playback.SingMethod
 import com.music.bitchord.playback.EqualizerPreset
 import com.music.bitchord.playback.manualCurve
 import com.music.bitchord.playback.toneCurve
@@ -40,11 +39,6 @@ internal object DesktopEqualizerSettings {
     private val _replayGainAlbum = MutableStateFlow(persistence.boolean(KEY_REPLAY_GAIN_ALBUM, false))
     private val _replayGainPreventClipping = MutableStateFlow(persistence.boolean(KEY_REPLAY_GAIN_PREVENT_CLIPPING, true))
 
-    private val _singLevel = MutableStateFlow(persistence.string(KEY_SING_LEVEL, "0").toFloatOrNull() ?: 0f)
-    private val _singMethod = MutableStateFlow(
-        SingMethod.fromName(persistence.string(KEY_SING_METHOD, SingMethod.VOICE_GATE.name))
-    )
-
     val enabled: StateFlow<Boolean> = _enabled
     val mode: StateFlow<DesktopEqualizerMode> = _mode
 
@@ -70,9 +64,6 @@ internal object DesktopEqualizerSettings {
     val replayGainAlbum: StateFlow<Boolean> = _replayGainAlbum
     val replayGainPreventClipping: StateFlow<Boolean> = _replayGainPreventClipping
 
-    val singLevel: StateFlow<Float> = _singLevel
-    val singMethod: StateFlow<SingMethod> = _singMethod
-
     fun setReplayGainEnabled(value: Boolean) {
         _replayGainEnabled.value = value
         persistence.saveBoolean(KEY_REPLAY_GAIN_ENABLED, value)
@@ -92,17 +83,6 @@ internal object DesktopEqualizerSettings {
     fun setReplayGainPreventClipping(value: Boolean) {
         _replayGainPreventClipping.value = value
         persistence.saveBoolean(KEY_REPLAY_GAIN_PREVENT_CLIPPING, value)
-    }
-
-    fun setSingLevel(value: Float) {
-        val clamped = value.coerceIn(0f, 1f)
-        _singLevel.value = clamped
-        persistence.saveString(KEY_SING_LEVEL, clamped.toString())
-    }
-
-    fun setSingMethod(value: SingMethod) {
-        _singMethod.value = value
-        persistence.saveString(KEY_SING_METHOD, value.name)
     }
 
     fun setEnabled(value: Boolean) {
@@ -182,6 +162,4 @@ internal object DesktopEqualizerSettings {
     private const val KEY_REPLAY_GAIN_PREAMP = "replay_gain_preamp"
     private const val KEY_REPLAY_GAIN_ALBUM = "replay_gain_album"
     private const val KEY_REPLAY_GAIN_PREVENT_CLIPPING = "replay_gain_prevent_clipping"
-    private const val KEY_SING_LEVEL = "sing_level"
-    private const val KEY_SING_METHOD = "sing_method"
 }

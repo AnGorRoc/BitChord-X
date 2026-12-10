@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Slider
-import com.music.bitchord.playback.SingMethod
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -196,49 +195,6 @@ internal fun DesktopEqualizerDialog(onDismiss: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
-
-            // Sing / Karaoke Section
-            val singLevel by DesktopEqualizerSettings.singLevel.collectAsState()
-            val singMethod by DesktopEqualizerSettings.singMethod.collectAsState()
-
-            SectionLabel("Sing (Karaoke)")
-            Column(Modifier.fillMaxWidth().padding(horizontal = panelInset(22.dp), vertical = 6.dp)) {
-                Text(
-                    "Vocal Reduction: ${(singLevel * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Ink,
-                )
-                Slider(
-                    value = singLevel,
-                    onValueChange = DesktopEqualizerSettings::setSingLevel,
-                    valueRange = 0f..1f,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(DesktopStrings["d_equalizer_dsp_algorithm", "DSP Algorithm:"], style = MaterialTheme.typography.bodySmall, color = DesktopSecondary)
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    DesktopChip(
-                        selected = singMethod == SingMethod.VOICE_GATE,
-                        onClick = { DesktopEqualizerSettings.setSingMethod(SingMethod.VOICE_GATE) },
-                        label = "Voice Gate",
-                    )
-                    DesktopChip(
-                        selected = singMethod == SingMethod.BAND_LIMITED,
-                        onClick = { DesktopEqualizerSettings.setSingMethod(SingMethod.BAND_LIMITED) },
-                        label = "Band-Limited",
-                    )
-                    DesktopChip(
-                        selected = singMethod == SingMethod.ORIGINAL,
-                        onClick = { DesktopEqualizerSettings.setSingMethod(SingMethod.ORIGINAL) },
-                        label = "Original",
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
         }
 
         Row(Modifier.fillMaxWidth().padding(horizontal = panelInset(20.dp), vertical = 14.dp)) {

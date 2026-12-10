@@ -251,7 +251,6 @@
     <string name="d_equalizer_track_gain">הגבר רצועה</string>
     <string name="d_equalizer_album_gain">הגבר אלבום</string>
     <string name="d_equalizer_prevent_clipping">מנע עיוות צליל (Clipping)</string>
-    <string name="d_equalizer_dsp_algorithm">אלגוריתם DSP:</string>
     <string name="d_lyrics_share_title">שתף מילות שיר</string>
     <string name="d_lyrics_share_rendering">מעבד...</string>
     <string name="d_lyrics_share_save_png">שמור PNG</string>
@@ -434,7 +433,6 @@
     <string name="show_audio_quality">הצגת איכות השמע</string>
     <string name="show_audio_quality_subtitle">נתוני Hi-Res, lossless ו-Dolby בכרטיס הנוכחות</string>
     <string name="show_queue_history_subtitle">מציג רצועות שכבר הושמעו מעל השיר הנוכחי בתור</string>
-    <string name="sing_karaoke">שירה (קריוקי) ואקולייזר</string>
     <string name="sort_playlist">מיון רשימת השמעה</string>
     <string name="spotify_library_subtitle">רשימות ההשמעה שלך ושירים שאהבתי</string>
     <string name="unpin_playlist">ביטול הצמדת רשימת השמעה</string>

@@ -8588,11 +8588,6 @@ com/music/bitchord/playback/FilterKind id: 7577
 com/music/bitchord/playback/FilterSlot id: 7578
 com/music/bitchord/playback/PeakLimiter id: 7579
 com/music/bitchord/playback/PeakLimiter$Companion id: 7580
-com/music/bitchord/playback/SingEngine id: 7581
-com/music/bitchord/playback/VocalCutDsp id: 7582
-com/music/bitchord/playback/VocalCutDsp$Companion id: 7583
-com/music/bitchord/playback/SingMethod id: 7584
-com/music/bitchord/playback/SingMethod$Companion id: 7585
 com/music/bitchord/desktop/DesktopPlayhead id: 7586
 com/music/bitchord/desktop/DesktopPlayhead$Companion id: 7587
 com/music/bitchord/playback/TransitionFilter id: 7588
