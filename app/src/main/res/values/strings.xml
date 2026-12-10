@@ -190,7 +190,7 @@
     <string name="spatial_audio">Spatial audio</string>
     <string name="spatial_audio_subtitle">Widens stereo tracks for a more immersive feel</string>
     <string name="music_haptics">Vibrate with the music</string>
-    <string name="music_haptics_subtitle">The phone vibrates to the beat: bass as a rumble, hits as taps. Pauses in silent mode.</string>
+    <string name="music_haptics_subtitle">Vibrates to the beat: bass as a rumble, hits as taps. Paused in silent mode.</string>
     <string name="music_haptics_intensity">Intensity</string>
     <string name="music_haptics_sensitivity">Sensitivity</string>
     <string name="music_haptics_sensitivity_subtitle">Higher picks up softer beats</string>
@@ -260,9 +260,9 @@
     <string name="automix_performance_subtitle">Sets how much CPU background analysis may use</string>
     <string name="automix_performance_warning">Higher performance analyses tracks faster, but can use more battery and make the phone warmer.</string>
     <string name="automix_skip_albums">Don\'t mix within an album</string>
-    <string name="automix_skip_albums_subtitle">An album\'s tracks play straight into each other; what comes after it still mixes</string>
+    <string name="automix_skip_albums_subtitle">Album tracks play straight through; what follows still mixes</string>
     <string name="automix_analyze_ahead">Analyze ahead</string>
-    <string name="automix_analyze_ahead_subtitle">Keeps analyzing the next tracks while Automix isn\'t mixing them, such as inside an album, so a mix asked for later is ready at once.</string>
+    <string name="automix_analyze_ahead_subtitle">Keeps analyzing upcoming tracks, even inside an album, so a later mix is ready at once.</string>
     <string name="automix_mode_efficient">Efficient</string>
     <string name="automix_mode_efficient_subtitle">1 thread · lowest heat and battery use · analysis may take longer</string>
     <string name="automix_mode_balanced">Balanced</string>
@@ -273,9 +273,9 @@
     <string name="skip_silence_subtitle">Trim gaps longer than a second</string>
     <string name="skip_silence_float_subtitle">Unavailable on 32-bit float output</string>
     <string name="smart_version_alignment">Smart audio alignment</string>
-    <string name="smart_version_alignment_subtitle">Analyze audio waveforms to match the exact corresponding playback moment</string>
+    <string name="smart_version_alignment_subtitle">Matches waveforms to find the exact playback moment</string>
     <string name="smart_source_alignment" translatable="false">Align upgraded audio sources</string>
-    <string name="smart_source_alignment_subtitle" translatable="false">Analyze waveforms when upgrading stream quality to eliminate beat skips</string>
+    <string name="smart_source_alignment_subtitle" translatable="false">Matches waveforms when upgrading quality to avoid beat skips</string>
     <string name="equalizer">Equalizer</string>
     <string name="equalizer_subtitle">Tone, seven bands and balance</string>
     <string name="equalizer_footer">Shapes the sound inside BitChord, before it reaches the system.</string>
@@ -320,23 +320,23 @@
     <string name="eq_preset_late_night">Late night</string>
     <string name="eq_preset_custom">Custom</string>
     <string name="show_best_part">Best Part highlight</string>
-    <string name="show_best_part_subtitle">A subtle mark on the progress bar indicating the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">Marks the most replayed part on the progress bar</string>
     <string name="show_nerd_stats">Show stats for nerds</string>
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
     <string name="show_listen_together_button">Show Listen Together button</string>
-    <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
+    <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button</string>
     <string name="content_preferences" translatable="false">Content Preferences</string>
     <string name="hide_recents" translatable="false">Hide Recents</string>
     <string name="hide_home_videos" translatable="false">Hide videos from Home</string>
-    <string name="hide_home_videos_subtitle" translatable="false">Shelves of only videos go too. Search, artists and playlists still show them</string>
+    <string name="hide_home_videos_subtitle" translatable="false">Also hides video-only shelves. Search and playlists still show them</string>
     <string name="hide_top_picks" translatable="false">Hide Top Picks for You</string>
     <string name="hide_home_moods" translatable="false">Hide Find Your Mood</string>
     <string name="square_video_thumbnails" translatable="false">Square video thumbnails</string>
-    <string name="square_video_thumbnails_subtitle" translatable="false">Show music videos as squares everywhere, including the player</string>
+    <string name="square_video_thumbnails_subtitle" translatable="false">Show music videos as squares everywhere, player included</string>
     <string name="full_screen_detail_cover">Full-screen album/playlist cover</string>
-    <string name="full_screen_detail_cover_subtitle">Runs album and playlist covers to the edges of the page instead of a framed sleeve</string>
+    <string name="full_screen_detail_cover_subtitle">Covers run to the page edges instead of a framed sleeve</string>
     <string name="prefer_music_only" translatable="false">Prefer music-only version</string>
-    <string name="prefer_music_only_subtitle" translatable="false">Music videos play as their audio version, and the next track in the queue is converted ahead of time so Automix and crossfade work</string>
+    <string name="prefer_music_only_subtitle" translatable="false">Music videos play as audio; the next track is converted ahead so Automix and crossfade work</string>
     <string name="glass_performance" translatable="false">Better Performance for Glass</string>
     <string name="app_icon">App icon</string>
     <string name="app_icon_default">Default</string>
@@ -368,13 +368,13 @@
     <string name="font_legacy">Legacy</string>
     <string name="font_default_subtitle">SF Pro Display · Apple Music weights</string>
     <string name="font_legacy_subtitle">SF Pro Display · Original heavy weights</string>
-    <string name="font_footer">Legacy brings back the heavier, tighter type the app used before it was matched to Apple Music.</string>
+    <string name="font_footer">Legacy restores the heavier, tighter type used before the Apple Music match.</string>
     <string name="reduce_animation">Reduce animation</string>
     <string name="reduce_animation_subtitle">Freezes the main player\'s gradient instead of drifting</string>
     <string name="reduce_dynamic_blur">Reduce dynamic blur</string>
     <string name="reduce_dynamic_blur_subtitle">Swaps frosted glass for solid fills across the app</string>
     <string name="disable_blend_effects">Disable blend effects</string>
-    <string name="disable_blend_effects_subtitle">Shows player icons, text and dark menus in plain white instead of tinting them with the artwork</string>
+    <string name="disable_blend_effects_subtitle">Plain white player icons, text and menus instead of artwork tint</string>
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Real refracting glass on the floating nav bar. Android 12+ only; uses more GPU.</string>
     <string name="progressive_blur">Progressive Blur</string>
@@ -382,7 +382,7 @@
     <string name="show_nav_labels">Show tab labels</string>
     <string name="show_nav_labels_subtitle">Names under the icons in the bottom bar. Off keeps the bar slimmer</string>
     <string name="collapse_bars_on_scroll">Fold mini player on scroll</string>
-    <string name="collapse_bars_on_scroll_subtitle">Scrolling down a main page moves the mini player into the tab bar\'s row. Off keeps both bars in place</string>
+    <string name="collapse_bars_on_scroll_subtitle">Scrolling down moves the mini player into the tab bar's row</string>
     <string name="full_screen_cover_art">Full-screen cover art</string>
     <string name="player_theme">Player theme</string>
     <string name="player_theme_default">Default</string>
@@ -416,7 +416,7 @@
     <string name="improve_cached_songs">Improve cached songs</string>
     <string name="improve_cached_songs_subtitle">Swap in a better copy on Wi-Fi, or on mobile data when its quality allows</string>
     <string name="smart_preload">Get songs ready ahead</string>
-    <string name="smart_preload_subtitle">Use pauses and spare time to finish the song playing, swap in its lossless copy and download the next two. Full downloads ahead only on Wi-Fi</string>
+    <string name="smart_preload_subtitle">Finishes the current song, swaps in lossless and downloads the next two. Full downloads on Wi-Fi only</string>
     <string name="lossless_downgrade">Lower quality if needed</string>
     <string name="lossless_downgrade_subtitle">When the connection can’t keep up with lossless</string>
     <string name="lossless_from_start">Lossless from the start</string>
@@ -449,7 +449,7 @@
     <string name="hide_volume_bar">Hide volume bar</string>
     <string name="hide_volume_bar_subtitle">Removes the volume slider from the main player</string>
     <string name="hide_status_bar_in_player">Hide status bar in player</string>
-    <string name="hide_status_bar_in_player_subtitle">Hides the clock, battery and notification icons while the main player is open</string>
+    <string name="hide_status_bar_in_player_subtitle">Hides clock, battery and notifications while the player is open</string>
     <string name="hide_song_status">Hide Song Status</string>
     <string name="show_queue_history">Show queue history</string>
     <string name="show_queue_history_subtitle">Show up to 25 previously played songs above Now playing in the queue</string>
@@ -465,14 +465,14 @@
     <string name="dark">Dark</string>
     <string name="full_screen_cover_art_subtitle">Runs the cover to the edges of the player instead of a square sleeve</string>
     <string name="animated_cover_art_subtitle">Plays the looping video some releases ship instead of a still sleeve</string>
-    <string name="dont_repeat_songs_subtitle">AutoPlay won’t suggest a song already played or suggested this session</string>
-    <string name="filter_music_videos_autoplay_subtitle" translatable="false">Only queue audio tracks in AutoPlay and radio recommendations, never music videos</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay won’t suggest songs already played or suggested</string>
+    <string name="filter_music_videos_autoplay_subtitle" translatable="false">AutoPlay and radio queue audio tracks only, never music videos</string>
     <string name="download_quality_subtitle">%1$s per track, whatever the connection</string>
     <string name="filter_non_music_audio">Filter non-music audio</string>
-    <string name="filter_non_music_audio_subtitle">Hides clips under 30 seconds, WAV files, voice notes, recordings and system sounds</string>
+    <string name="filter_non_music_audio_subtitle">Hides clips under 30 s, WAV files, voice notes and system sounds</string>
     <string name="performance">Performance</string>
     <string name="high_performance_mode">High performance mode</string>
-    <string name="high_performance_subtitle">Uses full animations and blur, and requests a higher display refresh rate</string>
+    <string name="high_performance_subtitle">Full animations and blur, and a higher refresh rate</string>
     <string name="high_performance_active">%1$d Hz requested. Android may lower it when needed.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Refresh rate</string>
@@ -949,16 +949,16 @@
     <string name="delete_playlist_confirmation">Delete “%1$s”? Tap again to confirm.</string>
     <string name="delete_download_confirmation">Remove “%1$s” from this device? Tap again to confirm.</string>
     <string name="running">Running</string>
-    <string name="automix_enabled_subtitle">Times and blends every transition from the tracks themselves. Turn it off if the phone gets hot or playback stutters.</string>
-    <string name="automix_disabled_subtitle">Times and blends transitions automatically, without a slider. Performance may vary on slower devices.</string>
+    <string name="automix_enabled_subtitle">Times and blends every transition. Turn off if the phone heats up or stutters.</string>
+    <string name="automix_disabled_subtitle">Blends transitions automatically. May be slower on weak devices.</string>
     <string name="automix_model_downloading">Downloading the Automix model: %1$d%%</string>
     <string name="automix_model_failed">The Automix model could not be downloaded. Turn Automix off and on to try again.</string>
     <string name="no_lyrics_sources_enabled">None. Lyrics will not be fetched.</string>
-    <string name="song_cache_large_subtitle">Keeps up to %1$s of downloaded audio on disk. This can take a noticeable share of your free space.</string>
+    <string name="song_cache_large_subtitle">Keeps up to %1$s of audio on disk. May take a big share of free space.</string>
     <string name="song_cache_limit_subtitle">Keeps downloaded audio on disk for instant seeking and replays</string>
     <string name="replay_genres_enabled_subtitle">Asks Last.fm for an artist’s genres. Only the artist name is sent.</string>
     <string name="lyrics_in_search">Detect lyrics in searches</string>
-    <string name="lyrics_in_search_subtitle">When a search reads like a line of a song, asks Genius which song it is and puts it first. Only the search is sent.</string>
+    <string name="lyrics_in_search_subtitle">Asks Genius which song a lyric search matches and ranks it first. Only the search is sent.</string>
     <string name="replay_genres_disabled_subtitle">The Replay genre chart stays hidden while this is off</string>
     <string name="swipe_plays_next">Swiping a song plays it next</string>
     <string name="swipe_adds_to_queue">When disabled, swiping adds the song to the end of the queue</string>
@@ -1125,17 +1125,17 @@
     <string name="prefer_usb_dac">Prefer USB DAC</string>
 
     <string name="bit_perfect_output">Bit-perfect output</string>
-    <string name="bit_perfect_bypassed_footer">Bit-perfect output is ready, so the faded settings are bypassed and Dolby Atmos versions aren\'t requested. They work again when the DAC is disconnected or the mode is off.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect is on: faded settings are bypassed and Atmos isn't requested. They return when the DAC is unplugged or the mode is off.</string>
     <string name="bit_perfect_sheet_warning">Sends the track to the DAC unchanged. The equalizer, loudness normalization, crossfade, Automix, playback speed and BitChord\'s volume are bypassed.</string>
     <string name="bit_perfect_mode_off_subtitle">Audio goes through Android\'s mixer and BitChord\'s effects.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 opens the DAC at each track\'s own rate and bit depth, without mixing or resampling.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 opens the DAC at each track's rate and depth, with no mixing or resampling.</string>
     <string name="bit_perfect_requires_android_14">Requires Android 14 or later</string>
     <string name="bit_perfect_mode_dap_exclusive">Built-in DAC (AAudio exclusive)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">For music players with their own DAC. Opens the headphone or line output exclusively at each track\'s own rate. Not every device grants exclusive mode.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">For players with their own DAC. Opens the output exclusively at each track's rate. Not all devices allow it.</string>
     <string name="bit_perfect_requires_android_8_1">Requires Android 8.1 or later</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (direct driver)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord drives the DAC itself, on any Android version, and sets its volume on the DAC. Asks for USB permission. Can be much louder than normal output.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord drives the DAC itself and sets its volume. Needs USB permission. Can be much louder.</string>
     <string name="dac_volume">DAC volume</string>
     <string name="dac_volume_subtitle">Set on the DAC itself; the music is not scaled</string>
     <string name="usb_allow_fixed_volume">Allow DACs without volume control</string>
@@ -1143,7 +1143,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">Play at full scale?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord can\'t set this kind of DAC\'s volume, so it plays at full scale and only the DAC\'s own knob, if it has one, controls loudness. This can be dangerously loud with sensitive headphones.</string>
     <string name="convert_for_limited_dac">Convert for lower-spec DACs</string>
-    <string name="convert_for_limited_dac_subtitle">Converts tracks above your DAC\'s limit to its highest format. Tracks may take longer to start and won\'t be bit-perfect to the original.</string>
+    <string name="convert_for_limited_dac_subtitle">Converts tracks above your DAC's limit to its top format. May start slower; not bit-perfect.</string>
     <string name="bit_perfect_confirm_title">Turn on bit-perfect output?</string>
     <string name="bit_perfect_confirm_message">The DAC gets the music at full scale, and the phone\'s volume buttons may stop working. Turn the DAC or amplifier down before you play.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
@@ -1242,10 +1242,10 @@
     <string name="cached_song_remove">Remove</string>
     <string name="removed_from_cache">Removed from the song cache</string>
     <string name="show_cache_folder">Show cached songs folder</string>
-    <string name="show_cache_folder_subtitle">Adds a Cached songs folder to Library with the YouTube and JioSaavn songs kept in the song cache</string>
+    <string name="show_cache_folder_subtitle">Adds a Cached songs folder to Library</string>
     <string name="song_cache_unlimited">Unlimited</string>
     <string name="song_cache_disabled">Disabled</string>
-    <string name="song_cache_disabled_subtitle">Caching is turned off — songs will stream each time instead of being stored on disk.</string>
+    <string name="song_cache_disabled_subtitle">Caching is off: songs stream every time.</string>
     <string name="song_cache_unlimited_subtitle">No limit. Cached audio can keep growing until your storage is full.</string>
     <string name="clear_song_cache_title">Clear song cache?</string>
     <string name="clear_song_cache_warning">All cached songs will be deleted and the Cached songs folder will be emptied. They will stream again the next time you play them.</string>
@@ -1917,9 +1917,9 @@
     <string name="color_theme_import">Paste code</string>
     <string name="color_theme_import_none">No theme code on the clipboard. Copy the message a theme was shared in, then try again.</string>
     <string name="color_theme_imported">Added “%1$s” to your themes</string>
-    <string name="color_theme_note_modes">Every theme has a light look and a dark one. Applying a theme puts the app in the look you were previewing; the Light, Dark and System switch on the Appearance page changes it later.</string>
+    <string name="color_theme_note_modes">Every theme has a light and a dark look. Applying one keeps the look you previewed; change it later on the Appearance page.</string>
     <string name="color_theme_note_vice">Vice is on. Applying another theme turns it off.</string>
-    <string name="color_theme_note_tint">Colours from what’s playing is on: while music plays, pages take the record\'s colour instead of this background. The accent, cards and text stay.</string>
+    <string name="color_theme_note_tint">“Colours from what’s playing” is on: pages take the record's colour instead of this background.</string>
     <string name="color_theme_turn_off_tint">Turn off Colours from what’s playing</string>
     <string name="color_theme_delete_title">Delete “%1$s”?</string>
     <string name="color_theme_delete_body">The theme will be removed from this phone. Anyone you shared it with keeps their copy.</string>
