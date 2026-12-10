@@ -62,13 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
@@ -198,17 +191,7 @@ fun PlaylistPickerSheet(
             Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(PICKER_HEIGHT_FRACTION)
-                // No dragging the sheet itself: it is full height with its own
-                // close, and it took a scroll that reached the list's top — or
-                // one started on the header or search box — as pulling it down,
-                // closing it mid-scroll and taking the ticks with it. What the
-                // list leaves of a scroll or fling stops here, and so does a
-                // drag on anything that isn't the list.
-                .nestedScroll(SwallowLeftoverScroll)
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { change, _ -> change.consume() }
-                }
-                // And a touch that lands just after a scroll ends, which the
+                // A touch that lands just after a scroll ends, which the
                 // sheet takes on its down while it settles; see the guard.
                 .guardSheetFromContentTouches(sheetState),
         ) {
@@ -318,14 +301,6 @@ fun PlaylistPickerSheet(
 
 /** How much of the screen's height the picker takes: the same whether it shows the list or the form. */
 private const val PICKER_HEIGHT_FRACTION = 0.86f
-
-/** Takes whatever a scroll or fling has left over, so the sheet never sees it. */
-private object SwallowLeftoverScroll : NestedScrollConnection {
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-        available
-
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
-}
 
 /** Find a playlist: the search box over the picker's list. */
 @Composable
