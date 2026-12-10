@@ -154,7 +154,7 @@
     <string name="d_play_here_on">Lo oyes aquí, y los demás en el suyo.</string>
     <string name="d_output_delay">Retraso del audio</string>
     <string name="d_output_delay_sub">Si este ordenador suena detrás de los demás, como un altavoz Bluetooth o una TV, súbelo hasta que suenen como uno.</string>
-    <string name="d_sync_measured">Ahora a %1$d ms de la party</string>
+    <string name="d_sync_measured">Sync: %1$d ms</string>
     <string name="d_play_here_off">El sonido viene solo del anfitrión. Sigues viendo y controlando la party.</string>
     <string name="d_play_here_join_on">Lo oyes aquí y los demás lo oyen en el suyo.</string>
     <string name="d_play_other">Solo en el otro dispositivo</string>

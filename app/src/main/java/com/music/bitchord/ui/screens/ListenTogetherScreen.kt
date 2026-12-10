@@ -1220,17 +1220,12 @@ private fun OutputDelayRow() {
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                stringResource(R.string.listen_together_output_delay_subtitle),
+                text = measured?.let {
+                    stringResource(R.string.listen_together_sync_measured, kotlin.math.abs(it).toInt())
+                } ?: "Sync: --",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (measured != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            measured?.let {
-                Text(
-                    stringResource(R.string.listen_together_sync_measured, kotlin.math.abs(it).toInt()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
         }
         Spacer(Modifier.width(8.dp))
         SizeStepButton("−", enabled = delay > range.first) { ListenTogether.setOutputDelayMs(delay - OUTPUT_DELAY_STEP_MS) }

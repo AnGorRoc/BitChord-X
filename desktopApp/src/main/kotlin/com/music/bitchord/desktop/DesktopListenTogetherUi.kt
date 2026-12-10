@@ -875,20 +875,12 @@ private fun OutputDelayRow() {
         Column(Modifier.weight(1f)) {
             Text(tr("d_output_delay", "Audio delay"), fontWeight = FontWeight.SemiBold)
             Text(
-                tr(
-                    "d_output_delay_sub",
-                    "If this computer sounds behind the others, such as a Bluetooth speaker or a TV, raise it until they sound as one.",
-                ),
-                color = PartySecondary,
+                text = measured?.let {
+                    tr("d_sync_measured", "Sync: %1\$d ms", kotlin.math.abs(it).toInt())
+                } ?: "Sync: --",
+                color = if (measured != null) DesktopAccent else PartySecondary,
                 style = MaterialTheme.typography.bodySmall,
             )
-            measured?.let {
-                Text(
-                    tr("d_sync_measured", "Now %1\$d ms from the party", kotlin.math.abs(it).toInt()),
-                    color = DesktopAccent,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
         }
         Stepper("−", delay > range.first) { DesktopListenTogether.setOutputDelayMs(delay - 10) }
         Text("$delay ms", modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)

@@ -156,7 +156,7 @@
     <string name="d_play_here_on">You hear it here, and everyone else on theirs.</string>
     <string name="d_output_delay">Audio delay</string>
     <string name="d_output_delay_sub">If this device sounds behind the others, such as a Bluetooth speaker or a TV, raise it until they sound as one.</string>
-    <string name="d_sync_measured">Now %1$d ms from the party</string>
+    <string name="d_sync_measured">Sync: %1$d ms</string>
     <string name="d_play_here_off">Sound comes only from the host. You still see and control the party.</string>
     <string name="d_play_here_join_on">You hear it here and everyone else hears it on theirs.</string>
     <string name="d_play_other">Only on the other device</string>
