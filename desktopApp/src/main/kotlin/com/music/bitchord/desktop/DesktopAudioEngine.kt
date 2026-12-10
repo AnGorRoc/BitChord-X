@@ -136,6 +136,9 @@ class DesktopPlaybackEngine(
 
     /** "Don't mix within an album": two tracks of one album queue play straight through. */
     @Volatile private var automixSkipAlbums = true
+
+    /** Keeps measuring album tracks that will not be mixed, so allowing the mix later finds it ready. */
+    @Volatile private var automixAnalyzeAlbums = true
     /**
      * Whether a manual skip may blend into the next track instead of cutting. When on but neither
      * Automix nor a Crossfade length is set, it still keeps the incoming deck prepared so a skip has
@@ -532,8 +535,9 @@ class DesktopPlaybackEngine(
         if (!enabled && crossfadeSeconds == 0 && !skipMixEnabled) clearUpcoming()
     }
 
-    fun setAutomixSkipAlbums(skip: Boolean) {
+    fun setAutomixSkipAlbums(skip: Boolean, analyze: Boolean = true) {
         automixSkipAlbums = skip
+        automixAnalyzeAlbums = analyze
     }
 
     /** Whether [from] into [to] is a step inside one album's queue, which the album rule leaves unmixed. */
@@ -613,7 +617,9 @@ class DesktopPlaybackEngine(
         nextLocalStream = local
         // Measured on YouTube Opus (or the file) whatever will end up serving it, so Automix has
         // its analysis without anything being fetched from the source that will play it.
-        if (automixEnabled && !song.isVideoOrigin) {
+        if (automixEnabled && !song.isVideoOrigin &&
+            (automixAnalyzeAlbums || current?.song?.let { withinAlbum(it, song) } != true)
+        ) {
             analyzer.request(song, local, song.durationText.durationSeconds())
         }
         if (local == null && DesktopMusicSources.mayServeFromAddon(song)) {
@@ -1559,6 +1565,9 @@ class DesktopPlaybackEngine(
         // A track held back from read-ahead has no decoder yet, but is measured all the same.
         val held = if (next == null) nextSong else null
         if (track.song.isVideoOrigin || next?.song?.isVideoOrigin == true || held?.isVideoOrigin == true) return
+        // A step that will not be mixed is measured only when asked to be, as on the phone.
+        val following = next?.song ?: held
+        if (!automixAnalyzeAlbums && following != null && withinAlbum(track.song, following)) return
         requestAnalysis(track)
         next?.let(::requestAnalysis)
         held?.let { analyzer.request(it, nextLocalStream, it.durationText.durationSeconds()) }

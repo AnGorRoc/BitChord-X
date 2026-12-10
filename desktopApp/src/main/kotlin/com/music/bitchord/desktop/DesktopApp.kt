@@ -777,6 +777,7 @@ fun BitChordDesktopApp() {
     // A manual skip blends into the already-prepared next track over ~15s instead of cutting.
     var automixOnSkip by remember { mutableStateOf(persistence.boolean("automix_on_skip", false)) }
     var automixSkipAlbums by remember { mutableStateOf(persistence.boolean("automix_skip_albums", true)) }
+    var automixAnalyzeAlbums by remember { mutableStateOf(persistence.boolean("automix_analyze_albums", true)) }
     // Apple-style Automix phrase length in bars: 0 = adaptive (default), 8 or 16 = fixed.
     var automixPhraseBars by remember {
         mutableStateOf(persistence.string("automix_phrase_bars", "0").toIntOrNull()?.let { if (it == 8 || it == 16) it else 0 } ?: 0)
@@ -2445,9 +2446,9 @@ fun BitChordDesktopApp() {
     LaunchedEffect(automix) {
         if (automix) DesktopAutomixModels.ensureDownloaded()
     }
-    LaunchedEffect(automix, automixOnSkip, automixSkipAlbums, automixPhraseBars, crossfadeSeconds, inParty, audioQuality, selectedSong?.videoId, queue, liveQueue.index, shuffle, repeatMode) {
+    LaunchedEffect(automix, automixOnSkip, automixSkipAlbums, automixAnalyzeAlbums, automixPhraseBars, crossfadeSeconds, inParty, audioQuality, selectedSong?.videoId, queue, liveQueue.index, shuffle, repeatMode) {
         playbackEngine.setAutomixEnabled(automix && !inParty)
-        playbackEngine.setAutomixSkipAlbums(automixSkipAlbums)
+        playbackEngine.setAutomixSkipAlbums(automixSkipAlbums, automixAnalyzeAlbums)
         playbackEngine.setAutomixPhraseBars(if (automix && !inParty) automixPhraseBars else 0)
         playbackEngine.setCrossfadeSeconds(if (inParty) 0 else crossfadeSeconds)
         // A party mixes only with the plain transition, so a skip there cuts like it always did.
@@ -5153,6 +5154,11 @@ fun BitChordDesktopApp() {
                                     onAutomixSkipAlbumsChange = {
                                         automixSkipAlbums = it
                                         persistence.saveBoolean("automix_skip_albums", it)
+                                    },
+                                    automixAnalyzeAlbums = automixAnalyzeAlbums,
+                                    onAutomixAnalyzeAlbumsChange = {
+                                        automixAnalyzeAlbums = it
+                                        persistence.saveBoolean("automix_analyze_albums", it)
                                     },
                                     automixPerformance = automixPerformance,
                                     onAutomixPerformanceChange = {
@@ -8219,6 +8225,8 @@ private fun DesktopSettingsScreen(
     onAutomixOnSkipChange: (Boolean) -> Unit,
     automixSkipAlbums: Boolean,
     onAutomixSkipAlbumsChange: (Boolean) -> Unit,
+    automixAnalyzeAlbums: Boolean,
+    onAutomixAnalyzeAlbumsChange: (Boolean) -> Unit,
     automixPerformance: AutomixPerformanceMode,
     onAutomixPerformanceChange: (AutomixPerformanceMode) -> Unit,
     /** Apple-style Automix phrase length in bars: 0 = adaptive, 8 or 16 = fixed. */
@@ -8619,6 +8627,14 @@ private fun DesktopSettingsScreen(
                                 automixSkipAlbums,
                                 onAutomixSkipAlbumsChange,
                             )
+                            if (automixSkipAlbums) {
+                                SettingsToggle(
+                                    DesktopStrings["automix_analyze_albums", "Analyze within albums"],
+                                    DesktopStrings["automix_analyze_albums_subtitle", "Keeps analyzing album tracks, so a mix is ready the moment you allow it"],
+                                    automixAnalyzeAlbums,
+                                    onAutomixAnalyzeAlbumsChange,
+                                )
+                            }
                             val phraseTitle = DesktopStrings["automix_phrase_length", "Automix phrase length"]
                             val phraseSubtitle =
                                 DesktopStrings["automix_phrase_length_subtitle", "Blend over a fixed number of bars, beat-aligned"]
