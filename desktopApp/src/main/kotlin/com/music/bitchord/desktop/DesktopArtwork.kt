@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import okhttp3.Request
@@ -114,6 +116,13 @@ internal object DesktopArtworkCache {
             }
     }
 
+    /**
+     * Six downloads at a time, the phone's limit. A fast scroll through a long list asks for every
+     * row it passes; the ones that are gone by the time they reach the front of the line leave it
+     * without a request, so the covers on screen are not stuck behind them.
+     */
+    private val networkGate = Semaphore(6)
+
     suspend fun load(url: String?): ImageBitmap? {
         if (url.isNullOrBlank()) return null
         images.get(url)?.let { return it }
@@ -130,17 +139,20 @@ internal object DesktopArtworkCache {
                     }
                     url.startsWith("http://") || url.startsWith("https://") -> {
                         val file = diskFileFor(url)
-                        readDisk(file) ?: run {
-                            val request = Request.Builder().url(url).build()
-                            Http.client.newCall(request).execute().use { response ->
-                                if (response.isSuccessful && response.body.contentLength() <= AddonSecurity.MAX_ARTWORK_BYTES) {
-                                    val bytes = response.body.byteStream().use {
-                                        AddonSecurity.readBoundedBytes(it, AddonSecurity.MAX_ARTWORK_BYTES)
+                        readDisk(file) ?: networkGate.withPermit {
+                            // A cover scrolled past while it waited here never reaches the network.
+                            readDisk(file) ?: run {
+                                val request = Request.Builder().url(url).build()
+                                Http.client.newCall(request).execute().use { response ->
+                                    if (response.isSuccessful && response.body.contentLength() <= AddonSecurity.MAX_ARTWORK_BYTES) {
+                                        val bytes = response.body.byteStream().use {
+                                            AddonSecurity.readBoundedBytes(it, AddonSecurity.MAX_ARTWORK_BYTES)
+                                        }
+                                        writeDisk(file, bytes)
+                                        bytes.decodeToImageBitmap()
+                                    } else {
+                                        null
                                     }
-                                    writeDisk(file, bytes)
-                                    bytes.decodeToImageBitmap()
-                                } else {
-                                    null
                                 }
                             }
                         }
