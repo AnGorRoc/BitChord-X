@@ -77,7 +77,9 @@
     </string-array>
     <string name="lyrics_not_available">Текст недоступен</string>
     <string name="lyrics_offset">Смещение текста</string>
-    <string name="lyrics_offset_description">Положительные значения отображают текст позже</string>
+    <string name="lyrics_offset_later">Позже</string>
+    <string name="lyrics_offset_not_synced">Этот текст не синхронизирован с песней</string>
+    <string name="lyrics_offset_sooner">Раньше</string>
     <string name="lyrics_offset_reset">Сбросить</string>
     <string name="lyrics_provider_current">Текущий источник</string>
     <string name="lyrics_provider_fetching">Загрузка текста…</string>

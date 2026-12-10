@@ -77,7 +77,9 @@
     </string-array>
     <string name="lyrics_not_available">Songtexte nicht verfügbar</string>
     <string name="lyrics_offset">Songtext-Offset</string>
-    <string name="lyrics_offset_description">Positive Werte zeigen den Songtext später an</string>
+    <string name="lyrics_offset_later">Später</string>
+    <string name="lyrics_offset_not_synced">Dieser Songtext ist nicht mit dem Song synchronisiert</string>
+    <string name="lyrics_offset_sooner">Früher</string>
     <string name="lyrics_offset_reset">Zurücksetzen</string>
     <string name="lyrics_provider_current">Aktueller Anbieter</string>
     <string name="lyrics_provider_fetching">Songtext wird geladen…</string>

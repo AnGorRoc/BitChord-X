@@ -752,6 +752,7 @@ internal fun NowPlayingOverlays(
     onDismissCast: () -> Unit,
     lyricsOffsetOpen: Boolean,
     onDismissLyricsOffset: () -> Unit,
+    lyricsOffsetPreview: @Composable () -> Unit,
     lyricsShare: LyricsShareRequest?,
     onDismissLyricsShare: () -> Unit,
 ) {
@@ -796,6 +797,7 @@ internal fun NowPlayingOverlays(
         LyricsOffsetSheet(
             hazeState = playerHaze,
             onDismiss = onDismissLyricsOffset,
+            preview = lyricsOffsetPreview,
         )
     }
     lyricsShare?.let { request ->

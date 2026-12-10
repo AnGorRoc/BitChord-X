@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -68,14 +69,22 @@ private val ControlShape = RoundedCornerShape(16.dp)
 private val ScrimColor = Color.Black.copy(alpha = 0.5f)
 private val DrawerMaxWidth = 640.dp
 private const val StepMs = 100
+private val OffsetButtonSize = 48.dp
 private const val DismissDragFraction = 0.25f
 
-/** A player drawer for shifting all synced lyrics against the playback clock. */
+/**
+ * A player drawer for shifting all synced lyrics against the playback clock.
+ *
+ * [preview] is the song's lyrics playing live under the offset being set — see
+ * [LyricsOffsetPreview] — so the right value is found by watching the words
+ * meet the singer, not by reasoning about which sign means what.
+ */
 @Composable
 internal fun LyricsOffsetSheet(
     hazeState: HazeState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    preview: @Composable () -> Unit = {},
 ) {
     val offsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
@@ -125,6 +134,9 @@ internal fun LyricsOffsetSheet(
                     .then(
                         when {
                             reduceDynamicBlur -> Modifier.background(MenuFrostDark)
+                            frost != null && frost.glass -> with(frost) {
+                                Modifier.glassPanel(DrawerShape, MenuFrostDark.copy(alpha = GLASS_POPUP_SLAB_ALPHA))
+                            }
                             frost != null -> with(frost) {
                                 Modifier.frostPanel(DrawerShape, MenuFrostDark.copy(alpha = MENU_FROST_ALPHA))
                             }
@@ -167,16 +179,19 @@ internal fun LyricsOffsetSheet(
                         fontWeight = FontWeight.Bold,
                     ),
                     color = Color.White,
-                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 14.dp),
                 )
-                Text(
-                    text = stringResource(Res.string.lyrics_offset_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.55f),
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 4.dp, top = 3.dp, bottom = 14.dp),
-                )
+                        .clip(ControlShape)
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                ) {
+                    preview()
+                }
+                Spacer(Modifier.height(10.dp))
 
                 Column(
                     modifier = Modifier
@@ -196,26 +211,36 @@ internal fun LyricsOffsetSheet(
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        // The words over each button take the room above it, and
+                        // the slider lines up with the buttons rather than with
+                        // the words and buttons together.
+                        verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OffsetButton(
                             label = "−",
+                            caption = stringResource(Res.string.lyrics_offset_sooner),
                             contentDescription = stringResource(Res.string.decrease_lyrics_offset),
                             enabled = offsetMs > MIN_LYRICS_OFFSET_MS,
                         ) {
                             haptics.play(Haptic.Select)
                             PlayerSettings.setLyricsOffsetMs(offsetMs - StepMs)
                         }
-                        ThinSlider(
-                            value = offsetToFraction(offsetMs),
-                            onValueChange = { PlayerSettings.setLyricsOffsetMs(fractionToOffset(it)) },
-                            idleHeight = 6.dp,
-                            activeHeight = 10.dp,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Box(
+                            modifier = Modifier.weight(1f).height(OffsetButtonSize),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ThinSlider(
+                                value = offsetToFraction(offsetMs),
+                                onValueChange = { PlayerSettings.setLyricsOffsetMs(fractionToOffset(it)) },
+                                idleHeight = 6.dp,
+                                activeHeight = 10.dp,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         OffsetButton(
                             label = "+",
+                            caption = stringResource(Res.string.lyrics_offset_later),
                             contentDescription = stringResource(Res.string.increase_lyrics_offset),
                             enabled = offsetMs < MAX_LYRICS_OFFSET_MS,
                         ) {
@@ -243,23 +268,42 @@ internal fun LyricsOffsetSheet(
     }
 }
 
+/**
+ * A step of the offset, with what it does to the lyrics written over it: the
+ * sign alone leaves the reader to work out which way is which.
+ */
 @Composable
 private fun OffsetButton(
     label: String,
+    caption: String,
     contentDescription: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.semantics { this.contentDescription = contentDescription },
+    Column(
+        modifier = Modifier.widthIn(min = OffsetButtonSize),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = label,
-            style = MaterialTheme.typography.titleLarge,
-            color = Color.White.copy(alpha = if (enabled) 0.85f else 0.25f),
+            text = caption,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White.copy(alpha = if (enabled) 0.6f else 0.25f),
+            maxLines = 1,
+            modifier = Modifier.clearAndSetSemantics {},
         )
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .size(OffsetButtonSize)
+                .semantics { this.contentDescription = contentDescription },
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White.copy(alpha = if (enabled) 0.85f else 0.25f),
+            )
+        }
     }
 }
 

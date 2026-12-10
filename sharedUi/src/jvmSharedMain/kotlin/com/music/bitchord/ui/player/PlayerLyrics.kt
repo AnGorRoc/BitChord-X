@@ -128,6 +128,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -3268,6 +3269,176 @@ private fun LyricsLoadingLine(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(vertical = 4.dp),
     )
 }
+
+/**
+ * The lyrics as the offset drawer shows them while it is being moved: the line
+ * being sung, swept word by word where the lyrics are timed that finely,
+ * between the one before and the one after.
+ *
+ * Read through the same [LyricPlayhead] as the lyrics themselves, so every
+ * nudge of the offset lands here the moment it is made — the reader lines the
+ * words up with the singer by eye instead of closing the drawer to check.
+ */
+@Composable
+internal fun LyricsOffsetPreview(
+    lines: List<LyricLine>,
+    trackKey: String,
+    playhead: LyricPlayhead,
+    isPlaying: Boolean,
+    lyricsUnavailable: Boolean,
+    loadingText: String,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val currentStyle = MaterialTheme.typography.titleLarge.copy(
+        fontSize = 19.sp,
+        lineHeight = OFFSET_PREVIEW_LINE_HEIGHT,
+        fontWeight = FontWeight.Bold,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
+    val sideStyle = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = 15.sp,
+        lineHeight = OFFSET_PREVIEW_SIDE_LINE_HEIGHT,
+        fontWeight = FontWeight.SemiBold,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
+    // One height whatever is shown, so the drawer never shifts under the
+    // reader's thumb as lines of different lengths come and go.
+    val sideHeight = with(density) { OFFSET_PREVIEW_SIDE_LINE_HEIGHT.toDp() }
+    val currentHeight = with(density) { (OFFSET_PREVIEW_LINE_HEIGHT * 2).toDp() }
+    val boxModifier = modifier
+        .fillMaxWidth()
+        .height(sideHeight * 2 + currentHeight + OFFSET_PREVIEW_GAP * 2)
+        .clipToBounds()
+
+    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    if (!isSynced) {
+        Box(boxModifier, contentAlignment = Alignment.Center) {
+            Text(
+                text = when {
+                    lines.isNotEmpty() -> stringResource(Res.string.lyrics_offset_not_synced)
+                    lyricsUnavailable -> stringResource(Res.string.no_lyrics_for_track)
+                    else -> loadingText
+                },
+                style = sideStyle,
+                color = Color.White.copy(alpha = 0.55f),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+        return
+    }
+
+    val clock = rememberLyricClock(trackKey, playhead, isPlaying)
+    val index by remember(lines) {
+        derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
+    }
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val instrumentalText = stringResource(Res.string.instrumental)
+
+    AnimatedContent(
+        targetState = index,
+        transitionSpec = {
+            if (reduceAnimation) {
+                fadeIn(snap()) togetherWith fadeOut(snap())
+            } else {
+                val forward = targetState > initialState
+                val spec = tween<IntOffset>(OFFSET_PREVIEW_MOVE_MS, easing = FastOutSlowInEasing)
+                val fade = tween<Float>(OFFSET_PREVIEW_MOVE_MS, easing = FastOutSlowInEasing)
+                // A line goes up as the next is reached, and back down when the
+                // offset pulls the lyrics behind it — the direction says which.
+                (slideInVertically(spec) { h -> if (forward) h / 3 else -h / 3 } + fadeIn(fade))
+                    .togetherWith(slideOutVertically(spec) { h -> if (forward) -h / 3 else h / 3 } + fadeOut(fade))
+                    .using(SizeTransform(clip = false))
+            }
+        },
+        label = "lyricsOffsetPreview",
+        modifier = boxModifier,
+    ) { shown ->
+        val current = lines.getOrNull(shown)
+        // Neighbours skip the blank lines that mark a break, so the line
+        // either side is always words to read against.
+        val previous = remember(lines, shown) {
+            (shown - 1 downTo 0).firstNotNullOfOrNull { i -> lines[i].takeIf { !it.isGap } }
+        }
+        val next = remember(lines, shown) {
+            (shown + 1 until lines.size).firstNotNullOfOrNull { i -> lines[i].takeIf { !it.isGap } }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(OFFSET_PREVIEW_GAP),
+        ) {
+            OffsetPreviewSideLine(previous?.text.orEmpty(), sideStyle, sideHeight)
+            Box(
+                modifier = Modifier.fillMaxWidth().height(currentHeight),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                when {
+                    current == null || current.isGap -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = BitChordIcons.Instrumental,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.7f),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = instrumentalText,
+                            style = currentStyle,
+                            color = Color.White.copy(alpha = 0.7f),
+                            maxLines = 1,
+                        )
+                    }
+                    current.isWordSynced -> SweptLyricLine(
+                        line = current,
+                        clock = clock,
+                        style = voiceStyle(currentStyle, current.text, alignEnd = false, laneLocked = false),
+                        dimAlpha = UNSUNG_ALPHA_STRIP,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        rise = false,
+                    )
+                    else -> Text(
+                        text = current.text,
+                        style = voiceStyle(
+                            currentStyle.copy(color = Color.White),
+                            current.text,
+                            alignEnd = false,
+                            laneLocked = false,
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            OffsetPreviewSideLine(next?.text.orEmpty(), sideStyle, sideHeight)
+        }
+    }
+}
+
+@Composable
+private fun OffsetPreviewSideLine(text: String, style: TextStyle, height: Dp) {
+    Text(
+        text = text,
+        style = voiceStyle(style.copy(color = Color.White.copy(alpha = 0.38f)), text, alignEnd = false, laneLocked = false),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().height(height),
+    )
+}
+
+private val OFFSET_PREVIEW_LINE_HEIGHT = 25.sp
+private val OFFSET_PREVIEW_SIDE_LINE_HEIGHT = 20.sp
+private val OFFSET_PREVIEW_GAP = 6.dp
+private const val OFFSET_PREVIEW_MOVE_MS = 300
 
 /**
  * Everything the player shows about a lyric translation or romanization, and

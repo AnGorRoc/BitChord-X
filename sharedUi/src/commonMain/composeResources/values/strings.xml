@@ -108,7 +108,9 @@
     </string-array>
     <string name="lyrics_not_available">Lyrics not available</string>
     <string name="lyrics_offset">Lyrics offset</string>
-    <string name="lyrics_offset_description">Positive values show lyrics later</string>
+    <string name="lyrics_offset_later">Later</string>
+    <string name="lyrics_offset_not_synced">These lyrics aren't synced to the song</string>
+    <string name="lyrics_offset_sooner">Sooner</string>
     <string name="lyrics_offset_reset">Reset</string>
     <string name="lyrics_provider_current">Current provider</string>
     <string name="lyrics_provider_fetching">Fetching lyrics…</string>

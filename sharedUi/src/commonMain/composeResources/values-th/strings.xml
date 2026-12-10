@@ -77,7 +77,9 @@
     </string-array>
     <string name="lyrics_not_available">ไม่มีเนื้อเพลง</string>
     <string name="lyrics_offset">ออฟเซ็ตเนื้อเพลง</string>
-    <string name="lyrics_offset_description">ค่าบวกจะแสดงเนื้อเพลงช้าลง</string>
+    <string name="lyrics_offset_later">ช้าลง</string>
+    <string name="lyrics_offset_not_synced">เนื้อเพลงนี้ไม่ได้ซิงค์กับเพลง</string>
+    <string name="lyrics_offset_sooner">เร็วขึ้น</string>
     <string name="lyrics_offset_reset">รีเซ็ต</string>
     <string name="lyrics_provider_current">ผู้ให้บริการปัจจุบัน</string>
     <string name="lyrics_provider_fetching">กำลังดึงเนื้อเพลง…</string>

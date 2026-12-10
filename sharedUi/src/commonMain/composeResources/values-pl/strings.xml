@@ -77,7 +77,9 @@
     </string-array>
     <string name="lyrics_not_available">Tekst niedostępny</string>
     <string name="lyrics_offset">Przesunięcie tekstu</string>
-    <string name="lyrics_offset_description">Wartości dodatnie wyświetlają tekst później</string>
+    <string name="lyrics_offset_later">Później</string>
+    <string name="lyrics_offset_not_synced">Ten tekst nie jest zsynchronizowany z utworem</string>
+    <string name="lyrics_offset_sooner">Wcześniej</string>
     <string name="lyrics_offset_reset">Resetuj</string>
     <string name="lyrics_provider_current">Aktualne źródło</string>
     <string name="lyrics_provider_fetching">Pobieranie tekstu…</string>

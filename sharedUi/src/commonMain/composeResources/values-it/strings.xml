@@ -77,7 +77,9 @@
     </string-array>
     <string name="lyrics_not_available">Testi non disponibili</string>
     <string name="lyrics_offset">Offset testi</string>
-    <string name="lyrics_offset_description">I valori positivi mostrano i testi più tardi</string>
+    <string name="lyrics_offset_later">Dopo</string>
+    <string name="lyrics_offset_not_synced">Questo testo non è sincronizzato con il brano</string>
+    <string name="lyrics_offset_sooner">Prima</string>
     <string name="lyrics_offset_reset">Ripristina</string>
     <string name="lyrics_provider_current">Fonte attuale</string>
     <string name="lyrics_provider_fetching">Recupero del testo…</string>

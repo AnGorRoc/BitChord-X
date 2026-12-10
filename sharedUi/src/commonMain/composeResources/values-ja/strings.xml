@@ -77,7 +77,9 @@
     </string-array>
     <string name="lyrics_not_available">歌詞は利用できません</string>
     <string name="lyrics_offset">歌詞オフセット</string>
-    <string name="lyrics_offset_description">正の値を設定すると歌詞が遅れて表示されます</string>
+    <string name="lyrics_offset_later">遅く</string>
+    <string name="lyrics_offset_not_synced">この歌詞は曲と同期していません</string>
+    <string name="lyrics_offset_sooner">早く</string>
     <string name="lyrics_offset_reset">リセット</string>
     <string name="lyrics_provider_current">現在の提供元</string>
     <string name="lyrics_provider_fetching">歌詞を取得中…</string>

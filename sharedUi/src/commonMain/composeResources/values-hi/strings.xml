@@ -77,7 +77,9 @@
     </string-array>
     <string name="lyrics_not_available">लिरिक्स उपलब्ध नहीं हैं</string>
     <string name="lyrics_offset">गीत का ऑफसेट</string>
-    <string name="lyrics_offset_description">सकारात्मक मान बाद में गीत दिखाते हैं</string>
+    <string name="lyrics_offset_later">बाद में</string>
+    <string name="lyrics_offset_not_synced">ये बोल गाने के साथ सिंक नहीं हैं</string>
+    <string name="lyrics_offset_sooner">पहले</string>
     <string name="lyrics_offset_reset">रीसेट करें</string>
     <string name="lyrics_provider_current">मौजूदा प्रदाता</string>
     <string name="lyrics_provider_fetching">लिरिक्स लाए जा रहे हैं…</string>

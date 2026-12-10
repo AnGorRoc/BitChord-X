@@ -1340,6 +1340,16 @@ fun NowPlayingScreen(
             onDismissCast = { showCast = false },
             lyricsOffsetOpen = lyricsOffsetOpen,
             onDismissLyricsOffset = onDismissLyricsOffset,
+            lyricsOffsetPreview = {
+                LyricsOffsetPreview(
+                    lines = lyricsTranslation.displayedLyrics,
+                    trackKey = song.videoId,
+                    playhead = lyricsPlayhead,
+                    isPlaying = isPlaying && position.advancing,
+                    lyricsUnavailable = lyricsUnavailable,
+                    loadingText = lyricsLoadingText,
+                )
+            },
             lyricsShare = lyricsShare,
             onDismissLyricsShare = { lyricsShare = null },
         )
