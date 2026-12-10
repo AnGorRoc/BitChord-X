@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +69,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.music.bitchord.data.model.PlaylistPrivacy
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.model.UserPlaylist
@@ -75,25 +81,61 @@ import com.music.bitchord.data.spotify.ExportState
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.icons.BitChordIcons
 
-/** Where a track goes: one of the account's playlists, a local one, or a new one. */
+/**
+ * One row of the picker: an account playlist or one kept on this computer, shown the same way. The
+ * two are kept apart in [account] and [local] so the caller knows where to file the track.
+ */
+internal class DesktopPlaylistChoice(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val thumbnailUrl: String?,
+    val account: UserPlaylist? = null,
+    val local: DesktopPlaylist? = null,
+)
+
+/**
+ * Where a track goes, laid out as the phone's picker lays it out: the track at the head, a way to
+ * make a new playlist, a search box, and the playlists as one list of covers with a tick each.
+ *
+ * Playlists are ticked rather than picked — one track often belongs in more than one — and the ticks
+ * are filed through [onFile] as they stand when the dialog goes away, however it is closed. A
+ * playlist that already holds the track (see [holding]) starts ticked, and unticking it takes the
+ * track out.
+ */
 @Composable
 internal fun DesktopPlaylistDialog(
     song: Song?,
-    accountPlaylists: List<UserPlaylist>,
-    localPlaylists: List<DesktopPlaylist>,
+    choices: List<DesktopPlaylistChoice>,
     signedIn: Boolean,
     /** Whether [song] is something YouTube can be asked to hold. */
     canUseAccount: Boolean,
     busy: Boolean,
     error: String?,
-    onPickAccount: (UserPlaylist) -> Unit,
-    onPickLocal: (DesktopPlaylist) -> Unit,
+    /** Ids of the playlists that already hold [song], filled in as each is read. */
+    holding: Set<String>,
+    onFile: (add: List<DesktopPlaylistChoice>, remove: List<DesktopPlaylistChoice>) -> Unit,
     onCreate: (String, PlaylistPrivacy) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var creating by remember { mutableStateOf(song == null) }
+    // By id rather than by value: the lists are re-read under an open dialog, and a refreshed row
+    // must stay ticked.
+    var selected by remember { mutableStateOf(emptySet<String>()) }
+    var unticked by remember { mutableStateOf(emptySet<String>()) }
+    var query by remember { mutableStateOf("") }
+    var filed by remember { mutableStateOf(false) }
+    val finish = {
+        if (!filed) {
+            filed = true
+            val add = choices.filter { it.id in selected }
+            val remove = choices.filter { it.id in unticked && it.id in holding }
+            if (add.isNotEmpty() || remove.isNotEmpty()) onFile(add, remove)
+        }
+        onDismiss()
+    }
 
-    DesktopDialogFrame(onDismiss = onDismiss) {
+    DesktopDialogFrame(onDismiss = finish) {
         if (creating) {
             NewPlaylistForm(
                 // Nowhere to go back to when the dialog opened onto the form; its own dismiss is
@@ -107,9 +149,15 @@ internal fun DesktopPlaylistDialog(
             return@DesktopDialogFrame
         }
 
-        DialogHeading("Add to playlist", song?.let { "${it.title} — ${it.artist}" }.orEmpty())
+        if (song != null) {
+            PickerTrackHeader(song, onDone = finish)
+            HorizontalDivider(thickness = 0.5.dp, color = DesktopCardEdge)
+        }
+        DialogSectionHeading(
+            DesktopStrings[if (song != null) "add_to_playlist" else "your_playlists", "Add to playlist"],
+        )
+        DialogAction(BitChordIcons.Plus, DesktopStrings["new_playlist", "New playlist"], enabled = !busy) { creating = true }
         error?.let { DialogError(it) }
-        DialogAction(BitChordIcons.Plus, "New playlist", enabled = !busy) { creating = true }
 
         if (signedIn && !canUseAccount) {
             Text(
@@ -119,54 +167,180 @@ internal fun DesktopPlaylistDialog(
                 modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp),
             )
         }
-        val account = if (canUseAccount) accountPlaylists else emptyList()
         when {
-            busy && account.isEmpty() && localPlaylists.isEmpty() -> Box(
+            busy && choices.isEmpty() -> Box(
                 Modifier.fillMaxWidth().height(96.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(color = DesktopAccent, modifier = Modifier.size(22.dp))
             }
-            account.isEmpty() && localPlaylists.isEmpty() -> Text(
-                when {
-                    !signedIn -> "No playlists on this computer yet. Sign in to see the ones on your account."
-                    // Signed in, but this track cannot go on the account — so offering to sign in
-                    // would be answering a question nobody asked.
-                    !canUseAccount -> "No playlists on this computer yet. Make one and this track goes straight into it."
-                    else -> "No playlists yet. Make one and this song goes straight into it."
-                },
-                style = MaterialTheme.typography.bodySmall,
+            choices.isEmpty() -> Text(
+                DesktopStrings["no_playlists_yet", "No playlists yet. Use the row above to create one."],
+                style = MaterialTheme.typography.bodyMedium,
                 color = DesktopSecondary,
-                modifier = Modifier.padding(horizontal = 22.dp, vertical = 14.dp),
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
             )
-            else -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                if (account.isNotEmpty()) {
-                    item(key = "heading:account") { DialogSectionHeading("On your account") }
-                    items(account.size, key = { account[it].playlistId }) { index ->
-                        val playlist = account[index]
-                        DialogAction(
-                            BitChordIcons.Queue,
-                            playlist.title,
-                            subtitle = playlist.subtitle,
-                            enabled = !busy,
-                        ) { onPickAccount(playlist) }
-                    }
+            else -> {
+                PickerSearchField(query = query, onQueryChange = { query = it })
+                val shown = remember(choices, query) {
+                    val needle = query.trim()
+                    if (needle.isEmpty()) choices else choices.filter { it.title.contains(needle, ignoreCase = true) }
                 }
-                if (localPlaylists.isNotEmpty()) {
-                    item(key = "heading:local") { DialogSectionHeading("On this computer") }
-                    items(localPlaylists.size, key = { localPlaylists[it].id }) { index ->
-                        val playlist = localPlaylists[index]
-                        DialogAction(
-                            BitChordIcons.Queue,
-                            playlist.title,
-                            subtitle = "${playlist.songs.size} songs",
+                if (shown.isEmpty()) {
+                    Text(
+                        DesktopStrings.format("no_playlists_match", query.trim(), fallback = "No playlists match “%1\$s”"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = DesktopSecondary,
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                    )
+                }
+                val listState = rememberLazyListState()
+                // Each new query starts the list from its top.
+                LaunchedEffect(query) { listState.scrollToItem(0) }
+                LazyColumn(Modifier.heightIn(max = 340.dp), state = listState) {
+                    items(shown, key = { it.id }) { choice ->
+                        val holds = choice.id in holding
+                        val ticked = if (holds) choice.id !in unticked else choice.id in selected
+                        PickerPlaylistRow(
+                            choice = choice,
+                            ticked = ticked,
                             enabled = !busy,
-                        ) { onPickLocal(playlist) }
+                            onClick = {
+                                if (holds) {
+                                    unticked = if (ticked) unticked + choice.id else unticked - choice.id
+                                } else {
+                                    selected = if (ticked) selected - choice.id else selected + choice.id
+                                }
+                            },
+                        )
                     }
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        if (song == null) {
+            DialogButtons(
+                busy = false,
+                confirmLabel = DesktopStrings["done", "Done"],
+                confirmEnabled = true,
+                onConfirm = finish,
+                onDismiss = finish,
+            )
+        } else {
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+}
+
+/** The track the picker is adding, at its head — the same track the menu it was opened from was about. */
+@Composable
+private fun PickerTrackHeader(song: Song, onDone: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DesktopArtwork(song.thumbnailUrl, Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                song.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                song.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = DesktopSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        TextButton(onClick = onDone) { Text(DesktopStrings["done", "Done"], color = DesktopAccent) }
+    }
+}
+
+/** Find a playlist: the search box over the picker's list. */
+@Composable
+private fun PickerSearchField(query: String, onQueryChange: (String) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 22.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(Ink.copy(alpha = 0.08f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = DesktopSecondary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text(
+                    DesktopStrings["find_a_playlist", "Find a playlist"],
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = DesktopSecondary,
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ink),
+                cursorBrush = SolidColor(DesktopAccent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) {
+            Box(
+                Modifier.size(24.dp).clip(CircleShape).clickable { onQueryChange("") },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Close, DesktopStrings["clear", "Clear"], tint = DesktopSecondary, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+/** A playlist: its cover, its name and what it holds, and a tick that says whether the track goes in. */
+@Composable
+private fun PickerPlaylistRow(choice: DesktopPlaylistChoice, ticked: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .desktopHoverFill(corner = 0.dp)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DesktopArtwork(choice.thumbnailUrl, Modifier.size(44.dp).clip(RoundedCornerShape(7.dp)))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                choice.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (choice.subtitle.isNotBlank()) {
+                Text(
+                    choice.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = DesktopSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Icon(
+            if (ticked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            null,
+            tint = if (ticked) DesktopAccent else DesktopSecondary,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -633,44 +807,11 @@ private fun ReorderSongRow(
     }
 }
 
-/**
- * The panel every dialog on this page sits in: the app's own glass over a scrim, rather than
- * Material's surface.
- */
+/** The panel every dialog on this page sits in: the app's shared one, on its flat dim. */
 @Composable
 private fun DesktopDialogFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(DesktopScrim)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss,
-                ),
-        )
-        val shape = RoundedCornerShape(20.dp)
-        Box(
-            Modifier
-                .widthIn(max = 480.dp)
-                .fillMaxWidth()
-                .clip(shape)
-                .desktopPlayerGlass(shape),
-        ) {
-            // Swallows clicks that land on the panel's own background so they do not reach the
-            // scrim behind it and dismiss what was just clicked.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    ),
-            )
-            Column(Modifier.padding(bottom = 8.dp)) { content() }
-        }
+    DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 480, popup = true) {
+        Column(Modifier.padding(bottom = 8.dp)) { content() }
     }
 }
 

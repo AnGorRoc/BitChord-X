@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,11 @@ val LocalModalStills = staticCompositionLocalOf<SnapshotBackdropHub?> { null }
  * picture under the first.
  */
 @Stable
-class ModalGlass internal constructor(val backdrop: SnapshotBackdrop) {
+class ModalGlass internal constructor(
+    val backdrop: SnapshotBackdrop,
+    /** Liquid Glass on: the nav bar's glass. Off, the panel is frosted over the same still. */
+    val liquid: Boolean = true,
+) {
     internal var waited by mutableStateOf(false)
 
     /**
@@ -75,17 +80,22 @@ class ModalGlass internal constructor(val backdrop: SnapshotBackdrop) {
  * a system without the effects, or with reduced blur, where it keeps its frost
  * or fill. Takes a still of the window as it opens and lets it go as it leaves.
  *
+ * With [frost], Liquid Glass off no longer means no still: the modal gets one to frost
+ * over, as the menus and the player's drawers do, and only reduced blur or a system
+ * without the effects leave it a plain fill.
+ *
  * [ownWindow] for a modal in a window of its own, which the still never has in
  * it: that one is taken again once what it replaced — a menu closing behind a
  * sheet — has played its way out, so the glass doesn't hold on to it.
  */
 @Composable
-fun rememberModalGlass(ownWindow: Boolean = false): ModalGlass? {
+fun rememberModalGlass(ownWindow: Boolean = false, frost: Boolean = false): ModalGlass? {
     val hub = LocalModalStills.current
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    if (hub == null || !LocalLiquidGlassEnabled.current || !isGlassSupported() || reduceDynamicBlur) return null
+    val liquid = LocalLiquidGlassEnabled.current
+    if (hub == null || (!liquid && !frost) || !isGlassSupported() || reduceDynamicBlur) return null
     val backdrop = rememberSnapshotBackdrop()
-    val glass = remember(backdrop) { ModalGlass(backdrop) }
+    val glass = remember(backdrop, liquid) { ModalGlass(backdrop, liquid) }
     DisposableEffect(hub, backdrop) {
         hub.add(backdrop)
         backdrop.capture()
@@ -106,8 +116,9 @@ fun rememberModalGlass(ownWindow: Boolean = false): ModalGlass? {
 }
 
 /**
- * The modal's panel in the nav bar's glass, in [shape], under [fill] thinned to
- * a slab that keeps its text readable; plain [fill] until the still is in.
+ * The modal's panel in the nav bar's glass — or, with Liquid Glass off, frosted like
+ * a menu — in [shape], under [fill] thinned to a slab that keeps its text readable;
+ * plain [fill] until the still is in.
  * Draws nothing at all, content included, until [ModalGlass.ready].
  */
 fun Modifier.modalGlassSurface(
@@ -118,8 +129,11 @@ fun Modifier.modalGlassSurface(
 ): Modifier = drawWithContent { if (glass.ready) drawContent() }
     .then(if (castsShadow) Modifier.shadow(elevation = 20.dp, shape = shape) else Modifier)
     .then(
-        if (glass.backdrop.hasStill) {
+        if (glass.backdrop.hasStill && glass.liquid) {
             Modifier.menuBackdropGlass(glass.backdrop, shape, fill.copy(alpha = GLASS_POPUP_SLAB_ALPHA))
+        } else if (glass.backdrop.hasStill) {
+            val alpha = if (fill.luminance() < 0.5f) DIALOG_FROST_ALPHA else DIALOG_LIGHT_FROST_ALPHA
+            Modifier.menuBackdropFrost(glass.backdrop, shape, fill.copy(alpha = alpha))
         } else {
             Modifier.clip(shape).background(fill)
         },
@@ -131,10 +145,11 @@ fun Modifier.hiddenUntilReady(glass: ModalGlass?): Modifier =
     if (glass == null) this else drawWithContent { if (glass.ready) drawContent() }
 
 /**
- * M3's [ModalBottomSheet] in the app's sheet style, drawn in Liquid Glass while
- * that is on. Takes the same arguments.
+ * M3's [ModalBottomSheet] in the app's sheet style: Liquid Glass while that is on,
+ * frosted while only blur is, and the plain surface under reduced blur. Takes the same
+ * arguments.
  *
- * In glass, the sheet's own surface is left clear and the glass is drawn under
+ * In glass or frost, the sheet's own surface is left clear and the glass is drawn under
  * the content instead, with the handle and the insets inside it: the sheet's
  * surface is offset to where it slides by a modifier inside it, where a glass
  * laid on from outside would stay at the top of the screen.
@@ -154,7 +169,7 @@ fun AppModalBottomSheet(
     properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val glass = rememberModalGlass(ownWindow = true)
+    val glass = rememberModalGlass(ownWindow = true, frost = true)
     val glassShape = shape as? CornerBasedShape
     if (glass == null || glassShape == null) {
         ModalBottomSheet(

@@ -739,6 +739,10 @@ fun BitChordDesktopApp() {
     var replaySummary by remember { mutableStateOf(DesktopListeningStats.summary()) }
     var statsCountedSongs by remember { mutableStateOf<Set<String>>(emptySet()) }
     var playlistTarget by remember { mutableStateOf<Song?>(null) }
+    // Which playlists already hold the track the picker is open for, filled in as each is read, and
+    // the entry each held it as, which is what taking it out names.
+    var playlistHolding by remember { mutableStateOf(emptySet<String>()) }
+    val playlistHoldingEntries = remember { HashMap<String, Song>() }
     // One busy flag and one message for every playlist edit: only one of them can be in flight,
     // because each is driven by a dialog that is modal.
     var playlistBusy by remember { mutableStateOf(false) }
@@ -861,6 +865,47 @@ fun BitChordDesktopApp() {
             ?.items
             ?.let(DesktopSearchClient::userPlaylists)
             .orEmpty()
+    }
+    // What the picker lists: the ones kept on this computer, then the account's, as the phone's does.
+    val playlistChoices = remember(playlists, accountPlaylists, playlistTarget?.videoId) {
+        val canUseAccount = playlistTarget?.let { DesktopSearchClient.isVideoId(it.videoId) } ?: true
+        playlists.map { local ->
+            DesktopPlaylistChoice(
+                id = local.id,
+                title = local.title,
+                subtitle = "${local.songs.size} songs",
+                thumbnailUrl = local.songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                local = local,
+            )
+        } + if (canUseAccount) {
+            accountPlaylists.map { account ->
+                DesktopPlaylistChoice(
+                    id = account.playlistId,
+                    title = account.title,
+                    subtitle = account.subtitle,
+                    thumbnailUrl = account.thumbnailUrl,
+                    account = account,
+                )
+            }
+        } else {
+            emptyList()
+        }
+    }
+    LaunchedEffect(playlistTarget?.videoId, playlistChoices.map { it.id }) {
+        playlistHolding = emptySet()
+        playlistHoldingEntries.clear()
+        val song = playlistTarget ?: return@LaunchedEffect
+        for (choice in playlistChoices) {
+            val songs = choice.local?.songs
+                ?: choice.account?.let { account ->
+                    DesktopSearchClient.cachedCollection(account.browseId)?.songs
+                        ?: DesktopSearchClient.collectionFull(account.browseId).getOrNull()?.songs
+                }
+                ?: continue
+            val entry = songs.firstOrNull { it.videoId == song.videoId } ?: continue
+            playlistHoldingEntries[choice.id] = entry
+            playlistHolding = playlistHolding + choice.id
+        }
     }
     // The add-to-playlist dialog intentionally keeps only playlists owned by the account. The
     // sidebar is a library browser instead, so it shows the complete paged shelf: owned, saved,
@@ -1946,33 +1991,79 @@ fun BitChordDesktopApp() {
         }
     }
 
-    fun addToPlaylist(playlist: DesktopPlaylist) {
+    /**
+     * Files the picker's ticks as they stood when it closed: the track goes into every ticked
+     * playlist and out of every one that held it and was unticked. One notice says how it went.
+     */
+    fun fileToPlaylists(add: List<DesktopPlaylistChoice>, remove: List<DesktopPlaylistChoice>) {
         val song = playlistTarget ?: return
-        playlists = playlists.map { current ->
-            if (current.id == playlist.id) current.copy(songs = (current.songs + song).distinctBy(Song::videoId)) else current
-        }
-        persistence.savePlaylists(playlists)
-        DesktopDownloadManager.autoDownload(playlist.id, song, downloads.mapTo(HashSet(), Song::videoId))
-        playlistTarget = null
-    }
-
-    fun addToAccountPlaylist(playlist: UserPlaylist) {
-        val song = playlistTarget ?: return
-        playlistBusy = true
-        playlistError = null
+        val held = playlistHoldingEntries.toMap()
         scope.launch {
-            DesktopSearchClient.addToPlaylist(playlist.playlistId, listOf(song.videoId))
-                .onSuccess {
-                    val have = downloads.mapTo(HashSet(), Song::videoId)
-                    DesktopDownloadManager.autoDownload(playlist.playlistId, song, have)
-                    DesktopDownloadManager.autoDownload("VL${playlist.playlistId}", song, have)
-                    closePlaylistDialogs()
+            var added = 0
+            var removed = 0
+            var failed = 0
+            val have = downloads.mapTo(HashSet(), Song::videoId)
+            for (choice in add) {
+                val local = choice.local
+                val account = choice.account
+                when {
+                    local != null -> {
+                        playlists = playlists.map { current ->
+                            if (current.id == local.id) current.copy(songs = (current.songs + song).distinctBy(Song::videoId)) else current
+                        }
+                        persistence.savePlaylists(playlists)
+                        DesktopDownloadManager.autoDownload(local.id, song, have)
+                        added++
+                    }
+                    account != null -> DesktopSearchClient.addToPlaylist(account.playlistId, listOf(song.videoId))
+                        .onSuccess {
+                            DesktopDownloadManager.autoDownload(account.playlistId, song, have)
+                            DesktopDownloadManager.autoDownload("VL${account.playlistId}", song, have)
+                            libraryStale = true
+                            added++
+                        }
+                        .onFailure {
+                            DesktopTrackLog.log("playlist: could not add ${song.videoId}: ${it.message}")
+                            failed++
+                        }
                 }
-                .onFailure {
-                    DesktopTrackLog.log("playlist: could not add ${song.videoId}: ${it.message}")
-                    playlistBusy = false
-                    playlistError = it.message ?: "Could not add to ${playlist.title}"
+            }
+            for (choice in remove) {
+                val local = choice.local
+                val account = choice.account
+                when {
+                    local != null -> {
+                        playlists = playlists.map { current ->
+                            if (current.id == local.id) current.copy(songs = current.songs.filterNot { it.videoId == song.videoId }) else current
+                        }
+                        persistence.savePlaylists(playlists)
+                        removed++
+                    }
+                    account != null -> {
+                        val setVideoId = held[choice.id]?.setVideoId
+                        if (setVideoId == null) {
+                            failed++
+                        } else {
+                            DesktopSearchClient.removeFromPlaylist(account.playlistId, listOf(setVideoId to song.videoId))
+                                .onSuccess {
+                                    libraryStale = true
+                                    removed++
+                                }
+                                .onFailure {
+                                    DesktopTrackLog.log("playlist: could not remove ${song.videoId}: ${it.message}")
+                                    failed++
+                                }
+                        }
+                    }
                 }
+            }
+            DesktopPlayerHost.showMessage(
+                when {
+                    failed > 0 -> DesktopStrings["failed", "Failed"]
+                    added > 0 -> DesktopStrings["song_added_to_playlist", "Added to playlist"]
+                    else -> DesktopStrings["song_removed_from_playlist", "Removed from the playlist"]
+                },
+            )
         }
     }
 
@@ -4886,15 +4977,14 @@ fun BitChordDesktopApp() {
                     if (overlays.playlistDialog || playlistTarget != null) {
                         DesktopPlaylistDialog(
                             song = playlistTarget,
-                            accountPlaylists = accountPlaylists,
-                            localPlaylists = playlists,
+                            choices = playlistChoices,
                             signedIn = youtubeSignedIn,
                             canUseAccount = playlistTarget
                                 ?.let { DesktopSearchClient.isVideoId(it.videoId) } ?: true,
                             busy = playlistBusy,
                             error = playlistError,
-                            onPickAccount = ::addToAccountPlaylist,
-                            onPickLocal = ::addToPlaylist,
+                            holding = playlistHolding,
+                            onFile = ::fileToPlaylists,
                             onCreate = ::createPlaylist,
                             onDismiss = ::closePlaylistDialogs,
                         )
