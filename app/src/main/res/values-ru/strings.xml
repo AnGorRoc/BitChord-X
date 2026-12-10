@@ -783,8 +783,8 @@
     <string name="automix_performance_warning">Высокая производительность быстрее анализирует треки, но сильнее садит батарею.</string>
     <string name="automix_skip_albums">Не сводить внутри альбома</string>
     <string name="automix_skip_albums_subtitle">Треки альбома идут подряд; дальше микс сохраняется</string>
-    <string name="automix_analyze_ahead">Анализировать заранее</string>
-    <string name="automix_analyze_ahead_subtitle">Продолжает анализ следующих треков, даже в альбоме, чтобы микс был готов сразу.</string>
+    <string name="automix_analyze_albums">Анализ внутри альбома</string>
+    <string name="automix_analyze_albums_subtitle">Продолжает анализировать треки альбома, чтобы микс был готов сразу</string>
 
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 

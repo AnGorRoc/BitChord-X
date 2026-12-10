@@ -765,8 +765,8 @@
     <string name="automix_performance_warning">Maior desempenho analisa mais rápido, mas gasta mais bateria e aquece o dispositivo.</string>
     <string name="automix_skip_albums">Não mixar dentro de um álbum</string>
     <string name="automix_skip_albums_subtitle">As faixas de um álbum tocam seguidas; o que vem depois ainda é mixado</string>
-    <string name="automix_analyze_ahead">Analisar com antecedência</string>
-    <string name="automix_analyze_ahead_subtitle">Continua analisando as próximas faixas, mesmo num álbum, para o mix já estar pronto.</string>
+    <string name="automix_analyze_albums">Analisar dentro de um álbum</string>
+    <string name="automix_analyze_albums_subtitle">Continua a analisar as faixas do álbum para ter a mistura pronta de imediato</string>
 
     <string name="blur_unfocused_lyrics">Desfocar letras sem foco</string>
 

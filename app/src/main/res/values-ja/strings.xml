@@ -832,8 +832,8 @@
     <string name="automix_performance_warning">高いパフォーマンスを設定すると分析が速くなりますが、バッテリーを多く消費し端末が温かくなる可能性があります。</string>
     <string name="automix_skip_albums">アルバム内ではミックスしない</string>
     <string name="automix_skip_albums_subtitle">アルバム内の曲はそのまま連続再生。その後は引き続きミックス</string>
-    <string name="automix_analyze_ahead">先に解析する</string>
-    <string name="automix_analyze_ahead_subtitle">アルバム内でも次の曲の解析を続け、後のミックスをすぐ使えるように。</string>
+    <string name="automix_analyze_albums">アルバム内でも解析</string>
+    <string name="automix_analyze_albums_subtitle">アルバムの曲も解析し続け、ミックスをすぐ使えるようにします</string>
 
 
 

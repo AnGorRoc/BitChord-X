@@ -761,8 +761,8 @@
     <string name="automix_performance_warning">Une performance plus élevée analyse plus vite mais utilise plus de batterie.</string>
     <string name="automix_skip_albums">Ne pas mixer au sein d\'un album</string>
     <string name="automix_skip_albums_subtitle">Les titres d\'un album s\'enchaînent tels quels ; la suite se mixe quand même</string>
-    <string name="automix_analyze_ahead">Analyser à l\'avance</string>
-    <string name="automix_analyze_ahead_subtitle">Continue d\'analyser les prochains titres, même dans un album, pour un mix prêt à l\'instant.</string>
+    <string name="automix_analyze_albums">Analyser dans un album</string>
+    <string name="automix_analyze_albums_subtitle">Continue d\'analyser les titres d\'un album pour que le mix soit prêt dès que vous l\'autorisez</string>
 
     <string name="blur_unfocused_lyrics">Flouter les paroles non actives</string>
 

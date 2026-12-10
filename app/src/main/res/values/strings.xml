@@ -261,8 +261,8 @@
     <string name="automix_performance_warning">Higher performance analyses tracks faster, but can use more battery and make the phone warmer.</string>
     <string name="automix_skip_albums">Don\'t mix within an album</string>
     <string name="automix_skip_albums_subtitle">Album tracks play straight through; what follows still mixes</string>
-    <string name="automix_analyze_ahead">Analyze ahead</string>
-    <string name="automix_analyze_ahead_subtitle">Keeps analyzing upcoming tracks, even inside an album, so a later mix is ready at once.</string>
+    <string name="automix_analyze_albums">Analyze within albums</string>
+    <string name="automix_analyze_albums_subtitle">Keeps analyzing album tracks, so a mix is ready the moment you allow it</string>
     <string name="automix_mode_efficient">Efficient</string>
     <string name="automix_mode_efficient_subtitle">1 thread · lowest heat and battery use · analysis may take longer</string>
     <string name="automix_mode_balanced">Balanced</string>

@@ -148,15 +148,6 @@ fun SettingsChoicePage(
                     AppSettings.setAutomixPerformanceMode(mode)
                     onChosen()
                 }
-                // A switch, not a pick: flipping it keeps the page up.
-                val analyzeAhead by AppSettings.automixAnalyzeAhead.collectAsStateWithLifecycle()
-                SettingsGroup(footer = stringResource(R.string.automix_analyze_ahead_subtitle)) {
-                    SettingsSubRow(
-                        title = stringResource(R.string.automix_analyze_ahead),
-                        checked = analyzeAhead,
-                        onCheckedChange = AppSettings::setAutomixAnalyzeAhead,
-                    )
-                }
             }
 
             SettingsChoiceKind.BIT_PERFECT -> {

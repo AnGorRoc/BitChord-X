@@ -742,8 +742,8 @@
     <string name="automix_performance_warning">效能越高分析越快，但可能會更耗電並使裝置發熱。</string>
     <string name="automix_skip_albums">專輯內不混音</string>
     <string name="automix_skip_albums_subtitle">專輯曲目連續播放；之後仍會混音</string>
-    <string name="automix_analyze_ahead">提前分析</string>
-    <string name="automix_analyze_ahead_subtitle">即使在專輯內也持續分析後續曲目，讓混音即時可用。</string>
+    <string name="automix_analyze_albums">在專輯內分析</string>
+    <string name="automix_analyze_albums_subtitle">持續分析專輯中的曲目，讓混音隨時可用</string>
 
     <string name="blur_unfocused_lyrics">虛化非焦點歌詞</string>
 

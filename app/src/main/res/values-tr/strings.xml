@@ -186,8 +186,8 @@
     <string name="automix_performance_warning">Daha yüksek performans, parçaları daha hızlı analiz eder ancak daha fazla pil kullanabilir ve telefonu ısıtabilir.</string>
     <string name="automix_skip_albums">Albüm içinde miksleme</string>
     <string name="automix_skip_albums_subtitle">Albümdeki parçalar peş peşe çalar; sonrası yine karışır</string>
-    <string name="automix_analyze_ahead">Önceden analiz et</string>
-    <string name="automix_analyze_ahead_subtitle">Albüm içinde bile sıradaki parçaları analiz etmeyi sürdürür, mix hemen hazır olur.</string>
+    <string name="automix_analyze_albums">Albüm içinde analiz et</string>
+    <string name="automix_analyze_albums_subtitle">Albüm parçalarını analiz etmeye devam eder, miks hemen hazır olur</string>
     <string name="automix_mode_efficient">Verimli</string>
     <string name="automix_mode_efficient_subtitle">1 iş parçacığı · en düşük ısı ve pil kullanımı · analiz daha uzun sürebilir</string>
     <string name="automix_mode_balanced">Dengeli</string>

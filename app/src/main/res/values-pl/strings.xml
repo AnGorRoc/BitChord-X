@@ -796,8 +796,8 @@
     <string name="automix_performance_warning">Wyższa wydajność szybciej analizuje utwory, ale zużywa więcej baterii.</string>
     <string name="automix_skip_albums">Nie miksuj w obrębie albumu</string>
     <string name="automix_skip_albums_subtitle">Utwory albumu grają jeden po drugim; kolejne nadal są miksowane</string>
-    <string name="automix_analyze_ahead">Analizuj z wyprzedzeniem</string>
-    <string name="automix_analyze_ahead_subtitle">Analizuje kolejne utwory, także w albumie, by miks był od razu gotowy.</string>
+    <string name="automix_analyze_albums">Analizuj w albumie</string>
+    <string name="automix_analyze_albums_subtitle">Dalej analizuje utwory z albumu, by miks był gotowy od razu</string>
 
     <string name="blur_unfocused_lyrics">Rozmywaj nieaktywne wersy</string>
 

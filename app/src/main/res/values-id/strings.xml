@@ -742,8 +742,8 @@
     <string name="automix_performance_warning">Performa lebih tinggi menganalisis lebih cepat tetapi menggunakan lebih banyak baterai.</string>
     <string name="automix_skip_albums">Jangan mix di dalam album</string>
     <string name="automix_skip_albums_subtitle">Lagu dalam album diputar berurutan; setelahnya tetap di-mix</string>
-    <string name="automix_analyze_ahead">Analisis lebih awal</string>
-    <string name="automix_analyze_ahead_subtitle">Terus menganalisis lagu berikutnya, termasuk di album, agar mix siap seketika.</string>
+    <string name="automix_analyze_albums">Analisis di dalam album</string>
+    <string name="automix_analyze_albums_subtitle">Terus menganalisis lagu album agar campuran siap begitu diizinkan</string>
 
     <string name="blur_unfocused_lyrics">Buramkan lirik yang tidak aktif</string>
 

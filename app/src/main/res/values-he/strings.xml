@@ -765,8 +765,8 @@
     <string name="automix_performance_warning">ביצועים גבוהים מנתחים מהר יותר, אך צורכים יותר סוללה.</string>
     <string name="automix_skip_albums">לא למקסס בתוך אלבום</string>
     <string name="automix_skip_albums_subtitle">שירי אלבום מתנגנים ברצף; מה שאחריו עדיין מתמזג</string>
-    <string name="automix_analyze_ahead">לנתח מראש</string>
-    <string name="automix_analyze_ahead_subtitle">ממשיך לנתח את השירים הבאים, גם באלבום, כך שהמיקס מוכן מיד.</string>
+    <string name="automix_analyze_albums">ניתוח בתוך אלבום</string>
+    <string name="automix_analyze_albums_subtitle">ממשיך לנתח את שירי האלבום כך שהמיקס יהיה מוכן מיד</string>
 
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 

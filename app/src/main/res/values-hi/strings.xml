@@ -760,8 +760,8 @@
     <string name="automix_performance_warning">उच्च प्रदर्शन तेजी से विश्लेषण करता है लेकिन अधिक बैटरी की खपत करता है।</string>
     <string name="automix_skip_albums">एल्बम के अंदर मिक्स न करें</string>
     <string name="automix_skip_albums_subtitle">एल्बम के गाने लगातार चलते हैं; उसके बाद मिक्स जारी रहता है</string>
-    <string name="automix_analyze_ahead">पहले से विश्लेषण करें</string>
-    <string name="automix_analyze_ahead_subtitle">एल्बम में भी अगले गानों का विश्लेषण जारी रखता है, ताकि मिक्स तुरंत तैयार रहे।</string>
+    <string name="automix_analyze_albums">एल्बम के भीतर विश्लेषण</string>
+    <string name="automix_analyze_albums_subtitle">एल्बम के ट्रैक का विश्लेषण जारी रखता है, ताकि मिक्स तुरंत तैयार रहे</string>
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 

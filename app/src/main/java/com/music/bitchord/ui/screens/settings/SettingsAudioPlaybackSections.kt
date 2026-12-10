@@ -453,6 +453,21 @@ internal fun SettingsPlaybackSection(
                 enabled = !bitPerfectReady,
             )
         }
+        val analyzeAlbums by AppSettings.automixAnalyzeAhead.collectAsStateWithLifecycle()
+        val analyzeAlbumsTitle = stringResource(R.string.automix_analyze_albums)
+        row(
+            analyzeAlbumsTitle, "automix", "album", "analyze", "mix",
+            divided = false,
+            visible = smartFade && skipAlbums,
+        ) {
+            SettingsSubRow(
+                title = analyzeAlbumsTitle,
+                subtitle = stringResource(R.string.automix_analyze_albums_subtitle),
+                checked = analyzeAlbums,
+                onCheckedChange = AppSettings::setAutomixAnalyzeAhead,
+                enabled = !bitPerfectReady,
+            )
+        }
         val artwork by AppSettings.autoMixArtwork.collectAsStateWithLifecycle()
         val artTransitionTitle = stringResource(R.string.automix_art_transition)
         row(

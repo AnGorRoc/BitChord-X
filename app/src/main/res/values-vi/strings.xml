@@ -192,8 +192,8 @@
     <string name="automix_performance_warning">Hiệu năng cao hơn phân tích nhanh hơn, nhưng có thể tốn pin hơn và làm máy ấm lên.</string>
     <string name="automix_skip_albums">Không trộn trong một album</string>
     <string name="automix_skip_albums_subtitle">Các bài trong album phát liền nhau; phần sau vẫn được mix</string>
-    <string name="automix_analyze_ahead">Phân tích trước</string>
-    <string name="automix_analyze_ahead_subtitle">Tiếp tục phân tích các bài sắp tới, kể cả trong album, để bản mix sẵn sàng ngay.</string>
+    <string name="automix_analyze_albums">Phân tích trong album</string>
+    <string name="automix_analyze_albums_subtitle">Tiếp tục phân tích bài trong album để bản phối sẵn sàng ngay</string>
     <string name="automix_mode_efficient">Tiết kiệm</string>
     <string name="automix_mode_efficient_subtitle">1 luồng · ít nóng và tốn ít pin nhất · phân tích có thể lâu hơn</string>
     <string name="automix_mode_balanced">Cân bằng</string>
