@@ -1217,6 +1217,11 @@ fun BitChordDesktopApp() {
         }
         persistence.saveLikedIds(likedIds)
         persistence.saveDislikedIds(dislikedIds)
+        // With no account there is nowhere else for a like to live: it goes on the device's own
+        // Liked songs, the list the phone keeps for the same case, so it has a page to be found on.
+        if (!DesktopYouTubeAuth.isSignedIn && (status == LikeStatus.LIKE) != DesktopOfflinePlaylists.isLiked(song)) {
+            DesktopOfflinePlaylists.toggleLike(song)
+        }
         scope.launch {
             DesktopSearchClient.rate(song.videoId, status)
                 .onFailure { DesktopTrackLog.log("youtube: rating ${song.videoId} failed: ${it.message}") }
