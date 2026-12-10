@@ -23,7 +23,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -50,11 +49,12 @@ internal val DesktopCardEdge: Color
 internal val DesktopRowHover: Color
     @Composable get() = com.music.bitchord.ui.theme.themed(Color(0x1AFFFFFF), Color(0x0F000000))
 
-/** The scrim a modal card sits on. */
-internal val DesktopScrim = Color(0x8C000000)
-
-/** The scrim under a [solid][DesktopDialogPanel] card: no blur to quiet the page, so a deeper dim does it. */
-internal val DesktopSolidScrim = Color(0xB3000000)
+/**
+ * The dim behind every modal, floating or bottom, as on the phone: the page stays sharp under a flat
+ * dim and only the card itself is frosted. A blurred page behind a frosted card reads as two layers
+ * of blur, and no two modals agree on how much.
+ */
+internal val DesktopScrim = Color.Black.copy(alpha = 0.5f)
 
 /** Card, hairline and all. */
 @Composable
@@ -149,10 +149,9 @@ internal fun Modifier.desktopRowClickable(enabled: Boolean = true, onClick: () -
  *
  * [popup] keeps it a card even there, for a prompt a page opens over itself.
  *
- * [solid] is for a panel that carries a lot of reading — forms, long secondary text: the scrim is a
- * plain dim with no blur, and the card is the near-opaque card fill rather than the mini player's
- * glass. Through glass over an unblurred page the page's own text and artwork show behind the
- * panel's, and grey secondary text on a light blur is hard to read.
+ * [solid] is for a panel that carries a lot of reading — forms, long secondary text: the card is the
+ * near-opaque card fill rather than the mini player's glass, so the page's own text and artwork do
+ * not show behind the panel's, and grey secondary text stays readable.
  */
 @Composable
 internal fun DesktopDialogPanel(
@@ -169,24 +168,11 @@ internal fun DesktopDialogPanel(
         )
         return
     }
-    val reduceDynamicBlur by DesktopAppearanceSettings.reduceDynamicBlur.collectAsState()
-    val haze = LocalDesktopHaze.current
-    val scrimModifier = if (solid) {
-        Modifier.background(DesktopSolidScrim)
-    } else if (haze != null && !reduceDynamicBlur) {
-        Modifier.hazeEffect(state = haze) {
-            blurEnabled = true
-            backgroundColor = DesktopScrim.copy(alpha = 0.55f)
-            blurRadius = 24.dp
-        }
-    } else {
-        Modifier.background(DesktopScrim)
-    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .fillMaxSize()
-                .then(scrimModifier)
+                .background(DesktopScrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

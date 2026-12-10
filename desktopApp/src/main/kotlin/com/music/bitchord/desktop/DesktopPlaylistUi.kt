@@ -643,7 +643,7 @@ private fun DesktopDialogFrame(onDismiss: () -> Unit, content: @Composable () ->
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(DesktopScrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

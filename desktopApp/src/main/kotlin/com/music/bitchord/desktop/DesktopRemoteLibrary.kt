@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.remote.RemoteArtwork
 import com.music.bitchord.data.smb.SmbClient
@@ -126,83 +125,77 @@ fun DesktopWebDavDialog(
     var statusText by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.widthIn(min = 400.dp, max = 500.dp),
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Text(DesktopStrings["d_remote_library_webdav_title", "WebDAV Server Setup"], fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Spacer(Modifier.height(16.dp))
+    DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 500, solid = true) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text(DesktopStrings["d_remote_library_webdav_title", "WebDAV Server Setup"], fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Spacer(Modifier.height(16.dp))
 
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    label = { Text(DesktopStrings["d_remote_library_webdav_url", "Server URL (e.g. https://dav.box.com/dav)"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = user,
-                    onValueChange = { user = it },
-                    label = { Text(DesktopStrings["d_remote_library_username", "Username"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = pass,
-                    onValueChange = { pass = it },
-                    label = { Text(DesktopStrings["d_remote_library_password", "Password"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text(DesktopStrings["d_remote_library_webdav_url", "Server URL (e.g. https://dav.box.com/dav)"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = user,
+                onValueChange = { user = it },
+                label = { Text(DesktopStrings["d_remote_library_username", "Username"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = pass,
+                onValueChange = { pass = it },
+                label = { Text(DesktopStrings["d_remote_library_password", "Password"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-                if (statusText != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(statusText!!, fontSize = 12.sp, color = if (statusText!!.startsWith("Success")) Color.Green else Color(0xFFFF6B6B))
+            if (statusText != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(statusText!!, fontSize = 12.sp, color = if (statusText!!.startsWith("Success")) Color.Green else Color(0xFFFF6B6B))
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = {
+                        testing = true
+                        statusText = "Testing connection..."
+                        scope.launch {
+                            val result = DesktopWebDav.testConnection(url, user, pass)
+                            testing = false
+                            statusText = result.fold(
+                                onSuccess = { "Success! Connected to WebDAV server." },
+                                onFailure = { "Error: ${it.message ?: "Failed to connect"}" },
+                            )
+                        }
+                    },
+                    enabled = !testing && url.isNotBlank(),
+                ) {
+                    Text(DesktopStrings["d_remote_library_test", "Test Connection"])
                 }
 
-                Spacer(Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onDismiss) { Text(DesktopStrings["d_remote_library_cancel", "Cancel"]) }
+                    Button(
                         onClick = {
-                            testing = true
-                            statusText = "Testing connection..."
-                            scope.launch {
-                                val result = DesktopWebDav.testConnection(url, user, pass)
-                                testing = false
-                                statusText = result.fold(
-                                    onSuccess = { "Success! Connected to WebDAV server." },
-                                    onFailure = { "Error: ${it.message ?: "Failed to connect"}" },
-                                )
-                            }
+                            persistence.saveWebdavUrl(url)
+                            persistence.saveWebdavUsername(user)
+                            persistence.saveWebdavPassword(pass)
+                            onSaved()
+                            onDismiss()
                         },
-                        enabled = !testing && url.isNotBlank(),
                     ) {
-                        Text(DesktopStrings["d_remote_library_test", "Test Connection"])
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onDismiss) { Text(DesktopStrings["d_remote_library_cancel", "Cancel"]) }
-                        Button(
-                            onClick = {
-                                persistence.saveWebdavUrl(url)
-                                persistence.saveWebdavUsername(user)
-                                persistence.saveWebdavPassword(pass)
-                                onSaved()
-                                onDismiss()
-                            },
-                        ) {
-                            Text(DesktopStrings["d_remote_library_save", "Save"])
-                        }
+                        Text(DesktopStrings["d_remote_library_save", "Save"])
                     }
                 }
             }
@@ -225,101 +218,95 @@ fun DesktopSmbDialog(
     var statusText by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.widthIn(min = 400.dp, max = 500.dp),
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Text(DesktopStrings["d_remote_library_smb_title", "SMB / Windows Share Setup"], fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Spacer(Modifier.height(16.dp))
+    DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 500, solid = true) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text(DesktopStrings["d_remote_library_smb_title", "SMB / Windows Share Setup"], fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Spacer(Modifier.height(16.dp))
 
-                OutlinedTextField(
-                    value = host,
-                    onValueChange = { host = it },
-                    label = { Text(DesktopStrings["d_remote_library_smb_host", "Server / Host (e.g. 192.168.1.50 or nas.local)"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = share,
-                    onValueChange = { share = it },
-                    label = { Text(DesktopStrings["d_remote_library_smb_share", "Share Name (e.g. Music)"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = basePath,
-                    onValueChange = { basePath = it },
-                    label = { Text(DesktopStrings["d_remote_library_smb_subfolder", "Subfolder (optional, e.g. FLAC)"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = user,
-                    onValueChange = { user = it },
-                    label = { Text(DesktopStrings["d_remote_library_username", "Username"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = pass,
-                    onValueChange = { pass = it },
-                    label = { Text(DesktopStrings["d_remote_library_password", "Password"]) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            OutlinedTextField(
+                value = host,
+                onValueChange = { host = it },
+                label = { Text(DesktopStrings["d_remote_library_smb_host", "Server / Host (e.g. 192.168.1.50 or nas.local)"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = share,
+                onValueChange = { share = it },
+                label = { Text(DesktopStrings["d_remote_library_smb_share", "Share Name (e.g. Music)"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = basePath,
+                onValueChange = { basePath = it },
+                label = { Text(DesktopStrings["d_remote_library_smb_subfolder", "Subfolder (optional, e.g. FLAC)"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = user,
+                onValueChange = { user = it },
+                label = { Text(DesktopStrings["d_remote_library_username", "Username"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = pass,
+                onValueChange = { pass = it },
+                label = { Text(DesktopStrings["d_remote_library_password", "Password"]) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-                if (statusText != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(statusText!!, fontSize = 12.sp, color = if (statusText!!.startsWith("Success")) Color.Green else Color(0xFFFF6B6B))
+            if (statusText != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(statusText!!, fontSize = 12.sp, color = if (statusText!!.startsWith("Success")) Color.Green else Color(0xFFFF6B6B))
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = {
+                        testing = true
+                        statusText = "Testing connection..."
+                        scope.launch {
+                            val result = DesktopSmb.testConnection(host, share, basePath, user, pass)
+                            testing = false
+                            statusText = result.fold(
+                                onSuccess = { "Success! Connected to SMB share." },
+                                onFailure = { "Error: ${it.message ?: "Failed to connect"}" },
+                            )
+                        }
+                    },
+                    enabled = !testing && host.isNotBlank() && share.isNotBlank(),
+                ) {
+                    Text(DesktopStrings["d_remote_library_test", "Test Connection"])
                 }
 
-                Spacer(Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onDismiss) { Text(DesktopStrings["d_remote_library_cancel", "Cancel"]) }
+                    Button(
                         onClick = {
-                            testing = true
-                            statusText = "Testing connection..."
-                            scope.launch {
-                                val result = DesktopSmb.testConnection(host, share, basePath, user, pass)
-                                testing = false
-                                statusText = result.fold(
-                                    onSuccess = { "Success! Connected to SMB share." },
-                                    onFailure = { "Error: ${it.message ?: "Failed to connect"}" },
-                                )
-                            }
+                            persistence.saveSmbHost(host)
+                            persistence.saveSmbShare(share)
+                            persistence.saveSmbBasePath(basePath)
+                            persistence.saveSmbUsername(user)
+                            persistence.saveSmbPassword(pass)
+                            onSaved()
+                            onDismiss()
                         },
-                        enabled = !testing && host.isNotBlank() && share.isNotBlank(),
                     ) {
-                        Text(DesktopStrings["d_remote_library_test", "Test Connection"])
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onDismiss) { Text(DesktopStrings["d_remote_library_cancel", "Cancel"]) }
-                        Button(
-                            onClick = {
-                                persistence.saveSmbHost(host)
-                                persistence.saveSmbShare(share)
-                                persistence.saveSmbBasePath(basePath)
-                                persistence.saveSmbUsername(user)
-                                persistence.saveSmbPassword(pass)
-                                onSaved()
-                                onDismiss()
-                            },
-                        ) {
-                            Text(DesktopStrings["d_remote_library_save", "Save"])
-                        }
+                        Text(DesktopStrings["d_remote_library_save", "Save"])
                     }
                 }
             }

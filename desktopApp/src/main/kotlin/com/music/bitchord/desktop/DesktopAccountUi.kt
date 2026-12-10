@@ -129,7 +129,7 @@ internal fun DesktopAccountSelector(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(DesktopScrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -317,7 +317,7 @@ internal fun DesktopSignInDialog(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(DesktopScrim)
                 // Swallows clicks without dismissing: leaving now would cancel a sign-in that is
                 // still open, so only the close button does that.
                 .clickable(
