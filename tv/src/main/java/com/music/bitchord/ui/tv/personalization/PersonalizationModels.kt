@@ -1,7 +1,5 @@
 package com.music.bitchord.ui.tv.personalization
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.Color
 
 enum class AppThemeOption(
     val id: String,
@@ -32,19 +30,3 @@ enum class AppThemeOption(
         }
     }
 }
-
-@Immutable
-data class TvThemePalette(
-    val background: Color,
-    val backgroundElevated: Color,
-    val surface: Color,
-    val surfaceVariant: Color,
-    val surfaceFocused: Color,
-    val surfaceSelected: Color,
-    val textPrimary: Color,
-    val textSecondary: Color,
-    val textMuted: Color,
-    val accent: Color,
-    val accentGlow: Color,
-    val borderFocused: Color,
-)

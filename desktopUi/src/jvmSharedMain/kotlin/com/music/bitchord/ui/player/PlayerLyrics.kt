@@ -396,9 +396,6 @@ private val SKELETON_LEADING = 15.dp
 private val SKELETON_BLOCK_GAP = 35.dp
 private const val SKELETON_PERIOD_MS = 1_400
 
-/** What a line reads at while the list is being scrolled by hand. */
-private const val BROWSING_ALPHA = 0.8f
-
 /** The share of the viewport, at each end, that stays lightly blurred while browsing. */
 private const val BROWSE_EDGE_BAND = 0.14f
 private val BROWSE_EDGE_BLUR = 1.6.dp

@@ -3,7 +3,6 @@ package com.music.bitchord.ui.screens
 import com.music.bitchord.ui.components.rememberClickPop
 import com.music.bitchord.ui.components.popIcon
 import com.music.bitchord.ui.components.popClickable
-import com.music.bitchord.ui.components.bounceClickable
 import com.music.bitchord.sharedui.resources.*
 import androidx.compose.foundation.shape.CircleShape
 import org.jetbrains.compose.resources.StringResource
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -170,19 +168,6 @@ private fun defaultCountryCode(): String {
 }
 
 private fun regionCountryName(code: String?): String {
-    val effectiveCode = if (code.isNullOrBlank() || code.equals("AUTO", ignoreCase = true)) {
-        defaultCountryCode()
-    } else {
-        code
-    }
-    if (effectiveCode.equals("GLOBAL", ignoreCase = true)) {
-        return "Global"
-    }
-    val loc = Locale("", effectiveCode)
-    return loc.getDisplayCountry(Locale.getDefault()).ifBlank { effectiveCode }
-}
-
-private fun regionDisplayName(code: String?): String {
     val effectiveCode = if (code.isNullOrBlank() || code.equals("AUTO", ignoreCase = true)) {
         defaultCountryCode()
     } else {
@@ -1177,34 +1162,6 @@ fun DailyDiscoveryCard(
 }
 
 @Composable
-private fun DecadePillCard(
-    label: String,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(color.copy(alpha = 0.25f), color.copy(alpha = 0.10f)),
-                ),
-            )
-            .border(BorderStroke(1.dp, color.copy(alpha = 0.35f)), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-        )
-    }
-}
-
-@Composable
 private fun ChartOptionsModalContent(
     currentRegion: String?,
     hasSongs: Boolean,
@@ -1673,8 +1630,6 @@ private fun assignRowColor(
 
 /** Gap between mood cards, in both directions. */
 private val MOOD_SPACING = 12.dp
-
-private val MOOD_CARD_SHAPE = RoundedCornerShape(18.dp)
 
 const val MOOD_CARD_ASPECT = 1.72f
 

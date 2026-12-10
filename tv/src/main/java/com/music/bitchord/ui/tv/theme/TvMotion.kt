@@ -2,7 +2,6 @@ package com.music.bitchord.ui.tv.theme
 
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
-import androidx.compose.runtime.Immutable
 
 /**
  * Apple Design System Animation and Motion Tokens.
@@ -25,15 +24,6 @@ enum class AppleSpringPreset(val stiffness: Float, val dampingRatio: Float) {
     /** Gentle motion for screen transitions, lyrics scale, backdrop shifts (120f, 0.85f) */
     Gentle(120f, 0.85f),
 }
-
-@Immutable
-data class AppleMotionTokens(
-    val instant: Int = AppleDuration.Instant.millis,
-    val fast: Int = AppleDuration.Fast.millis,
-    val normal: Int = AppleDuration.Normal.millis,
-    val slow: Int = AppleDuration.Slow.millis,
-    val reveal: Int = AppleDuration.Reveal.millis,
-)
 
 /**
  * Creates an Apple-spec spring animation spec.

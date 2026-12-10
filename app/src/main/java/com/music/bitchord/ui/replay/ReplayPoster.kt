@@ -768,7 +768,6 @@ private const val MARGIN = 72f
 
 /** The mark's drawn size. 730×484 in the vector, so this keeps its proportions. */
 private const val LOGO_H = 56f
-private const val LOGO_GAP = 20f
 
 /** The width type and artwork are laid out in. */
 private const val CONTENT_W = POSTER_W - MARGIN * 2

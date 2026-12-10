@@ -330,7 +330,6 @@ object ArtistFacts {
         val cardAt: Long = 0L,
     )
 
-    private const val TAG = "BitChordArtists"
     private const val FILE_NAME = "artist_facts.json"
     private val USER_AGENT get() = userAgentProvider()
     private const val MAX_NAME_LENGTH = 120

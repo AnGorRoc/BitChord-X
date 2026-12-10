@@ -318,7 +318,6 @@ import com.music.bitchord.data.model.PlaybackSourceType
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.SubscriptionState
 import com.music.bitchord.data.model.UiState
-import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.model.isMatchMissing
 import com.music.bitchord.data.model.isMatchPending
@@ -400,8 +399,6 @@ internal val DesktopPlayerHaze = HazeState()
 /** How much a page's scrollable should keep clear of the floating bars. */
 private val LocalDesktopBottomInset = staticCompositionLocalOf { 0.dp }
 
-/** Android's own edge on these bars: `Color.White.copy(alpha = 0.10f)`. */
-private val DesktopBarEdge: Color @Composable @ReadOnlyComposable get() = Ink.copy(alpha = 0.10f)
 internal val DesktopAccent: Color @Composable @ReadOnlyComposable get() = LocalDesktopTheme.current?.accent ?: Ink
 
 /** Deleting, signing out, and anything that failed — the one place a colour survives, as on Android. */
@@ -7438,10 +7435,6 @@ private fun DesktopPageBackdrop(artworkUrl: String?, transparentBase: Boolean) {
 internal const val KEY_DONT_REPEAT_SUGGESTIONS = "dont_repeat_suggestions"
 
 internal const val KEY_LIBRARY_SORT = "library_sort"
-
-private const val MESH_SOURCE_PX = 120
-
-
 
 /** Enough to scroll through, short of turning the shelf into the history page. */
 /** The Library's "On device" cards — the phone's ids for the two folders, so their cards draw alike. */

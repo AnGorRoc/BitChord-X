@@ -31,10 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -396,9 +394,6 @@ private val GitHubMark: ImageVector by lazy {
  * them as fractions of it, as in Logo.png.
  */
 private val TITLE_ICON = 72.dp
-private const val ICON_CORNER = 170f / 512f
-private const val LOGO_WORDMARK_HEIGHT = 210f / 512f
-private const val LOGO_GAP = 100f / 512f
 
 /** A person's picture in the team and credits cards. */
 private val PERSON_AVATAR = 46.dp

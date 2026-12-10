@@ -2562,5 +2562,4 @@ object ListenTogether {
     /** A lapsed seat is taken back at most this often; a second lapse right after leaves. */
     private const val REJOIN_MIN_GAP_MS = 60_000L
     private const val REPORT_INTERVAL_MS = 10_000L
-    private const val HEALTH_TIMEOUT_MS = 45_000L
 }

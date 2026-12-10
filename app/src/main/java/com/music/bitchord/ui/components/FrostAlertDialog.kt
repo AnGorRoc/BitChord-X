@@ -2,7 +2,6 @@ package com.music.bitchord.ui.components
 
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer

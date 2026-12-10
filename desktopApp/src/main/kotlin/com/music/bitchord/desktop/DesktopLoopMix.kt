@@ -5,50 +5,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Desktop LoopMix integration: renders synchronized loop mixes and provides
- * state for Desktop and SharedUi `MixViewPopup`.
- */
-internal class DesktopLoopMixPort {
-
-    class OutArm(
-        val takeoverUs: Long,
-        val sampleRate: Int,
-        val firstFrame: Long,
-    )
-
-    class InArm(
-        val handoverUs: Long,
-    )
-
-    @Volatile var outArm: OutArm? = null
-        private set
-
-    @Volatile var inArm: InArm? = null
-        private set
-
-    @Volatile var generation: Int = 0
-        private set
-
-    fun armOutgoing(arm: OutArm) {
-        inArm = null
-        outArm = arm
-        generation++
-    }
-
-    fun armIncoming(arm: InArm) {
-        outArm = null
-        inArm = arm
-        generation++
-    }
-
-    fun disarm() {
-        outArm = null
-        inArm = null
-        generation++
-    }
-}
-
-/**
  * State representing a transition mix for UI visualizers (such as `MixViewPopup`).
  */
 data class DesktopMixState(

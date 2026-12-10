@@ -22,7 +22,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
-import kotlin.math.roundToInt
 
 /** The layer of [transition] that is not [song]: the neighbour the finger is pulling in. */
 private fun SongInfoTransition.neighbourOf(song: Song): SongInfoLayer? =

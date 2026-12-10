@@ -1054,7 +1054,6 @@ object ListeningStats {
         RegexOption.IGNORE_CASE,
     )
 
-    private const val TAG = "BitChordListening"
     const val DIRECTORY = "listening"
     private const val RECENTLY_HEARD_FILE = "recently_heard.json"
 

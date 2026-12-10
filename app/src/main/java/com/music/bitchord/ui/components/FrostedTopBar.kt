@@ -127,13 +127,9 @@ val TopBarContentGap = 12.dp
  */
 private val BackInset = 54.dp
 private val WordmarkInset = 96.dp
-private val ActionsInset = 56.dp
 
 /** Between a filling accessory and the actions pill. */
 private val ACCESSORY_GAP = 8.dp
-
-/** What the leading end of the bar needs: a back button, or the wordmark. */
-private fun leadingInset(hasBack: Boolean): Dp = if (hasBack) BackInset else WordmarkInset
 
 /**
  * How far down the window the bar actually ends: the status bar inset it is

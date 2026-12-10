@@ -671,9 +671,6 @@ internal object DesktopSourceRegistry {
     /** How many matched rows are opened before a source is written off. */
     private const val STREAM_ATTEMPTS = 3
 
-    /** The runtime agreement that says two rows are the same recording. */
-    private const val SAME_RECORDING_SEC = 2
-
     /** How long we wait for a lossless or Atmos stream when losslessFromStart is on. */
     private const val LOSSLESS_FROM_START_TIMEOUT_MS = 3500L
 
