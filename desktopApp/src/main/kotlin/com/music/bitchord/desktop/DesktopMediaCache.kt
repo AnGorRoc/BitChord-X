@@ -117,3 +117,11 @@ internal fun formatCacheSize(megabytes: Int): String =
     } else {
         "$megabytes MB"
     }
+
+/** A size in bytes the way the storage page states it. */
+internal fun formatByteSize(bytes: Long): String = when {
+    bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toDouble())
+    bytes >= 1L shl 20 -> "%.1f MB".format(bytes / (1L shl 20).toDouble())
+    bytes >= 1L shl 10 -> "%.0f KB".format(bytes / 1024.0)
+    else -> "$bytes B"
+}

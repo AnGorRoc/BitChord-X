@@ -125,6 +125,12 @@ object DesktopCanvasClient {
         }
     }
 
+    /** How many answers are remembered, hits and misses alike. */
+    fun remembered(): Int = synchronized(cache) { cache.size }
+
+    /** Every remembered answer forgotten, so the next look-up asks the services again. */
+    fun clear() = synchronized(cache) { cache.clear() }
+
     /** A canvas already worked out for [song], without going near the network. */
     fun cached(song: Song): DesktopCanvasArtwork? =
         synchronized(cache) { cache["song|${song.videoId}"]?.artwork }

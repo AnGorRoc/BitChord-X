@@ -52,6 +52,11 @@ internal object DesktopArtworkCache {
         it.width.toLong() * it.height.toLong() * 4L
     }
 
+    /** What the covers kept on disk take up. */
+    fun diskBytes(): Long = runCatching {
+        Files.list(diskDir).use { stream -> stream.mapToLong { runCatching { Files.size(it) }.getOrDefault(0L) }.sum() }
+    }.getOrDefault(0L)
+
     /** Everything held, dropped — what the Storage settings' "Clear image cache" does. */
     fun clear() {
         images.clear()

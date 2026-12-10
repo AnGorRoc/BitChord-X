@@ -9177,22 +9177,17 @@ private fun DesktopSettingsScreen(
                                 Text(formatCacheSize(limitMb), color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        SettingsRow(
-                            Icons.Rounded.DeleteSweep,
-                            "Clear song cache",
-                            cleared ?: "Frees space used by downloaded audio",
+                        var audioBytes by remember { mutableStateOf(DesktopMediaCache.sizeBytes()) }
+                        SettingsClearRow(
+                            title = DesktopStrings["clear_song_cache", "Clear song cache"],
+                            subtitle = cleared ?: "${formatByteSize(audioBytes)} · " +
+                                DesktopStrings["clear_song_cache_subtitle", "Frees space used by downloaded audio"],
+                            confirmTitle = DesktopStrings["clear_song_cache_title", "Clear song cache?"],
+                            warning = DesktopStrings["clear_song_cache_warning", "Cached songs will be downloaded again the next time they play."],
                         ) {
                             DesktopMediaCache.clear()
-                            cleared = "Song cache cleared"
-                        }
-                        var imagesCleared by remember { mutableStateOf(false) }
-                        SettingsRow(
-                            Icons.Rounded.DeleteSweep,
-                            "Clear image cache",
-                            if (imagesCleared) "Image cache cleared" else "Frees space used by album artwork",
-                        ) {
-                            DesktopArtworkCache.clear()
-                            imagesCleared = true
+                            audioBytes = 0L
+                            cleared = DesktopStrings["song_cache_cleared", "Song cache cleared"]
                         }
                         var cacheLevel by remember { mutableStateOf(DesktopPersistence().losslessCacheLevel()) }
                         if (settingsRowVisible("Lossless caching")) {
@@ -9241,6 +9236,60 @@ private fun DesktopSettingsScreen(
                             DesktopMediaCache.directory.toString(),
                         ) {
                             DesktopMediaCache.openInExplorer()
+                        }
+                    }
+                    SettingsGroup(DesktopStrings["cache_artwork_header", "Artwork and canvas"]) {
+                        var imageBytes by remember { mutableStateOf(DesktopArtworkCache.diskBytes()) }
+                        var imagesCleared by remember { mutableStateOf(false) }
+                        SettingsClearRow(
+                            title = DesktopStrings["clear_image_cache", "Clear image cache"],
+                            subtitle = if (imagesCleared) "Image cache cleared" else "${formatByteSize(imageBytes)} · " +
+                                DesktopStrings["clear_image_cache_subtitle", "Frees space used by album artwork"],
+                            confirmTitle = DesktopStrings["clear_image_cache_title", "Clear image cache?"],
+                            warning = DesktopStrings["clear_image_cache_warning", "Album artwork will be downloaded again the next time it is shown."],
+                        ) {
+                            DesktopArtworkCache.clear()
+                            imageBytes = 0L
+                            imagesCleared = true
+                        }
+                        var canvasCount by remember { mutableStateOf(DesktopCanvasClient.remembered()) }
+                        var canvasCleared by remember { mutableStateOf(false) }
+                        SettingsClearRow(
+                            title = DesktopStrings["clear_canvas_cache", "Clear canvas clips"],
+                            subtitle = if (canvasCleared) {
+                                DesktopStrings["canvas_cache_cleared", "Canvas clips cleared"]
+                            } else {
+                                "$canvasCount looked up · " +
+                                    DesktopStrings["clear_canvas_cache_subtitle", "Frees space used by looping cover videos"]
+                            },
+                            confirmTitle = DesktopStrings["clear_canvas_cache_title", "Clear canvas clips?"],
+                            warning = DesktopStrings["clear_canvas_cache_warning", "The looping cover videos will be downloaded again the next time they play."],
+                        ) {
+                            DesktopCanvasClient.clear()
+                            canvasCount = 0
+                            canvasCleared = true
+                        }
+                    }
+                    SettingsGroup(DesktopStrings["cache_matches_header", "Song matches"]) {
+                        var matches by remember { mutableStateOf(com.music.bitchord.data.MatchCache.stats()) }
+                        var matchesCleared by remember { mutableStateOf(false) }
+                        SettingsClearRow(
+                            title = DesktopStrings["clear_match_cache", "Forget song matches"],
+                            subtitle = if (matchesCleared) {
+                                DesktopStrings["match_cache_cleared", "Song matches cleared"]
+                            } else {
+                                "${formatByteSize(matches.second)} · " + DesktopStrings.format(
+                                    "clear_match_cache_subtitle",
+                                    matches.first,
+                                    fallback = "%1\$d imported songs remembered, so they are not searched again",
+                                )
+                            },
+                            confirmTitle = DesktopStrings["clear_match_cache_title", "Forget song matches?"],
+                            warning = DesktopStrings["clear_match_cache_warning", "Imported songs will be searched for again the next time you import them."],
+                        ) {
+                            com.music.bitchord.data.MatchCache.clear()
+                            matches = 0 to 0L
+                            matchesCleared = true
                         }
                     }
                 }
@@ -11299,6 +11348,36 @@ private fun SettingsToggle(
         }
         Spacer(Modifier.width(18.dp))
         Switch(checked = checked, onCheckedChange = onCheckedChange, colors = desktopSwitchColors())
+    }
+}
+
+/** A "clear" row that asks first: every clear on this page throws something away. */
+@Composable
+private fun SettingsClearRow(
+    title: String,
+    subtitle: String,
+    confirmTitle: String,
+    warning: String,
+    onConfirm: () -> Unit,
+) {
+    var asking by remember { mutableStateOf(false) }
+    SettingsRow(Icons.Rounded.DeleteSweep, title, subtitle) { asking = true }
+    if (asking) {
+        DesktopAlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(confirmTitle) },
+            text = { Text(warning, color = DesktopSecondary, textAlign = TextAlign.Center) },
+            confirmButton = {
+                TextButton(onClick = { asking = false; onConfirm() }) {
+                    Text(title, color = DesktopAccent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) {
+                    Text(DesktopStrings["cancel", "Cancel"], color = DesktopSecondary)
+                }
+            },
+        )
     }
 }
 
