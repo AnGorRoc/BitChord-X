@@ -686,6 +686,10 @@ fun BitChordDesktopApp() {
     /** Opens a song's menu at the pointer; set by the pages' menu host once it is in place. */
     var pageMenu by remember { mutableStateOf<(Song) -> Unit>({}) }
     val homeSeenTitles = remember { HashSet<String>() }
+    // Set while Home shows what the last launch kept (see DesktopFeedCache): whatever the network
+    // lays down meanwhile waits here, and replaces the kept page once the core feed has landed.
+    val homeBuffer = remember { arrayOfNulls<MutableList<Pair<List<HomeShelf>, Boolean>>>(1) }
+    var homeShowingKept by remember { mutableStateOf(false) }
     var homeGeneration by remember { mutableStateOf(0) }
     var homeIdentity by remember { mutableStateOf<String?>(null) }
     var exploreState by remember { mutableStateOf<UiState<List<MoodGenreSection>>>(UiState.Loading) }
@@ -3390,6 +3394,11 @@ fun BitChordDesktopApp() {
      * [prepend]ed and replaces any stale copy the core feed carried.
      */
     fun publishHomeShelves(shelves: List<HomeShelf>, prepend: Boolean = false) {
+        // The kept page stays on screen, untouched, until the core feed is there to replace it.
+        homeBuffer[0]?.let {
+            it.add(shelves to prepend)
+            return
+        }
         val existing = (homeState as? UiState.Success)?.data.orEmpty()
         if (prepend) {
             val replacing = shelves.map { it.title.lowercase() }.toSet()
@@ -3469,11 +3478,24 @@ fun BitChordDesktopApp() {
         val signedIn = DesktopYouTubeAuth.isSignedIn
         homeIdentity = "$signedIn/${DesktopAccounts.activeAccountId()}"
         homeState = UiState.Loading
+        homeBuffer[0] = null
+        homeShowingKept = false
         homeContinuation = null
         homeSeenTitles.clear()
         homeLoadingMore = false
         // Signed out as well: Recents is then read from this computer's own history.
         homeRecentsLoading = true
+        val identity = homeIdentity.orEmpty()
+        // What the last launch showed goes up at once, so the page is not a skeleton for as long as
+        // the network takes. If the network has already answered by the time it is read, it is moot.
+        scope.launch {
+            val kept = withContext(Dispatchers.IO) { DesktopFeedCache.home(identity) }
+            if (kept != null && generation == homeGeneration && homeState !is UiState.Success) {
+                homeBuffer[0] = mutableListOf()
+                homeShowingKept = true
+                homeState = UiState.Success(kept.shelves)
+            }
+        }
         scope.launch {
             runCatching { withContext(Dispatchers.IO) { com.music.bitchord.data.PersonalShelves.build() } }
                 .onSuccess { if (generation == homeGeneration) personalShelves = it }
@@ -3484,10 +3506,29 @@ fun BitChordDesktopApp() {
                     onSuccess = { feed ->
                         if (generation != homeGeneration) return@fold
                         homeContinuation = feed.continuation
-                        publishHomeShelves(feed.shelves)
+                        val waiting = homeBuffer[0]
+                        if (waiting == null) {
+                            publishHomeShelves(feed.shelves)
+                        } else {
+                            // The live feed replaces the kept page, then what arrived meanwhile joins it.
+                            val kept = homeState
+                            homeBuffer[0] = null
+                            homeShowingKept = false
+                            homeSeenTitles.clear()
+                            homeState = UiState.Success(emptyList())
+                            publishHomeShelves(feed.shelves)
+                            if ((homeState as? UiState.Success)?.data.isNullOrEmpty()) homeState = kept
+                            waiting.forEach { (shelves, prepend) -> publishHomeShelves(shelves, prepend) }
+                        }
                     },
                     onFailure = {
-                        if (generation == homeGeneration && homeState !is UiState.Success) {
+                        if (generation != homeGeneration) return@fold
+                        // Offline: what was kept stays, with whatever else arrived put on it.
+                        val waiting = homeBuffer[0]
+                        homeBuffer[0] = null
+                        homeShowingKept = false
+                        waiting?.forEach { (shelves, prepend) -> publishHomeShelves(shelves, prepend) }
+                        if (homeState !is UiState.Success) {
                             homeState = UiState.Error(it.message ?: "Could not load Home")
                         }
                     },
@@ -3607,7 +3648,20 @@ fun BitChordDesktopApp() {
             downloads = onDisk
             persistence.saveDownloads(onDisk)
         }
-        loadHome()
+    }
+
+    // Home does not wait behind the local-music scan, the analyser's unpacking or the downloads
+    // check above: none of them is something it needs, and each can take seconds.
+    LaunchedEffect(Unit) { loadHome() }
+
+    // What Home shows is kept for the next launch once it has settled — not while it is still the
+    // page the last launch kept, and not on every shelf that lands.
+    LaunchedEffect(homeState, homeShowingKept) {
+        if (homeShowingKept) return@LaunchedEffect
+        val shelves = (homeState as? UiState.Success)?.data?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        val identity = homeIdentity ?: return@LaunchedEffect
+        delay(2_000)
+        DesktopFeedCache.saveHome(identity, shelves, homeContinuation)
     }
 
     // The feed is the account's: signing in, out or across to another channel is a different Home,
@@ -3657,36 +3711,49 @@ fun BitChordDesktopApp() {
             exploreState = UiState.Error("YouTube Music is disabled")
             return
         }
-        exploreState = UiState.Loading
+        // What the last launch showed goes up first; the network's answer replaces it.
+        val kept = if (exploreState is UiState.Success) null else withContext(Dispatchers.IO) { DesktopFeedCache.explore() }
+        exploreState = kept?.let { UiState.Success(it) } ?: UiState.Loading
         DesktopSearchClient.moodAndGenres().fold(
             onSuccess = { sections ->
-                exploreState = if (sections.isEmpty()) {
-                    UiState.Error("Nothing to explore right now")
+                if (sections.isEmpty()) {
+                    if (kept == null) exploreState = UiState.Error("Nothing to explore right now")
                 } else {
-                    UiState.Success(sections)
+                    exploreState = UiState.Success(sections)
+                    DesktopFeedCache.saveExplore(sections)
                 }
             },
-            onFailure = { exploreState = UiState.Error(it.message ?: "Could not load Explore") },
+            onFailure = { if (kept == null) exploreState = UiState.Error(it.message ?: "Could not load Explore") },
         )
     }
 
     suspend fun loadCharts(region: String? = chartsRegion, force: Boolean = false) {
         if (!youtubeSourceEnabled) return
         if (!force && chartsState is UiState.Success) return
-        chartsState = UiState.Loading
+        val name = "charts_${region ?: "default"}"
+        val kept = if (force) null else withContext(Dispatchers.IO) { DesktopFeedCache.shelves(name) }
+        chartsState = kept?.let { UiState.Success(it) } ?: UiState.Loading
         YtMusicRepository.charts(region, force).fold(
-            onSuccess = { shelves -> chartsState = UiState.Success(shelves) },
-            onFailure = { chartsState = UiState.Error(it.message ?: "Could not load charts") },
+            onSuccess = { shelves ->
+                chartsState = UiState.Success(shelves)
+                DesktopFeedCache.saveShelves(name, shelves)
+            },
+            onFailure = { if (kept == null) chartsState = UiState.Error(it.message ?: "Could not load charts") },
         )
     }
 
     suspend fun loadNewReleases(region: String? = chartsRegion, force: Boolean = false) {
         if (!youtubeSourceEnabled) return
         if (!force && newReleasesState is UiState.Success) return
-        newReleasesState = UiState.Loading
+        val name = "new_releases_${region ?: "default"}"
+        val kept = if (force) null else withContext(Dispatchers.IO) { DesktopFeedCache.shelves(name) }
+        newReleasesState = kept?.let { UiState.Success(it) } ?: UiState.Loading
         YtMusicRepository.newReleases(region, force).fold(
-            onSuccess = { shelves -> newReleasesState = UiState.Success(shelves) },
-            onFailure = { newReleasesState = UiState.Error(it.message ?: "Could not load new releases") },
+            onSuccess = { shelves ->
+                newReleasesState = UiState.Success(shelves)
+                DesktopFeedCache.saveShelves(name, shelves)
+            },
+            onFailure = { if (kept == null) newReleasesState = UiState.Error(it.message ?: "Could not load new releases") },
         )
     }
 
