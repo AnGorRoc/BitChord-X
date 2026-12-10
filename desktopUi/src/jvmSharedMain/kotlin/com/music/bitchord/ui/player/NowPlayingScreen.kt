@@ -1666,6 +1666,16 @@ fun NowPlayingScreen(
             LyricsOffsetSheet(
                 hazeState = playerHaze,
                 onDismiss = onDismissLyricsOffset,
+                preview = {
+                    LyricsOffsetPreview(
+                        lines = lyricsTranslation.displayedLyrics,
+                        trackKey = song.videoId,
+                        playhead = lyricsPlayhead,
+                        isPlaying = isPlaying && position.advancing,
+                        lyricsUnavailable = lyricsUnavailable,
+                        loadingText = lyricsLoadingText,
+                    )
+                },
             )
         }
         lyricsShare?.let { request ->

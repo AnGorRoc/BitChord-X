@@ -77,7 +77,9 @@
   </string-array>
   <string name="lyrics_not_available">Sözler mevcut değil</string>
   <string name="lyrics_offset">Şarkı sözü ofseti</string>
-  <string name="lyrics_offset_description">Pozitif değerler şarkı sözlerini daha geç gösterir</string>
+  <string name="lyrics_offset_later">Daha geç</string>
+  <string name="lyrics_offset_not_synced">Bu şarkı sözleri şarkıyla senkronize değil</string>
+  <string name="lyrics_offset_sooner">Daha erken</string>
   <string name="lyrics_offset_reset">Sıfırla</string>
   <string name="lyrics_provider_current">Geçerli sağlayıcı</string>
   <string name="lyrics_provider_fetching">Sözler getiriliyor…</string>
