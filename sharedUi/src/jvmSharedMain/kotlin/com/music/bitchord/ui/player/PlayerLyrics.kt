@@ -3290,32 +3290,35 @@ internal fun LyricsOffsetPreview(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val currentStyle = MaterialTheme.typography.titleLarge.copy(
-        fontSize = 19.sp,
+    // The panel's own type, one size down: the same heavy headline, so the
+    // words here are the words the reader will be matching against there.
+    val lyricStyle = MaterialTheme.typography.headlineLarge.copy(
+        fontSize = OFFSET_PREVIEW_FONT_SIZE,
         lineHeight = OFFSET_PREVIEW_LINE_HEIGHT,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.ExtraBold,
+        textAlign = TextAlign.Start,
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,
             trim = LineHeightStyle.Trim.None,
         ),
     )
-    val sideStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = 15.sp,
-        lineHeight = OFFSET_PREVIEW_SIDE_LINE_HEIGHT,
-        fontWeight = FontWeight.SemiBold,
-        lineHeightStyle = LineHeightStyle(
-            alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.None,
-        ),
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val reduceAnimationSetting by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val glowing = !reduceAnimationSetting && !reduceDynamicBlur && lyricsBlur && renderEffectBlurSupported
+    val glow by animateFloatAsState(
+        targetValue = if (glowing) GLOW_ALPHA else 0f,
+        animationSpec = tween(durationMillis = 420),
+        label = "offsetPreviewGlow",
     )
+    val sideBlur = if (reduceDynamicBlur || !lyricsBlur) 0.dp else LINE_FALLOFF_BLUR[1]
     // One height whatever is shown, so the drawer never shifts under the
     // reader's thumb as lines of different lengths come and go.
-    val sideHeight = with(density) { OFFSET_PREVIEW_SIDE_LINE_HEIGHT.toDp() }
-    val currentHeight = with(density) { (OFFSET_PREVIEW_LINE_HEIGHT * 2).toDp() }
+    val sideHeight = with(density) { OFFSET_PREVIEW_LINE_HEIGHT.toDp() }
+    val currentHeight = sideHeight * 2
     val boxModifier = modifier
         .fillMaxWidth()
         .height(sideHeight * 2 + currentHeight + OFFSET_PREVIEW_GAP * 2)
-        .clipToBounds()
 
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
     if (!isSynced) {
@@ -3326,7 +3329,7 @@ internal fun LyricsOffsetPreview(
                     lyricsUnavailable -> stringResource(Res.string.no_lyrics_for_track)
                     else -> loadingText
                 },
-                style = sideStyle,
+                style = lyricStyle.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
                 color = Color.White.copy(alpha = 0.55f),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -3341,7 +3344,7 @@ internal fun LyricsOffsetPreview(
     val index by remember(lines) {
         derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
     }
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceAnimation = reduceAnimationSetting
     val instrumentalText = stringResource(Res.string.instrumental)
 
     AnimatedContent(
@@ -3376,7 +3379,14 @@ internal fun LyricsOffsetPreview(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             verticalArrangement = Arrangement.spacedBy(OFFSET_PREVIEW_GAP),
         ) {
-            OffsetPreviewSideLine(previous?.text.orEmpty(), sideStyle, sideHeight)
+            // Sung and just behind: lit, but receding — the panel's second row.
+            OffsetPreviewSideLine(
+                text = previous?.text.orEmpty(),
+                style = lyricStyle,
+                height = sideHeight,
+                alpha = LINE_FALLOFF_ALPHA_PHONE[1],
+                blur = sideBlur,
+            )
             Box(
                 modifier = Modifier.fillMaxWidth().height(currentHeight),
                 contentAlignment = Alignment.CenterStart,
@@ -3392,7 +3402,7 @@ internal fun LyricsOffsetPreview(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = instrumentalText,
-                            style = currentStyle,
+                            style = lyricStyle.copy(fontSize = 18.sp, lineHeight = 24.sp),
                             color = Color.White.copy(alpha = 0.7f),
                             maxLines = 1,
                         )
@@ -3400,16 +3410,18 @@ internal fun LyricsOffsetPreview(
                     current.isWordSynced -> SweptLyricLine(
                         line = current,
                         clock = clock,
-                        style = voiceStyle(currentStyle, current.text, alignEnd = false, laneLocked = false),
-                        dimAlpha = UNSUNG_ALPHA_STRIP,
+                        style = voiceStyle(lyricStyle, current.text, alignEnd = false, laneLocked = false),
+                        dimAlpha = UNSUNG_ALPHA,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        rise = false,
+                        glowAlpha = glow,
+                        glowLayerOutset = GLOW_ROOM,
+                        feather = true,
                     )
                     else -> Text(
                         text = current.text,
                         style = voiceStyle(
-                            currentStyle.copy(color = Color.White),
+                            lyricStyle.copy(color = Color.White),
                             current.text,
                             alignEnd = false,
                             laneLocked = false,
@@ -3419,25 +3431,36 @@ internal fun LyricsOffsetPreview(
                     )
                 }
             }
-            OffsetPreviewSideLine(next?.text.orEmpty(), sideStyle, sideHeight)
+            // Still to come: held back to the panel's unsung brightness.
+            OffsetPreviewSideLine(
+                text = next?.text.orEmpty(),
+                style = lyricStyle,
+                height = sideHeight,
+                alpha = LINE_FALLOFF_ALPHA_PHONE[1] * UNSUNG_ALPHA,
+                blur = sideBlur,
+            )
         }
     }
 }
 
 @Composable
-private fun OffsetPreviewSideLine(text: String, style: TextStyle, height: Dp) {
+private fun OffsetPreviewSideLine(text: String, style: TextStyle, height: Dp, alpha: Float, blur: Dp) {
     Text(
         text = text,
-        style = voiceStyle(style.copy(color = Color.White.copy(alpha = 0.38f)), text, alignEnd = false, laneLocked = false),
+        style = voiceStyle(style.copy(color = Color.White), text, alignEnd = false, laneLocked = false),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().height(height),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .graphicsLayer { this.alpha = alpha }
+            .blur(blur, BlurredEdgeTreatment.Unbounded),
     )
 }
 
-private val OFFSET_PREVIEW_LINE_HEIGHT = 25.sp
-private val OFFSET_PREVIEW_SIDE_LINE_HEIGHT = 20.sp
-private val OFFSET_PREVIEW_GAP = 6.dp
+private val OFFSET_PREVIEW_FONT_SIZE = 22.sp
+private val OFFSET_PREVIEW_LINE_HEIGHT = 28.sp
+private val OFFSET_PREVIEW_GAP = 4.dp
 private const val OFFSET_PREVIEW_MOVE_MS = 300
 
 /**
