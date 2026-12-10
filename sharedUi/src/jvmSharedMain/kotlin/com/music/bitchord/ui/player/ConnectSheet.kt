@@ -117,7 +117,6 @@ internal fun ConnectSheet(
         title = stringResource(Res.string.connect_title),
         onDismiss = onDismiss,
         modifier = modifier,
-        glass = true,
     ) {
         val drawerDismiss = LocalPlayerDrawerDismiss.current
         LaunchedEffect(connecting) {
