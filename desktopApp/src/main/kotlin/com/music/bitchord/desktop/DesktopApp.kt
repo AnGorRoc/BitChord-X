@@ -812,7 +812,7 @@ fun BitChordDesktopApp() {
     // because none of them can be done without the samples themselves.
     var spatialAudio by remember { mutableStateOf(persistence.boolean("spatial_audio", false)) }
     var dolbyAtmos by remember { mutableStateOf(persistence.boolean("dolby_atmos", true)) }
-    var skipSilence by remember { mutableStateOf(persistence.boolean("skip_silence", false)) }
+    var skipSilence by remember { mutableStateOf(persistence.boolean("skip_silence", true)) }
     var outputPrecision by remember { mutableStateOf(persistence.string("output_precision", "PCM_16")) }
     // The blob backdrop the mesh replaced, kept as an opt-out.
     var legacyMeshGradient by remember { mutableStateOf(persistence.boolean("legacy_mesh_gradient", false)) }
