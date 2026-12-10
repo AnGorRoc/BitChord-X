@@ -7971,6 +7971,16 @@ private fun DesktopLocalMusicPage(
                             Text(activeGroup.subtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    // The likes kept here can be handed to the account, once there is one.
+                    if (isLocalMusic && selectedTab == 4 && activeGroup.browseId.endsWith(DesktopOfflinePlaylists.LIKED_ID) &&
+                        DesktopYouTubeAuth.isSignedIn && DesktopDeviceLikesImporter.eligible(activeGroup.songs).isNotEmpty()
+                    ) {
+                        var importOpen by remember { mutableStateOf(false) }
+                        TextButton(onClick = { importOpen = true }) {
+                            Text(DesktopStrings["device_likes_import_action", "Import to YouTube Music"], color = DesktopAccent)
+                        }
+                        if (importOpen) DesktopDeviceLikesDialog(activeGroup.songs) { importOpen = false }
+                    }
                     if (isLocalMusic && selectedTab == 4 && !activeGroup.browseId.endsWith(DesktopOfflinePlaylists.LIKED_ID)) {
                         IconButton(onClick = {
                             DesktopOfflinePlaylists.delete(activeGroup.browseId)
@@ -8143,7 +8153,11 @@ private fun DesktopLibraryGroupingContent(
                         .clickable { onGroupClick(group) }
                         .padding(hoverPad),
                 ) {
-                    DesktopArtwork(group.thumbnailUrl, Modifier.fillMaxWidth().height(150.dp).clip(artShape))
+                    if (group.browseId == DesktopOfflinePlaylists.PREFIX + DesktopOfflinePlaylists.LIKED_ID) {
+                        DesktopDeviceLikedCover(Modifier.fillMaxWidth().height(150.dp).clip(artShape))
+                    } else {
+                        DesktopArtwork(group.thumbnailUrl, Modifier.fillMaxWidth().height(150.dp).clip(artShape))
+                    }
                     Spacer(Modifier.height(7.dp))
                     Text(group.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                     Text(group.subtitle.ifBlank { "${group.songs.size} songs" }, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -8170,7 +8184,11 @@ private fun DesktopLibraryGroupingContent(
                         .padding(hoverPad),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DesktopArtwork(group.thumbnailUrl, Modifier.size(54.dp).clip(artShape))
+                    if (group.browseId == DesktopOfflinePlaylists.PREFIX + DesktopOfflinePlaylists.LIKED_ID) {
+                        DesktopDeviceLikedCover(Modifier.size(54.dp).clip(artShape))
+                    } else {
+                        DesktopArtwork(group.thumbnailUrl, Modifier.size(54.dp).clip(artShape))
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(group.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
