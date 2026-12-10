@@ -204,7 +204,7 @@
     <string name="improve_cached_songs">שיפור שירים במטמון</string>
     <string name="improve_cached_songs_subtitle">להחליף בעותק טוב יותר ב-Wi-Fi, או בחבילת גלישה כשהאיכות שלה מאפשרת</string>
     <string name="smart_preload">הכנת שירים מראש</string>
-    <string name="smart_preload_subtitle">מנצל הפסקות וזמן פנוי כדי להשלים את השיר המתנגן, להחליף לעותק ה-lossless שלו ולהוריד את שני הבאים. הורדות מלאות מראש רק ב-Wi-Fi</string>
+    <string name="smart_preload_subtitle">מסיים את השיר הנוכחי, עובר ל-lossless ומוריד את השניים הבאים. הורדות מלאות רק ב-Wi-Fi</string>
     <string name="lossless_downgrade">להוריד איכות בעת הצורך</string>
     <string name="lossless_downgrade_subtitle">כשהחיבור לא עומד ב-Lossless</string>
     <string name="lossless_from_start">Lossless מההתחלה</string>
@@ -220,7 +220,7 @@
     <string name="hide_volume_bar">הסתרת סרגל עוצמת הקול</string>
     <string name="hide_volume_bar_subtitle">מסיר את מחוון עוצמת הקול מהנגן הראשי</string>
     <string name="hide_status_bar_in_player">הסתרת שורת המצב בנגן</string>
-    <string name="hide_status_bar_in_player_subtitle">מסתיר את השעון, הסוללה וסמלי ההתראות כשהנגן הראשי פתוח</string>
+    <string name="hide_status_bar_in_player_subtitle">מסתיר שעון, סוללה והתראות כשהנגן פתוח</string>
     <string name="hide_song_status">הסתרת סטטוס השיר</string>
     <string name="hide_song_status_subtitle">מסתיר את הטקסט „מושמע מתוך” או „הושמע על ידי” בנגן הראשי</string>
     <string name="off">כבוי</string>
@@ -234,13 +234,13 @@
     <string name="dark">כהה</string>
     <string name="full_screen_cover_art_subtitle">מותח את העטיפה עד לקצוות הנגן במקום עטיפה מרובעת</string>
     <string name="animated_cover_art_subtitle">מנגן את סרטון הלופ שמגיע עם חלק מההוצאות במקום עטיפה סטטית</string>
-    <string name="dont_repeat_songs_subtitle">ההשמעה האוטומטית לא תציע שיר שכבר הושמע או הוצע בהפעלה הנוכחית</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay לא מציע שירים שכבר הושמעו או הוצעו</string>
     <string name="download_quality_subtitle">%1$s לרצועה, ללא קשר לחיבור</string>
     <string name="filter_non_music_audio">סנן שמע שאינו מוזיקה</string>
-    <string name="filter_non_music_audio_subtitle">מסתיר קטעים קצרים מ-30 שניות, קבצי WAV, הודעות קוליות, הקלטות וצלילי מערכת</string>
+    <string name="filter_non_music_audio_subtitle">מסתיר קליפים מתחת ל-30 שניות, WAV, הקלטות קוליות וצלילי מערכת</string>
     <string name="performance">ביצועים</string>
     <string name="high_performance_mode">מצב ביצועים גבוהים</string>
-    <string name="high_performance_subtitle">משתמש באנימציות מלאות וטשטוש, ומבקש קצב רענון מסך גבוה יותר</string>
+    <string name="high_performance_subtitle">אנימציות וטשטוש מלאים, קצב רענון גבוה יותר</string>
     <string name="high_performance_active">%1$d הרץ התבקש. מערכת אנדרואיד עשויה להפחית זאת במידת הצורך.</string>
     <string name="beta">בטא</string>
     <string name="refresh_rate">קצב רענון</string>
@@ -569,10 +569,10 @@
     <string name="delete_playlist_confirmation">למחוק את “%1$s”? הקש שוב לאישור.</string>
     <string name="delete_download_confirmation">להסיר את “%1$s” מהמכשיר? הקש שוב לאישור.</string>
     <string name="running">פועל</string>
-    <string name="automix_enabled_subtitle">מתזמן ומשלב כל מעבר מהרצועות עצמן. כבה זאת אם הטלפון מתחמם או ההפעלה מגמגמת.</string>
-    <string name="automix_disabled_subtitle">מתזמן ומשלב מעברים באופן אוטומטי, ללא מחוון. הביצועים עשויים להשתנות במכשירים איטיים.</string>
+    <string name="automix_enabled_subtitle">מתזמן ומערבב כל מעבר. כבו אם המכשיר מתחמם או נתקע.</string>
+    <string name="automix_disabled_subtitle">מערבב מעברים אוטומטית. עשוי להיות איטי במכשירים חלשים.</string>
     <string name="no_lyrics_sources_enabled">אין. מילים לא יורדו.</string>
-    <string name="song_cache_large_subtitle">שומר עד %1$s של שמע שהורד בכונן. זה יכול לתפוס נתח משמעותי מהמקום הפנוי שלך.</string>
+    <string name="song_cache_large_subtitle">שומר עד %1$s של אודיו במכשיר. עלול לתפוס הרבה מקום פנוי.</string>
     <string name="song_cache_limit_subtitle">שומר שמע שהורד בכונן לחיפוש מיידי ולהשמעות חוזרות</string>
     <string name="replay_genres_enabled_subtitle">מבקש מ-Last.fm את הז\'אנרים של האמן. רק שם האמן נשלח.</string>
     <string name="replay_genres_disabled_subtitle">תרשים הז\'אנרים של Replay נשאר מוסתר כל עוד זה כבוי</string>
@@ -764,9 +764,9 @@
 
     <string name="automix_performance_warning">ביצועים גבוהים מנתחים מהר יותר, אך צורכים יותר סוללה.</string>
     <string name="automix_skip_albums">לא למקסס בתוך אלבום</string>
-    <string name="automix_skip_albums_subtitle">שירי האלבום מתנגנים זה אחר זה כפי שיצאו; מה שבא אחרי האלבום עדיין ממוקסס</string>
+    <string name="automix_skip_albums_subtitle">שירי אלבום מתנגנים ברצף; מה שאחריו עדיין מתמזג</string>
     <string name="automix_analyze_ahead">לנתח מראש</string>
-    <string name="automix_analyze_ahead_subtitle">ממשיך לנתח את השירים הבאים כל עוד Automix לא ממקסס אותם, למשל בתוך אלבום, כך שמיקס שיתבקש מאוחר יותר יהיה מוכן מיד.</string>
+    <string name="automix_analyze_ahead_subtitle">ממשיך לנתח את השירים הבאים, גם באלבום, כך שהמיקס מוכן מיד.</string>
 
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 
@@ -975,7 +975,7 @@
 
 
     <string name="smart_version_alignment">יישור אודיו חכם</string>
-    <string name="smart_version_alignment_subtitle">ניתוח צורות הגל כדי למצוא בדיוק את רגע ההשמעה התואם</string>
+    <string name="smart_version_alignment_subtitle">משווה צורות גל כדי למצוא את הרגע המדויק</string>
 
     <string name="equalizer_footer">מעצב את הצליל בתוך BitChord לפני שהוא מגיע למערכת.</string>
 
@@ -1170,7 +1170,7 @@
     <string name="cached_song_remove">הסרה</string>
     <string name="removed_from_cache">הוסר ממטמון השירים</string>
     <string name="show_cache_folder">הצג תיקיית שירים במטמון</string>
-    <string name="show_cache_folder_subtitle">מוסיף לספרייה תיקייה עם שירי YouTube ו-JioSaavn שנשמרו במטמון</string>
+    <string name="show_cache_folder_subtitle">מוסיף לספרייה תיקייה של שירים מהמטמון</string>
     <string name="song_cache_unlimited">ללא הגבלה</string>
     <string name="song_cache_unlimited_subtitle">אין מגבלה. האודיו במטמון יכול לגדול עד שהאחסון יתמלא.</string>
     <string name="clear_song_cache_title">לנקות את מטמון השירים?</string>
@@ -1348,9 +1348,9 @@
     <string name="show_nav_labels">הצגת תוויות לשוניות</string>
     <string name="show_nav_labels_subtitle">שמות מתחת לסמלים בסרגל התחתון. כשהאפשרות כבויה הסרגל דק יותר</string>
     <string name="collapse_bars_on_scroll">כיווץ הנגן המוקטן בגלילה</string>
-    <string name="collapse_bars_on_scroll_subtitle">גלילה למטה בעמוד ראשי מעבירה את הנגן המוקטן לסרגל הלשוניות. כשהאפשרות כבויה שני הסרגלים נשארים במקומם</string>
+    <string name="collapse_bars_on_scroll_subtitle">בגלילה למטה הנגן הקטן עובר לשורת הלשוניות</string>
     <string name="song_cache_disabled">מושבת</string>
-    <string name="song_cache_disabled_subtitle">שמירה במטמון כבויה — שירים יוזרמו בכל פעם במקום להישמר בדיסק.</string>
+    <string name="song_cache_disabled_subtitle">המטמון כבוי: השירים מוזרמים בכל פעם.</string>
     <string name="tidal_provider_add">הוספה</string>
     <string name="tidal_provider_placeholder">כתובת ספק</string>
     <string name="tidal_provider_rejected">זו אינה כתובת ספק שמישה</string>
@@ -1362,25 +1362,25 @@
     <string name="download_addon_not_allowed">%1$s לא מאפשר הורדות, ולכן השירים שלך נשמרים מהמקורות האחרים שלך.</string>
     <string name="download_addon_needs_lossless_output">%1$s מספק מוזיקה רק כשמחוברות אוזניות חוטיות, USB או ברמת LDAC. ההורדות מדלגות עליו עד שיתחברו אוזניות כאלה, ולכן השירים שלך נשמרים מהמקורות האחרים שלך.</string>
     <string name="show_listen_together_button">הצגת הכפתור להאזין ביחד</string>
-    <string name="show_listen_together_button_subtitle">כשהאפשרות כבויה, הנגן מציג רק את כפתור פלט השמע בין המילים לתור ההשמעה</string>
+    <string name="show_listen_together_button_subtitle">כבוי: הנגן מציג רק את כפתור פלט האודיו</string>
     <string name="font">גופן</string>
     <string name="font_default">ברירת מחדל</string>
     <string name="font_legacy">קלאסי</string>
     <string name="font_default_subtitle">SF Pro Display · משקלי Apple Music</string>
     <string name="font_legacy_subtitle">SF Pro Display · המשקלים העבים המקוריים</string>
-    <string name="font_footer">האפשרות קלאסי מחזירה את הגופן העבה והצפוף יותר שהאפליקציה השתמשה בו לפני שהותאמה ל-Apple Music.</string>
+    <string name="font_footer">קלאסי מחזיר את הגופן העבה והצפוף מלפני ההתאמה ל-Apple Music.</string>
     <string name="bit_perfect_output">פלט Bit-perfect</string>
-    <string name="bit_perfect_bypassed_footer">פלט Bit-perfect מוכן, ולכן ההגדרות המעומעמות אינן פעילות ולא מתבקשות גרסאות Dolby Atmos. הן יפעלו שוב כשה-DAC ינותק או כשהמצב ייכבה.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect פעיל: הגדרות מעומעמות מדולגות ו-Atmos לא נדרש. חוזרות בניתוק ה-DAC או בכיבוי המצב.</string>
     <string name="bit_perfect_sheet_warning">שולח את הרצועה ל-DAC ללא שינוי. האקולייזר, נרמול העוצמה, ה-Crossfade, ה-Automix, מהירות ההשמעה ועוצמת הקול של BitChord אינם פעילים.</string>
     <string name="bit_perfect_mode_off_subtitle">השמע עובר דרך המיקסר של Android והאפקטים של BitChord.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 פותח את ה-DAC בקצב ובעומק הסיביות של כל רצועה, ללא מיקס וללא דגימה מחדש.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 פותח את ה-DAC בקצב ובעומק של כל שיר, בלי ערבוב או דגימה מחדש.</string>
     <string name="bit_perfect_requires_android_14">נדרש Android 14 ומעלה</string>
     <string name="bit_perfect_mode_dap_exclusive">DAC מובנה (AAudio בלעדי)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">לנגני מוזיקה עם DAC משלהם. פותח את יציאת האוזניות או הקו באופן בלעדי בקצב של כל רצועה. לא כל מכשיר מאפשר מצב בלעדי.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">לנגנים עם DAC משלהם. פותח את הפלט באופן בלעדי בקצב כל שיר. לא כל מכשיר מאפשר.</string>
     <string name="bit_perfect_requires_android_8_1">נדרש Android 8.1 ומעלה</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (מנהל התקן ישיר)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord מפעיל את ה-DAC בעצמו, בכל גרסת Android, וקובע את עוצמת הקול ב-DAC. מבקש הרשאת USB. עשוי להישמע חזק בהרבה מהפלט הרגיל.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord שולט ב-DAC ובעוצמתו. דורש הרשאת USB. עלול להיות חזק בהרבה.</string>
     <string name="dac_volume">עוצמת קול של ה-DAC</string>
     <string name="dac_volume_subtitle">נקבעת ב-DAC עצמו; המוזיקה אינה משתנה</string>
     <string name="usb_allow_fixed_volume">אפשר רכיבי DAC ללא בקרת עוצמה</string>
@@ -1388,7 +1388,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">לנגן בעוצמה מלאה?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord לא יכול לקבוע את עוצמת הקול של DAC מסוג זה, ולכן הוא מנגן בעוצמה מלאה ורק הכפתור שלו עצמו, אם יש כזה, שולט בעוצמה. הצליל עלול להיות חזק באופן מסוכן עם אוזניות רגישות.</string>
     <string name="convert_for_limited_dac">המרה לרכיבי DAC מוגבלים</string>
-    <string name="convert_for_limited_dac_subtitle">ממיר רצועות שמעל למגבלת ה-DAC שלך לפורמט הגבוה ביותר שלו. ייתכן שהרצועות יתחילו לאט יותר, והן לא יהיו Bit-perfect ביחס למקור.</string>
+    <string name="convert_for_limited_dac_subtitle">ממיר שירים מעל מגבלת ה-DAC לפורמט הגבוה ביותר. התחלה איטית יותר; לא bit-perfect.</string>
     <string name="bit_perfect_confirm_title">להפעיל פלט Bit-perfect?</string>
     <string name="bit_perfect_confirm_message">ה-DAC מקבל את המוזיקה בעוצמה מלאה, וייתכן שכפתורי עוצמת הקול של הטלפון יפסיקו לעבוד. יש להנמיך את ה-DAC או המגבר לפני ההשמעה.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
@@ -1436,7 +1436,7 @@
     <string name="track_gain">הגבר רצועה</string>
     <string name="album_gain">הגבר אלבום</string>
     <string name="smart_source_alignment">יישר מקורות שמע משודרגים</string>
-    <string name="smart_source_alignment_subtitle">נתח צורות גל בעת שדרוג איכות הזרמת השמע כדי למנוע קפיצות מקצב</string>
+    <string name="smart_source_alignment_subtitle">משווה צורות גל בשדרוג איכות כדי למנוע קפיצות בקצב</string>
     <string name="pipeline_sources_status">בדיקת מקורות שמע</string>
     <string name="pipeline_alignment">יישור צורת גל</string>
     <string name="pipeline_alignment_drift">%1$s (סטייה %2$s)</string>
@@ -1521,13 +1521,13 @@
     <string name="content_preferences">העדפות תוכן</string>
     <string name="hide_recents">הסתר אחרונים</string>
     <string name="hide_home_videos">הסתר סרטונים מדף הבית</string>
-    <string name="hide_home_videos_subtitle">מדפים של סרטונים בלבד יוסרו גם הם. חיפוש, אמנים ופלייליסטים עדיין יציגו אותם</string>
+    <string name="hide_home_videos_subtitle">מסתיר גם מדפי סרטונים בלבד. חיפוש ופלייליסטים עדיין מציגים אותם</string>
     <string name="hide_top_picks">הסתר \'בחירות מובילות עבורך\'</string>
     <string name="hide_home_moods">הסתר \'מצא את מצב הרוח שלך\'</string>
     <string name="square_video_thumbnails">תמונות ממוזערות מרובעות של סרטונים</string>
-    <string name="square_video_thumbnails_subtitle">הצג קליפים בצורת ריבועים בכל מקום, כולל בנגן</string>
+    <string name="square_video_thumbnails_subtitle">קליפים כריבוע בכל מקום, כולל בנגן</string>
     <string name="prefer_music_only">העדף גרסה של מוזיקה בלבד</string>
-    <string name="prefer_music_only_subtitle">קליפים יתנגנו כגרסת השמע שלהם, והשיר הבא בתור מומר מראש כדי ש-Automix והצלבה יעבדו</string>
+    <string name="prefer_music_only_subtitle">קליפים מתנגנים כאודיו; השיר הבא מומר מראש עבור Automix ו-crossfade</string>
     <string name="glass_performance">ביצועים טובים יותר לזכוכית</string>
     <string name="listen_together_scan_qr_action">סרוק קוד QR</string>
     <string name="listen_together_camera_permission_title">נדרשת הרשאת מצלמה</string>
@@ -1572,7 +1572,7 @@
     <string name="device_notice_refused">המכשיר השני סירב.</string>
     <string name="device_notice_stop_casting">הפסק קודם את ההעברה (Cast).</string>
     <string name="disable_blend_effects">השבת אפקטי ערבוב</string>
-    <string name="disable_blend_effects_subtitle">מציג את סמלי הנגן, הטקסט והתפריטים הכהים בלבן פשוט במקום לצבוע אותם בצבעי העטיפה</string>
+    <string name="disable_blend_effects_subtitle">סמלים, טקסט ותפריטים של הנגן בלבן, בלי גוון העטיפה</string>
     <string name="player_theme">ערכת נושא לנגן</string>
     <string name="player_theme_default">ברירת מחדל</string>
     <string name="player_theme_legacy">קלאסי</string>
@@ -1624,7 +1624,7 @@
         <item quantity="other">%1$d אנשים מאזינים</item>
     </plurals>
     <string name="filter_music_videos_autoplay">סנן קליפים בהפעלה אוטומטית</string>
-    <string name="filter_music_videos_autoplay_subtitle">הוסף לתור רק רצועות שמע בהפעלה אוטומטית ובהמלצות רדיו, לעולם לא קליפים</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay ורדיו מוסיפים רק אודיו, לא קליפים</string>
     <string name="telemetry_diagnostics">טלמטריה אנונימית ודוחות שגיאה</string>
     <string name="telemetry_level_full">מלאה</string>
     <string name="telemetry_level_full_desc">דוחות אנונימיים על שימוש ושגיאות עם פרטים, דגם המכשיר וגרסת המערכת. השימושי ביותר לתיקון באגים.</string>
@@ -1807,7 +1807,7 @@
     <string name="drive_over_cellular">סנכרון בחבילת גלישה</string>
     <string name="drive_over_cellular_subtitle">כשכבוי, סנכרונים אוטומטיים ממתינים ל-Wi-Fi</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">מסמן בסרגל ההתקדמות את החלק שנשמע שוב הכי הרבה</string>
     <string name="disable_spotify_canvas">השבת את Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">לעולם אל תשתמש ב-Spotify Canvas. גרפיקה מונפשת מגיעה רק מ-Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1974,7 +1974,7 @@
     <string name="crop_cover_title">התאמת עטיפה</string>
     <string name="apply">החל</string>
     <string name="lyrics_in_search">זיהוי מילות שירים בחיפוש</string>
-    <string name="lyrics_in_search_subtitle">כשחיפוש נראה כמו שורה משיר, האפליקציה שואלת את Genius איזה שיר זה ומציגה אותו ראשון. רק החיפוש נשלח.</string>
+    <string name="lyrics_in_search_subtitle">שואל את Genius איזה שיר מתאים למילים ומציב אותו ראשון. נשלח רק החיפוש.</string>
     <string name="color_theme_group_custom">ערכות הנושא שלך</string>
     <string name="color_theme_group_classic">קלאסי</string>
     <string name="color_theme_group_vivid">עז</string>
@@ -2032,9 +2032,9 @@
     <string name="color_theme_import">הדבקת קוד</string>
     <string name="color_theme_import_none">אין קוד של ערכת נושא בלוח. העתיקו את ההודעה שבה שותפה ערכת הנושא ונסו שוב.</string>
     <string name="color_theme_imported">“%1$s” נוספה לערכות הנושא שלך</string>
-    <string name="color_theme_note_modes">לכל ערכת נושא יש מראה בהיר ומראה כהה. החלת ערכת נושא מעבירה את האפליקציה למראה שהוצג בתצוגה המקדימה; המתג בהיר, כהה ומערכת בדף המראה משנה אותו בהמשך.</string>
+    <string name="color_theme_note_modes">לכל ערכת נושא יש מראה בהיר וכהה. החלה שומרת את שנצפה; אפשר לשנות אחר כך בעמוד המראה.</string>
     <string name="color_theme_note_vice">Vice פעילה. החלת ערכת נושא אחרת תכבה אותה.</string>
-    <string name="color_theme_note_tint">צבעים ממה שמתנגן פעיל: בזמן השמעת מוזיקה, הדפים מקבלים את צבע התקליט במקום הרקע הזה. ההדגשה, הכרטיסים והטקסט נשארים.</string>
+    <string name="color_theme_note_tint">"צבעים מהשיר המתנגן" פעיל: הדפים לובשים את צבע התקליט במקום הרקע הזה.</string>
     <string name="color_theme_turn_off_tint">כיבוי צבעים ממה שמתנגן</string>
     <string name="color_theme_delete_title">למחוק את “%1$s”?</string>
     <string name="color_theme_delete_body">ערכת הנושא תוסר מהטלפון הזה. מי ששיתפת איתו שומר על העותק שלו.</string>
@@ -2078,9 +2078,9 @@
     <string name="color_theme_sample_footer">כך נראות הערות שוליים מתחת לקבוצה.</string>
     <string name="color_theme_sample_row">אקולייזר</string>
     <string name="full_screen_detail_cover">עטיפת אלבום/פלייליסט במסך מלא</string>
-    <string name="full_screen_detail_cover_subtitle">מותח את עטיפות האלבומים והפלייליסטים עד לקצוות העמוד במקום מסגרת מרובעת</string>
+    <string name="full_screen_detail_cover_subtitle">העטיפות מגיעות לקצוות הדף</string>
     <string name="music_haptics">רטט עם המוזיקה</string>
-    <string name="music_haptics_subtitle">הטלפון רוטט לפי הקצב: הבס כרעם, המכות כהקשות. מושהה במצב שקט.</string>
+    <string name="music_haptics_subtitle">רוטט לפי הקצב: בס כרעם, מכות כנקישות. מושהה במצב שקט.</string>
     <string name="music_haptics_intensity">עוצמה</string>
     <string name="music_haptics_sensitivity">רגישות</string>
     <string name="music_haptics_sensitivity_subtitle">גבוהה יותר קולטת מקצבים עדינים יותר</string>

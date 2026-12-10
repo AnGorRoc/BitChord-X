@@ -200,7 +200,7 @@
     <string name="improve_cached_songs">キャッシュ曲を高音質に</string>
     <string name="improve_cached_songs_subtitle">Wi-Fi 時、またはモバイルデータの音質設定が許す場合に、より良い版に置き換える</string>
     <string name="smart_preload">曲を先回りで準備</string>
-    <string name="smart_preload_subtitle">一時停止中や空き時間に再生中の曲を読み込み終え、ロスレス版に切り替え、次の2曲をダウンロードします。先回りの完全ダウンロードは Wi-Fi のみ</string>
+    <string name="smart_preload_subtitle">再生中の曲を完了し、ロスレスに切り替え、次の2曲を取得。完全ダウンロードはWi-Fiのみ</string>
     <string name="lossless_downgrade">必要なら音質を下げる</string>
     <string name="lossless_downgrade_subtitle">回線がロスレスに追いつかないとき</string>
     <string name="lossless_from_start">最初からロスレス</string>
@@ -216,7 +216,7 @@
     <string name="hide_volume_bar">音量バーを隠す</string>
     <string name="hide_volume_bar_subtitle">メインプレイヤーから音量スライダーを削除します</string>
     <string name="hide_status_bar_in_player">プレイヤーでステータスバーを隠す</string>
-    <string name="hide_status_bar_in_player_subtitle">メインプレイヤーを開いている間、時計・バッテリー・通知アイコンを非表示にします</string>
+    <string name="hide_status_bar_in_player_subtitle">プレーヤー表示中は時計・バッテリー・通知を非表示</string>
     <string name="hide_song_status">曲のステータスを隠す</string>
     <string name="hide_song_status_subtitle">メインプレーヤーの「再生元」や「再生者」の表示を隠します</string>
     <string name="off">オフ</string>
@@ -230,13 +230,13 @@
     <string name="dark">ダーク</string>
     <string name="full_screen_cover_art_subtitle">正方形のジャケットの代わりにカバーをプレイヤーの端まで広げます</string>
     <string name="animated_cover_art_subtitle">静止画のジャケットの代わりに一部のリリースが持つループ動画を再生します</string>
-    <string name="dont_repeat_songs_subtitle">オートプレイは、このセッションで既に再生または提案された曲を再度提案しません</string>
+    <string name="dont_repeat_songs_subtitle">再生済みや提案済みの曲をAutoPlayで提案しません</string>
     <string name="download_quality_subtitle">接続にかかわらず、1トラックあたり%1$s</string>
     <string name="filter_non_music_audio">音楽以外の音声を除外</string>
-    <string name="filter_non_music_audio_subtitle">30秒未満のクリップ、WAVファイル、ボイスメモ、録音、システム音を非表示にします</string>
+    <string name="filter_non_music_audio_subtitle">30秒未満のクリップ、WAV、ボイスメモ、システム音を非表示</string>
     <string name="performance">パフォーマンス</string>
     <string name="high_performance_mode">高パフォーマンスモード</string>
-    <string name="high_performance_subtitle">フルアニメーションとぼかしを使用し、より高いディスプレイリフレッシュレートをリクエストします</string>
+    <string name="high_performance_subtitle">フルアニメーションとぼかし、高いリフレッシュレート</string>
     <string name="high_performance_active">%1$d Hzをリクエスト中です。必要に応じてAndroidが下げることがあります。</string>
     <string name="beta">ベータ</string>
     <string name="refresh_rate">リフレッシュレート</string>
@@ -597,10 +597,10 @@
     <string name="delete_playlist_confirmation">「%1$s」を削除しますか？もう一度タップして確定します。</string>
     <string name="delete_download_confirmation">「%1$s」をこのデバイスから削除しますか？もう一度タップして確定します。</string>
     <string name="running">実行中</string>
-    <string name="automix_enabled_subtitle">トラック自体からすべての切り替えのタイミングとブレンドを計算します。端末が熱くなったり再生が途切れたりする場合はオフにしてください。</string>
-    <string name="automix_disabled_subtitle">スライダーなしで切り替えのタイミングとブレンドを自動的に計算します。低スペック端末ではパフォーマンスが変わることがあります。</string>
+    <string name="automix_enabled_subtitle">全ての切り替えを計算してミックス。発熱やカクつき時はオフに。</string>
+    <string name="automix_disabled_subtitle">切り替えを自動でミックス。低性能端末では遅いことがあります。</string>
     <string name="no_lyrics_sources_enabled">なし。歌詞は取得されません。</string>
-    <string name="song_cache_large_subtitle">ダウンロードした音声を最大%1$sまでディスクに保持します。空き容量をかなり使用することがあります。</string>
+    <string name="song_cache_large_subtitle">最大%1$sの音声を端末に保存。空き容量を多く使う場合があります。</string>
     <string name="song_cache_limit_subtitle">即座にシークや再生ができるよう、ダウンロードした音声をディスクに保持します</string>
     <string name="replay_genres_enabled_subtitle">Last.fmにアーティストのジャンルを問い合わせます。送信されるのはアーティスト名のみです。</string>
     <string name="replay_genres_disabled_subtitle">オフの間はReplayのジャンルグラフが表示されません</string>
@@ -831,9 +831,9 @@
 
     <string name="automix_performance_warning">高いパフォーマンスを設定すると分析が速くなりますが、バッテリーを多く消費し端末が温かくなる可能性があります。</string>
     <string name="automix_skip_albums">アルバム内ではミックスしない</string>
-    <string name="automix_skip_albums_subtitle">アルバムの曲はリリースどおり続けて再生され、その後に続く曲は引き続きミックスされます</string>
+    <string name="automix_skip_albums_subtitle">アルバム内の曲はそのまま連続再生。その後は引き続きミックス</string>
     <string name="automix_analyze_ahead">先に解析する</string>
-    <string name="automix_analyze_ahead_subtitle">アルバム内などAutomixがミックスしていない間も次の曲の解析を続け、あとでミックスを求めたときにすぐ使えるようにします。</string>
+    <string name="automix_analyze_ahead_subtitle">アルバム内でも次の曲の解析を続け、後のミックスをすぐ使えるように。</string>
 
 
 
@@ -951,7 +951,7 @@
 
 
     <string name="smart_version_alignment">スマート音声同期</string>
-    <string name="smart_version_alignment_subtitle">波形を解析して、対応する再生位置を正確に合わせます</string>
+    <string name="smart_version_alignment_subtitle">波形を照合して正確な位置を見つけます</string>
 
     <string name="equalizer_footer">システムに送られる前にBitChord内で音響を整えます。</string>
 
@@ -1144,7 +1144,7 @@
     <string name="cached_song_remove">削除</string>
     <string name="removed_from_cache">曲のキャッシュから削除しました</string>
     <string name="show_cache_folder">キャッシュ済みの曲フォルダを表示</string>
-    <string name="show_cache_folder_subtitle">曲キャッシュに保存されたYouTubeとJioSaavnの曲のフォルダをライブラリに追加します</string>
+    <string name="show_cache_folder_subtitle">ライブラリにキャッシュ済み楽曲のフォルダを追加</string>
     <string name="song_cache_unlimited">無制限</string>
     <string name="song_cache_unlimited_subtitle">上限なし。キャッシュされた音声はストレージがいっぱいになるまで増え続けます。</string>
     <string name="clear_song_cache_title">曲キャッシュを消去しますか？</string>
@@ -1322,9 +1322,9 @@
     <string name="show_nav_labels">タブのラベルを表示</string>
     <string name="show_nav_labels_subtitle">下部バーのアイコンの下に名前を表示します。オフにするとバーが細くなります</string>
     <string name="collapse_bars_on_scroll">スクロール時にミニプレーヤーをたたむ</string>
-    <string name="collapse_bars_on_scroll_subtitle">メイン画面を下にスクロールすると、ミニプレーヤーがタブバーの列に移動します。オフにすると両方のバーはそのままです</string>
+    <string name="collapse_bars_on_scroll_subtitle">下にスクロールするとミニプレーヤーがタブ行に移動</string>
     <string name="song_cache_disabled">無効</string>
-    <string name="song_cache_disabled_subtitle">キャッシュがオフです。曲はディスクに保存されず、毎回ストリーミングされます。</string>
+    <string name="song_cache_disabled_subtitle">キャッシュオフ：曲は毎回ストリーミングされます。</string>
     <string name="tidal_provider_add">追加</string>
     <string name="tidal_provider_placeholder">プロバイダーのアドレス</string>
     <string name="tidal_provider_rejected">使用できないプロバイダーのアドレスです</string>
@@ -1336,25 +1336,25 @@
     <string name="download_addon_not_allowed">%1$sはダウンロードを許可していないため、曲は他のソースから保存されます。</string>
     <string name="download_addon_needs_lossless_output">%1$sは有線、USB、またはLDACクラスのヘッドホンが接続されているときのみ音楽を提供します。接続されるまでダウンロードでは使用されないため、曲は他のソースから保存されます。</string>
     <string name="show_listen_together_button">「一緒に聴く」ボタンを表示</string>
-    <string name="show_listen_together_button_subtitle">オフにすると、プレーヤーの歌詞と再生キューの間にはオーディオ出力ボタンだけが表示されます</string>
+    <string name="show_listen_together_button_subtitle">オフの場合、プレーヤーには音声出力ボタンのみ表示</string>
     <string name="font">フォント</string>
     <string name="font_default">デフォルト</string>
     <string name="font_legacy">従来</string>
     <string name="font_default_subtitle">SF Pro Display · Apple Music のウェイト</string>
     <string name="font_legacy_subtitle">SF Pro Display · 元の太いウェイト</string>
-    <string name="font_footer">「従来」では、Apple Music に合わせる前にアプリで使われていた、太めで詰まった書体に戻します。</string>
+    <string name="font_footer">クラシックは、Apple Music風にする前の太く詰まった書体に戻します。</string>
     <string name="bit_perfect_output">ビットパーフェクト出力</string>
-    <string name="bit_perfect_bypassed_footer">ビットパーフェクト出力の準備ができているため、淡色表示の設定はバイパスされ、Dolby Atmos 版はリクエストされません。DAC を取り外すかモードをオフにすると、再び機能します。</string>
+    <string name="bit_perfect_bypassed_footer">ビットパーフェクト有効：薄い設定は無視され、Atmosも要求されません。DAC切断かモードオフで戻ります。</string>
     <string name="bit_perfect_sheet_warning">トラックを変更せずに DAC に送ります。イコライザー、音量の正規化、クロスフェード、オートミックス、再生速度、BitChord の音量はバイパスされます。</string>
     <string name="bit_perfect_mode_off_subtitle">音声は Android のミキサーと BitChord のエフェクトを通ります。</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 が各トラックのサンプルレートとビット深度で DAC を開きます。ミキシングやリサンプリングは行いません。</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14が各曲のレートとビット深度でDACを開き、ミキシングやリサンプリングなし。</string>
     <string name="bit_perfect_requires_android_14">Android 14 以降が必要です</string>
     <string name="bit_perfect_mode_dap_exclusive">内蔵 DAC（AAudio 排他）</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">独自の DAC を備えた音楽プレーヤー向けです。ヘッドホン出力またはライン出力を各トラックのサンプルレートで排他的に開きます。排他モードを許可しないデバイスもあります。</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">専用DAC搭載プレーヤー向け。各曲のレートで出力を排他的に開きます。非対応の端末もあります。</string>
     <string name="bit_perfect_requires_android_8_1">Android 8.1 以降が必要です</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC（ダイレクトドライバー）</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">どの Android バージョンでも BitChord が DAC を直接制御し、音量は DAC 側で設定します。USB の権限を求めます。通常の出力よりかなり大きな音になることがあります。</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChordがDACと音量を直接制御。USB権限が必要。かなり大きな音になる場合あり。</string>
     <string name="dac_volume">DAC の音量</string>
     <string name="dac_volume_subtitle">DAC 本体で設定します。音楽データは変更されません</string>
     <string name="usb_allow_fixed_volume">音量調節のない DAC を許可</string>
@@ -1362,7 +1362,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">フルスケールで再生しますか？</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord はこの種の DAC の音量を設定できないため、フルスケールで再生され、DAC 自体のつまみ（ある場合）でのみ音量を調節できます。感度の高いヘッドホンでは危険なほど大きな音になることがあります。</string>
     <string name="convert_for_limited_dac">低スペック DAC 向けに変換</string>
-    <string name="convert_for_limited_dac_subtitle">DAC の上限を超えるトラックを、DAC の最高フォーマットに変換します。再生開始に時間がかかることがあり、元の音源に対してビットパーフェクトにはなりません。</string>
+    <string name="convert_for_limited_dac_subtitle">DACの上限を超える曲を最高形式に変換。開始が遅く、ビットパーフェクトではなくなります。</string>
     <string name="bit_perfect_confirm_title">ビットパーフェクト出力をオンにしますか？</string>
     <string name="bit_perfect_confirm_message">DAC にはフルスケールで音楽が送られ、スマートフォンの音量ボタンが機能しなくなることがあります。再生前に DAC またはアンプの音量を下げてください。</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d ビット</string>
@@ -1410,7 +1410,7 @@
     <string name="track_gain">トラックゲイン</string>
     <string name="album_gain">アルバムゲイン</string>
     <string name="smart_source_alignment">アップグレードされた音源の波形アラインメント</string>
-    <string name="smart_source_alignment_subtitle">ストリーム品質を切り替える際に波形を解析し、ビートのズレを解消します</string>
+    <string name="smart_source_alignment_subtitle">音質アップ時に波形を照合し、ビートの飛びを防ぎます</string>
     <string name="pipeline_sources_status">音源インスペクション</string>
     <string name="pipeline_alignment">波形アラインメント</string>
     <string name="pipeline_alignment_drift">%1$s（ズレ %2$s）</string>
@@ -1495,13 +1495,13 @@
     <string name="content_preferences">コンテンツ設定</string>
     <string name="hide_recents">最近の再生を非表示</string>
     <string name="hide_home_videos">ホームから動画を非表示</string>
-    <string name="hide_home_videos_subtitle">動画のみのセクションも非表示になります。検索、アーティスト、プレイリストには引き続き表示されます</string>
+    <string name="hide_home_videos_subtitle">動画だけの棚も非表示。検索やプレイリストでは表示されます</string>
     <string name="hide_top_picks">「あなたへのおすすめ」を非表示</string>
     <string name="hide_home_moods">「気分に合わせて探す」を非表示</string>
     <string name="square_video_thumbnails">正方形の動画サムネイル</string>
-    <string name="square_video_thumbnails_subtitle">プレーヤーを含むすべての場所でミュージックビデオを正方形で表示します</string>
+    <string name="square_video_thumbnails_subtitle">ミュージックビデオをプレーヤー含め正方形で表示</string>
     <string name="prefer_music_only">楽曲のみのバージョンを優先</string>
-    <string name="prefer_music_only_subtitle">ミュージックビデオは音声版で再生され、キューの次の曲も事前に変換されるため、Automixとクロスフェードが機能します</string>
+    <string name="prefer_music_only_subtitle">MVは音声として再生し、次の曲を先に変換してAutomixとクロスフェードに対応</string>
     <string name="glass_performance">Glassのパフォーマンス向上</string>
     <string name="listen_together_scan_qr_action">QRコードをスキャン</string>
     <string name="listen_together_camera_permission_title">カメラの権限が必要です</string>
@@ -1546,7 +1546,7 @@
     <string name="device_notice_refused">もう一方のデバイスが拒否しました。</string>
     <string name="device_notice_stop_casting">先にキャストを停止してください。</string>
     <string name="disable_blend_effects">ブレンド効果を無効にする</string>
-    <string name="disable_blend_effects_subtitle">プレーヤーのアイコン、テキスト、ダークメニューをアートワークの色で染めず、無地の白で表示します</string>
+    <string name="disable_blend_effects_subtitle">プレーヤーのアイコン・文字・メニューをジャケット色でなく白に</string>
     <string name="player_theme">プレーヤーテーマ</string>
     <string name="player_theme_default">デフォルト</string>
     <string name="player_theme_legacy">レガシー</string>
@@ -1596,7 +1596,7 @@
         <item quantity="other">%1$d 人が聴いています</item>
     </plurals>
     <string name="filter_music_videos_autoplay">AutoPlayでミュージックビデオを除外</string>
-    <string name="filter_music_videos_autoplay_subtitle">AutoPlayやラジオのおすすめでは音声トラックのみをキューに追加し、ミュージックビデオは追加しません</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlayとラジオは音声のみ追加し、MVは追加しません</string>
     <string name="telemetry_diagnostics">匿名テレメトリとエラーレポート</string>
     <string name="telemetry_level_full">フル</string>
     <string name="telemetry_level_full_desc">詳細、端末のモデル、システムのバージョンを含む匿名の利用・エラーレポート。不具合の修正に最も役立ちます。</string>
@@ -1779,7 +1779,7 @@
     <string name="drive_over_cellular">モバイルデータで同期</string>
     <string name="drive_over_cellular_subtitle">オフの場合、自動同期は Wi-Fi 接続を待ちます</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">最もリピートされる部分をシークバーに表示</string>
     <string name="disable_spotify_canvas">Spotify Canvasを無効化</string>
     <string name="disable_spotify_canvas_subtitle">Spotify Canvasを使用しません。アニメーションアートワークはApple Musicからのみ取得されます</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1945,7 +1945,7 @@
     <string name="crop_cover_title">カバーを調整</string>
     <string name="apply">適用</string>
     <string name="lyrics_in_search">検索で歌詞を認識</string>
-    <string name="lyrics_in_search_subtitle">検索が曲の一節のように見えるとき、Genius にどの曲かを問い合わせて先頭に表示します。送信されるのは検索語だけです。</string>
+    <string name="lyrics_in_search_subtitle">歌詞検索に合う曲をGeniusに尋ねて先頭に表示。送信するのは検索のみ。</string>
     <string name="color_theme_group_custom">マイテーマ</string>
     <string name="color_theme_group_classic">クラシック</string>
     <string name="color_theme_group_vivid">ビビッド</string>
@@ -2003,9 +2003,9 @@
     <string name="color_theme_import">コードを貼り付け</string>
     <string name="color_theme_import_none">クリップボードにテーマコードがありません。テーマが共有されたメッセージをコピーして、もう一度お試しください。</string>
     <string name="color_theme_imported">「%1$s」をマイテーマに追加しました</string>
-    <string name="color_theme_note_modes">どのテーマにもライトとダークの見た目があります。テーマを適用すると、プレビューしていた見た目になります。後から外観ページのライト・ダーク・システムの切り替えで変更できます。</string>
+    <string name="color_theme_note_modes">各テーマにライトとダークがあります。適用するとプレビューの外観が維持され、後で「外観」ページで変更できます。</string>
     <string name="color_theme_note_vice">Vice がオンです。別のテーマを適用するとオフになります。</string>
-    <string name="color_theme_note_tint">「再生中の曲の色」がオンです：音楽の再生中は、この背景の代わりにレコードの色がページに使われます。アクセント、カード、テキストはそのままです。</string>
+    <string name="color_theme_note_tint">「再生中の曲から色を取得」がオン：ページはこの背景でなくレコードの色になります。</string>
     <string name="color_theme_turn_off_tint">「再生中の曲の色」をオフにする</string>
     <string name="color_theme_delete_title">「%1$s」を削除しますか？</string>
     <string name="color_theme_delete_body">このテーマはこのスマートフォンから削除されます。共有した相手のコピーは残ります。</string>
@@ -2049,9 +2049,9 @@
     <string name="color_theme_sample_footer">グループの下の注記はこのように表示されます。</string>
     <string name="color_theme_sample_row">イコライザー</string>
     <string name="full_screen_detail_cover">アルバム／プレイリストの全画面カバー</string>
-    <string name="full_screen_detail_cover_subtitle">正方形の枠ではなくページの端までカバーアートを広げます</string>
+    <string name="full_screen_detail_cover_subtitle">カバーをページの端まで広げます</string>
     <string name="music_haptics">音楽に合わせて振動</string>
-    <string name="music_haptics_subtitle">ビートに合わせて振動します。低音はうなり、打撃音は短いタップに。マナーモード中は停止します。</string>
+    <string name="music_haptics_subtitle">ビートに合わせて振動：低音は唸り、打音はタップ。サイレントモードでは停止。</string>
     <string name="music_haptics_intensity">強さ</string>
     <string name="music_haptics_sensitivity">感度</string>
     <string name="music_haptics_sensitivity_subtitle">高くすると弱いビートも拾います</string>

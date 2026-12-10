@@ -203,7 +203,7 @@
     <string name="improve_cached_songs">कैश किए गाने बेहतर करें</string>
     <string name="improve_cached_songs_subtitle">Wi-Fi पर, या मोबाइल डेटा पर जब उसकी क्वालिटी अनुमति दे, बेहतर कॉपी से बदलें</string>
     <string name="smart_preload">गाने पहले से तैयार करें</string>
-    <string name="smart_preload_subtitle">रुकावट और खाली समय में चल रहा गाना पूरा करें, उसकी lossless कॉपी पर बदलें और अगले दो गाने डाउनलोड करें। पहले से पूरे डाउनलोड सिर्फ़ Wi-Fi पर</string>
+    <string name="smart_preload_subtitle">मौजूदा गाना पूरा करता है, लॉसलेस में बदलता है और अगले दो डाउनलोड करता है। पूरे डाउनलोड सिर्फ़ Wi-Fi पर</string>
     <string name="lossless_downgrade">ज़रूरत हो तो क्वालिटी घटाएँ</string>
     <string name="lossless_downgrade_subtitle">जब कनेक्शन लॉसलेस नहीं संभाल पाता</string>
     <string name="lossless_from_start">शुरू से लॉसलेस</string>
@@ -219,7 +219,7 @@
     <string name="hide_volume_bar">वॉल्यूम बार छिपाएं</string>
     <string name="hide_volume_bar_subtitle">मुख्य प्लेयर से वॉल्यूम स्लाइडर हटा देता है</string>
     <string name="hide_status_bar_in_player">प्लेयर में स्टेटस बार छिपाएं</string>
-    <string name="hide_status_bar_in_player_subtitle">मुख्य प्लेयर खुला रहने पर घड़ी, बैटरी और नोटिफ़िकेशन आइकन छिपा देता है</string>
+    <string name="hide_status_bar_in_player_subtitle">प्लेयर खुला होने पर घड़ी, बैटरी और सूचनाएँ छिपाता है</string>
     <string name="hide_song_status">गाने का स्टेटस छिपाएँ</string>
     <string name="hide_song_status_subtitle">मुख्य प्लेयर में “यहाँ से चल रहा है” या “इन्होंने चलाया” टेक्स्ट छिपाता है</string>
     <string name="off">बंद</string>
@@ -233,13 +233,13 @@
     <string name="dark">डार्क</string>
     <string name="full_screen_cover_art_subtitle">चौकोर स्लीव के बजाय कवर को प्लेयर के किनारों तक ले जाता है</string>
     <string name="animated_cover_art_subtitle">स्थिर स्लीव के बजाय कुछ रिलीज़ में मौजूद लूपिंग वीडियो चलाता है</string>
-    <string name="dont_repeat_songs_subtitle">ऑटोप्ले इस सेशन में पहले से चलाया या सुझाया गया गाना दोबारा सुझाव नहीं देगा</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay पहले चले या सुझाए गाने नहीं सुझाता</string>
     <string name="download_quality_subtitle">%1$s प्रति ट्रैक, कनेक्शन चाहे जो भी हो</string>
     <string name="filter_non_music_audio">गैर-संगीत ऑडियो फ़िल्टर करें</string>
-    <string name="filter_non_music_audio_subtitle">30 सेकंड से छोटे क्लिप, WAV फ़ाइलें, वॉइस नोट्स, रिकॉर्डिंग और सिस्टम साउंड छिपाता है</string>
+    <string name="filter_non_music_audio_subtitle">30 सेकंड से छोटी क्लिप, WAV, वॉइस नोट और सिस्टम ध्वनियाँ छिपाता है</string>
     <string name="performance">परफ़ॉर्मेंस</string>
     <string name="high_performance_mode">हाई परफ़ॉर्मेंस मोड</string>
-    <string name="high_performance_subtitle">पूरे एनिमेशन और ब्लर का उपयोग करता है, और डिस्प्ले का ज़्यादा रिफ़्रेश रेट मांगता है</string>
+    <string name="high_performance_subtitle">पूरे एनिमेशन और ब्लर, ऊँची रिफ़्रेश दर</string>
     <string name="high_performance_active">%1$d Hz का अनुरोध किया गया। ज़रूरत पड़ने पर Android इसे कम कर सकता है।</string>
     <string name="beta">बीटा</string>
     <string name="refresh_rate">रिफ़्रेश रेट</string>
@@ -613,10 +613,10 @@
     <string name="delete_playlist_confirmation">“%1$s” मिटाएं? पुष्टि के लिए फिर से टैप करें।</string>
     <string name="delete_download_confirmation">“%1$s” को इस डिवाइस से हटाएं? पुष्टि के लिए फिर से टैप करें।</string>
     <string name="running">चल रहा है</string>
-    <string name="automix_enabled_subtitle">ट्रैक्स से खुद हर ट्रांज़िशन का समय और मिश्रण तय करता है। फ़ोन गर्म होने या प्लेबैक अटकने पर इसे बंद कर दें।</string>
-    <string name="automix_disabled_subtitle">बिना स्लाइडर के, ट्रांज़िशन का समय और मिश्रण अपने आप तय करता है। धीमे डिवाइस पर परफ़ॉर्मेंस अलग हो सकती है।</string>
+    <string name="automix_enabled_subtitle">हर ट्रांज़िशन का समय तय करके मिक्स करता है। फ़ोन गरम हो या अटके तो बंद करें।</string>
+    <string name="automix_disabled_subtitle">ट्रांज़िशन अपने-आप मिक्स करता है। कमज़ोर डिवाइस पर धीमा हो सकता है।</string>
     <string name="no_lyrics_sources_enabled">कोई नहीं। लिरिक्स नहीं लिए जाएंगे।</string>
-    <string name="song_cache_large_subtitle">डिस्क पर %1$s तक डाउनलोड किया गया ऑडियो रखता है। इससे आपकी खाली जगह का एक बड़ा हिस्सा इस्तेमाल हो सकता है।</string>
+    <string name="song_cache_large_subtitle">डिवाइस पर %1$s तक ऑडियो रखता है। काफ़ी खाली जगह घेर सकता है।</string>
     <string name="song_cache_limit_subtitle">तुरंत सीक करने और दोबारा सुनने के लिए डाउनलोड किया गया ऑडियो डिस्क पर रखता है</string>
     <string name="replay_genres_enabled_subtitle">किसी कलाकार की शैलियों के लिए Last.fm से पूछता है। केवल कलाकार का नाम भेजा जाता है।</string>
     <string name="replay_genres_disabled_subtitle">यह बंद रहने पर Replay शैली चार्ट छिपा रहता है</string>
@@ -759,9 +759,9 @@
 
     <string name="automix_performance_warning">उच्च प्रदर्शन तेजी से विश्लेषण करता है लेकिन अधिक बैटरी की खपत करता है।</string>
     <string name="automix_skip_albums">एल्बम के अंदर मिक्स न करें</string>
-    <string name="automix_skip_albums_subtitle">एल्बम के गाने जैसे रिलीज़ हुए वैसे ही एक के बाद एक बजते हैं; उसके बाद आने वाले अब भी मिक्स होते हैं</string>
+    <string name="automix_skip_albums_subtitle">एल्बम के गाने लगातार चलते हैं; उसके बाद मिक्स जारी रहता है</string>
     <string name="automix_analyze_ahead">पहले से विश्लेषण करें</string>
-    <string name="automix_analyze_ahead_subtitle">जब Automix उन्हें मिक्स नहीं कर रहा हो, जैसे एल्बम के अंदर, तब भी अगले गानों का विश्लेषण जारी रखता है, ताकि बाद में माँगा गया मिक्स तुरंत तैयार हो।</string>
+    <string name="automix_analyze_ahead_subtitle">एल्बम में भी अगले गानों का विश्लेषण जारी रखता है, ताकि मिक्स तुरंत तैयार रहे।</string>
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 
@@ -970,7 +970,7 @@
 
 
     <string name="smart_version_alignment">स्मार्ट ऑडियो अलाइनमेंट</string>
-    <string name="smart_version_alignment_subtitle">ठीक मेल खाने वाला प्लेबैक पल ढूँढने के लिए ऑडियो वेवफ़ॉर्म का विश्लेषण करता है</string>
+    <string name="smart_version_alignment_subtitle">सटीक पल खोजने के लिए वेवफ़ॉर्म मिलाता है</string>
 
     <string name="equalizer_footer">सिस्टम तक पहुँचने से पहले BitChord के अंदर ध्वनि को आकार देता है।</string>
 
@@ -1165,7 +1165,7 @@
     <string name="cached_song_remove">हटाएँ</string>
     <string name="removed_from_cache">गाने के कैश से हटाया गया</string>
     <string name="show_cache_folder">कैश किए गए गानों का फ़ोल्डर दिखाएँ</string>
-    <string name="show_cache_folder_subtitle">लाइब्रेरी में सॉन्ग कैश में रखे YouTube और JioSaavn गानों का फ़ोल्डर जोड़ता है</string>
+    <string name="show_cache_folder_subtitle">लाइब्रेरी में कैश किए गानों का फ़ोल्डर जोड़ता है</string>
     <string name="song_cache_unlimited">असीमित</string>
     <string name="song_cache_unlimited_subtitle">कोई सीमा नहीं। कैश ऑडियो स्टोरेज भरने तक बढ़ सकता है।</string>
     <string name="clear_song_cache_title">सॉन्ग कैश साफ़ करें?</string>
@@ -1343,9 +1343,9 @@
     <string name="show_nav_labels">टैब के लेबल दिखाएँ</string>
     <string name="show_nav_labels_subtitle">नीचे की बार में आइकन के नीचे नाम। बंद रखने पर बार पतली रहती है</string>
     <string name="collapse_bars_on_scroll">स्क्रॉल पर मिनी प्लेयर समेटें</string>
-    <string name="collapse_bars_on_scroll_subtitle">मुख्य पेज नीचे स्क्रॉल करने पर मिनी प्लेयर टैब बार में चला जाता है। बंद रखने पर दोनों बार अपनी जगह रहती हैं</string>
+    <string name="collapse_bars_on_scroll_subtitle">नीचे स्क्रॉल करने पर मिनी प्लेयर टैब की पंक्ति में आ जाता है</string>
     <string name="song_cache_disabled">बंद</string>
-    <string name="song_cache_disabled_subtitle">कैशिंग बंद है — गाने डिस्क पर सेव होने के बजाय हर बार स्ट्रीम होंगे।</string>
+    <string name="song_cache_disabled_subtitle">कैश बंद: गाने हर बार स्ट्रीम होंगे।</string>
     <string name="tidal_provider_add">जोड़ें</string>
     <string name="tidal_provider_placeholder">प्रोवाइडर का पता</string>
     <string name="tidal_provider_rejected">यह उपयोग करने योग्य प्रोवाइडर का पता नहीं है</string>
@@ -1357,25 +1357,25 @@
     <string name="download_addon_not_allowed">%1$s डाउनलोड की अनुमति नहीं देता, इसलिए आपके गाने आपके दूसरे सोर्स से सेव हो रहे हैं।</string>
     <string name="download_addon_needs_lossless_output">%1$s सिर्फ़ तभी संगीत देता है जब वायर्ड, USB या LDAC-क्लास हेडफ़ोन जुड़े हों। जब तक कोई न जुड़े, डाउनलोड इसे छोड़ देते हैं, इसलिए आपके गाने आपके दूसरे सोर्स से सेव हो रहे हैं।</string>
     <string name="show_listen_together_button">साथ में सुनें बटन दिखाएँ</string>
-    <string name="show_listen_together_button_subtitle">बंद होने पर, प्लेयर लिरिक्स और कतार के बीच सिर्फ़ ऑडियो आउटपुट बटन दिखाता है</string>
+    <string name="show_listen_together_button_subtitle">बंद होने पर प्लेयर में सिर्फ़ ऑडियो आउटपुट बटन दिखता है</string>
     <string name="font">फ़ॉन्ट</string>
     <string name="font_default">डिफ़ॉल्ट</string>
     <string name="font_legacy">पुराना</string>
     <string name="font_default_subtitle">SF Pro Display · Apple Music जैसा वज़न</string>
     <string name="font_legacy_subtitle">SF Pro Display · मूल मोटा वज़न</string>
-    <string name="font_footer">पुराना विकल्प वह मोटा और सटा हुआ फ़ॉन्ट वापस लाता है जो ऐप Apple Music से मिलाए जाने से पहले इस्तेमाल करता था।</string>
+    <string name="font_footer">क्लासिक Apple Music के अनुरूप बनाने से पहले का मोटा, सघन फ़ॉन्ट लौटाता है।</string>
     <string name="bit_perfect_output">बिट-परफ़ेक्ट आउटपुट</string>
-    <string name="bit_perfect_bypassed_footer">बिट-परफ़ेक्ट आउटपुट तैयार है, इसलिए धुंधली सेटिंग्स बायपास हैं और Dolby Atmos वर्शन नहीं माँगे जाते। DAC डिस्कनेक्ट होने या मोड बंद होने पर ये फिर से काम करेंगी।</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect चालू: धुंधली सेटिंग छोड़ दी जाती हैं और Atmos नहीं माँगा जाता। DAC हटाने या मोड बंद करने पर लौटती हैं।</string>
     <string name="bit_perfect_sheet_warning">ट्रैक को बिना बदलाव DAC पर भेजता है। इक्वलाइज़र, लाउडनेस नॉर्मलाइज़ेशन, क्रॉसफ़ेड, ऑटोमिक्स, प्लेबैक स्पीड और BitChord का वॉल्यूम बायपास हो जाते हैं।</string>
     <string name="bit_perfect_mode_off_subtitle">ऑडियो Android के मिक्सर और BitChord के इफ़ेक्ट से होकर जाता है।</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 हर ट्रैक के अपने रेट और बिट डेप्थ पर DAC खोलता है, बिना मिक्सिंग या रीसैंपलिंग के।</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 हर गाने की दर और बिट गहराई पर DAC खोलता है, बिना मिक्सिंग या रीसैंपलिंग के।</string>
     <string name="bit_perfect_requires_android_14">Android 14 या उसके बाद का वर्शन चाहिए</string>
     <string name="bit_perfect_mode_dap_exclusive">बिल्ट-इन DAC (AAudio एक्सक्लूसिव)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">अपने DAC वाले म्यूज़िक प्लेयर के लिए। हर ट्रैक के अपने रेट पर हेडफ़ोन या लाइन आउटपुट को एक्सक्लूसिव रूप से खोलता है। हर डिवाइस एक्सक्लूसिव मोड नहीं देता।</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">अपने DAC वाले प्लेयर के लिए। हर गाने की दर पर आउटपुट अनन्य रूप से खोलता है। हर डिवाइस नहीं देता।</string>
     <string name="bit_perfect_requires_android_8_1">Android 8.1 या उसके बाद का वर्शन चाहिए</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (डायरेक्ट ड्राइवर)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord किसी भी Android वर्शन पर DAC को खुद चलाता है और वॉल्यूम DAC पर ही सेट करता है। USB अनुमति माँगता है। सामान्य आउटपुट से काफ़ी तेज़ हो सकता है।</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord खुद DAC और उसकी आवाज़ संभालता है। USB अनुमति चाहिए। काफ़ी तेज़ हो सकता है।</string>
     <string name="dac_volume">DAC वॉल्यूम</string>
     <string name="dac_volume_subtitle">DAC पर ही सेट होता है; म्यूज़िक को स्केल नहीं किया जाता</string>
     <string name="usb_allow_fixed_volume">बिना वॉल्यूम कंट्रोल वाले DAC की अनुमति दें</string>
@@ -1383,7 +1383,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">फ़ुल स्केल पर चलाएँ?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord इस तरह के DAC का वॉल्यूम सेट नहीं कर सकता, इसलिए यह फ़ुल स्केल पर चलता है और सिर्फ़ DAC का अपना नॉब, अगर हो, आवाज़ नियंत्रित करता है। संवेदनशील हेडफ़ोन पर यह ख़तरनाक रूप से तेज़ हो सकता है।</string>
     <string name="convert_for_limited_dac">कम क्षमता वाले DAC के लिए बदलें</string>
-    <string name="convert_for_limited_dac_subtitle">आपके DAC की सीमा से ऊपर के ट्रैक को उसके सबसे ऊँचे फ़ॉर्मैट में बदलता है। ट्रैक शुरू होने में ज़्यादा समय लग सकता है और वे मूल के मुकाबले बिट-परफ़ेक्ट नहीं होंगे।</string>
+    <string name="convert_for_limited_dac_subtitle">DAC की सीमा से ऊपर के गाने उसके उच्चतम फ़ॉर्मैट में बदलता है। शुरू होने में देर; bit-perfect नहीं।</string>
     <string name="bit_perfect_confirm_title">बिट-परफ़ेक्ट आउटपुट चालू करें?</string>
     <string name="bit_perfect_confirm_message">DAC को म्यूज़िक फ़ुल स्केल पर मिलता है, और फ़ोन के वॉल्यूम बटन काम करना बंद कर सकते हैं। चलाने से पहले DAC या एम्पलीफ़ायर की आवाज़ कम कर लें।</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-बिट</string>
@@ -1431,7 +1431,7 @@
     <string name="track_gain">ट्रैक गेन</string>
     <string name="album_gain">एल्बम गेन</string>
     <string name="smart_source_alignment">अपग्रेड किए गए ऑडियो स्रोतों को संरेखित करें</string>
-    <string name="smart_source_alignment_subtitle">स्ट्रीम गुणवत्ता अपग्रेड करते समय बीट स्किप रोकने के लिए वेवफ़ॉर्म का विश्लेषण करें</string>
+    <string name="smart_source_alignment_subtitle">क्वालिटी बढ़ाते समय बीट की छलांग रोकने के लिए वेवफ़ॉर्म मिलाता है</string>
     <string name="pipeline_sources_status">स्रोत निरीक्षण</string>
     <string name="pipeline_alignment">वेवफ़ॉर्म संरेखण</string>
     <string name="pipeline_alignment_drift">%1$s (बहाव %2$s)</string>
@@ -1516,13 +1516,13 @@
     <string name="content_preferences">सामग्री प्राथमिकताएं</string>
     <string name="hide_recents">हाल ही के गाने छिपाएं</string>
     <string name="hide_home_videos">होम से वीडियो छिपाएं</string>
-    <string name="hide_home_videos_subtitle">केवल वीडियो वाली कतारें भी हट जाएंगी। खोज, कलाकार और प्लेलिस्ट अभी भी उन्हें दिखाएंगे</string>
+    <string name="hide_home_videos_subtitle">सिर्फ़ वीडियो वाली पंक्तियाँ भी छिपती हैं। खोज और प्लेलिस्ट में दिखते रहेंगे</string>
     <string name="hide_top_picks">\'आपके लिए शीर्ष चयन\' छिपाएं</string>
     <string name="hide_home_moods">\'अपना मूड खोजें\' छिपाएं</string>
     <string name="square_video_thumbnails">चौकोर वीडियो थंबनेल</string>
-    <string name="square_video_thumbnails_subtitle">प्लेयर सहित हर जगह संगीत वीडियो को चौकोर रूप में दिखाएं</string>
+    <string name="square_video_thumbnails_subtitle">म्यूज़िक वीडियो हर जगह वर्गाकार, प्लेयर में भी</string>
     <string name="prefer_music_only">केवल संगीत संस्करण पसंद करें</string>
-    <string name="prefer_music_only_subtitle">संगीत वीडियो अपने ऑडियो संस्करण के रूप में चलते हैं, और कतार में अगला ट्रैक पहले से परिवर्तित हो जाता है ताकि Automix और क्रॉसफ़ेड काम करें</string>
+    <string name="prefer_music_only_subtitle">म्यूज़िक वीडियो ऑडियो के रूप में चलते हैं; अगला गाना पहले बदला जाता है ताकि Automix और क्रॉसफ़ेड चलें</string>
     <string name="glass_performance">ग्लास के लिए बेहतर प्रदर्शन</string>
     <string name="listen_together_scan_qr_action">QR कोड स्कैन करें</string>
     <string name="listen_together_camera_permission_title">कैमरा अनुमति आवश्यक है</string>
@@ -1567,7 +1567,7 @@
     <string name="device_notice_refused">दूसरे डिवाइस ने इसे अस्वीकार कर दिया।</string>
     <string name="device_notice_stop_casting">पहले कास्टिंग रोकें।</string>
     <string name="disable_blend_effects">ब्लेंड इफ़ेक्ट बंद करें</string>
-    <string name="disable_blend_effects_subtitle">प्लेयर के आइकन, टेक्स्ट और गहरे मेन्यू को कलाकृति के रंग में रंगने के बजाय सादे सफ़ेद में दिखाता है</string>
+    <string name="disable_blend_effects_subtitle">प्लेयर के आइकन, टेक्स्ट और मेनू कवर के रंग के बजाय सादे सफ़ेद</string>
     <string name="player_theme">प्लेयर थीम</string>
     <string name="player_theme_default">डिफ़ॉल्ट</string>
     <string name="player_theme_legacy">लीगेसी</string>
@@ -1618,7 +1618,7 @@
         <item quantity="other">%1$d लोग सुन रहे हैं</item>
     </plurals>
     <string name="filter_music_videos_autoplay">ऑटोप्ले में संगीत वीडियो फ़िल्टर करें</string>
-    <string name="filter_music_videos_autoplay_subtitle">ऑटोप्ले और रेडियो अनुशंसाओं में केवल ऑडियो ट्रैक कतारबद्ध करें, कभी संगीत वीडियो नहीं</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay और रेडियो सिर्फ़ ऑडियो जोड़ते हैं, म्यूज़िक वीडियो नहीं</string>
     <string name="telemetry_diagnostics">गुमनाम टेलीमेट्री और त्रुटि रिपोर्ट</string>
     <string name="telemetry_level_full">पूर्ण</string>
     <string name="telemetry_level_full_desc">विवरण, डिवाइस मॉडल और सिस्टम संस्करण के साथ गुमनाम उपयोग और त्रुटि रिपोर्ट। बग ठीक करने के लिए सबसे उपयोगी।</string>
@@ -1801,7 +1801,7 @@
     <string name="drive_over_cellular">मोबाइल डेटा पर सिंक करें</string>
     <string name="drive_over_cellular_subtitle">बंद होने पर, ऑटो सिंक Wi-Fi का इंतज़ार करते हैं</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">प्रोग्रेस बार पर सबसे ज़्यादा दोबारा सुना गया हिस्सा चिह्नित करता है</string>
     <string name="disable_spotify_canvas">Spotify Canvas अक्षम करें</string>
     <string name="disable_spotify_canvas_subtitle">कभी भी Spotify Canvas का उपयोग न करें। एनिमेटेड कलाकृति केवल Apple Music से आती है</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1968,7 +1968,7 @@
     <string name="crop_cover_title">कवर समायोजित करें</string>
     <string name="apply">लागू करें</string>
     <string name="lyrics_in_search">खोज में गीत के बोल पहचानें</string>
-    <string name="lyrics_in_search_subtitle">जब कोई खोज किसी गाने की पंक्ति जैसी लगे, तो Genius से पूछा जाता है कि वह कौन सा गाना है और उसे सबसे ऊपर रखा जाता है। केवल खोज भेजी जाती है।</string>
+    <string name="lyrics_in_search_subtitle">बोल से मेल खाता गाना Genius से पूछकर सबसे ऊपर रखता है। सिर्फ़ खोज भेजी जाती है।</string>
     <string name="color_theme_group_custom">आपकी थीम</string>
     <string name="color_theme_group_classic">क्लासिक</string>
     <string name="color_theme_group_vivid">चटकीली</string>
@@ -2026,9 +2026,9 @@
     <string name="color_theme_import">कोड पेस्ट करें</string>
     <string name="color_theme_import_none">क्लिपबोर्ड पर कोई थीम कोड नहीं है। जिस मैसेज में थीम शेयर की गई थी उसे कॉपी करें, फिर दोबारा कोशिश करें।</string>
     <string name="color_theme_imported">“%1$s” आपकी थीम में जोड़ी गई</string>
-    <string name="color_theme_note_modes">हर थीम का एक लाइट और एक डार्क रूप होता है। थीम लागू करने पर ऐप वही रूप लेता है जिसका आप प्रीव्यू देख रहे थे; बाद में दिखावट पेज पर लाइट, डार्क और सिस्टम स्विच से इसे बदला जा सकता है।</string>
+    <string name="color_theme_note_modes">हर थीम का हल्का और गहरा रूप है। लागू करने पर देखा हुआ रूप रहता है; बाद में दिखावट पेज पर बदलें।</string>
     <string name="color_theme_note_vice">Vice चालू है। दूसरी थीम लागू करने पर यह बंद हो जाएगी।</string>
-    <string name="color_theme_note_tint">चल रहे गाने के रंग चालू है: संगीत चलते समय पेज इस बैकग्राउंड की जगह रिकॉर्ड का रंग लेते हैं। एक्सेंट, कार्ड और टेक्स्ट वैसे ही रहते हैं।</string>
+    <string name="color_theme_note_tint">“चल रहे गाने के रंग” चालू: पेज इस बैकग्राउंड के बजाय रिकॉर्ड का रंग लेते हैं।</string>
     <string name="color_theme_turn_off_tint">चल रहे गाने के रंग बंद करें</string>
     <string name="color_theme_delete_title">“%1$s” मिटाएं?</string>
     <string name="color_theme_delete_body">थीम इस फ़ोन से हटा दी जाएगी। जिनके साथ आपने शेयर की थी, उनके पास उनकी कॉपी रहेगी।</string>
@@ -2072,9 +2072,9 @@
     <string name="color_theme_sample_footer">ग्रुप के नीचे के नोट ऐसे दिखते हैं।</string>
     <string name="color_theme_sample_row">इक्वलाइज़र</string>
     <string name="full_screen_detail_cover">फ़ुल-स्क्रीन एल्बम/प्लेलिस्ट कवर</string>
-    <string name="full_screen_detail_cover_subtitle">चौकोर फ़्रेम के बजाय एल्बम और प्लेलिस्ट कवर को पेज के किनारों तक ले जाता है</string>
+    <string name="full_screen_detail_cover_subtitle">कवर पेज के किनारों तक फैलते हैं</string>
     <string name="music_haptics">संगीत के साथ वाइब्रेट करें</string>
-    <string name="music_haptics_subtitle">फ़ोन ताल पर वाइब्रेट करता है: बेस गड़गड़ाहट की तरह, थाप हल्के टैप की तरह। साइलेंट मोड में रुक जाता है।</string>
+    <string name="music_haptics_subtitle">बीट पर कंपन: बास गड़गड़ाहट जैसा, हिट टैप जैसे। साइलेंट मोड में रुकता है।</string>
     <string name="music_haptics_intensity">तीव्रता</string>
     <string name="music_haptics_sensitivity">संवेदनशीलता</string>
     <string name="music_haptics_sensitivity_subtitle">ज़्यादा होने पर हल्की थाप भी पकड़ता है</string>

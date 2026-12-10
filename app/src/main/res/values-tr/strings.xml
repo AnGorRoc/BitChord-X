@@ -185,9 +185,9 @@
     <string name="automix_performance_subtitle">Arka plan analizinin ne kadar CPU kullanabileceğini ayarlar</string>
     <string name="automix_performance_warning">Daha yüksek performans, parçaları daha hızlı analiz eder ancak daha fazla pil kullanabilir ve telefonu ısıtabilir.</string>
     <string name="automix_skip_albums">Albüm içinde miksleme</string>
-    <string name="automix_skip_albums_subtitle">Bir albümün parçaları yayımlandığı gibi art arda çalar; albümden sonra gelenler yine mikslenir</string>
+    <string name="automix_skip_albums_subtitle">Albümdeki parçalar peş peşe çalar; sonrası yine karışır</string>
     <string name="automix_analyze_ahead">Önceden analiz et</string>
-    <string name="automix_analyze_ahead_subtitle">Automix sonraki parçaları mikslemediği sırada da, örneğin bir albüm içinde, onları analiz etmeye devam eder; böylece sonradan istenen miks hemen hazır olur.</string>
+    <string name="automix_analyze_ahead_subtitle">Albüm içinde bile sıradaki parçaları analiz etmeyi sürdürür, mix hemen hazır olur.</string>
     <string name="automix_mode_efficient">Verimli</string>
     <string name="automix_mode_efficient_subtitle">1 iş parçacığı · en düşük ısı ve pil kullanımı · analiz daha uzun sürebilir</string>
     <string name="automix_mode_balanced">Dengeli</string>
@@ -227,7 +227,7 @@
     <string name="improve_cached_songs">Önbellekteki şarkıları iyileştir</string>
     <string name="improve_cached_songs_subtitle">Wi-Fi\'da, ya da mobil veri kalitesi izin verdiğinde daha iyi bir kopyayla değiştir</string>
     <string name="smart_preload">Şarkıları önceden hazırla</string>
-    <string name="smart_preload_subtitle">Duraklatmaları ve boş zamanı, çalan şarkıyı tamamlamak, lossless kopyasına geçmek ve sonraki iki şarkıyı indirmek için kullanır. Önceden tam indirme yalnızca Wi-Fi\'da</string>
+    <string name="smart_preload_subtitle">Çalan parçayı bitirir, lossless\'a geçer, sonraki ikisini indirir. Tam indirmeler yalnızca Wi-Fi\'de</string>
     <string name="lossless_downgrade">Gerekirse kaliteyi düşür</string>
     <string name="lossless_downgrade_subtitle">Bağlantı kayıpsıza yetmediğinde</string>
     <string name="lossless_from_start">Baştan kayıpsız</string>
@@ -243,7 +243,7 @@
     <string name="hide_volume_bar">Ses çubuğunu gizle</string>
     <string name="hide_volume_bar_subtitle">Ses kaydırıcısını ana oynatıcıdan kaldırır</string>
     <string name="hide_status_bar_in_player">Oynatıcıda durum çubuğunu gizle</string>
-    <string name="hide_status_bar_in_player_subtitle">Ana oynatıcı açıkken saat, pil ve bildirim simgelerini gizler</string>
+    <string name="hide_status_bar_in_player_subtitle">Oynatıcı açıkken saat, pil ve bildirimleri gizler</string>
     <string name="hide_song_status">Şarkı durumunu gizle</string>
     <string name="hide_song_status_subtitle">Ana oynatıcıdaki “Şuradan çalınıyor” veya “Çalan” yazısını gizler</string>
     <string name="off">Kapalı</string>
@@ -257,13 +257,13 @@
     <string name="dark">Koyu</string>
     <string name="full_screen_cover_art_subtitle">Kapağı kare bir kılıf yerine oynatıcının kenarlarına kadar uzatır</string>
     <string name="animated_cover_art_subtitle">Bazı sürümlerin geldiği döngülü videoyu sabit bir kılıf yerine oynatır</string>
-    <string name="dont_repeat_songs_subtitle">AutoPlay bu oturumda zaten çalınmış veya önerilmiş bir şarkıyı önermez</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay daha önce çalınan veya önerilen şarkıları önermez</string>
     <string name="download_quality_subtitle">Bağlantı ne olursa olsun parça başına %1$s</string>
     <string name="filter_non_music_audio">Müzik olmayan sesleri filtrele</string>
-    <string name="filter_non_music_audio_subtitle">30 saniyeden kısa klipleri, WAV dosyalarını, sesli notları, kayıtları ve sistem seslerini gizler</string>
+    <string name="filter_non_music_audio_subtitle">30 sn altı klipleri, WAV, ses notlarını ve sistem seslerini gizler</string>
     <string name="performance">Performans</string>
     <string name="high_performance_mode">Yüksek performans modu</string>
-    <string name="high_performance_subtitle">Tam animasyonlar ve bulanıklık kullanır ve daha yüksek bir ekran yenileme hızı ister</string>
+    <string name="high_performance_subtitle">Tam animasyon ve bulanıklık, daha yüksek yenileme hızı</string>
     <string name="high_performance_active">%1$d Hz istendi. Android gerektiğinde bunu düşürebilir.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Yenileme hızı</string>
@@ -642,10 +642,10 @@
     <string name="delete_playlist_confirmation">“%1$s” silinsin mi? Onaylamak için tekrar dokun.</string>
     <string name="delete_download_confirmation">“%1$s” bu cihazdan kaldırılsın mı? Onaylamak için tekrar dokun.</string>
     <string name="running">Çalışıyor</string>
-    <string name="automix_enabled_subtitle">Her geçişin zamanlamasını ve karışımını parçaların kendisinden yapar. Telefon ısınırsa veya çalma takılırsa kapat.</string>
-    <string name="automix_disabled_subtitle">Geçişlerin zamanlamasını ve karışımını kaydırıcı olmadan otomatik olarak yapar. Performans daha yavaş cihazlarda değişebilir.</string>
+    <string name="automix_enabled_subtitle">Her geçişi zamanlar ve karıştırır. Telefon ısınır veya takılırsa kapatın.</string>
+    <string name="automix_disabled_subtitle">Geçişleri otomatik karıştırır. Zayıf cihazlarda yavaş olabilir.</string>
     <string name="no_lyrics_sources_enabled">Yok. Sözler alınmayacak.</string>
-    <string name="song_cache_large_subtitle">Diskte %1$s\'a kadar indirilen sesi tutar. Bu, boş alanının önemli bir kısmını kaplayabilir.</string>
+    <string name="song_cache_large_subtitle">Cihazda %1$s\'a kadar ses tutar. Boş alanın büyük kısmını kaplayabilir.</string>
     <string name="song_cache_limit_subtitle">Anında atlama ve tekrar dinleme için indirilen sesi diskte tutar</string>
     <string name="replay_genres_enabled_subtitle">Last.fm\'den bir sanatçının türlerini ister. Yalnızca sanatçı adı gönderilir.</string>
     <string name="replay_genres_disabled_subtitle">Bu kapalıyken Replay tür grafiği gizli kalır</string>
@@ -925,7 +925,7 @@
 
 
     <string name="smart_version_alignment">Akıllı ses hizalama</string>
-    <string name="smart_version_alignment_subtitle">Tam karşılık gelen çalma anını bulmak için ses dalga biçimlerini analiz eder</string>
+    <string name="smart_version_alignment_subtitle">Tam anı bulmak için dalga biçimlerini eşleştirir</string>
 
     <string name="equalizer_footer">Sesi sisteme ulaşmadan önce BitChord içinde şekillendirir.</string>
 
@@ -1122,7 +1122,7 @@
     <string name="cached_song_remove">Kaldır</string>
     <string name="removed_from_cache">Şarkı önbelleğinden kaldırıldı</string>
     <string name="show_cache_folder">Önbellekteki şarkılar klasörünü göster</string>
-    <string name="show_cache_folder_subtitle">Kitaplığa, önbellekte tutulan YouTube ve JioSaavn şarkılarını içeren bir klasör ekler</string>
+    <string name="show_cache_folder_subtitle">Kitaplığa önbellekteki şarkıların klasörünü ekler</string>
     <string name="song_cache_unlimited">Sınırsız</string>
     <string name="song_cache_unlimited_subtitle">Sınır yok. Önbellekteki ses, depolama alanı dolana kadar büyüyebilir.</string>
     <string name="clear_song_cache_title">Şarkı önbelleği temizlensin mi?</string>
@@ -1300,9 +1300,9 @@
     <string name="show_nav_labels">Sekme etiketlerini göster</string>
     <string name="show_nav_labels_subtitle">Alt çubuktaki simgelerin altındaki adlar. Kapalıyken çubuk daha ince kalır</string>
     <string name="collapse_bars_on_scroll">Kaydırırken mini oynatıcıyı daralt</string>
-    <string name="collapse_bars_on_scroll_subtitle">Ana sayfada aşağı kaydırınca mini oynatıcı sekme çubuğuna geçer. Kapalıyken iki çubuk da yerinde kalır</string>
+    <string name="collapse_bars_on_scroll_subtitle">Aşağı kaydırınca mini oynatıcı sekme satırına geçer</string>
     <string name="song_cache_disabled">Devre dışı</string>
-    <string name="song_cache_disabled_subtitle">Önbelleğe alma kapalı — şarkılar diskte saklanmak yerine her seferinde yayınlanacak.</string>
+    <string name="song_cache_disabled_subtitle">Önbellek kapalı: şarkılar her seferinde akıtılır.</string>
     <string name="tidal_provider_add">Ekle</string>
     <string name="tidal_provider_placeholder">Sağlayıcı adresi</string>
     <string name="tidal_provider_rejected">Kullanılabilir bir sağlayıcı adresi değil</string>
@@ -1314,25 +1314,25 @@
     <string name="download_addon_not_allowed">%1$s indirmeye izin vermiyor, bu yüzden şarkılarınız diğer kaynaklarınızdan kaydediliyor.</string>
     <string name="download_addon_needs_lossless_output">%1$s yalnızca kablolu, USB veya LDAC sınıfı kulaklık bağlıyken müzik sunar. Biri bağlanana kadar indirmeler onu atlar, bu yüzden şarkılarınız diğer kaynaklarınızdan kaydediliyor.</string>
     <string name="show_listen_together_button">Birlikte dinle düğmesini göster</string>
-    <string name="show_listen_together_button_subtitle">Kapalıyken oynatıcı, şarkı sözleri ile sıra arasında yalnızca ses çıkışı düğmesini gösterir</string>
+    <string name="show_listen_together_button_subtitle">Kapalıyken oynatıcı yalnızca ses çıkışı düğmesini gösterir</string>
     <string name="font">Yazı tipi</string>
     <string name="font_default">Varsayılan</string>
     <string name="font_legacy">Eski</string>
     <string name="font_default_subtitle">SF Pro Display · Apple Music ağırlıkları</string>
     <string name="font_legacy_subtitle">SF Pro Display · Orijinal kalın ağırlıklar</string>
-    <string name="font_footer">Eski, uygulamanın Apple Music\'e uyarlanmadan önce kullandığı daha kalın ve sıkı yazı tipini geri getirir.</string>
+    <string name="font_footer">Klasik, Apple Music\'e uyarlanmadan önceki daha kalın ve sıkı yazıyı geri getirir.</string>
     <string name="bit_perfect_output">Bit-perfect çıkış</string>
-    <string name="bit_perfect_bypassed_footer">Bit-perfect çıkış hazır, bu nedenle soluk ayarlar atlanır ve Dolby Atmos sürümleri istenmez. DAC çıkarıldığında veya mod kapatıldığında yeniden çalışırlar.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect açık: soluk ayarlar atlanır, Atmos istenmez. DAC çıkarılınca veya mod kapanınca geri gelir.</string>
     <string name="bit_perfect_sheet_warning">Parçayı DAC\'a değiştirmeden gönderir. Ekolayzır, ses yüksekliği normalleştirme, çapraz geçiş, Automix, çalma hızı ve BitChord\'un ses düzeyi atlanır.</string>
     <string name="bit_perfect_mode_off_subtitle">Ses, Android\'in mikseri ve BitChord\'un efektlerinden geçer.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14, DAC\'ı her parçanın kendi hızında ve bit derinliğinde, miksleme veya yeniden örnekleme olmadan açar.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14, DAC\'ı her parçanın hızı ve bit derinliğiyle açar; karıştırma ya da yeniden örnekleme yok.</string>
     <string name="bit_perfect_requires_android_14">Android 14 veya üstü gerekir</string>
     <string name="bit_perfect_mode_dap_exclusive">Dahili DAC (AAudio özel)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">Kendi DAC\'ı olan müzik çalarlar için. Kulaklık veya hat çıkışını her parçanın kendi hızında özel olarak açar. Her cihaz özel moda izin vermez.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">Kendi DAC\'ı olan oynatıcılar için. Çıkışı her parçanın hızında özel açar. Her cihaz izin vermez.</string>
     <string name="bit_perfect_requires_android_8_1">Android 8.1 veya üstü gerekir</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (doğrudan sürücü)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord, DAC\'ı her Android sürümünde kendisi yönetir ve ses düzeyini DAC üzerinde ayarlar. USB izni ister. Normal çıkıştan çok daha yüksek ses verebilir.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord DAC\'ı ve sesini kendisi yönetir. USB izni ister. Çok daha yüksek olabilir.</string>
     <string name="dac_volume">DAC ses düzeyi</string>
     <string name="dac_volume_subtitle">DAC\'ın kendisinde ayarlanır; müzik ölçeklenmez</string>
     <string name="usb_allow_fixed_volume">Ses kontrolü olmayan DAC\'lara izin ver</string>
@@ -1340,7 +1340,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">Tam ölçekte çalınsın mı?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord bu tür bir DAC\'ın ses düzeyini ayarlayamaz, bu yüzden tam ölçekte çalar ve yalnızca varsa DAC\'ın kendi düğmesi ses düzeyini denetler. Hassas kulaklıklarla tehlikeli derecede yüksek olabilir.</string>
     <string name="convert_for_limited_dac">Düşük özellikli DAC\'lar için dönüştür</string>
-    <string name="convert_for_limited_dac_subtitle">DAC\'ınızın sınırını aşan parçaları en yüksek biçimine dönüştürür. Parçaların başlaması daha uzun sürebilir ve özgün kayda göre bit-perfect olmaz.</string>
+    <string name="convert_for_limited_dac_subtitle">DAC sınırını aşan parçaları en yüksek biçime dönüştürür. Geç başlayabilir; bit-perfect değil.</string>
     <string name="bit_perfect_confirm_title">Bit-perfect çıkış açılsın mı?</string>
     <string name="bit_perfect_confirm_message">DAC müziği tam ölçekte alır ve telefonun ses düğmeleri çalışmayabilir. Çalmadan önce DAC\'ın veya amfinin sesini kısın.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d bit</string>
@@ -1388,7 +1388,7 @@
     <string name="track_gain">Parça kazancı</string>
     <string name="album_gain">Albüm kazancı</string>
     <string name="smart_source_alignment">Yükseltilen ses kaynaklarını hizala</string>
-    <string name="smart_source_alignment_subtitle">Ritim atlamalarını önlemek için akış kalitesi yükseltilirken dalga biçimlerini analiz et</string>
+    <string name="smart_source_alignment_subtitle">Kalite yükselirken ritim atlamasını önlemek için dalga biçimlerini eşleştirir</string>
     <string name="pipeline_sources_status">Kaynak Denetimi</string>
     <string name="pipeline_alignment">Dalga biçimi hizalaması</string>
     <string name="pipeline_alignment_drift">%1$s (kayma %2$s)</string>
@@ -1473,13 +1473,13 @@
     <string name="content_preferences">İçerik tercihleri</string>
     <string name="hide_recents">Son çalınanları gizle</string>
     <string name="hide_home_videos">Videoları Ana Sayfadan Gizle</string>
-    <string name="hide_home_videos_subtitle">Yalnızca video içeren raflar da kaldırılır. Arama, sanatçılar ve çalma listeleri bunları göstermeye devam eder</string>
+    <string name="hide_home_videos_subtitle">Yalnızca video raflarını da gizler. Arama ve çalma listeleri yine gösterir</string>
     <string name="hide_top_picks">\'Sizin İçin En Çok Seçilenler\'i Gizle</string>
     <string name="hide_home_moods">\'Ruh Halini Bul\'u Gizle</string>
     <string name="square_video_thumbnails">Kare video küçük resimleri</string>
-    <string name="square_video_thumbnails_subtitle">Müzik videolarını oynatıcı dahil her yerde kare olarak göster</string>
+    <string name="square_video_thumbnails_subtitle">Müzik videoları her yerde kare, oynatıcı dahil</string>
     <string name="prefer_music_only">Yalnızca müzik sürümünü tercih et</string>
-    <string name="prefer_music_only_subtitle">Müzik videoları ses sürümü olarak oynatılır ve Automix ile çapraz geçişin çalışması için sıradaki sonraki parça önceden dönüştürülür</string>
+    <string name="prefer_music_only_subtitle">Müzik videoları ses olarak çalar; sıradaki parça Automix ve geçiş için önceden dönüştürülür</string>
     <string name="glass_performance">Cam Efekti İçin Daha İyi Performans</string>
     <string name="listen_together_scan_qr_action">QR kodunu tara</string>
     <string name="listen_together_camera_permission_title">Kamera izni gerekiyor</string>
@@ -1524,7 +1524,7 @@
     <string name="device_notice_refused">Diğer cihaz bunu reddetti.</string>
     <string name="device_notice_stop_casting">Önce yayını durdur.</string>
     <string name="disable_blend_effects">Karışım efektlerini kapat</string>
-    <string name="disable_blend_effects_subtitle">Oynatıcı simgelerini, metinleri ve koyu menüleri kapak renginde tonlamak yerine düz beyaz gösterir</string>
+    <string name="disable_blend_effects_subtitle">Oynatıcı simgeleri, metin ve menüler kapak rengi yerine düz beyaz</string>
     <string name="player_theme">Oynatıcı teması</string>
     <string name="player_theme_default">Varsayılan</string>
     <string name="player_theme_legacy">Klasik</string>
@@ -1575,7 +1575,7 @@
         <item quantity="other">%1$d kişi dinliyor</item>
     </plurals>
     <string name="filter_music_videos_autoplay">Otomatik oynatmada müzik videolarını filtrele</string>
-    <string name="filter_music_videos_autoplay_subtitle">Otomatik oynatma ve radyo önerilerinde yalnızca ses parçalarını sıraya ekle, asla müzik videolarını ekleme</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay ve radyo yalnızca ses ekler, müzik videosu eklemez</string>
     <string name="telemetry_diagnostics">Anonim telemetri ve hata raporları</string>
     <string name="telemetry_level_full">Tam</string>
     <string name="telemetry_level_full_desc">Ayrıntılar, cihaz modeli ve sistem sürümüyle anonim kullanım ve hata raporları. Hataları düzeltmek için en yararlısı.</string>
@@ -1758,7 +1758,7 @@
     <string name="drive_over_cellular">Mobil veriyle eşitle</string>
     <string name="drive_over_cellular_subtitle">Kapalıyken otomatik eşitlemeler Wi-Fi\'ı bekler</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">İlerleme çubuğunda en çok tekrarlanan bölümü işaretler</string>
     <string name="disable_spotify_canvas">Spotify Canvas\'ı devre dışı bırak</string>
     <string name="disable_spotify_canvas_subtitle">Spotify Canvas\'ı asla kullanma. Hareketli kapaklar yalnızca Apple Music\'ten gelir</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1925,7 +1925,7 @@
     <string name="crop_cover_title">Kapağı ayarla</string>
     <string name="apply">Uygula</string>
     <string name="lyrics_in_search">Aramalarda şarkı sözlerini algıla</string>
-    <string name="lyrics_in_search_subtitle">Bir arama bir şarkının dizesine benzediğinde Genius’a hangi şarkı olduğunu sorar ve onu en başa koyar. Yalnızca arama gönderilir.</string>
+    <string name="lyrics_in_search_subtitle">Genius\'a sözün hangi şarkı olduğunu sorar ve başa koyar. Yalnızca arama gönderilir.</string>
     <string name="color_theme_group_custom">Temaların</string>
     <string name="color_theme_group_classic">Klasik</string>
     <string name="color_theme_group_vivid">Canlı</string>
@@ -1983,9 +1983,9 @@
     <string name="color_theme_import">Kodu yapıştır</string>
     <string name="color_theme_import_none">Panoda tema kodu yok. Temanın paylaşıldığı mesajı kopyalayıp tekrar dene.</string>
     <string name="color_theme_imported">“%1$s” temalarına eklendi</string>
-    <string name="color_theme_note_modes">Her temanın açık ve koyu bir görünümü vardır. Bir temayı uygulamak uygulamayı önizlediğin görünüme geçirir; Görünüm sayfasındaki Açık, Koyu ve Sistem seçimi bunu sonradan değiştirir.</string>
+    <string name="color_theme_note_modes">Her temanın açık ve koyu görünümü vardır. Uygulayınca önizlenen kalır; sonra Görünüm sayfasından değişir.</string>
     <string name="color_theme_note_vice">Vice açık. Başka bir tema uygulamak onu kapatır.</string>
-    <string name="color_theme_note_tint">Çalan şarkının renkleri açık: müzik çalarken sayfalar bu arka plan yerine plağın rengini alır. Vurgu, kartlar ve metin aynı kalır.</string>
+    <string name="color_theme_note_tint">“Çalanın renkleri” açık: sayfalar bu arka plan yerine plağın rengini alır.</string>
     <string name="color_theme_turn_off_tint">Çalan şarkının renklerini kapat</string>
     <string name="color_theme_delete_title">“%1$s” silinsin mi?</string>
     <string name="color_theme_delete_body">Tema bu telefondan kaldırılacak. Paylaştığın kişiler kendi kopyalarını korur.</string>
@@ -2029,9 +2029,9 @@
     <string name="color_theme_sample_footer">Bir grubun altındaki notlar böyle görünür.</string>
     <string name="color_theme_sample_row">Ekolayzır</string>
     <string name="full_screen_detail_cover">Tam ekran albüm/çalma listesi kapağı</string>
-    <string name="full_screen_detail_cover_subtitle">Albüm ve çalma listesi kapaklarını kare çerçeve yerine sayfanın kenarlarına kadar uzatır</string>
+    <string name="full_screen_detail_cover_subtitle">Kapaklar sayfa kenarlarına kadar uzanır</string>
     <string name="music_haptics">Müzikle titret</string>
-    <string name="music_haptics_subtitle">Telefon ritme göre titrer: bas uğultu, vuruşlar kısa dokunuş olarak. Sessiz modda durur.</string>
+    <string name="music_haptics_subtitle">Ritimle titrer: bas gümbürtü, vuruşlar dokunuş olarak. Sessiz modda duraklar.</string>
     <string name="music_haptics_intensity">Yoğunluk</string>
     <string name="music_haptics_sensitivity">Hassasiyet</string>
     <string name="music_haptics_sensitivity_subtitle">Yüksek olunca daha yumuşak vuruşları da yakalar</string>

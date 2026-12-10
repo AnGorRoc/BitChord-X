@@ -209,7 +209,7 @@
     <string name="improve_cached_songs">Улучшать треки в кэше</string>
     <string name="improve_cached_songs_subtitle">Заменять лучшей копией по Wi-Fi или по мобильной сети, если её качество позволяет</string>
     <string name="smart_preload">Готовить треки заранее</string>
-    <string name="smart_preload_subtitle">Использует паузы и свободное время, чтобы докачать текущий трек, переключить его на lossless-копию и скачать два следующих. Полная загрузка заранее — только по Wi-Fi</string>
+    <string name="smart_preload_subtitle">Дослушивает текущий трек, меняет на lossless и скачивает два следующих. Полные загрузки только по Wi-Fi</string>
     <string name="lossless_downgrade">Снижать качество при необходимости</string>
     <string name="lossless_downgrade_subtitle">Когда соединение не тянет без потерь</string>
     <string name="lossless_from_start">Без потерь с самого начала</string>
@@ -225,7 +225,7 @@
     <string name="hide_volume_bar">Скрыть полосу громкости</string>
     <string name="hide_volume_bar_subtitle">Убирает ползунок громкости с главного плеера</string>
     <string name="hide_status_bar_in_player">Скрывать строку состояния в плеере</string>
-    <string name="hide_status_bar_in_player_subtitle">Скрывает часы, батарею и значки уведомлений, пока открыт главный плеер</string>
+    <string name="hide_status_bar_in_player_subtitle">Скрывает часы, батарею и уведомления при открытом плеере</string>
     <string name="hide_song_status">Скрыть статус песни</string>
     <string name="hide_song_status_subtitle">Скрывает текст «Играет из» или «Воспроизводит» в основном плеере</string>
     <string name="off">Выкл</string>
@@ -239,13 +239,13 @@
     <string name="dark">Тёмная</string>
     <string name="full_screen_cover_art_subtitle">Растягивает обложку до краёв плеера вместо квадратного варианта</string>
     <string name="animated_cover_art_subtitle">Воспроизводит зацикленное видео, которое есть у некоторых релизов вместо неподвижной обложки</string>
-    <string name="dont_repeat_songs_subtitle">Автовоспроизведение не будет предлагать уже сыгранную или предложенную в этой сессии песню</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay не предлагает уже игравшие или предложенные треки</string>
     <string name="download_quality_subtitle">%1$s за трек, независимо от соединения</string>
     <string name="filter_non_music_audio">Фильтровать немузыкальное аудио</string>
-    <string name="filter_non_music_audio_subtitle">Скрывает клипы короче 30 секунд, файлы WAV, голосовые заметки, записи и системные звуки</string>
+    <string name="filter_non_music_audio_subtitle">Скрывает клипы короче 30 с, WAV, голосовые заметки и системные звуки</string>
     <string name="performance">Производительность</string>
     <string name="high_performance_mode">Режим высокой производительности</string>
-    <string name="high_performance_subtitle">Использует полную анимацию и размытие, а также запрашивает более высокую частоту обновления экрана</string>
+    <string name="high_performance_subtitle">Полные анимации и размытие, повышенная частота экрана</string>
     <string name="high_performance_active">Запрошена частота %1$d Гц. Android может снизить её при необходимости.</string>
     <string name="beta">Бета</string>
     <string name="refresh_rate">Частота обновления</string>
@@ -633,10 +633,10 @@
     <string name="delete_playlist_confirmation">Удалить «%1$s»? Нажмите ещё раз для подтверждения.</string>
     <string name="delete_download_confirmation">Удалить «%1$s» с этого устройства? Нажмите ещё раз для подтверждения.</string>
     <string name="running">Выполняется</string>
-    <string name="automix_enabled_subtitle">Рассчитывает время и смешивает каждый переход на основе самих треков. Отключите, если телефон нагревается или воспроизведение прерывается.</string>
-    <string name="automix_disabled_subtitle">Автоматически рассчитывает время и смешивает переходы без ползунка. Производительность может отличаться на медленных устройствах.</string>
+    <string name="automix_enabled_subtitle">Рассчитывает и смешивает каждый переход. Выключите, если телефон греется или тормозит.</string>
+    <string name="automix_disabled_subtitle">Смешивает переходы автоматически. На слабых устройствах может тормозить.</string>
     <string name="no_lyrics_sources_enabled">Ничего. Текст песен не будет загружаться.</string>
-    <string name="song_cache_large_subtitle">Хранит на диске до %1$s загруженного аудио. Это может занять заметную часть свободного места.</string>
+    <string name="song_cache_large_subtitle">Хранит до %1$s аудио на устройстве. Может занять много места.</string>
     <string name="song_cache_limit_subtitle">Хранит загруженное аудио на диске для мгновенной перемотки и повторного прослушивания</string>
     <string name="replay_genres_enabled_subtitle">Запрашивает у Last.fm жанры исполнителя. Отправляется только имя исполнителя.</string>
     <string name="replay_genres_disabled_subtitle">Пока это отключено, график жанров в Replay остаётся скрытым</string>
@@ -782,9 +782,9 @@
 
     <string name="automix_performance_warning">Высокая производительность быстрее анализирует треки, но сильнее садит батарею.</string>
     <string name="automix_skip_albums">Не сводить внутри альбома</string>
-    <string name="automix_skip_albums_subtitle">Треки альбома звучат друг за другом как есть; то, что идёт после альбома, по-прежнему сводится</string>
+    <string name="automix_skip_albums_subtitle">Треки альбома идут подряд; дальше микс сохраняется</string>
     <string name="automix_analyze_ahead">Анализировать заранее</string>
-    <string name="automix_analyze_ahead_subtitle">Продолжает анализировать следующие треки, пока Automix их не сводит, например внутри альбома, чтобы сведение, включённое позже, было готово сразу.</string>
+    <string name="automix_analyze_ahead_subtitle">Продолжает анализ следующих треков, даже в альбоме, чтобы микс был готов сразу.</string>
 
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 
@@ -997,7 +997,7 @@
 
 
     <string name="smart_version_alignment">Умное выравнивание аудио</string>
-    <string name="smart_version_alignment_subtitle">Анализирует звуковые волны, чтобы найти точно соответствующий момент воспроизведения</string>
+    <string name="smart_version_alignment_subtitle">Сравнивает формы волны, чтобы найти точный момент</string>
 
     <string name="equalizer_footer">Формирует звук внутри BitChord до его передачи в систему.</string>
 
@@ -1196,7 +1196,7 @@
     <string name="cached_song_remove">Удалить</string>
     <string name="removed_from_cache">Удалено из кеша треков</string>
     <string name="show_cache_folder">Показывать папку кэшированных треков</string>
-    <string name="show_cache_folder_subtitle">Добавляет в Библиотеку папку с треками из YouTube и JioSaavn, сохранёнными в кэше</string>
+    <string name="show_cache_folder_subtitle">Добавляет в Медиатеку папку с треками из кэша</string>
     <string name="song_cache_unlimited">Без ограничений</string>
     <string name="song_cache_unlimited_subtitle">Без ограничений. Кэшированное аудио может расти, пока не заполнится память.</string>
     <string name="clear_song_cache_title">Очистить кэш треков?</string>
@@ -1374,9 +1374,9 @@
     <string name="show_nav_labels">Показывать подписи вкладок</string>
     <string name="show_nav_labels_subtitle">Названия под значками на нижней панели. Если выключить, панель станет тоньше</string>
     <string name="collapse_bars_on_scroll">Сворачивать мини-плеер при прокрутке</string>
-    <string name="collapse_bars_on_scroll_subtitle">При прокрутке основной страницы вниз мини-плеер переходит в панель вкладок. Если выключить, обе панели остаются на месте</string>
+    <string name="collapse_bars_on_scroll_subtitle">При прокрутке мини-плеер переходит в строку вкладок</string>
     <string name="song_cache_disabled">Отключено</string>
-    <string name="song_cache_disabled_subtitle">Кэширование выключено — песни будут каждый раз воспроизводиться потоком, а не сохраняться на диск.</string>
+    <string name="song_cache_disabled_subtitle">Кэш выключен: треки стримятся каждый раз.</string>
     <string name="tidal_provider_add">Добавить</string>
     <string name="tidal_provider_placeholder">Адрес провайдера</string>
     <string name="tidal_provider_rejected">Недопустимый адрес провайдера</string>
@@ -1388,25 +1388,25 @@
     <string name="download_addon_not_allowed">%1$s не разрешает загрузки, поэтому треки сохраняются из других ваших источников.</string>
     <string name="download_addon_needs_lossless_output">%1$s отдаёт музыку, только когда подключены проводные, USB или LDAC-наушники. Пока их нет, загрузки его пропускают, поэтому треки сохраняются из других ваших источников.</string>
     <string name="show_listen_together_button">Показывать кнопку «Слушать вместе»</string>
-    <string name="show_listen_together_button_subtitle">Если выключено, плеер показывает между текстом песни и очередью только кнопку аудиовыхода</string>
+    <string name="show_listen_together_button_subtitle">Выкл.: плеер показывает только кнопку вывода звука</string>
     <string name="font">Шрифт</string>
     <string name="font_default">По умолчанию</string>
     <string name="font_legacy">Прежний</string>
     <string name="font_default_subtitle">SF Pro Display · Начертания Apple Music</string>
     <string name="font_legacy_subtitle">SF Pro Display · Исходные жирные начертания</string>
-    <string name="font_footer">«Прежний» возвращает более жирный и плотный шрифт, который приложение использовало до того, как его привели в соответствие с Apple Music.</string>
+    <string name="font_footer">Классический возвращает более жирный и плотный шрифт до подгонки под Apple Music.</string>
     <string name="bit_perfect_output">Вывод bit-perfect</string>
-    <string name="bit_perfect_bypassed_footer">Вывод bit-perfect готов, поэтому затенённые настройки не применяются, а версии Dolby Atmos не запрашиваются. Они снова заработают, когда ЦАП будет отключён или режим выключен.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect включён: неактивные настройки обходятся, Atmos не запрашивается. Вернутся при отключении ЦАП или выключении режима.</string>
     <string name="bit_perfect_sheet_warning">Отправляет трек на ЦАП без изменений. Эквалайзер, нормализация громкости, кроссфейд, автомикс, скорость воспроизведения и громкость BitChord не применяются.</string>
     <string name="bit_perfect_mode_off_subtitle">Звук проходит через микшер Android и эффекты BitChord.</string>
     <string name="bit_perfect_mode_usb_android">USB-ЦАП</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 открывает ЦАП с частотой и разрядностью каждого трека, без микширования и передискретизации.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 открывает ЦАП с частотой и разрядностью каждого трека, без микширования и ресемплинга.</string>
     <string name="bit_perfect_requires_android_14">Требуется Android 14 или новее</string>
     <string name="bit_perfect_mode_dap_exclusive">Встроенный ЦАП (AAudio, эксклюзивно)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">Для музыкальных плееров с собственным ЦАП. Открывает выход на наушники или линейный выход эксклюзивно с частотой каждого трека. Эксклюзивный режим доступен не на всех устройствах.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">Для плееров со своим ЦАП. Открывает выход эксклюзивно на частоте трека. Не все устройства поддерживают.</string>
     <string name="bit_perfect_requires_android_8_1">Требуется Android 8.1 или новее</string>
     <string name="bit_perfect_mode_usb_direct">USB-ЦАП (прямой драйвер)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord сам управляет ЦАП в любой версии Android и задаёт громкость на ЦАП. Запрашивает разрешение USB. Звук может быть намного громче обычного вывода.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord сам управляет ЦАП и его громкостью. Нужно разрешение USB. Может быть заметно громче.</string>
     <string name="dac_volume">Громкость ЦАП</string>
     <string name="dac_volume_subtitle">Задаётся на самом ЦАП; музыка не масштабируется</string>
     <string name="usb_allow_fixed_volume">Разрешить ЦАП без регулировки громкости</string>
@@ -1414,7 +1414,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">Воспроизводить на полной шкале?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord не может задать громкость такого ЦАП, поэтому он играет на полной шкале, а уровень регулирует только его собственная ручка, если она есть. С чувствительными наушниками это может быть опасно громко.</string>
     <string name="convert_for_limited_dac">Преобразование для слабых ЦАП</string>
-    <string name="convert_for_limited_dac_subtitle">Преобразует треки сверх предела вашего ЦАП в его наивысший формат. Треки могут запускаться дольше и не будут bit-perfect относительно оригинала.</string>
+    <string name="convert_for_limited_dac_subtitle">Конвертирует треки выше лимита ЦАП в его максимальный формат. Старт медленнее; не bit-perfect.</string>
     <string name="bit_perfect_confirm_title">Включить вывод bit-perfect?</string>
     <string name="bit_perfect_confirm_message">ЦАП получает музыку на полной шкале, а кнопки громкости телефона могут перестать работать. Перед воспроизведением убавьте громкость ЦАП или усилителя.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s кГц · %3$d бит</string>
@@ -1462,7 +1462,7 @@
     <string name="track_gain">Усиление трека</string>
     <string name="album_gain">Усиление альбома</string>
     <string name="smart_source_alignment">Выравнивать улучшенные источники звука</string>
-    <string name="smart_source_alignment_subtitle">Анализ формы волны при повышении качества потока для устранения сбивок ритма</string>
+    <string name="smart_source_alignment_subtitle">Сравнивает формы волны при повышении качества, чтобы не сбивался ритм</string>
     <string name="pipeline_sources_status">Проверка источников</string>
     <string name="pipeline_alignment">Выравнивание по форме волны</string>
     <string name="pipeline_alignment_drift">%1$s (сдвиг %2$s)</string>
@@ -1547,13 +1547,13 @@
     <string name="content_preferences">Настройки контента</string>
     <string name="hide_recents">Скрыть недавние</string>
     <string name="hide_home_videos">Скрыть видео с главной страницы</string>
-    <string name="hide_home_videos_subtitle">Полки только с видео также исчезнут. Поиск, артисты и плейлисты по-прежнему будут их показывать</string>
+    <string name="hide_home_videos_subtitle">Скрывает и полки только с видео. Поиск и плейлисты их показывают</string>
     <string name="hide_top_picks">Скрыть «Лучшие треки для вас»</string>
     <string name="hide_home_moods">Скрыть «Музыка под настроение»</string>
     <string name="square_video_thumbnails">Квадратные миниатюры видео</string>
-    <string name="square_video_thumbnails_subtitle">Показывать клипы в виде квадратов везде, включая плеер</string>
+    <string name="square_video_thumbnails_subtitle">Клипы квадратные везде, включая плеер</string>
     <string name="prefer_music_only">Предпочитать аудиоверсию</string>
-    <string name="prefer_music_only_subtitle">Клипы воспроизводятся в аудиоверсии, а следующий трек конвертируется заранее для работы Automix и кроссфейда</string>
+    <string name="prefer_music_only_subtitle">Клипы играют как аудио; следующий трек конвертируется заранее для Automix и кроссфейда</string>
     <string name="glass_performance">Улучшенная производительность стекла</string>
     <string name="listen_together_scan_qr_action">Сканировать QR-код</string>
     <string name="listen_together_camera_permission_title">Требуется доступ к камере</string>
@@ -1598,7 +1598,7 @@
     <string name="device_notice_refused">Другое устройство отказалось.</string>
     <string name="device_notice_stop_casting">Сначала остановите трансляцию.</string>
     <string name="disable_blend_effects">Отключить эффекты смешивания</string>
-    <string name="disable_blend_effects_subtitle">Показывает значки, текст и тёмные меню плеера обычным белым цветом вместо оттенков обложки</string>
+    <string name="disable_blend_effects_subtitle">Значки, текст и меню плеера белые, без оттенка обложки</string>
     <string name="player_theme">Тема плеера</string>
     <string name="player_theme_default">По умолчанию</string>
     <string name="player_theme_legacy">Классическая</string>
@@ -1651,7 +1651,7 @@
         <item quantity="other">%1$d человека слушают</item>
     </plurals>
     <string name="filter_music_videos_autoplay">Фильтровать клипы в автовоспроизведении</string>
-    <string name="filter_music_videos_autoplay_subtitle">Добавлять в очередь только аудиодорожки в автовоспроизведении и радио, но не клипы</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay и радио добавляют только аудио, без клипов</string>
     <string name="telemetry_diagnostics">Анонимная телеметрия и отчёты об ошибках</string>
     <string name="telemetry_level_full">Полная</string>
     <string name="telemetry_level_full_desc">Анонимные отчёты об использовании и ошибках с подробностями, моделью устройства и версией системы. Самое полезное для исправления багов.</string>
@@ -1834,7 +1834,7 @@
     <string name="drive_over_cellular">Синхронизировать по мобильной сети</string>
     <string name="drive_over_cellular_subtitle">Если выключено, автосинхронизация ждёт Wi-Fi</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">Отмечает на полосе прогресса самый повторяемый фрагмент</string>
     <string name="disable_spotify_canvas">Отключить Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">Никогда не использовать Spotify Canvas. Анимированные обложки только из Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -2003,7 +2003,7 @@
     <string name="crop_cover_title">Настройка обложки</string>
     <string name="apply">Применить</string>
     <string name="lyrics_in_search">Распознавать текст песен в поиске</string>
-    <string name="lyrics_in_search_subtitle">Если запрос похож на строчку из песни, приложение спрашивает у Genius, что это за песня, и показывает её первой. Отправляется только сам запрос.</string>
+    <string name="lyrics_in_search_subtitle">Спрашивает Genius, что за песня по строке, и ставит её первой. Отправляется только запрос.</string>
     <string name="color_theme_group_custom">Ваши темы</string>
     <string name="color_theme_group_classic">Классические</string>
     <string name="color_theme_group_vivid">Яркие</string>
@@ -2061,9 +2061,9 @@
     <string name="color_theme_import">Вставить код</string>
     <string name="color_theme_import_none">В буфере обмена нет кода темы. Скопируйте сообщение, в котором поделились темой, и попробуйте снова.</string>
     <string name="color_theme_imported">Тема «%1$s» добавлена</string>
-    <string name="color_theme_note_modes">У каждой темы есть светлый и тёмный вид. При применении приложение переходит в тот вид, который вы смотрели; переключатель Светлая, Тёмная и Системная на странице «Внешний вид» меняет его позже.</string>
+    <string name="color_theme_note_modes">У каждой темы есть светлый и тёмный вид. При применении остаётся просмотренный; позже меняется в Оформлении.</string>
     <string name="color_theme_note_vice">Vice включена. Применение другой темы её выключит.</string>
-    <string name="color_theme_note_tint">«Цвета текущего трека» включены: пока играет музыка, страницы окрашиваются в цвет обложки вместо этого фона. Акцент, карточки и текст остаются.</string>
+    <string name="color_theme_note_tint">«Цвета играющего» включено: страницы берут цвет пластинки вместо этого фона.</string>
     <string name="color_theme_turn_off_tint">Выключить «Цвета текущего трека»</string>
     <string name="color_theme_delete_title">Удалить «%1$s»?</string>
     <string name="color_theme_delete_body">Тема будет удалена с этого телефона. У тех, с кем вы ею поделились, останется их копия.</string>
@@ -2107,9 +2107,9 @@
     <string name="color_theme_sample_footer">Так выглядят примечания под группой.</string>
     <string name="color_theme_sample_row">Эквалайзер</string>
     <string name="full_screen_detail_cover">Полноэкранная обложка альбома/плейлиста</string>
-    <string name="full_screen_detail_cover_subtitle">Растягивает обложки альбомов и плейлистов до краёв страницы вместо квадратной рамки</string>
+    <string name="full_screen_detail_cover_subtitle">Обложки идут до краёв страницы</string>
     <string name="music_haptics">Вибрация под музыку</string>
-    <string name="music_haptics_subtitle">Телефон вибрирует в такт: бас — гулом, удары — короткими толчками. Пауза в беззвучном режиме.</string>
+    <string name="music_haptics_subtitle">Вибрирует в ритм: бас как гул, удары как касания. В беззвучном режиме на паузе.</string>
     <string name="music_haptics_intensity">Интенсивность</string>
     <string name="music_haptics_sensitivity">Чувствительность</string>
     <string name="music_haptics_sensitivity_subtitle">Чем выше, тем больше тихих ударов</string>

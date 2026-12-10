@@ -200,7 +200,7 @@
     <string name="improve_cached_songs">改善缓存歌曲</string>
     <string name="improve_cached_songs_subtitle">使用 Wi-Fi 时，或移动数据音质允许时，换成更好的版本</string>
     <string name="smart_preload">提前准备歌曲</string>
-    <string name="smart_preload_subtitle">利用暂停和空闲时间下载完当前歌曲、换成无损版本，并下载接下来两首。提前完整下载仅限 Wi-Fi</string>
+    <string name="smart_preload_subtitle">播完当前歌曲，换成无损版本并下载接下来两首。完整下载仅限 Wi-Fi</string>
     <string name="lossless_downgrade">必要时降低音质</string>
     <string name="lossless_downgrade_subtitle">网络跟不上无损音质时</string>
     <string name="lossless_from_start">从头无损</string>
@@ -216,7 +216,7 @@
     <string name="hide_volume_bar">隐藏音量条</string>
     <string name="hide_volume_bar_subtitle">从主播放器中移除音量滑块</string>
     <string name="hide_status_bar_in_player">在播放器中隐藏状态栏</string>
-    <string name="hide_status_bar_in_player_subtitle">主播放器打开时隐藏时钟、电量和通知图标</string>
+    <string name="hide_status_bar_in_player_subtitle">播放器打开时隐藏时钟、电量和通知</string>
     <string name="hide_song_status">隐藏歌曲状态</string>
     <string name="hide_song_status_subtitle">隐藏主播放器中的“播放自”或“播放者”文字</string>
     <string name="off">关闭</string>
@@ -230,13 +230,13 @@
     <string name="dark">深色</string>
     <string name="full_screen_cover_art_subtitle">让封面延伸至播放器边缘，而不是显示为方形</string>
     <string name="animated_cover_art_subtitle">播放部分发行版自带的循环视频，而不是静态封面</string>
-    <string name="dont_repeat_songs_subtitle">自动播放不会在本次会话中重复推荐已播放或已推荐过的歌曲</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay 不会推荐已播放或已推荐的歌曲</string>
     <string name="download_quality_subtitle">无论何种网络连接，每首曲目均为%1$s</string>
     <string name="filter_non_music_audio">过滤非音乐音频</string>
-    <string name="filter_non_music_audio_subtitle">隐藏时长低于 30 秒的片段、WAV 文件、语音备忘录、录音和系统提示音</string>
+    <string name="filter_non_music_audio_subtitle">隐藏 30 秒以下片段、WAV、语音备忘和系统声音</string>
     <string name="performance">性能</string>
     <string name="high_performance_mode">高性能模式</string>
-    <string name="high_performance_subtitle">使用完整动画和模糊效果，并请求更高的屏幕刷新率</string>
+    <string name="high_performance_subtitle">完整动画和模糊，更高刷新率</string>
     <string name="high_performance_active">已请求 %1$d Hz。Android 可能会在需要时降低此数值。</string>
     <string name="beta">测试版</string>
     <string name="refresh_rate">刷新率</string>
@@ -597,10 +597,10 @@
     <string name="delete_playlist_confirmation">删除“%1$s”？再次点按以确认。</string>
     <string name="delete_download_confirmation">从此设备中移除“%1$s”？再次点按以确认。</string>
     <string name="running">运行中</string>
-    <string name="automix_enabled_subtitle">根据曲目本身自动把控每次过渡的时机与混合效果。如果手机发热或播放卡顿，请将其关闭。</string>
-    <string name="automix_disabled_subtitle">自动把控过渡的时机与混合效果，无需手动调节。在性能较弱的设备上效果可能有所不同。</string>
+    <string name="automix_enabled_subtitle">计算并混合每次过渡。手机发烫或卡顿时请关闭。</string>
+    <string name="automix_disabled_subtitle">自动混合过渡。低端设备上可能较慢。</string>
     <string name="no_lyrics_sources_enabled">无。将不会获取歌词。</string>
-    <string name="song_cache_large_subtitle">最多在磁盘上保留 %1$s 的已下载音频，这可能会占用较多可用空间。</string>
+    <string name="song_cache_large_subtitle">在设备上最多保留 %1$s 音频。可能占用大量可用空间。</string>
     <string name="song_cache_limit_subtitle">将已下载的音频保留在磁盘上，以便即时跳转和重播</string>
     <string name="replay_genres_enabled_subtitle">向 Last.fm 请求艺人的流派信息，仅会发送艺人名称。</string>
     <string name="replay_genres_disabled_subtitle">关闭此项时，Replay 的流派图表将保持隐藏</string>
@@ -741,9 +741,9 @@
 
     <string name="automix_performance_warning">性能越高分析越快，但可能会更耗电并使设备发热。</string>
     <string name="automix_skip_albums">专辑内不混音</string>
-    <string name="automix_skip_albums_subtitle">专辑中的曲目按原样连续播放；专辑之后的内容仍会混音</string>
+    <string name="automix_skip_albums_subtitle">专辑曲目连续播放；之后仍会混音</string>
     <string name="automix_analyze_ahead">提前分析</string>
-    <string name="automix_analyze_ahead_subtitle">在 Automix 不混音时（例如在专辑内）继续分析接下来的曲目，让稍后要求的混音立即就绪。</string>
+    <string name="automix_analyze_ahead_subtitle">即使在专辑内也持续分析后续曲目，让混音即时可用。</string>
 
     <string name="blur_unfocused_lyrics">虚化非焦点歌词</string>
 
@@ -950,7 +950,7 @@
 
 
     <string name="smart_version_alignment">智能音频对齐</string>
-    <string name="smart_version_alignment_subtitle">分析音频波形，精确匹配对应的播放时刻</string>
+    <string name="smart_version_alignment_subtitle">对比波形以找到精确位置</string>
 
     <string name="equalizer_footer">在音频输出至系统之前，于 BitChord 内部对声音进行塑形。</string>
 
@@ -1143,7 +1143,7 @@
     <string name="cached_song_remove">移除</string>
     <string name="removed_from_cache">已从歌曲缓存中移除</string>
     <string name="show_cache_folder">显示已缓存歌曲文件夹</string>
-    <string name="show_cache_folder_subtitle">在资料库中添加一个文件夹，列出歌曲缓存中保存的 YouTube 和 JioSaavn 歌曲</string>
+    <string name="show_cache_folder_subtitle">在资料库中添加缓存歌曲文件夹</string>
     <string name="song_cache_unlimited">无限制</string>
     <string name="song_cache_unlimited_subtitle">无上限。缓存的音频会一直增长，直到存储空间用完。</string>
     <string name="clear_song_cache_title">清除歌曲缓存？</string>
@@ -1321,9 +1321,9 @@
     <string name="show_nav_labels">显示标签名称</string>
     <string name="show_nav_labels_subtitle">在底部栏图标下方显示名称。关闭后底部栏更纤薄</string>
     <string name="collapse_bars_on_scroll">滚动时收起迷你播放器</string>
-    <string name="collapse_bars_on_scroll_subtitle">在主页面向下滚动时，迷你播放器会移到标签栏中。关闭后两个栏保持原位</string>
+    <string name="collapse_bars_on_scroll_subtitle">向下滚动时，迷你播放器移到标签栏同一行</string>
     <string name="song_cache_disabled">已停用</string>
-    <string name="song_cache_disabled_subtitle">缓存已关闭——歌曲每次都会在线播放，而不是存储到磁盘。</string>
+    <string name="song_cache_disabled_subtitle">缓存已关闭：歌曲每次都会在线播放。</string>
     <string name="tidal_provider_add">添加</string>
     <string name="tidal_provider_placeholder">提供方地址</string>
     <string name="tidal_provider_rejected">不是可用的提供方地址</string>
@@ -1335,25 +1335,25 @@
     <string name="download_addon_not_allowed">%1$s 不允许下载，因此你的歌曲将从其他来源保存。</string>
     <string name="download_addon_needs_lossless_output">%1$s 仅在连接有线、USB 或 LDAC 级耳机时提供音乐。在连接此类耳机前，下载会跳过它，因此你的歌曲将从其他来源保存。</string>
     <string name="show_listen_together_button">显示“一起听”按钮</string>
-    <string name="show_listen_together_button_subtitle">关闭后，播放器在歌词和播放队列之间只显示音频输出按钮</string>
+    <string name="show_listen_together_button_subtitle">关闭后，播放器仅显示音频输出按钮</string>
     <string name="font">字体</string>
     <string name="font_default">默认</string>
     <string name="font_legacy">旧版</string>
     <string name="font_default_subtitle">SF Pro Display · Apple Music 字重</string>
     <string name="font_legacy_subtitle">SF Pro Display · 原始粗字重</string>
-    <string name="font_footer">旧版会恢复应用在匹配 Apple Music 之前使用的更粗、更紧凑的字体。</string>
+    <string name="font_footer">经典恢复适配 Apple Music 之前更粗更紧凑的字体。</string>
     <string name="bit_perfect_output">比特完美输出</string>
-    <string name="bit_perfect_bypassed_footer">比特完美输出已就绪，因此变灰的设置会被绕过，也不会请求 Dolby Atmos 版本。断开 DAC 或关闭此模式后，它们会恢复工作。</string>
+    <string name="bit_perfect_bypassed_footer">已启用 Bit-perfect：灰色设置被绕过，也不请求 Atmos。断开 DAC 或关闭该模式后恢复。</string>
     <string name="bit_perfect_sheet_warning">将曲目原样发送到 DAC。均衡器、响度标准化、交叉淡入淡出、Automix、播放速度和 BitChord 的音量都会被绕过。</string>
     <string name="bit_perfect_mode_off_subtitle">音频经过 Android 的混音器和 BitChord 的音效。</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 按每首曲目自身的采样率和位深打开 DAC，不进行混音或重采样。</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 按每首歌的采样率和位深打开 DAC，不混音也不重采样。</string>
     <string name="bit_perfect_requires_android_14">需要 Android 14 或更高版本</string>
     <string name="bit_perfect_mode_dap_exclusive">内置 DAC（AAudio 独占）</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">适用于自带 DAC 的音乐播放器。按每首曲目自身的采样率独占打开耳机或线路输出。并非所有设备都允许独占模式。</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">适用于自带 DAC 的播放器。按每首歌的采样率独占输出。并非所有设备都支持。</string>
     <string name="bit_perfect_requires_android_8_1">需要 Android 8.1 或更高版本</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC（直接驱动）</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord 可在任何 Android 版本上直接驱动 DAC，并在 DAC 上设置音量。需要 USB 权限。声音可能比普通输出大得多。</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord 直接控制 DAC 及其音量。需要 USB 权限。可能响得多。</string>
     <string name="dac_volume">DAC 音量</string>
     <string name="dac_volume_subtitle">在 DAC 本身上设置；音乐数据不会被缩放</string>
     <string name="usb_allow_fixed_volume">允许无音量控制的 DAC</string>
@@ -1361,7 +1361,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">以满刻度播放？</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord 无法设置此类 DAC 的音量，因此它会以满刻度播放，只有 DAC 自身的旋钮（如果有）才能控制响度。使用灵敏的耳机时，声音可能大到危险。</string>
     <string name="convert_for_limited_dac">为低规格 DAC 转换</string>
-    <string name="convert_for_limited_dac_subtitle">将超出 DAC 上限的曲目转换为其支持的最高格式。曲目可能需要更长时间才能开始播放，且相对原始音频不再是比特完美。</string>
+    <string name="convert_for_limited_dac_subtitle">将超出 DAC 上限的曲目转为其最高格式。启动可能较慢；不再是 bit-perfect。</string>
     <string name="bit_perfect_confirm_title">开启比特完美输出？</string>
     <string name="bit_perfect_confirm_message">DAC 将以满刻度接收音乐，手机的音量键可能会失效。播放前请先调低 DAC 或放大器的音量。</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d 位</string>
@@ -1409,7 +1409,7 @@
     <string name="track_gain">单曲增益</string>
     <string name="album_gain">专辑增益</string>
     <string name="smart_source_alignment">对齐升级后的音频源</string>
-    <string name="smart_source_alignment_subtitle">在升级流音质时分析波形，消除节奏跳变</string>
+    <string name="smart_source_alignment_subtitle">提升音质时对比波形，避免节拍跳动</string>
     <string name="pipeline_sources_status">音频源检测</string>
     <string name="pipeline_alignment">波形对齐</string>
     <string name="pipeline_alignment_drift">%1$s（偏移 %2$s）</string>
@@ -1494,13 +1494,13 @@
     <string name="content_preferences">内容偏好设置</string>
     <string name="hide_recents">隐藏最近播放</string>
     <string name="hide_home_videos">从首页隐藏视频</string>
-    <string name="hide_home_videos_subtitle">仅含视频的排架也将隐藏。搜索、艺术家和播放列表中仍将显示它们</string>
+    <string name="hide_home_videos_subtitle">同时隐藏纯视频栏目。搜索和播放列表仍会显示</string>
     <string name="hide_top_picks">隐藏“为你精选”</string>
     <string name="hide_home_moods">隐藏“寻找你的心情”</string>
     <string name="square_video_thumbnails">方形视频缩略图</string>
-    <string name="square_video_thumbnails_subtitle">在所有位置（包括播放器）将音乐视频显示为正方形</string>
+    <string name="square_video_thumbnails_subtitle">音乐视频在各处都显示为方形，包括播放器</string>
     <string name="prefer_music_only">优先使用纯音乐版本</string>
-    <string name="prefer_music_only_subtitle">音乐视频将以音频版本播放，并提前转换队列中的下一首曲目，以确保 Automix 和淡入淡出功能生效</string>
+    <string name="prefer_music_only_subtitle">音乐视频以音频播放；提前转换下一首，以支持 Automix 和淡入淡出</string>
     <string name="glass_performance">提升毛玻璃性能</string>
     <string name="listen_together_scan_qr_action">扫描二维码</string>
     <string name="listen_together_camera_permission_title">需要相机权限</string>
@@ -1545,7 +1545,7 @@
     <string name="device_notice_refused">另一台设备拒绝了。</string>
     <string name="device_notice_stop_casting">请先停止投射。</string>
     <string name="disable_blend_effects">关闭混合效果</string>
-    <string name="disable_blend_effects_subtitle">以纯白色显示播放器图标、文字和深色菜单，而不是用封面颜色着色</string>
+    <string name="disable_blend_effects_subtitle">播放器图标、文字和菜单用纯白，不再随封面着色</string>
     <string name="player_theme">播放器主题</string>
     <string name="player_theme_default">默认</string>
     <string name="player_theme_legacy">经典</string>
@@ -1595,7 +1595,7 @@
         <item quantity="other">%1$d 人正在收听</item>
     </plurals>
     <string name="filter_music_videos_autoplay">在自动播放中过滤音乐视频</string>
-    <string name="filter_music_videos_autoplay_subtitle">仅在自动播放和电台推荐中排队音频曲目，绝不包含音乐视频</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay 和电台只加入音频，不加入音乐视频</string>
     <string name="telemetry_diagnostics">匿名遥测与错误报告</string>
     <string name="telemetry_level_full">完整</string>
     <string name="telemetry_level_full_desc">包含详细信息、设备型号和系统版本的匿名使用与错误报告。对修复问题最有帮助。</string>
@@ -1778,7 +1778,7 @@
     <string name="drive_over_cellular">使用移动数据同步</string>
     <string name="drive_over_cellular_subtitle">关闭时，自动同步会等待 Wi-Fi</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">在进度条上标出重播最多的部分</string>
     <string name="disable_spotify_canvas">禁用 Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">从不使用 Spotify Canvas。动态封面仅来自 Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1944,7 +1944,7 @@
     <string name="crop_cover_title">调整封面</string>
     <string name="apply">应用</string>
     <string name="lyrics_in_search">搜索时识别歌词</string>
-    <string name="lyrics_in_search_subtitle">当搜索内容像是某首歌的一句歌词时，会向 Genius 查询是哪首歌并将其排在最前。只会发送搜索内容。</string>
+    <string name="lyrics_in_search_subtitle">向 Genius 查询歌词对应的歌曲并置顶。仅发送搜索内容。</string>
     <string name="color_theme_group_custom">我的主题</string>
     <string name="color_theme_group_classic">经典</string>
     <string name="color_theme_group_vivid">鲜明</string>
@@ -2002,9 +2002,9 @@
     <string name="color_theme_import">粘贴代码</string>
     <string name="color_theme_import_none">剪贴板中没有主题代码。请复制分享主题的那条消息，然后重试。</string>
     <string name="color_theme_imported">已将“%1$s”添加到你的主题</string>
-    <string name="color_theme_note_modes">每个主题都有浅色和深色两种外观。应用主题时，应用会切换到你正在预览的外观；之后可在外观页面的浅色、深色和跟随系统开关中更改。</string>
+    <string name="color_theme_note_modes">每个主题都有浅色和深色外观。应用后保持预览的外观；之后可在“外观”页更改。</string>
     <string name="color_theme_note_vice">Vice 已开启。应用其他主题会将其关闭。</string>
-    <string name="color_theme_note_tint">“随播放内容变色”已开启：播放音乐时，页面会使用唱片的颜色而不是此背景。强调色、卡片和文字保持不变。</string>
+    <string name="color_theme_note_tint">“跟随播放内容取色”已开启：页面使用唱片颜色而非此背景。</string>
     <string name="color_theme_turn_off_tint">关闭“随播放内容变色”</string>
     <string name="color_theme_delete_title">删除“%1$s”？</string>
     <string name="color_theme_delete_body">该主题将从此手机中移除。你分享过的人仍保留各自的副本。</string>
@@ -2048,9 +2048,9 @@
     <string name="color_theme_sample_footer">分组下方的脚注是这样的。</string>
     <string name="color_theme_sample_row">均衡器</string>
     <string name="full_screen_detail_cover">专辑/播放列表全屏封面</string>
-    <string name="full_screen_detail_cover_subtitle">将专辑和播放列表封面延伸至页面边缘，而非方形边框</string>
+    <string name="full_screen_detail_cover_subtitle">封面延伸至页面边缘</string>
     <string name="music_haptics">随音乐振动</string>
-    <string name="music_haptics_subtitle">手机随节拍振动：低音为持续震动，敲击为轻触。静音模式下暂停。</string>
+    <string name="music_haptics_subtitle">随节拍震动：低音如轰鸣，鼓点如轻敲。静音模式下暂停。</string>
     <string name="music_haptics_intensity">强度</string>
     <string name="music_haptics_sensitivity">灵敏度</string>
     <string name="music_haptics_sensitivity_subtitle">越高越能捕捉较轻的节拍</string>

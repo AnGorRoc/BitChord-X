@@ -204,7 +204,7 @@
     <string name="improve_cached_songs">Améliorer les titres en cache</string>
     <string name="improve_cached_songs_subtitle">Les remplacer par une meilleure copie en Wi-Fi, ou en données mobiles si leur qualité le permet</string>
     <string name="smart_preload">Préparer les titres à l\'avance</string>
-    <string name="smart_preload_subtitle">Profite des pauses et du temps libre pour finir le titre en cours, passer à sa copie lossless et télécharger les deux suivants. Téléchargements complets à l\'avance en Wi-Fi uniquement</string>
+    <string name="smart_preload_subtitle">Termine le titre en cours, passe en lossless et télécharge les deux suivants. Téléchargements complets en Wi-Fi seulement</string>
     <string name="lossless_downgrade">Baisser la qualité si besoin</string>
     <string name="lossless_downgrade_subtitle">Quand la connexion ne suit pas la version sans perte</string>
     <string name="lossless_from_start">Sans perte dès le début</string>
@@ -220,7 +220,7 @@
     <string name="hide_volume_bar">Masquer la barre de volume</string>
     <string name="hide_volume_bar_subtitle">Retire le curseur de volume du lecteur principal</string>
     <string name="hide_status_bar_in_player">Masquer la barre d\'état dans le lecteur</string>
-    <string name="hide_status_bar_in_player_subtitle">Masque l\'heure, la batterie et les icônes de notification tant que le lecteur principal est ouvert</string>
+    <string name="hide_status_bar_in_player_subtitle">Masque l\'heure, la batterie et les notifications quand le lecteur est ouvert</string>
     <string name="hide_song_status">Masquer le statut du titre</string>
     <string name="hide_song_status_subtitle">Masque le texte « Lecture depuis » ou « Lu par » dans le lecteur principal</string>
     <string name="off">Désactivé</string>
@@ -234,13 +234,13 @@
     <string name="dark">Sombre</string>
     <string name="full_screen_cover_art_subtitle">Étend la pochette jusqu\'aux bords du lecteur au lieu d\'un carré</string>
     <string name="animated_cover_art_subtitle">Lit la vidéo en boucle que proposent certaines sorties au lieu d\'une pochette fixe</string>
-    <string name="dont_repeat_songs_subtitle">La lecture automatique ne proposera pas une chanson déjà jouée ou suggérée pendant cette session</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay ne propose pas de titre déjà écouté ou proposé</string>
     <string name="download_quality_subtitle">%1$s par piste, quelle que soit la connexion</string>
     <string name="filter_non_music_audio">Filtrer l\'audio non musical</string>
-    <string name="filter_non_music_audio_subtitle">Masque les extraits de moins de 30 secondes, les fichiers WAV, les notes vocales, les enregistrements et les sons système</string>
+    <string name="filter_non_music_audio_subtitle">Masque les clips de moins de 30 s, WAV, notes vocales et sons système</string>
     <string name="performance">Performance</string>
     <string name="high_performance_mode">Mode haute performance</string>
-    <string name="high_performance_subtitle">Utilise toutes les animations et le flou, et demande un taux de rafraîchissement plus élevé</string>
+    <string name="high_performance_subtitle">Animations et flou complets, fréquence d\'écran plus élevée</string>
     <string name="high_performance_active">%1$d Hz demandés. Android peut le réduire si nécessaire.</string>
     <string name="beta">Bêta</string>
     <string name="refresh_rate">Taux de rafraîchissement</string>
@@ -614,10 +614,10 @@
     <string name="delete_playlist_confirmation">Supprimer « %1$s » ? Appuyez de nouveau pour confirmer.</string>
     <string name="delete_download_confirmation">Retirer « %1$s » de cet appareil ? Appuyez de nouveau pour confirmer.</string>
     <string name="running">En cours</string>
-    <string name="automix_enabled_subtitle">Chronomètre et mélange chaque transition à partir des morceaux eux-mêmes. Désactivez-le si le téléphone chauffe ou si la lecture saccade.</string>
-    <string name="automix_disabled_subtitle">Chronomètre et mélange les transitions automatiquement, sans curseur. Les performances peuvent varier sur les appareils plus lents.</string>
+    <string name="automix_enabled_subtitle">Cale et mixe chaque transition. Désactivez si le téléphone chauffe ou saccade.</string>
+    <string name="automix_disabled_subtitle">Mixe les transitions automatiquement. Peut être lent sur les appareils faibles.</string>
     <string name="no_lyrics_sources_enabled">Aucune. Les paroles ne seront pas récupérées.</string>
-    <string name="song_cache_large_subtitle">Conserve jusqu\'à %1$s d\'audio téléchargé sur le disque. Cela peut occuper une part importante de votre espace libre.</string>
+    <string name="song_cache_large_subtitle">Garde jusqu\'à %1$s d\'audio sur l\'appareil. Peut prendre beaucoup d\'espace libre.</string>
     <string name="song_cache_limit_subtitle">Conserve l\'audio téléchargé sur le disque pour une recherche instantanée et de nouvelles écoutes</string>
     <string name="replay_genres_enabled_subtitle">Demande à Last.fm les genres d\'un artiste. Seul le nom de l\'artiste est envoyé.</string>
     <string name="replay_genres_disabled_subtitle">Le graphique des genres de Replay reste masqué tant que cette option est désactivée</string>
@@ -760,9 +760,9 @@
 
     <string name="automix_performance_warning">Une performance plus élevée analyse plus vite mais utilise plus de batterie.</string>
     <string name="automix_skip_albums">Ne pas mixer au sein d\'un album</string>
-    <string name="automix_skip_albums_subtitle">Les titres d\'un album s\'enchaînent tels quels ; ce qui suit l\'album est toujours mixé</string>
+    <string name="automix_skip_albums_subtitle">Les titres d\'un album s\'enchaînent tels quels ; la suite se mixe quand même</string>
     <string name="automix_analyze_ahead">Analyser à l\'avance</string>
-    <string name="automix_analyze_ahead_subtitle">Continue d\'analyser les titres suivants tant qu\'Automix ne les mixe pas, comme dans un album, pour qu\'un mix demandé plus tard soit prêt aussitôt.</string>
+    <string name="automix_analyze_ahead_subtitle">Continue d\'analyser les prochains titres, même dans un album, pour un mix prêt à l\'instant.</string>
 
     <string name="blur_unfocused_lyrics">Flouter les paroles non actives</string>
 
@@ -971,7 +971,7 @@
 
 
     <string name="smart_version_alignment">Alignement audio intelligent</string>
-    <string name="smart_version_alignment_subtitle">Analyse les formes d\'onde pour retrouver le moment de lecture exactement correspondant</string>
+    <string name="smart_version_alignment_subtitle">Compare les formes d\'onde pour trouver l\'instant exact</string>
 
     <string name="equalizer_footer">Façonne le son dans BitChord avant qu\'il n\'atteigne le système.</string>
 
@@ -1166,7 +1166,7 @@
     <string name="cached_song_remove">Retirer</string>
     <string name="removed_from_cache">Retiré du cache des titres</string>
     <string name="show_cache_folder">Afficher le dossier des titres en cache</string>
-    <string name="show_cache_folder_subtitle">Ajoute à la Bibliothèque un dossier avec les titres YouTube et JioSaavn conservés dans le cache</string>
+    <string name="show_cache_folder_subtitle">Ajoute à la Bibliothèque un dossier de titres en cache</string>
     <string name="song_cache_unlimited">Illimité</string>
     <string name="song_cache_unlimited_subtitle">Aucune limite. L\'audio en cache peut grandir jusqu\'à remplir votre stockage.</string>
     <string name="clear_song_cache_title">Vider le cache audio ?</string>
@@ -1344,9 +1344,9 @@
     <string name="show_nav_labels">Afficher les noms des onglets</string>
     <string name="show_nav_labels_subtitle">Les noms sous les icônes de la barre du bas. Désactivé, la barre reste plus fine</string>
     <string name="collapse_bars_on_scroll">Replier le mini-lecteur au défilement</string>
-    <string name="collapse_bars_on_scroll_subtitle">En faisant défiler une page principale vers le bas, le mini-lecteur rejoint la barre d\'onglets. Désactivé, les deux barres restent en place</string>
+    <string name="collapse_bars_on_scroll_subtitle">En faisant défiler, le mini-lecteur passe sur la ligne des onglets</string>
     <string name="song_cache_disabled">Désactivé</string>
-    <string name="song_cache_disabled_subtitle">La mise en cache est désactivée – les titres seront diffusés à chaque fois au lieu d\'être stockés sur le disque.</string>
+    <string name="song_cache_disabled_subtitle">Cache désactivé : les titres sont diffusés à chaque fois.</string>
     <string name="tidal_provider_add">Ajouter</string>
     <string name="tidal_provider_placeholder">Adresse du fournisseur</string>
     <string name="tidal_provider_rejected">Adresse de fournisseur inutilisable</string>
@@ -1358,25 +1358,25 @@
     <string name="download_addon_not_allowed">%1$s n\'autorise pas les téléchargements : vos titres sont donc enregistrés depuis vos autres sources.</string>
     <string name="download_addon_needs_lossless_output">%1$s ne diffuse de la musique que lorsqu\'un casque filaire, USB ou de classe LDAC est connecté. Les téléchargements l\'ignorent tant qu\'aucun ne l\'est : vos titres sont donc enregistrés depuis vos autres sources.</string>
     <string name="show_listen_together_button">Afficher le bouton Écouter ensemble</string>
-    <string name="show_listen_together_button_subtitle">Si désactivé, le lecteur n\'affiche que le bouton de sortie audio entre les paroles et la file d\'attente</string>
+    <string name="show_listen_together_button_subtitle">Désactivé, le lecteur n\'affiche que le bouton de sortie audio</string>
     <string name="font">Police</string>
     <string name="font_default">Par défaut</string>
     <string name="font_legacy">Classique</string>
     <string name="font_default_subtitle">SF Pro Display · Graisses d\'Apple Music</string>
     <string name="font_legacy_subtitle">SF Pro Display · Graisses épaisses d\'origine</string>
-    <string name="font_footer">Classique rétablit la typographie plus épaisse et plus serrée que l\'app utilisait avant de s\'aligner sur Apple Music.</string>
+    <string name="font_footer">Classique rétablit la police plus épaisse et serrée d\'avant l\'alignement sur Apple Music.</string>
     <string name="bit_perfect_output">Sortie bit-perfect</string>
-    <string name="bit_perfect_bypassed_footer">La sortie bit-perfect est prête : les réglages grisés sont donc contournés et les versions Dolby Atmos ne sont pas demandées. Ils fonctionnent à nouveau quand le DAC est débranché ou que le mode est désactivé.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect actif : les réglages grisés sont ignorés et Atmos n\'est pas demandé. Ils reviennent si le DAC est débranché ou le mode coupé.</string>
     <string name="bit_perfect_sheet_warning">Envoie le morceau au DAC sans modification. L\'égaliseur, la normalisation du volume, le fondu enchaîné, Automix, la vitesse de lecture et le volume de BitChord sont contournés.</string>
     <string name="bit_perfect_mode_off_subtitle">Le son passe par le mixeur d\'Android et les effets de BitChord.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 ouvre le DAC à la fréquence et à la profondeur de bits de chaque morceau, sans mixage ni rééchantillonnage.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 ouvre le DAC à la fréquence et la profondeur de chaque titre, sans mixage ni rééchantillonnage.</string>
     <string name="bit_perfect_requires_android_14">Nécessite Android 14 ou version ultérieure</string>
     <string name="bit_perfect_mode_dap_exclusive">DAC intégré (AAudio exclusif)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">Pour les lecteurs de musique dotés de leur propre DAC. Ouvre la sortie casque ou ligne en exclusivité à la fréquence de chaque morceau. Tous les appareils n\'accordent pas le mode exclusif.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">Pour lecteurs à DAC intégré. Ouvre la sortie en exclusif à la fréquence de chaque titre. Pas tous les appareils.</string>
     <string name="bit_perfect_requires_android_8_1">Nécessite Android 8.1 ou version ultérieure</string>
     <string name="bit_perfect_mode_usb_direct">DAC USB (pilote direct)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord pilote lui-même le DAC, sur toute version d\'Android, et règle le volume sur le DAC. Demande l\'autorisation USB. Le son peut être bien plus fort qu\'avec la sortie normale.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord pilote le DAC et son volume. Demande l\'autorisation USB. Peut être bien plus fort.</string>
     <string name="dac_volume">Volume du DAC</string>
     <string name="dac_volume_subtitle">Réglé sur le DAC lui-même ; la musique n\'est pas mise à l\'échelle</string>
     <string name="usb_allow_fixed_volume">Autoriser les DAC sans contrôle du volume</string>
@@ -1384,7 +1384,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">Lire à pleine échelle ?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord ne peut pas régler le volume de ce type de DAC : il joue donc à pleine échelle et seul son propre bouton, s\'il en a un, contrôle le niveau. Cela peut être dangereusement fort avec un casque sensible.</string>
     <string name="convert_for_limited_dac">Convertir pour les DAC plus limités</string>
-    <string name="convert_for_limited_dac_subtitle">Convertit les morceaux au-delà de la limite de votre DAC vers son format le plus élevé. Ils peuvent mettre plus de temps à démarrer et ne seront pas bit-perfect par rapport à l\'original.</string>
+    <string name="convert_for_limited_dac_subtitle">Convertit les titres au-dessus de la limite du DAC vers son format max. Démarrage plus lent ; pas bit-perfect.</string>
     <string name="bit_perfect_confirm_title">Activer la sortie bit-perfect ?</string>
     <string name="bit_perfect_confirm_message">Le DAC reçoit la musique à pleine échelle et les boutons de volume du téléphone peuvent cesser de fonctionner. Baissez le DAC ou l\'amplificateur avant de lancer la lecture.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d bits</string>
@@ -1432,7 +1432,7 @@
     <string name="track_gain">Gain de piste</string>
     <string name="album_gain">Gain d’album</string>
     <string name="smart_source_alignment">Aligner les sources audio améliorées</string>
-    <string name="smart_source_alignment_subtitle">Analyser les formes d’onde lors du passage à une meilleure qualité pour éviter les sauts de rythme</string>
+    <string name="smart_source_alignment_subtitle">Compare les formes d\'onde lors d\'une hausse de qualité pour éviter les sauts de rythme</string>
     <string name="pipeline_sources_status">Inspection des sources</string>
     <string name="pipeline_alignment">Alignement de forme d’onde</string>
     <string name="pipeline_alignment_drift">%1$s (dérive %2$s)</string>
@@ -1517,13 +1517,13 @@
     <string name="content_preferences">Préférences de contenu</string>
     <string name="hide_recents">Masquer les récents</string>
     <string name="hide_home_videos">Masquer les vidéos de l\'accueil</string>
-    <string name="hide_home_videos_subtitle">Les sections de vidéos seules disparaissent aussi. La recherche, les artistes et playlists les affichent toujours</string>
+    <string name="hide_home_videos_subtitle">Masque aussi les rangées de vidéos seules. La recherche et les playlists les montrent encore</string>
     <string name="hide_top_picks">Masquer « Les meilleurs choix pour vous »</string>
     <string name="hide_home_moods">Masquer « Trouver votre ambiance »</string>
     <string name="square_video_thumbnails">Miniatures vidéo carrées</string>
-    <string name="square_video_thumbnails_subtitle">Afficher les clips musicaux sous forme de carrés partout, y compris dans le lecteur</string>
+    <string name="square_video_thumbnails_subtitle">Vidéos musicales en carré partout, lecteur compris</string>
     <string name="prefer_music_only">Préférer la version audio seule</string>
-    <string name="prefer_music_only_subtitle">Les clips vidéo sont lus en version audio et le titre suivant est converti à l\'avance pour qu\'Automix et le fondu enchaîné fonctionnent</string>
+    <string name="prefer_music_only_subtitle">Les clips passent en audio ; le titre suivant est converti d\'avance pour Automix et le fondu enchaîné</string>
     <string name="glass_performance">Meilleures performances pour le verre</string>
     <string name="listen_together_scan_qr_action">Scanner le code QR</string>
     <string name="listen_together_camera_permission_title">Autorisation de caméra requise</string>
@@ -1568,7 +1568,7 @@
     <string name="device_notice_refused">L’autre appareil a refusé.</string>
     <string name="device_notice_stop_casting">Arrêtez d’abord la diffusion.</string>
     <string name="disable_blend_effects">Désactiver les effets de fusion</string>
-    <string name="disable_blend_effects_subtitle">Affiche les icônes, textes et menus sombres du lecteur en blanc uni au lieu de les teinter avec la pochette</string>
+    <string name="disable_blend_effects_subtitle">Icônes, texte et menus du lecteur en blanc, sans teinte de la pochette</string>
     <string name="player_theme">Thème du lecteur</string>
     <string name="player_theme_default">Par défaut</string>
     <string name="player_theme_legacy">Classique</string>
@@ -1619,7 +1619,7 @@
         <item quantity="other">%1$d personnes écoutent</item>
     </plurals>
     <string name="filter_music_videos_autoplay">Filtrer les clips musicaux dans AutoPlay</string>
-    <string name="filter_music_videos_autoplay_subtitle">Ne mettre en file que des pistes audio dans AutoPlay et les radios, jamais de clips vidéo</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay et radio n\'ajoutent que de l\'audio, jamais de clips</string>
     <string name="telemetry_diagnostics">Télémétrie anonyme et rapports d\'erreurs</string>
     <string name="telemetry_level_full">Complète</string>
     <string name="telemetry_level_full_desc">Rapports anonymes d\'utilisation et d\'erreurs avec détails, modèle de l\'appareil et version du système. Le plus utile pour corriger les bugs.</string>
@@ -1802,7 +1802,7 @@
     <string name="drive_over_cellular">Synchroniser via les données mobiles</string>
     <string name="drive_over_cellular_subtitle">Désactivé, les synchronisations automatiques attendent le Wi-Fi</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">Marque la partie la plus réécoutée sur la barre de progression</string>
     <string name="disable_spotify_canvas">Désactiver Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">Ne jamais utiliser Spotify Canvas. Les illustrations animées proviennent uniquement d\'Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1969,7 +1969,7 @@
     <string name="crop_cover_title">Ajuster la pochette</string>
     <string name="apply">Appliquer</string>
     <string name="lyrics_in_search">Détecter les paroles dans les recherches</string>
-    <string name="lyrics_in_search_subtitle">Quand une recherche ressemble à une ligne d’une chanson, demande à Genius de quelle chanson il s’agit et la place en premier. Seule la recherche est envoyée.</string>
+    <string name="lyrics_in_search_subtitle">Demande à Genius quel titre correspond à des paroles et le place en premier. Seule la recherche est envoyée.</string>
     <string name="color_theme_group_custom">Vos thèmes</string>
     <string name="color_theme_group_classic">Classiques</string>
     <string name="color_theme_group_vivid">Vifs</string>
@@ -2027,9 +2027,9 @@
     <string name="color_theme_import">Coller le code</string>
     <string name="color_theme_import_none">Aucun code de thème dans le presse-papiers. Copiez le message dans lequel un thème a été partagé, puis réessayez.</string>
     <string name="color_theme_imported">« %1$s » ajouté à vos thèmes</string>
-    <string name="color_theme_note_modes">Chaque thème a une version claire et une version sombre. Appliquer un thème met l\'app dans la version que vous prévisualisiez ; le sélecteur Clair, Sombre et Système de la page Apparence la change ensuite.</string>
+    <string name="color_theme_note_modes">Chaque thème a un aspect clair et un sombre. L\'appliquer garde celui prévisualisé ; modifiable ensuite dans Apparence.</string>
     <string name="color_theme_note_vice">Vice est activé. Appliquer un autre thème le désactive.</string>
-    <string name="color_theme_note_tint">Couleurs du titre en cours est activé : pendant la lecture, les pages prennent la couleur du disque au lieu de ce fond. L\'accent, les cartes et le texte restent.</string>
+    <string name="color_theme_note_tint">« Couleurs du titre en cours » est actif : les pages prennent la couleur du disque au lieu de ce fond.</string>
     <string name="color_theme_turn_off_tint">Désactiver Couleurs du titre en cours</string>
     <string name="color_theme_delete_title">Supprimer « %1$s » ?</string>
     <string name="color_theme_delete_body">Le thème sera retiré de ce téléphone. Les personnes avec qui vous l\'avez partagé gardent leur copie.</string>
@@ -2073,9 +2073,9 @@
     <string name="color_theme_sample_footer">Les notes sous un groupe ressemblent à ceci.</string>
     <string name="color_theme_sample_row">Égaliseur</string>
     <string name="full_screen_detail_cover">Pochette plein écran sur album/playlist</string>
-    <string name="full_screen_detail_cover_subtitle">Étend les pochettes d\'albums et de playlists jusqu\'aux bords de la page au lieu d\'un cadre carré</string>
+    <string name="full_screen_detail_cover_subtitle">Les pochettes vont jusqu\'aux bords de la page</string>
     <string name="music_haptics">Vibrer avec la musique</string>
-    <string name="music_haptics_subtitle">Le téléphone vibre au rythme : les basses en grondement, les frappes en petits coups. En pause en mode silencieux.</string>
+    <string name="music_haptics_subtitle">Vibre au rythme : basses en grondement, coups en tapotements. En pause en mode silencieux.</string>
     <string name="music_haptics_intensity">Intensité</string>
     <string name="music_haptics_sensitivity">Sensibilité</string>
     <string name="music_haptics_sensitivity_subtitle">Plus élevée, elle capte les temps plus doux</string>

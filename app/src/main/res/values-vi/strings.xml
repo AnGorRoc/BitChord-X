@@ -191,9 +191,9 @@
     <string name="automix_performance_subtitle">Đặt mức sử dụng CPU cho phân tích nền</string>
     <string name="automix_performance_warning">Hiệu năng cao hơn phân tích nhanh hơn, nhưng có thể tốn pin hơn và làm máy ấm lên.</string>
     <string name="automix_skip_albums">Không trộn trong một album</string>
-    <string name="automix_skip_albums_subtitle">Các bài trong album phát nối tiếp nhau như bản gốc; những gì phát sau album vẫn được trộn</string>
+    <string name="automix_skip_albums_subtitle">Các bài trong album phát liền nhau; phần sau vẫn được mix</string>
     <string name="automix_analyze_ahead">Phân tích trước</string>
-    <string name="automix_analyze_ahead_subtitle">Tiếp tục phân tích các bài tiếp theo khi Automix không trộn chúng, chẳng hạn trong một album, để bản trộn được yêu cầu sau sẵn sàng ngay.</string>
+    <string name="automix_analyze_ahead_subtitle">Tiếp tục phân tích các bài sắp tới, kể cả trong album, để bản mix sẵn sàng ngay.</string>
     <string name="automix_mode_efficient">Tiết kiệm</string>
     <string name="automix_mode_efficient_subtitle">1 luồng · ít nóng và tốn ít pin nhất · phân tích có thể lâu hơn</string>
     <string name="automix_mode_balanced">Cân bằng</string>
@@ -233,7 +233,7 @@
     <string name="improve_cached_songs">Cải thiện bài trong bộ nhớ đệm</string>
     <string name="improve_cached_songs_subtitle">Thay bằng bản tốt hơn khi dùng Wi-Fi, hoặc dữ liệu di động nếu chất lượng cho phép</string>
     <string name="smart_preload">Chuẩn bị bài hát trước</string>
-    <string name="smart_preload_subtitle">Tận dụng lúc tạm dừng và thời gian rảnh để tải xong bài đang phát, chuyển sang bản lossless và tải hai bài tiếp theo. Chỉ tải trọn bài trước khi dùng Wi-Fi</string>
+    <string name="smart_preload_subtitle">Phát xong bài hiện tại, đổi sang lossless và tải hai bài kế. Tải đầy đủ chỉ qua Wi-Fi</string>
     <string name="lossless_downgrade">Giảm chất lượng khi cần</string>
     <string name="lossless_downgrade_subtitle">Khi kết nối không theo kịp lossless</string>
     <string name="lossless_from_start">Lossless ngay từ đầu</string>
@@ -249,7 +249,7 @@
     <string name="hide_volume_bar">Ẩn thanh âm lượng</string>
     <string name="hide_volume_bar_subtitle">Bỏ thanh trượt âm lượng khỏi trình phát chính</string>
     <string name="hide_status_bar_in_player">Ẩn thanh trạng thái trong trình phát</string>
-    <string name="hide_status_bar_in_player_subtitle">Ẩn đồng hồ, pin và biểu tượng thông báo khi trình phát chính đang mở</string>
+    <string name="hide_status_bar_in_player_subtitle">Ẩn đồng hồ, pin và thông báo khi trình phát mở</string>
     <string name="hide_song_status">Ẩn trạng thái bài hát</string>
     <string name="hide_song_status_subtitle">Ẩn dòng “Phát từ” hoặc “Được phát bởi” trong trình phát chính</string>
     <string name="off">Tắt</string>
@@ -263,13 +263,13 @@
     <string name="dark">Tối</string>
     <string name="full_screen_cover_art_subtitle">Mở rộng ảnh bìa ra các cạnh của trình phát thay vì khung vuông</string>
     <string name="animated_cover_art_subtitle">Phát video vòng lặp mà một số bản phát hành cung cấp thay vì ảnh tĩnh</string>
-    <string name="dont_repeat_songs_subtitle">Tự động phát sẽ không gợi ý bài hát đã phát hoặc đã được gợi ý trong phiên này</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay không gợi ý bài đã phát hoặc đã gợi ý</string>
     <string name="download_quality_subtitle">%1$s mỗi bài, bất kể loại kết nối</string>
     <string name="filter_non_music_audio">Lọc âm thanh không phải nhạc</string>
-    <string name="filter_non_music_audio_subtitle">Ẩn các đoạn âm thanh dưới 30 giây, tệp WAV, ghi âm giọng nói, bản thu âm và âm thanh hệ thống</string>
+    <string name="filter_non_music_audio_subtitle">Ẩn clip dưới 30 giây, WAV, ghi âm giọng nói và âm thanh hệ thống</string>
     <string name="performance">Hiệu năng</string>
     <string name="high_performance_mode">Chế độ hiệu năng cao</string>
-    <string name="high_performance_subtitle">Sử dụng đầy đủ hiệu ứng chuyển động và làm mờ, đồng thời yêu cầu tần số quét màn hình cao hơn</string>
+    <string name="high_performance_subtitle">Hiệu ứng và làm mờ đầy đủ, tần số quét cao hơn</string>
     <string name="high_performance_active">Đã yêu cầu %1$d Hz. Android có thể giảm tần số khi cần.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Tần số quét</string>
@@ -636,10 +636,10 @@
     <string name="delete_playlist_confirmation">Xóa “%1$s”? Nhấn lần nữa để xác nhận.</string>
     <string name="delete_download_confirmation">Xóa “%1$s” khỏi thiết bị này? Nhấn lần nữa để xác nhận.</string>
     <string name="running">Đang chạy</string>
-    <string name="automix_enabled_subtitle">Tự động căn thời gian và hòa âm từng đoạn chuyển bài dựa trên bản nhạc. Tắt đi nếu điện thoại nóng lên hoặc nhạc bị giật lag.</string>
-    <string name="automix_disabled_subtitle">Tự động căn thời gian và hòa âm đoạn chuyển bài mà không cần thanh trượt. Hiệu năng có thể khác nhau trên các thiết bị yếu hơn.</string>
+    <string name="automix_enabled_subtitle">Tính thời điểm và hòa trộn mọi chuyển tiếp. Tắt nếu máy nóng hoặc giật.</string>
+    <string name="automix_disabled_subtitle">Tự động hòa trộn chuyển tiếp. Có thể chậm trên máy yếu.</string>
     <string name="no_lyrics_sources_enabled">Không có. Sẽ không tải lời bài hát.</string>
-    <string name="song_cache_large_subtitle">Lưu tối đa %1$s âm thanh đã tải trên ổ đĩa. Tùy chọn này có thể chiếm dung lượng đáng kể trong bộ nhớ trống của bạn.</string>
+    <string name="song_cache_large_subtitle">Giữ tối đa %1$s âm thanh trên máy. Có thể chiếm nhiều dung lượng trống.</string>
     <string name="song_cache_limit_subtitle">Lưu trữ âm thanh đã tải trên đĩa để tua nhanh và phát lại tức thì</string>
     <string name="replay_genres_enabled_subtitle">Hỏi Last.fm về thể loại của nghệ sĩ. Chỉ tên nghệ sĩ được gửi đi.</string>
     <string name="replay_genres_disabled_subtitle">Biểu đồ thể loại Replay sẽ ẩn khi tắt tùy chọn này</string>
@@ -752,7 +752,7 @@
 
     <string name="smart_version_alignment">Căn chỉnh âm thanh thông minh</string>
 
-    <string name="smart_version_alignment_subtitle">Phân tích dạng sóng âm thanh để khớp đúng thời điểm phát tương ứng</string>
+    <string name="smart_version_alignment_subtitle">So khớp dạng sóng để tìm đúng thời điểm</string>
 
     <string name="equalizer_footer">Điều chỉnh âm thanh bên trong BitChord trước khi chuyển đến hệ thống.</string>
 
@@ -1089,7 +1089,7 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="cached_song_remove">Xóa</string>
     <string name="removed_from_cache">Đã xóa khỏi bộ nhớ đệm bài hát</string>
     <string name="show_cache_folder">Hiện thư mục bài hát trong bộ nhớ đệm</string>
-    <string name="show_cache_folder_subtitle">Thêm vào Thư viện một thư mục chứa các bài hát YouTube và JioSaavn được lưu trong bộ nhớ đệm</string>
+    <string name="show_cache_folder_subtitle">Thêm vào Thư viện một thư mục bài hát trong bộ nhớ đệm</string>
     <string name="song_cache_unlimited">Không giới hạn</string>
     <string name="song_cache_unlimited_subtitle">Không giới hạn. Âm thanh trong bộ nhớ đệm có thể tăng cho đến khi đầy bộ nhớ.</string>
     <string name="clear_song_cache_title">Xóa bộ nhớ đệm bài hát?</string>
@@ -1267,9 +1267,9 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="show_nav_labels">Hiện nhãn tab</string>
     <string name="show_nav_labels_subtitle">Tên bên dưới các biểu tượng ở thanh dưới. Tắt sẽ giúp thanh gọn hơn</string>
     <string name="collapse_bars_on_scroll">Thu gọn trình phát mini khi cuộn</string>
-    <string name="collapse_bars_on_scroll_subtitle">Cuộn xuống ở trang chính sẽ đưa trình phát mini vào thanh tab. Tắt sẽ giữ nguyên cả hai thanh</string>
+    <string name="collapse_bars_on_scroll_subtitle">Khi cuộn xuống, trình phát mini chuyển lên hàng thẻ</string>
     <string name="song_cache_disabled">Đã tắt</string>
-    <string name="song_cache_disabled_subtitle">Bộ nhớ đệm đã tắt — bài hát sẽ được phát trực tuyến mỗi lần thay vì lưu trên bộ nhớ.</string>
+    <string name="song_cache_disabled_subtitle">Bộ nhớ đệm tắt: bài hát được phát trực tuyến mỗi lần.</string>
     <string name="tidal_provider_add">Thêm</string>
     <string name="tidal_provider_placeholder">Địa chỉ nhà cung cấp</string>
     <string name="tidal_provider_rejected">Không phải địa chỉ nhà cung cấp hợp lệ</string>
@@ -1281,25 +1281,25 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="download_addon_not_allowed">%1$s không cho phép tải xuống, nên bài hát của bạn được lưu từ các nguồn khác.</string>
     <string name="download_addon_needs_lossless_output">%1$s chỉ phát nhạc khi có tai nghe có dây, USB hoặc chuẩn LDAC được kết nối. Lượt tải xuống sẽ bỏ qua nó cho đến khi có tai nghe như vậy, nên bài hát của bạn được lưu từ các nguồn khác.</string>
     <string name="show_listen_together_button">Hiện nút Listen together</string>
-    <string name="show_listen_together_button_subtitle">Khi tắt, trình phát chỉ hiện nút đầu ra âm thanh giữa lời bài hát và hàng đợi</string>
+    <string name="show_listen_together_button_subtitle">Tắt thì trình phát chỉ hiện nút đầu ra âm thanh</string>
     <string name="font">Phông chữ</string>
     <string name="font_default">Mặc định</string>
     <string name="font_legacy">Cổ điển</string>
     <string name="font_default_subtitle">SF Pro Display · Độ đậm của Apple Music</string>
     <string name="font_legacy_subtitle">SF Pro Display · Độ đậm dày ban đầu</string>
-    <string name="font_footer">Cổ điển mang lại kiểu chữ dày và khít hơn mà ứng dụng từng dùng trước khi được đồng bộ với Apple Music.</string>
+    <string name="font_footer">Cổ điển khôi phục kiểu chữ đậm, sát hơn trước khi chỉnh theo Apple Music.</string>
     <string name="bit_perfect_output">Đầu ra bit-perfect</string>
-    <string name="bit_perfect_bypassed_footer">Đầu ra bit-perfect đã sẵn sàng nên các cài đặt bị làm mờ sẽ được bỏ qua và các phiên bản Dolby Atmos không được yêu cầu. Chúng hoạt động lại khi ngắt kết nối DAC hoặc tắt chế độ này.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect bật: các mục mờ bị bỏ qua và không yêu cầu Atmos. Trở lại khi rút DAC hoặc tắt chế độ.</string>
     <string name="bit_perfect_sheet_warning">Gửi bản nhạc đến DAC mà không thay đổi. Bộ chỉnh âm, chuẩn hóa âm lượng, chuyển bài mượt, Automix, tốc độ phát và âm lượng của BitChord được bỏ qua.</string>
     <string name="bit_perfect_mode_off_subtitle">Âm thanh đi qua bộ trộn của Android và các hiệu ứng của BitChord.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 mở DAC ở tần số và độ sâu bit của từng bản nhạc, không trộn và không lấy mẫu lại.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 mở DAC theo tần số và độ sâu bit của từng bài, không trộn hay lấy mẫu lại.</string>
     <string name="bit_perfect_requires_android_14">Yêu cầu Android 14 trở lên</string>
     <string name="bit_perfect_mode_dap_exclusive">DAC tích hợp (AAudio độc quyền)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">Dành cho máy nghe nhạc có DAC riêng. Mở đầu ra tai nghe hoặc line độc quyền ở tần số của từng bản nhạc. Không phải thiết bị nào cũng cho phép chế độ độc quyền.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">Dành cho máy có DAC riêng. Mở đầu ra độc quyền theo tần số từng bài. Không phải máy nào cũng cho phép.</string>
     <string name="bit_perfect_requires_android_8_1">Yêu cầu Android 8.1 trở lên</string>
     <string name="bit_perfect_mode_usb_direct">DAC USB (trình điều khiển trực tiếp)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord tự điều khiển DAC trên mọi phiên bản Android và đặt âm lượng ngay trên DAC. Cần quyền USB. Có thể to hơn nhiều so với đầu ra thông thường.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord tự điều khiển DAC và âm lượng của nó. Cần quyền USB. Có thể to hơn nhiều.</string>
     <string name="dac_volume">Âm lượng DAC</string>
     <string name="dac_volume_subtitle">Đặt trên chính DAC; nhạc không bị co giãn mức tín hiệu</string>
     <string name="usb_allow_fixed_volume">Cho phép DAC không có điều khiển âm lượng</string>
@@ -1307,7 +1307,7 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="usb_allow_fixed_volume_confirm_title">Phát ở mức tối đa?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord không thể đặt âm lượng cho loại DAC này, nên nó phát ở mức tối đa và chỉ núm vặn của chính DAC, nếu có, mới điều chỉnh độ to. Âm thanh có thể to đến mức nguy hiểm với tai nghe nhạy.</string>
     <string name="convert_for_limited_dac">Chuyển đổi cho DAC cấu hình thấp</string>
-    <string name="convert_for_limited_dac_subtitle">Chuyển đổi các bản nhạc vượt giới hạn của DAC sang định dạng cao nhất của nó. Bản nhạc có thể mất nhiều thời gian hơn để bắt đầu và sẽ không bit-perfect so với bản gốc.</string>
+    <string name="convert_for_limited_dac_subtitle">Chuyển bài vượt giới hạn DAC sang định dạng cao nhất. Có thể bắt đầu chậm hơn; không bit-perfect.</string>
     <string name="bit_perfect_confirm_title">Bật đầu ra bit-perfect?</string>
     <string name="bit_perfect_confirm_message">DAC nhận nhạc ở mức tối đa và các nút âm lượng của điện thoại có thể ngừng hoạt động. Hãy giảm âm lượng DAC hoặc bộ khuếch đại trước khi phát.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
@@ -1355,7 +1355,7 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="track_gain">Mức tăng bản nhạc</string>
     <string name="album_gain">Mức tăng album</string>
     <string name="smart_source_alignment">Đồng bộ nguồn âm thanh nâng cấp</string>
-    <string name="smart_source_alignment_subtitle">Phân tích dạng sóng khi nâng cấp chất lượng luồng để loại bỏ tình trạng lệch nhịp</string>
+    <string name="smart_source_alignment_subtitle">So khớp dạng sóng khi nâng chất lượng để tránh nhảy nhịp</string>
     <string name="pipeline_sources_status">Kiểm tra nguồn âm thanh</string>
     <string name="pipeline_alignment">Căn chỉnh dạng sóng</string>
     <string name="pipeline_alignment_drift">%1$s (độ lệch %2$s)</string>
@@ -1440,13 +1440,13 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="content_preferences">Tùy chọn nội dung</string>
     <string name="hide_recents">Ẩn gần đây</string>
     <string name="hide_home_videos">Ẩn video khỏi Trang chủ</string>
-    <string name="hide_home_videos_subtitle">Các hàng chỉ chứa video cũng sẽ biến mất. Tìm kiếm, nghệ sĩ và danh sách phát vẫn hiển thị chúng</string>
+    <string name="hide_home_videos_subtitle">Cũng ẩn các hàng chỉ có video. Tìm kiếm và playlist vẫn hiển thị</string>
     <string name="hide_top_picks">Ẩn \'Lựa chọn hàng đầu cho bạn\'</string>
     <string name="hide_home_moods">Ẩn \'Tìm tâm trạng của bạn\'</string>
     <string name="square_video_thumbnails">Hình thu nhỏ video hình vuông</string>
-    <string name="square_video_thumbnails_subtitle">Hiển thị video âm nhạc dưới dạng hình vuông ở mọi nơi, bao gồm cả trình phát</string>
+    <string name="square_video_thumbnails_subtitle">Video nhạc hình vuông ở mọi nơi, kể cả trình phát</string>
     <string name="prefer_music_only">Ưu tiên phiên bản chỉ có nhạc</string>
-    <string name="prefer_music_only_subtitle">Video âm nhạc phát dưới dạng âm thanh và bài tiếp theo được chuyển đổi trước để Automix và crossfade hoạt động</string>
+    <string name="prefer_music_only_subtitle">Video nhạc phát dạng âm thanh; bài kế tiếp được chuyển đổi trước cho Automix và crossfade</string>
     <string name="glass_performance">Hiệu suất tốt hơn cho hiệu ứng kính</string>
     <string name="listen_together_scan_qr_action">Quét mã QR</string>
     <string name="listen_together_camera_permission_title">Cần có quyền truy cập máy ảnh</string>
@@ -1491,7 +1491,7 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="device_notice_refused">Thiết bị kia đã từ chối.</string>
     <string name="device_notice_stop_casting">Hãy dừng truyền trước.</string>
     <string name="disable_blend_effects">Tắt hiệu ứng hòa trộn</string>
-    <string name="disable_blend_effects_subtitle">Hiển thị biểu tượng, chữ và menu tối của trình phát bằng màu trắng thuần thay vì nhuộm theo ảnh bìa</string>
+    <string name="disable_blend_effects_subtitle">Biểu tượng, chữ và menu trình phát màu trắng, không nhuộm màu ảnh bìa</string>
     <string name="player_theme">Giao diện trình phát</string>
     <string name="player_theme_default">Mặc định</string>
     <string name="player_theme_legacy">Cổ điển</string>
@@ -1541,7 +1541,7 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
         <item quantity="other">%1$d người đang nghe</item>
     </plurals>
     <string name="filter_music_videos_autoplay">Lọc video âm nhạc trong Tự động phát</string>
-    <string name="filter_music_videos_autoplay_subtitle">Chỉ xếp hàng các bản âm thanh trong Tự động phát và đề xuất radio, không bao giờ là video âm nhạc</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay và radio chỉ xếp hàng âm thanh, không có video nhạc</string>
     <string name="telemetry_diagnostics">Telemetry ẩn danh và báo cáo lỗi</string>
     <string name="telemetry_level_full">Đầy đủ</string>
     <string name="telemetry_level_full_desc">Báo cáo sử dụng và lỗi ẩn danh kèm chi tiết, mẫu thiết bị và phiên bản hệ thống. Hữu ích nhất để sửa lỗi.</string>
@@ -1724,7 +1724,7 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="drive_over_cellular">Đồng bộ qua dữ liệu di động</string>
     <string name="drive_over_cellular_subtitle">Khi tắt, đồng bộ tự động sẽ chờ Wi-Fi</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">Đánh dấu đoạn được nghe lại nhiều nhất trên thanh tiến trình</string>
     <string name="disable_spotify_canvas">Tắt Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">Không bao giờ dùng Spotify Canvas. Ảnh bìa động chỉ lấy từ Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1890,7 +1890,7 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="crop_cover_title">Chỉnh ảnh bìa</string>
     <string name="apply">Áp dụng</string>
     <string name="lyrics_in_search">Nhận diện lời bài hát khi tìm kiếm</string>
-    <string name="lyrics_in_search_subtitle">Khi nội dung tìm kiếm giống một câu trong bài hát, ứng dụng hỏi Genius đó là bài nào và đưa lên đầu. Chỉ nội dung tìm kiếm được gửi đi.</string>
+    <string name="lyrics_in_search_subtitle">Hỏi Genius đó là bài nào theo lời hát và xếp lên đầu. Chỉ gửi nội dung tìm kiếm.</string>
     <string name="color_theme_group_custom">Chủ đề của bạn</string>
     <string name="color_theme_group_classic">Cổ điển</string>
     <string name="color_theme_group_vivid">Rực rỡ</string>
@@ -1948,9 +1948,9 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="color_theme_import">Dán mã</string>
     <string name="color_theme_import_none">Không có mã chủ đề trong bộ nhớ tạm. Hãy sao chép tin nhắn đã chia sẻ chủ đề rồi thử lại.</string>
     <string name="color_theme_imported">Đã thêm “%1$s” vào chủ đề của bạn</string>
-    <string name="color_theme_note_modes">Mỗi chủ đề đều có kiểu sáng và kiểu tối. Khi áp dụng, ứng dụng sẽ dùng kiểu bạn đang xem trước; sau này có thể đổi bằng công tắc Sáng, Tối và Hệ thống trên trang Giao diện.</string>
+    <string name="color_theme_note_modes">Mỗi chủ đề có giao diện sáng và tối. Áp dụng sẽ giữ giao diện đang xem; đổi sau ở trang Giao diện.</string>
     <string name="color_theme_note_vice">Vice đang bật. Áp dụng chủ đề khác sẽ tắt nó.</string>
-    <string name="color_theme_note_tint">Màu theo bài đang phát đang bật: khi nhạc phát, các trang sẽ lấy màu của đĩa thay cho nền này. Màu nhấn, thẻ và chữ vẫn giữ nguyên.</string>
+    <string name="color_theme_note_tint">“Màu từ bài đang phát” đang bật: các trang lấy màu đĩa thay vì nền này.</string>
     <string name="color_theme_turn_off_tint">Tắt Màu theo bài đang phát</string>
     <string name="color_theme_delete_title">Xóa “%1$s”?</string>
     <string name="color_theme_delete_body">Chủ đề sẽ bị xóa khỏi điện thoại này. Những người bạn đã chia sẻ vẫn giữ bản sao của họ.</string>
@@ -1994,9 +1994,9 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="color_theme_sample_footer">Chú thích dưới một nhóm trông như thế này.</string>
     <string name="color_theme_sample_row">Bộ chỉnh âm</string>
     <string name="full_screen_detail_cover">Ảnh bìa toàn màn hình cho album/danh sách phát</string>
-    <string name="full_screen_detail_cover_subtitle">Mở rộng ảnh bìa album và danh sách phát ra các cạnh của trang thay vì khung vuông</string>
+    <string name="full_screen_detail_cover_subtitle">Ảnh bìa tràn ra mép trang</string>
     <string name="music_haptics">Rung theo nhạc</string>
-    <string name="music_haptics_subtitle">Điện thoại rung theo nhịp: tiếng bass thành rung kéo dài, tiếng gõ thành chạm nhẹ. Tạm dừng ở chế độ im lặng.</string>
+    <string name="music_haptics_subtitle">Rung theo nhịp: bass như tiếng ầm, nhịp như cái chạm. Tạm dừng ở chế độ im lặng.</string>
     <string name="music_haptics_intensity">Cường độ</string>
     <string name="music_haptics_sensitivity">Độ nhạy</string>
     <string name="music_haptics_sensitivity_subtitle">Cao hơn sẽ bắt được các nhịp nhẹ hơn</string>

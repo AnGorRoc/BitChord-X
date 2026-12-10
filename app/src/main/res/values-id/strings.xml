@@ -200,7 +200,7 @@
     <string name="improve_cached_songs">Tingkatkan lagu di cache</string>
     <string name="improve_cached_songs_subtitle">Ganti dengan salinan lebih baik saat Wi-Fi, atau data seluler jika kualitasnya mengizinkan</string>
     <string name="smart_preload">Siapkan lagu lebih awal</string>
-    <string name="smart_preload_subtitle">Manfaatkan jeda dan waktu luang untuk menyelesaikan lagu yang diputar, beralih ke salinan lossless-nya, dan mengunduh dua lagu berikutnya. Unduhan penuh lebih awal hanya lewat Wi-Fi</string>
+    <string name="smart_preload_subtitle">Menyelesaikan lagu saat ini, beralih ke lossless, dan mengunduh dua berikutnya. Unduhan penuh hanya lewat Wi-Fi</string>
     <string name="lossless_downgrade">Turunkan kualitas jika perlu</string>
     <string name="lossless_downgrade_subtitle">Saat koneksi tidak sanggup untuk lossless</string>
     <string name="lossless_from_start">Lossless dari awal</string>
@@ -216,7 +216,7 @@
     <string name="hide_volume_bar">Sembunyikan bilah volume</string>
     <string name="hide_volume_bar_subtitle">Menghapus penggeser volume dari pemutar utama</string>
     <string name="hide_status_bar_in_player">Sembunyikan bilah status di pemutar</string>
-    <string name="hide_status_bar_in_player_subtitle">Menyembunyikan jam, baterai, dan ikon notifikasi saat pemutar utama terbuka</string>
+    <string name="hide_status_bar_in_player_subtitle">Menyembunyikan jam, baterai, dan notifikasi saat pemutar terbuka</string>
     <string name="hide_song_status">Sembunyikan status lagu</string>
     <string name="hide_song_status_subtitle">Menyembunyikan teks “Diputar dari” atau “Diputar oleh” di pemutar utama</string>
     <string name="off">Nonaktif</string>
@@ -230,13 +230,13 @@
     <string name="dark">Gelap</string>
     <string name="full_screen_cover_art_subtitle">Membuat sampul memenuhi tepi pemutar alih-alih berbentuk persegi</string>
     <string name="animated_cover_art_subtitle">Memutar video berulang yang disertakan beberapa rilisan alih-alih sampul diam</string>
-    <string name="dont_repeat_songs_subtitle">Putar Otomatis tidak akan menyarankan lagu yang sudah diputar atau disarankan dalam sesi ini</string>
+    <string name="dont_repeat_songs_subtitle">AutoPlay tidak menyarankan lagu yang sudah diputar atau disarankan</string>
     <string name="download_quality_subtitle">%1$s per trek, apa pun koneksinya</string>
     <string name="filter_non_music_audio">Filter audio non-musik</string>
-    <string name="filter_non_music_audio_subtitle">Menyembunyikan klip di bawah 30 detik, file WAV, catatan suara, rekaman, dan suara sistem</string>
+    <string name="filter_non_music_audio_subtitle">Menyembunyikan klip di bawah 30 dtk, WAV, catatan suara, dan suara sistem</string>
     <string name="performance">Performa</string>
     <string name="high_performance_mode">Mode performa tinggi</string>
-    <string name="high_performance_subtitle">Menggunakan animasi dan blur penuh, serta meminta refresh rate layar yang lebih tinggi</string>
+    <string name="high_performance_subtitle">Animasi dan blur penuh, refresh rate lebih tinggi</string>
     <string name="high_performance_active">%1$d Hz diminta. Android dapat menurunkannya saat diperlukan.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Kecepatan refresh</string>
@@ -597,10 +597,10 @@
     <string name="delete_playlist_confirmation">Hapus “%1$s”? Ketuk lagi untuk konfirmasi.</string>
     <string name="delete_download_confirmation">Hapus “%1$s” dari perangkat ini? Ketuk lagi untuk konfirmasi.</string>
     <string name="running">Berjalan</string>
-    <string name="automix_enabled_subtitle">Mengatur waktu dan memadukan setiap transisi dari trek itu sendiri. Nonaktifkan jika ponsel menjadi panas atau pemutaran tersendat.</string>
-    <string name="automix_disabled_subtitle">Mengatur waktu dan memadukan transisi secara otomatis, tanpa penggeser. Performa dapat bervariasi pada perangkat yang lebih lambat.</string>
+    <string name="automix_enabled_subtitle">Mengatur waktu dan memadukan tiap transisi. Matikan jika ponsel panas atau tersendat.</string>
+    <string name="automix_disabled_subtitle">Memadukan transisi otomatis. Mungkin lambat di perangkat lemah.</string>
     <string name="no_lyrics_sources_enabled">Tidak ada. Lirik tidak akan diambil.</string>
-    <string name="song_cache_large_subtitle">Menyimpan hingga %1$s audio yang diunduh di disk. Ini dapat memakan porsi ruang kosong yang cukup besar.</string>
+    <string name="song_cache_large_subtitle">Menyimpan hingga %1$s audio di perangkat. Bisa memakan banyak ruang kosong.</string>
     <string name="song_cache_limit_subtitle">Menyimpan audio yang diunduh di disk untuk pencarian posisi dan pemutaran ulang instan</string>
     <string name="replay_genres_enabled_subtitle">Meminta genre artis dari Last.fm. Hanya nama artis yang dikirim.</string>
     <string name="replay_genres_disabled_subtitle">Grafik genre Replay tetap tersembunyi selama ini nonaktif</string>
@@ -741,9 +741,9 @@
 
     <string name="automix_performance_warning">Performa lebih tinggi menganalisis lebih cepat tetapi menggunakan lebih banyak baterai.</string>
     <string name="automix_skip_albums">Jangan mix di dalam album</string>
-    <string name="automix_skip_albums_subtitle">Lagu dalam album diputar berurutan apa adanya; yang datang setelahnya tetap di-mix</string>
+    <string name="automix_skip_albums_subtitle">Lagu dalam album diputar berurutan; setelahnya tetap di-mix</string>
     <string name="automix_analyze_ahead">Analisis lebih awal</string>
-    <string name="automix_analyze_ahead_subtitle">Terus menganalisis lagu berikutnya saat Automix tidak me-mix-nya, seperti di dalam album, agar mix yang diminta nanti langsung siap.</string>
+    <string name="automix_analyze_ahead_subtitle">Terus menganalisis lagu berikutnya, termasuk di album, agar mix siap seketika.</string>
 
     <string name="blur_unfocused_lyrics">Buramkan lirik yang tidak aktif</string>
 
@@ -950,7 +950,7 @@
 
 
     <string name="smart_version_alignment">Penyelarasan audio cerdas</string>
-    <string name="smart_version_alignment_subtitle">Menganalisis gelombang audio untuk mencocokkan momen pemutaran yang tepat</string>
+    <string name="smart_version_alignment_subtitle">Mencocokkan bentuk gelombang untuk menemukan momen tepat</string>
 
     <string name="equalizer_footer">Membentuk suara di dalam BitChord sebelum mencapai sistem.</string>
 
@@ -1143,7 +1143,7 @@
     <string name="cached_song_remove">Hapus</string>
     <string name="removed_from_cache">Dihapus dari cache lagu</string>
     <string name="show_cache_folder">Tampilkan folder lagu dalam cache</string>
-    <string name="show_cache_folder_subtitle">Menambahkan folder di Pustaka berisi lagu YouTube dan JioSaavn yang disimpan di cache lagu</string>
+    <string name="show_cache_folder_subtitle">Menambahkan folder lagu cache ke Pustaka</string>
     <string name="song_cache_unlimited">Tanpa batas</string>
     <string name="song_cache_unlimited_subtitle">Tanpa batas. Audio dalam cache bisa terus bertambah hingga penyimpanan penuh.</string>
     <string name="clear_song_cache_title">Hapus cache lagu?</string>
@@ -1321,9 +1321,9 @@
     <string name="show_nav_labels">Tampilkan label tab</string>
     <string name="show_nav_labels_subtitle">Nama di bawah ikon pada bilah bawah. Jika mati, bilah tampak lebih ramping</string>
     <string name="collapse_bars_on_scroll">Lipat pemutar mini saat menggulir</string>
-    <string name="collapse_bars_on_scroll_subtitle">Menggulir halaman utama ke bawah memindahkan pemutar mini ke bilah tab. Jika mati, kedua bilah tetap di tempatnya</string>
+    <string name="collapse_bars_on_scroll_subtitle">Saat menggulir, mini pemutar pindah ke baris tab</string>
     <string name="song_cache_disabled">Nonaktif</string>
-    <string name="song_cache_disabled_subtitle">Cache dimatikan — lagu akan di-streaming setiap kali, bukan disimpan di penyimpanan.</string>
+    <string name="song_cache_disabled_subtitle">Cache mati: lagu di-streaming setiap kali.</string>
     <string name="tidal_provider_add">Tambah</string>
     <string name="tidal_provider_placeholder">Alamat penyedia</string>
     <string name="tidal_provider_rejected">Bukan alamat penyedia yang dapat digunakan</string>
@@ -1335,25 +1335,25 @@
     <string name="download_addon_not_allowed">%1$s tidak mengizinkan unduhan, jadi lagu Anda disimpan dari sumber Anda yang lain.</string>
     <string name="download_addon_needs_lossless_output">%1$s hanya menyajikan musik saat headphone kabel, USB, atau kelas LDAC terhubung. Unduhan melewatinya sampai ada yang terhubung, jadi lagu Anda disimpan dari sumber Anda yang lain.</string>
     <string name="show_listen_together_button">Tampilkan tombol Dengar bersama</string>
-    <string name="show_listen_together_button_subtitle">Jika nonaktif, pemutar hanya menampilkan tombol output audio di antara lirik dan antrean</string>
+    <string name="show_listen_together_button_subtitle">Jika mati, pemutar hanya menampilkan tombol keluaran audio</string>
     <string name="font">Font</string>
     <string name="font_default">Bawaan</string>
     <string name="font_legacy">Lama</string>
     <string name="font_default_subtitle">SF Pro Display · Ketebalan Apple Music</string>
     <string name="font_legacy_subtitle">SF Pro Display · Ketebalan tebal asli</string>
-    <string name="font_footer">Lama mengembalikan huruf yang lebih tebal dan rapat yang dipakai aplikasi sebelum disamakan dengan Apple Music.</string>
+    <string name="font_footer">Klasik mengembalikan huruf yang lebih tebal dan rapat sebelum disesuaikan dengan Apple Music.</string>
     <string name="bit_perfect_output">Output bit-perfect</string>
-    <string name="bit_perfect_bypassed_footer">Output bit-perfect sudah siap, jadi pengaturan yang redup dilewati dan versi Dolby Atmos tidak diminta. Semuanya berfungsi lagi saat DAC dilepas atau mode dimatikan.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect aktif: pengaturan yang pudar dilewati dan Atmos tidak diminta. Kembali saat DAC dicabut atau mode mati.</string>
     <string name="bit_perfect_sheet_warning">Mengirim trek ke DAC tanpa perubahan. Equalizer, normalisasi kenyaringan, crossfade, Automix, kecepatan putar, dan volume BitChord dilewati.</string>
     <string name="bit_perfect_mode_off_subtitle">Audio melewati mixer Android dan efek BitChord.</string>
     <string name="bit_perfect_mode_usb_android">DAC USB</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 membuka DAC pada rate dan kedalaman bit masing-masing trek, tanpa mixing atau resampling.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 membuka DAC dengan laju dan kedalaman tiap lagu, tanpa mixing atau resampling.</string>
     <string name="bit_perfect_requires_android_14">Memerlukan Android 14 atau lebih baru</string>
     <string name="bit_perfect_mode_dap_exclusive">DAC bawaan (AAudio eksklusif)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">Untuk pemutar musik dengan DAC sendiri. Membuka output headphone atau line secara eksklusif pada rate masing-masing trek. Tidak semua perangkat memberikan mode eksklusif.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">Untuk pemutar dengan DAC sendiri. Membuka keluaran eksklusif pada laju tiap lagu. Tidak semua perangkat mendukung.</string>
     <string name="bit_perfect_requires_android_8_1">Memerlukan Android 8.1 atau lebih baru</string>
     <string name="bit_perfect_mode_usb_direct">DAC USB (driver langsung)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord mengendalikan DAC sendiri, di versi Android apa pun, dan mengatur volumenya di DAC. Meminta izin USB. Bisa jauh lebih keras daripada output normal.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">BitChord mengendalikan DAC dan volumenya. Perlu izin USB. Bisa jauh lebih keras.</string>
     <string name="dac_volume">Volume DAC</string>
     <string name="dac_volume_subtitle">Diatur di DAC itu sendiri; musik tidak diskalakan</string>
     <string name="usb_allow_fixed_volume">Izinkan DAC tanpa kontrol volume</string>
@@ -1361,7 +1361,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">Putar pada skala penuh?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord tidak bisa mengatur volume DAC jenis ini, jadi DAC memutar pada skala penuh dan hanya kenopnya sendiri, jika ada, yang mengatur kenyaringan. Ini bisa sangat keras dan berbahaya dengan headphone sensitif.</string>
     <string name="convert_for_limited_dac">Konversi untuk DAC spesifikasi rendah</string>
-    <string name="convert_for_limited_dac_subtitle">Mengonversi trek di atas batas DAC Anda ke format tertingginya. Trek mungkin lebih lama dimulai dan tidak akan bit-perfect terhadap aslinya.</string>
+    <string name="convert_for_limited_dac_subtitle">Mengonversi lagu di atas batas DAC ke format tertingginya. Mulai lebih lambat; bukan bit-perfect.</string>
     <string name="bit_perfect_confirm_title">Aktifkan output bit-perfect?</string>
     <string name="bit_perfect_confirm_message">DAC menerima musik pada skala penuh, dan tombol volume ponsel mungkin berhenti berfungsi. Kecilkan DAC atau amplifier sebelum memutar.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
@@ -1409,7 +1409,7 @@
     <string name="track_gain">Gain trek</string>
     <string name="album_gain">Gain album</string>
     <string name="smart_source_alignment">Selaraskan sumber audio yang ditingkatkan</string>
-    <string name="smart_source_alignment_subtitle">Analisis bentuk gelombang saat meningkatkan kualitas streaming untuk menghilangkan jeda ketukan</string>
+    <string name="smart_source_alignment_subtitle">Mencocokkan bentuk gelombang saat kualitas naik agar tidak melompat beat</string>
     <string name="pipeline_sources_status">Pemeriksaan Sumber</string>
     <string name="pipeline_alignment">Penyelarasan bentuk gelombang</string>
     <string name="pipeline_alignment_drift">%1$s (pergeseran %2$s)</string>
@@ -1494,13 +1494,13 @@
     <string name="content_preferences">Preferensi konten</string>
     <string name="hide_recents">Sembunyikan baru saja diputar</string>
     <string name="hide_home_videos">Sembunyikan video dari Beranda</string>
-    <string name="hide_home_videos_subtitle">Baris video saja juga dihapus. Pencarian, artis, dan playlist masih menampilkannya</string>
+    <string name="hide_home_videos_subtitle">Juga menyembunyikan baris khusus video. Pencarian dan playlist tetap menampilkannya</string>
     <string name="hide_top_picks">Sembunyikan Pilihan Teratas untuk Anda</string>
     <string name="hide_home_moods">Sembunyikan Temukan Mood Anda</string>
     <string name="square_video_thumbnails">Gambar mini video persegi</string>
-    <string name="square_video_thumbnails_subtitle">Tampilkan video musik sebagai persegi di mana saja, termasuk pemutar</string>
+    <string name="square_video_thumbnails_subtitle">Video musik berbentuk persegi di mana saja, termasuk pemutar</string>
     <string name="prefer_music_only">Pilih versi musik saja</string>
-    <string name="prefer_music_only_subtitle">Video musik diputar sebagai versi audionya, dan lagu berikutnya dikonversi sebelumnya agar Automix dan crossfade berfungsi</string>
+    <string name="prefer_music_only_subtitle">Video musik diputar sebagai audio; lagu berikutnya dikonversi lebih dulu agar Automix dan crossfade bekerja</string>
     <string name="glass_performance">Kinerja Lebih Baik untuk Glass</string>
     <string name="listen_together_scan_qr_action">Pindai kode QR</string>
     <string name="listen_together_camera_permission_title">Izin kamera diperlukan</string>
@@ -1545,7 +1545,7 @@
     <string name="device_notice_refused">Perangkat lain menolaknya.</string>
     <string name="device_notice_stop_casting">Hentikan cast dulu.</string>
     <string name="disable_blend_effects">Nonaktifkan efek campuran</string>
-    <string name="disable_blend_effects_subtitle">Menampilkan ikon, teks, dan menu gelap pemutar dengan putih polos, bukan diwarnai sampul</string>
+    <string name="disable_blend_effects_subtitle">Ikon, teks, dan menu pemutar putih polos, tanpa warna sampul</string>
     <string name="player_theme">Tema pemutar</string>
     <string name="player_theme_default">Bawaan</string>
     <string name="player_theme_legacy">Klasik</string>
@@ -1595,7 +1595,7 @@
         <item quantity="other">%1$d orang mendengarkan</item>
     </plurals>
     <string name="filter_music_videos_autoplay">Filter video musik di AutoPlay</string>
-    <string name="filter_music_videos_autoplay_subtitle">Hanya antrekan trek audio di AutoPlay dan rekomendasi radio, jangan pernah video musik</string>
+    <string name="filter_music_videos_autoplay_subtitle">AutoPlay dan radio hanya mengantre audio, bukan video musik</string>
     <string name="telemetry_diagnostics">Telemetri anonim dan laporan kesalahan</string>
     <string name="telemetry_level_full">Lengkap</string>
     <string name="telemetry_level_full_desc">Laporan penggunaan dan kesalahan anonim dengan detail, model perangkat, dan versi sistem. Paling berguna untuk memperbaiki bug.</string>
@@ -1778,7 +1778,7 @@
     <string name="drive_over_cellular">Sinkronkan lewat data seluler</string>
     <string name="drive_over_cellular_subtitle">Jika nonaktif, sinkronisasi otomatis menunggu Wi-Fi</string>
     <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part_subtitle">Menandai bagian yang paling sering diulang di bilah progres</string>
     <string name="disable_spotify_canvas">Nonaktifkan Spotify Canvas</string>
     <string name="disable_spotify_canvas_subtitle">Jangan pernah gunakan Spotify Canvas. Sampul animasi hanya berasal dari Apple Music</string>
     <string name="lyrics_share_canvas">Canvas</string>
@@ -1944,7 +1944,7 @@
     <string name="crop_cover_title">Sesuaikan sampul</string>
     <string name="apply">Terapkan</string>
     <string name="lyrics_in_search">Kenali lirik saat mencari</string>
-    <string name="lyrics_in_search_subtitle">Jika pencarian terlihat seperti baris lagu, aplikasi menanyakan ke Genius lagu apa itu dan menaruhnya paling atas. Hanya pencarian yang dikirim.</string>
+    <string name="lyrics_in_search_subtitle">Bertanya ke Genius lagu mana yang cocok dengan lirik dan menaruhnya di atas. Hanya pencarian yang dikirim.</string>
     <string name="color_theme_group_custom">Tema Anda</string>
     <string name="color_theme_group_classic">Klasik</string>
     <string name="color_theme_group_vivid">Cerah</string>
@@ -2002,9 +2002,9 @@
     <string name="color_theme_import">Tempel kode</string>
     <string name="color_theme_import_none">Tidak ada kode tema di papan klip. Salin pesan tempat tema dibagikan, lalu coba lagi.</string>
     <string name="color_theme_imported">“%1$s” ditambahkan ke tema Anda</string>
-    <string name="color_theme_note_modes">Setiap tema punya tampilan terang dan gelap. Menerapkan tema membuat aplikasi memakai tampilan yang sedang Anda pratinjau; pilihan Terang, Gelap, dan Sistem di halaman Tampilan bisa mengubahnya nanti.</string>
+    <string name="color_theme_note_modes">Setiap tema punya tampilan terang dan gelap. Saat diterapkan, tampilan pratinjau dipakai; ubah nanti di Tampilan.</string>
     <string name="color_theme_note_vice">Vice aktif. Menerapkan tema lain akan menonaktifkannya.</string>
-    <string name="color_theme_note_tint">Warna dari lagu yang diputar aktif: saat musik diputar, halaman memakai warna sampul alih-alih latar ini. Aksen, kartu, dan teks tetap.</string>
+    <string name="color_theme_note_tint">“Warna dari lagu yang diputar” aktif: halaman memakai warna piringan, bukan latar ini.</string>
     <string name="color_theme_turn_off_tint">Nonaktifkan Warna dari lagu yang diputar</string>
     <string name="color_theme_delete_title">Hapus “%1$s”?</string>
     <string name="color_theme_delete_body">Tema akan dihapus dari ponsel ini. Orang yang Anda bagikan tetap menyimpan salinannya.</string>
@@ -2048,9 +2048,9 @@
     <string name="color_theme_sample_footer">Catatan di bawah grup terlihat seperti ini.</string>
     <string name="color_theme_sample_row">Equalizer</string>
     <string name="full_screen_detail_cover">Sampul layar penuh untuk album/playlist</string>
-    <string name="full_screen_detail_cover_subtitle">Memperluas sampul album dan playlist hingga tepi halaman alih-alih bingkai persegi</string>
+    <string name="full_screen_detail_cover_subtitle">Sampul memenuhi tepi halaman</string>
     <string name="music_haptics">Bergetar mengikuti musik</string>
-    <string name="music_haptics_subtitle">Ponsel bergetar mengikuti irama: bass sebagai dengung, pukulan sebagai ketukan. Berhenti saat mode senyap.</string>
+    <string name="music_haptics_subtitle">Bergetar mengikuti irama: bass seperti gemuruh, ketukan seperti sentuhan. Dijeda di mode senyap.</string>
     <string name="music_haptics_intensity">Intensitas</string>
     <string name="music_haptics_sensitivity">Sensitivitas</string>
     <string name="music_haptics_sensitivity_subtitle">Lebih tinggi menangkap ketukan yang lebih lembut</string>
