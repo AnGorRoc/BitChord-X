@@ -382,7 +382,7 @@
     <string name="show_nav_labels">Show tab labels</string>
     <string name="show_nav_labels_subtitle">Names under the icons in the bottom bar. Off keeps the bar slimmer</string>
     <string name="collapse_bars_on_scroll">Fold mini player on scroll</string>
-    <string name="collapse_bars_on_scroll_subtitle">Scrolling down moves the mini player into the tab bar's row</string>
+    <string name="collapse_bars_on_scroll_subtitle">Scrolling down moves the mini player into the tab bar\'s row</string>
     <string name="full_screen_cover_art">Full-screen cover art</string>
     <string name="player_theme">Player theme</string>
     <string name="player_theme_default">Default</string>
@@ -1125,14 +1125,14 @@
     <string name="prefer_usb_dac">Prefer USB DAC</string>
 
     <string name="bit_perfect_output">Bit-perfect output</string>
-    <string name="bit_perfect_bypassed_footer">Bit-perfect is on: faded settings are bypassed and Atmos isn't requested. They return when the DAC is unplugged or the mode is off.</string>
+    <string name="bit_perfect_bypassed_footer">Bit-perfect is on: faded settings are bypassed and Atmos isn\'t requested. They return when the DAC is unplugged or the mode is off.</string>
     <string name="bit_perfect_sheet_warning">Sends the track to the DAC unchanged. The equalizer, loudness normalization, crossfade, Automix, playback speed and BitChord\'s volume are bypassed.</string>
     <string name="bit_perfect_mode_off_subtitle">Audio goes through Android\'s mixer and BitChord\'s effects.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
-    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 opens the DAC at each track's rate and depth, with no mixing or resampling.</string>
+    <string name="bit_perfect_mode_usb_android_subtitle">Android 14 opens the DAC at each track\'s rate and depth, with no mixing or resampling.</string>
     <string name="bit_perfect_requires_android_14">Requires Android 14 or later</string>
     <string name="bit_perfect_mode_dap_exclusive">Built-in DAC (AAudio exclusive)</string>
-    <string name="bit_perfect_mode_dap_exclusive_subtitle">For players with their own DAC. Opens the output exclusively at each track's rate. Not all devices allow it.</string>
+    <string name="bit_perfect_mode_dap_exclusive_subtitle">For players with their own DAC. Opens the output exclusively at each track\'s rate. Not all devices allow it.</string>
     <string name="bit_perfect_requires_android_8_1">Requires Android 8.1 or later</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (direct driver)</string>
     <string name="bit_perfect_mode_usb_direct_subtitle">BitChord drives the DAC itself and sets its volume. Needs USB permission. Can be much louder.</string>
@@ -1143,7 +1143,7 @@
     <string name="usb_allow_fixed_volume_confirm_title">Play at full scale?</string>
     <string name="usb_allow_fixed_volume_confirm_message">BitChord can\'t set this kind of DAC\'s volume, so it plays at full scale and only the DAC\'s own knob, if it has one, controls loudness. This can be dangerously loud with sensitive headphones.</string>
     <string name="convert_for_limited_dac">Convert for lower-spec DACs</string>
-    <string name="convert_for_limited_dac_subtitle">Converts tracks above your DAC's limit to its top format. May start slower; not bit-perfect.</string>
+    <string name="convert_for_limited_dac_subtitle">Converts tracks above your DAC\'s limit to its top format. May start slower; not bit-perfect.</string>
     <string name="bit_perfect_confirm_title">Turn on bit-perfect output?</string>
     <string name="bit_perfect_confirm_message">The DAC gets the music at full scale, and the phone\'s volume buttons may stop working. Turn the DAC or amplifier down before you play.</string>
     <string name="bit_perfect_status_active">%1$s · %2$s kHz · %3$d-bit</string>
@@ -1919,7 +1919,7 @@
     <string name="color_theme_imported">Added “%1$s” to your themes</string>
     <string name="color_theme_note_modes">Every theme has a light and a dark look. Applying one keeps the look you previewed; change it later on the Appearance page.</string>
     <string name="color_theme_note_vice">Vice is on. Applying another theme turns it off.</string>
-    <string name="color_theme_note_tint">“Colours from what’s playing” is on: pages take the record's colour instead of this background.</string>
+    <string name="color_theme_note_tint">“Colours from what’s playing” is on: pages take the record\'s colour instead of this background.</string>
     <string name="color_theme_turn_off_tint">Turn off Colours from what’s playing</string>
     <string name="color_theme_delete_title">Delete “%1$s”?</string>
     <string name="color_theme_delete_body">The theme will be removed from this phone. Anyone you shared it with keeps their copy.</string>
