@@ -399,6 +399,7 @@
     <string name="search_this_list">חפש ברשימה זו</string>
     <string name="second_button">כפתור שני</string>
     <string name="share">שתף</string>
+    <string name="link_copied">הקישור הועתק</string>
     <string name="sharing_as">משתף כ-@%1$s</string>
     <string name="sharing_listens">משתף את ההאזנות שלך</string>
     <string name="show_what_playing">הראה מה אני מנגן</string>

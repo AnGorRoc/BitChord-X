@@ -398,6 +398,7 @@
     <string name="search_this_list">Przeszukaj tę listę</string>
     <string name="second_button">Drugi przycisk</string>
     <string name="share">Udostępnij</string>
+    <string name="link_copied">Skopiowano link</string>
     <string name="sharing_as">Udostępnianie jako @%1$s</string>
     <string name="sharing_listens">Udostępnianie tego, co słuchasz</string>
     <string name="show_what_playing">Pokaż co odtwarzam</string>

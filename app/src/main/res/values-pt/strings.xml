@@ -400,6 +400,7 @@
     <string name="search_this_list">Pesquisar nesta lista</string>
     <string name="second_button">Segundo botão</string>
     <string name="share">Compartilhar</string>
+    <string name="link_copied">Link copiado</string>
     <string name="sharing_as">Compartilhando como @%1$s</string>
     <string name="sharing_listens">Compartilhando o que você ouve</string>
     <string name="show_what_playing">Mostrar o que estou ouvindo</string>

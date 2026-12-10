@@ -431,6 +431,7 @@
     <string name="search_this_list">Rechercher dans cette liste</string>
     <string name="second_button">Deuxième bouton</string>
     <string name="share">Partager</string>
+    <string name="link_copied">Lien copié</string>
     <string name="sharing_as">Partage en tant que @%1$s</string>
     <string name="sharing_listens">Partage de vos écoutes</string>
     <string name="show_what_playing">Afficher ce que j\'écoute</string>

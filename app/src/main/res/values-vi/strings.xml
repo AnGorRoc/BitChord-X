@@ -459,6 +459,7 @@
     <string name="search_this_list">Tìm kiếm danh sách này</string>
     <string name="second_button">Nút thứ hai</string>
     <string name="share">Chia sẻ</string>
+    <string name="link_copied">Đã sao chép liên kết</string>
     <string name="sharing_as">Đang chia sẻ dưới tên @%1$s</string>
     <string name="sharing_listens">Đang chia sẻ lượt nghe của bạn</string>
     <string name="show_what_playing">Hiển thị nội dung tôi đang phát</string>

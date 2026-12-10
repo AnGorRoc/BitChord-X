@@ -630,6 +630,7 @@
     <string name="search_this_list">이 목록 검색</string>
     <string name="second_button">두 번째 버튼</string>
     <string name="share">공유</string>
+    <string name="link_copied">링크를 복사했습니다</string>
     <string name="sharing_as">@%1$s 계정으로 공유</string>
     <string name="sharing_listens">내가 듣는 음악 공유</string>
     <string name="show_what_playing">지금 듣는 곡 표시</string>

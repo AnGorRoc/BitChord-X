@@ -446,6 +446,7 @@
     <string name="search_this_list">ค้นหาในรายการนี้</string>
     <string name="second_button">ปุ่มที่สอง</string>
     <string name="share">แชร์</string>
+    <string name="link_copied">คัดลอกลิงก์แล้ว</string>
     <string name="sharing_as">กำลังแชร์ในชื่อ @%1$s</string>
     <string name="sharing_listens">กำลังแชร์การฟังของคุณ</string>
     <string name="show_what_playing">แสดงสิ่งที่ฉันกำลังเล่น</string>

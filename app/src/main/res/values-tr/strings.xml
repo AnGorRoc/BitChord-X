@@ -458,6 +458,7 @@
     <string name="search_this_list">Bu listede ara</string>
     <string name="second_button">İkinci düğme</string>
     <string name="share">Paylaş</string>
+    <string name="link_copied">Bağlantı kopyalandı</string>
     <string name="sharing_as">@%1$s olarak paylaşılıyor</string>
     <string name="sharing_listens">Dinlemelerin paylaşılıyor</string>
     <string name="show_what_playing">Ne çaldığımı göster</string>

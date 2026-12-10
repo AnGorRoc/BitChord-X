@@ -444,6 +444,7 @@
     <string name="search_this_list">Искать в этом списке</string>
     <string name="second_button">Вторая кнопка</string>
     <string name="share">Поделиться</string>
+    <string name="link_copied">Ссылка скопирована</string>
     <string name="sharing_as">Публикация от имени @%1$s</string>
     <string name="sharing_listens">Публикация ваших прослушиваний</string>
     <string name="show_what_playing">Показывать, что я сейчас слушаю</string>

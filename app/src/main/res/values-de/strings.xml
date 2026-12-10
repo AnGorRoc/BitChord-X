@@ -430,6 +430,7 @@
     <string name="search_this_list">Diese Liste durchsuchen</string>
     <string name="second_button">Zweite Schaltfläche</string>
     <string name="share">Teilen</string>
+    <string name="link_copied">Link kopiert</string>
     <string name="sharing_as">Teilen als @%1$s</string>
     <string name="sharing_listens">Deine Wiedergaben werden geteilt</string>
     <string name="show_what_playing">Zeigen, was ich gerade höre</string>

@@ -430,6 +430,7 @@
     <string name="search_this_list">इस लिस्ट में खोजें</string>
     <string name="second_button">दूसरा बटन</string>
     <string name="share">शेयर करें</string>
+    <string name="link_copied">लिंक कॉपी किया गया</string>
     <string name="sharing_as">@%1$s के रूप में शेयर हो रहा है</string>
     <string name="sharing_listens">आपकी सुनी चीज़ें शेयर हो रही हैं</string>
     <string name="show_what_playing">मैं क्या चला रहा हूं, यह दिखाएं</string>

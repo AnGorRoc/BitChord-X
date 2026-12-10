@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Share
@@ -43,7 +41,6 @@ import androidx.compose.material.icons.rounded.ThumbDownOffAlt
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -71,6 +68,21 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.music.bitchord.data.model.LikeStatus
+import com.music.bitchord.ui.components.ShimmerBox
+import com.music.bitchord.data.compactCount
+import com.music.bitchord.data.SongInfoRepository
+import com.music.bitchord.data.SongInfo
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.ColumnScope
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.LyricsProviderState
 import com.music.bitchord.ui.icons.BitChordIcons
@@ -96,7 +108,6 @@ internal data class DesktopSongActions(
     val onSleepTimer: (Int?) -> Unit,
     val onSleepAfterTrack: () -> Unit,
     val onShare: (Song) -> Unit,
-    val onOpenEqualizer: (() -> Unit)? = null,
 )
 
 /**
@@ -226,7 +237,6 @@ internal fun DesktopSongMenuFor(
         onSleepTimer = { actions.onSleepTimer(it); close() },
         onSleepAfterTrack = { actions.onSleepAfterTrack(); close() },
         onShare = { actions.onShare(song); close() },
-        onOpenEqualizer = actions.onOpenEqualizer?.let { { it(); close() } },
         onAudioOutput = onAudioOutput?.let { { it(); close() } },
         onConnect = onConnect?.let { { it(); close() } },
         autoplayEnabled = autoplayEnabled,
@@ -247,7 +257,19 @@ internal fun DesktopSongMenuFor(
     )
 }
 
-/** Everything the player can do to the track it is playing, in one menu. */
+/**
+ * What the song menu shows: its rows, or one of the pages they open in place. The panel grows to
+ * hold a page rather than opening a second pop-up over itself, as the phone's does.
+ */
+private enum class MenuPage { Rows, SleepTimer, SongInfo, LyricsProvider, LyricsOffset }
+
+/**
+ * Everything that can be done to a track, in one menu laid out as the phone lays it out: the
+ * actions reached for most as tiles across the top, then which recording plays, where the track
+ * leads, and the rest in groups. The player's menu has no Play next or Add to queue — the track is
+ * already playing — and keeps the rows that only mean something there; a list's menu leaves the
+ * player's out.
+ */
 @Composable
 internal fun DesktopSongMenu(
     song: Song,
@@ -274,7 +296,6 @@ internal fun DesktopSongMenu(
     onSleepTimer: (Int?) -> Unit,
     onSleepAfterTrack: () -> Unit,
     onShare: () -> Unit,
-    onOpenEqualizer: (() -> Unit)? = null,
     onAudioOutput: (() -> Unit)? = null,
     onConnect: (() -> Unit)? = null,
     autoplayEnabled: Boolean? = null,
@@ -296,216 +317,369 @@ internal fun DesktopSongMenu(
     onSetLyricsOffset: ((Int) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
-    var pickingSleepTimer by remember { mutableStateOf(false) }
-    var pickingLyricsProvider by remember { mutableStateOf(false) }
-    var pickingLyricsOffset by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(MenuPage.Rows) }
     val liked = likeStatus == LikeStatus.LIKE
     val disliked = likeStatus == LikeStatus.DISLIKE
     // A local file or a finished download has no YouTube identity behind it to rate, queue into a
     // playlist, fetch again, or share a link for.
     val isOffline = song.localUri != null
+    val playerLayout = onSwitchLyricsQueue != null
+    val canRate = signedIn && !isOffline
+    val canShare = !isOffline
+    val albumId = song.albumId
+    val artistId = song.artistId
 
-    DesktopMenuSurface(onDismiss = onDismiss) {
-        // One drawer for both: the manual search box on top, and under it every
-        // provider with what its lookup turned up — the lyric sheet's old footer
-        // and its provider picker, folded into the song menu.
-        if (pickingLyricsProvider) {
-            DesktopMenuHeader(DesktopStrings["d_lyrics_provider", "Lyrics provider"]) { pickingLyricsProvider = false }
-            DesktopMenuDivider()
-            if (onSearchLyrics != null) {
-                DesktopLyricsSearchForm(
-                    initialTitle = song.title,
-                    initialArtist = song.artist,
-                    onSearch = { title, artist -> onSearchLyrics(title, artist) },
-                )
-                DesktopMenuDivider()
-            }
-            lyricsProviders.forEach { provider ->
-                val status = when {
-                    provider.current -> DesktopStrings["d_found", "Found"]
-                    provider.state == LyricsProviderState.FOUND -> DesktopStrings["d_found", "Found"]
-                    provider.state == LyricsProviderState.NOT_FOUND -> DesktopStrings["d_not_found", "Not found"]
-                    provider.state == LyricsProviderState.FETCHING -> DesktopStrings["d_searching", "Searching…"]
-                    else -> ""
+    DesktopMenuSurface(
+        onDismiss = onDismiss,
+        wide = page == MenuPage.SongInfo || page == MenuPage.LyricsProvider,
+    ) {
+        when (page) {
+            // One drawer for both: the manual search box on top, and under it every provider with
+            // what its lookup turned up.
+            MenuPage.LyricsProvider -> {
+                DesktopMenuHeader(DesktopStrings["d_lyrics_provider", "Lyrics provider"]) { page = MenuPage.Rows }
+                if (onSearchLyrics != null) {
+                    DesktopLyricsSearchForm(
+                        initialTitle = song.title,
+                        initialArtist = song.artist,
+                        onSearch = { title, artist -> onSearchLyrics(title, artist) },
+                    )
+                    DesktopMenuSeparator()
                 }
-                DesktopMenuRow(
-                    icon = BitChordIcons.MusicNote,
-                    label = provider.label,
-                    value = status,
-                    selected = provider.current,
-                    // A provider the search already drew a blank on cannot be
-                    // switched to; the current one is what is already showing.
-                    enabled = !provider.current && provider.state != LyricsProviderState.NOT_FOUND,
-                ) { onSelectLyricsProvider?.invoke(provider.label) }
+                lyricsProviders.forEach { provider ->
+                    val status = when {
+                        provider.current -> DesktopStrings["d_found", "Found"]
+                        provider.state == LyricsProviderState.FOUND -> DesktopStrings["d_found", "Found"]
+                        provider.state == LyricsProviderState.NOT_FOUND -> DesktopStrings["d_not_found", "Not found"]
+                        provider.state == LyricsProviderState.FETCHING -> DesktopStrings["d_searching", "Searching…"]
+                        else -> ""
+                    }
+                    DesktopMenuRow(
+                        icon = BitChordIcons.MusicNote,
+                        label = provider.label,
+                        value = status,
+                        selected = provider.current,
+                        // A provider the search already drew a blank on cannot be switched to; the
+                        // current one is what is already showing.
+                        enabled = !provider.current && provider.state != LyricsProviderState.NOT_FOUND,
+                    ) { onSelectLyricsProvider?.invoke(provider.label) }
+                }
             }
-            return@DesktopMenuSurface
-        }
-        // The lyric sheet's offset drawer folded into this menu: two steppers and
-        // a reset, shifting every synced line against the clock by a tenth of a
-        // second at a time.
-        if (pickingLyricsOffset && onSetLyricsOffset != null) {
-            DesktopMenuHeader(DesktopStrings["d_lyrics_offset", "Lyrics offset"]) { pickingLyricsOffset = false }
-            DesktopMenuDivider()
-            DesktopLyricsOffsetControl(lyricsOffsetMs) { onSetLyricsOffset(it) }
-            return@DesktopMenuSurface
-        }
-        if (pickingSleepTimer) {
-            DesktopMenuHeader("Sleep timer") { pickingSleepTimer = false }
-            DesktopMenuDivider()
-            DesktopSleepTimer.presets.forEach { minutes ->
+
+            // The lyric sheet's offset: two steppers and a reset, shifting every synced line
+            // against the clock by a tenth of a second at a time.
+            MenuPage.LyricsOffset -> {
+                DesktopMenuHeader(DesktopStrings["d_lyrics_offset", "Lyrics offset"]) { page = MenuPage.Rows }
+                DesktopLyricsOffsetControl(lyricsOffsetMs) { onSetLyricsOffset?.invoke(it) }
+            }
+
+            MenuPage.SleepTimer -> {
+                DesktopMenuHeader(DesktopStrings["sleep_timer", "Sleep timer"]) { page = MenuPage.Rows }
+                DesktopSleepTimer.presets.forEach { minutes ->
+                    DesktopMenuRow(
+                        icon = Icons.Rounded.Bedtime,
+                        label = "$minutes minutes",
+                        selected = sleepTimerMinutes == minutes && !sleepAfterTrack,
+                    ) { onSleepTimer(minutes) }
+                }
                 DesktopMenuRow(
                     icon = Icons.Rounded.Bedtime,
-                    label = "$minutes minutes",
-                    selected = sleepTimerMinutes == minutes && !sleepAfterTrack,
-                ) { onSleepTimer(minutes) }
-            }
-            DesktopMenuRow(
-                icon = Icons.Rounded.Bedtime,
-                label = DesktopStrings["d_end_of_this_track", "End of this track"],
-                selected = sleepAfterTrack,
-                onClick = onSleepAfterTrack,
-            )
-            if (sleepTimerMinutes != null || sleepAfterTrack) {
-                DesktopMenuDivider()
-                DesktopMenuRow(Icons.Rounded.Bedtime, DesktopStrings["d_turn_off", "Turn off"]) { onSleepTimer(null) }
-            }
-            return@DesktopMenuSurface
-        }
-
-        // The two are never both offered.
-        (onRevertToOriginal ?: onUpgradeQuality)?.let { action ->
-            DesktopMenuRow(
-                icon = if (onRevertToOriginal != null) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.HighQuality,
-                label = if (onRevertToOriginal != null) "Revert to original" else "Upgrade quality",
-                onClick = action,
-            )
-            DesktopMenuDivider()
-        }
-
-        if (signedIn && !isOffline) {
-            DesktopMenuRow(
-                icon = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
-                label = if (liked) "Remove from liked" else "Like",
-                tint = if (liked) DesktopAccent else null,
-                onClick = onToggleLike,
-            )
-            DesktopMenuRow(
-                icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
-                label = if (disliked) "Undo dislike" else "Dislike",
-                tint = if (disliked) DesktopAccent else null,
-                onClick = onToggleDislike,
-            )
-        }
-        if (!isOffline) {
-            DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistAdd, DesktopStrings["add_to_playlist", "Add to playlist"], onClick = onAddToPlaylist)
-        }
-        if (signedIn || !isOffline) DesktopMenuDivider()
-
-        // A saved copy is offered its own way out whatever the track is playing from — a download
-        // being played *is* a local file, and hiding the row there left no way to remove it.
-        // Only starting a new download needs a YouTube identity behind it.
-        when {
-            downloadInProgress -> DesktopMenuRow(
-                icon = BitChordIcons.Download,
-                label = DesktopStrings["cancel_download", "Cancel download"],
-                busy = true,
-                onClick = onDownload,
-            )
-            downloaded -> DesktopMenuRow(
-                icon = Icons.Rounded.DownloadDone,
-                label = DesktopStrings["saved_to_downloads", "Saved to Downloads"],
-                tint = DesktopAccent,
-                value = DesktopStrings["delete", "Delete"],
-                onClick = onRemoveDownload,
-            )
-            !isOffline -> DesktopMenuRow(
-                icon = BitChordIcons.Download,
-                label = DesktopStrings["download", "Download"],
-                onClick = onDownload,
-            )
-        }
-        DesktopMenuRow(Icons.Rounded.Radio, DesktopStrings["start_radio", "Start radio"], onClick = onStartRadio)
-        DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistPlay, DesktopStrings["play_next", "Play next"], onClick = onPlayNext)
-        DesktopMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, DesktopStrings["add_to_queue", "Add to queue"], onClick = onAddToQueue)
-        // What the player's content column shows, and the ways of reading the
-        // lyrics: one row switches the column between the sheet and the queue,
-        // named for whichever is not on screen; the translation the overflow used
-        // to hold lives here, and "Lyrics provider" opens the search box and the
-        // providers with what each turned up. Only the player's menu passes them.
-        if (onSwitchLyricsQueue != null || onTranslate != null || onSelectLyricsProvider != null || onSetLyricsOffset != null) {
-            DesktopMenuDivider()
-            onSwitchLyricsQueue?.let {
-                if (queueShowing) {
-                    DesktopMenuRow(BitChordIcons.LyricsQuote, DesktopStrings["d_view_lyrics", "View lyrics"], onClick = it)
-                } else {
-                    DesktopMenuRow(BitChordIcons.Queue, DesktopStrings["d_view_queue", "View queue"], onClick = it)
+                    label = DesktopStrings["d_end_of_this_track", "End of this track"],
+                    selected = sleepAfterTrack,
+                    onClick = onSleepAfterTrack,
+                )
+                if (sleepTimerMinutes != null || sleepAfterTrack) {
+                    DesktopMenuSeparator()
+                    DesktopMenuRow(Icons.Rounded.Bedtime, DesktopStrings["d_turn_off", "Turn off"]) { onSleepTimer(null) }
                 }
             }
-            onTranslate?.let {
-                DesktopMenuRow(
-                    icon = Icons.Rounded.Translate,
-                    label = DesktopStrings["d_translate", "Translate"],
-                    enabled = translateEnabled,
-                    selected = showingTranslation,
-                    onClick = it,
-                )
-            }
-            if (onSelectLyricsProvider != null && lyricsProviders.isNotEmpty()) {
-                DesktopMenuRow(
-                    icon = BitChordIcons.MusicNote,
-                    label = DesktopStrings["d_lyrics_provider", "Lyrics provider"],
-                    value = lyricsProviders.firstOrNull { it.current }?.label.orEmpty(),
-                ) { pickingLyricsProvider = true }
-            }
-            if (onSetLyricsOffset != null) {
-                DesktopMenuRow(
-                    icon = Icons.Rounded.Tune,
-                    label = DesktopStrings["d_lyrics_offset", "Lyrics offset"],
-                    value = if (lyricsOffsetMs != 0) formatLyricsOffset(lyricsOffsetMs) else "",
-                ) { pickingLyricsOffset = true }
-            }
-        }
 
-        val albumId = song.albumId
-        val artistId = song.artistId
-        if ((albumId != null && onOpenAlbum != null) || (artistId != null && onOpenArtist != null)) {
-            DesktopMenuDivider()
-            if (albumId != null && onOpenAlbum != null) {
-                DesktopMenuRow(Icons.Rounded.Album, DesktopStrings["open_album", "Open album"]) { onOpenAlbum(albumId) }
+            MenuPage.SongInfo -> {
+                DesktopMenuHeader(
+                    title = DesktopStrings["song_info", "Song Info"],
+                    subtitle = listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" · "),
+                ) { page = MenuPage.Rows }
+                DesktopSongInfoBody(song = song, onOpenAlbum = onOpenAlbum, onOpenArtist = onOpenArtist)
             }
-            if (artistId != null && onOpenArtist != null) {
-                DesktopMenuRow(Icons.Rounded.Person, DesktopStrings["open_artist", "Open artist"]) { onOpenArtist(artistId) }
-            }
-        }
 
-        DesktopMenuDivider()
-        DesktopMenuRow(
-            icon = Icons.Rounded.Bedtime,
-            label = DesktopStrings["sleep_timer", "Sleep timer"],
-            value = sleepTimerLabel(sleepTimerMinutes, sleepAfterTrack),
-        ) { pickingSleepTimer = true }
-        if (!isOffline) {
-            DesktopMenuRow(Icons.Rounded.Share, DesktopStrings["share", "Share"], onClick = onShare)
-        }
-        if (onAudioOutput != null || onConnect != null || onToggleAutoplay != null) {
-            DesktopMenuDivider()
-            onAudioOutput?.let {
-                DesktopMenuRow(Icons.Rounded.Headphones, DesktopStrings["audio_output", "Audio output"], onClick = it)
-            }
-            onConnect?.let {
-                DesktopMenuRow(Icons.Rounded.Devices, DesktopStrings["d_connect", "Connect"], onClick = it)
-            }
-            if (onToggleAutoplay != null && autoplayEnabled != null) {
-                DesktopMenuRow(
-                    BitChordIcons.Infinity,
-                    DesktopStrings["d_autoplay", "Autoplay"],
-                    value = if (autoplayEnabled) DesktopStrings["d_on", "On"] else DesktopStrings["d_off", "Off"],
-                    selected = autoplayEnabled,
-                    onClick = onToggleAutoplay,
-                )
+            MenuPage.Rows -> {
+                // Groups are drawn as they turn out to have something in them, and the separator
+                // goes before a group, never after, so a menu whose last group is empty does not
+                // end on a stray line.
+                var drawnAny = false
+                fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
+
+                if (playerLayout) {
+                    DesktopMenuTiles {
+                        if (canRate) DesktopLikeTile(liked, onToggleLike)
+                        if (!isOffline) {
+                            DesktopMenuTile(
+                                icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                label = DesktopStrings["playlist", "playlist"].replaceFirstChar { it.titlecase(Locale.getDefault()) },
+                                onClick = onAddToPlaylist,
+                            )
+                        }
+                        DesktopDownloadTile(downloaded, downloadInProgress, isOffline, onDownload)
+                        if (canShare) DesktopCopyLinkTile(onShare)
+                    }
+                    drawnAny = true
+                    if (onRevertToOriginal != null || onUpgradeQuality != null) {
+                        if (startsGroup()) DesktopMenuSeparator()
+                        DesktopVersionRow(onRevertToOriginal, onUpgradeQuality)
+                    }
+                    if (startsGroup()) DesktopMenuSeparator()
+                    DesktopGoToRows(song, albumId, artistId, onOpenAlbum, onOpenArtist) { page = MenuPage.SongInfo }
+
+                    if (startsGroup()) DesktopMenuSeparator()
+                    DesktopMenuRow(Icons.Rounded.Radio, DesktopStrings["start_radio", "Start radio"], onClick = onStartRadio)
+                    // The tiles hold the rating that is reached for; the other half of it steers
+                    // what the radio plays next, so it sits with the radio.
+                    if (canRate) DesktopDislikeRow(disliked, onToggleDislike)
+                    // A finished download is deleted from here rather than from its tile, where
+                    // one stray tap would cost the file.
+                    if (downloaded) {
+                        if (startsGroup()) DesktopMenuSeparator()
+                        DesktopSavedRow(onRemoveDownload)
+                    }
+
+                    // What the player's content column shows, and the ways of reading the lyrics.
+                    if (startsGroup()) DesktopMenuSeparator()
+                    onSwitchLyricsQueue?.let {
+                        if (queueShowing) {
+                            DesktopMenuRow(BitChordIcons.LyricsQuote, DesktopStrings["d_view_lyrics", "View lyrics"], onClick = it)
+                        } else {
+                            DesktopMenuRow(BitChordIcons.Queue, DesktopStrings["d_view_queue", "View queue"], onClick = it)
+                        }
+                    }
+                    onTranslate?.let {
+                        DesktopMenuRow(
+                            icon = Icons.Rounded.Translate,
+                            label = DesktopStrings["d_translate", "Translate"],
+                            enabled = translateEnabled,
+                            selected = showingTranslation,
+                            onClick = it,
+                        )
+                    }
+                    if (onSelectLyricsProvider != null && lyricsProviders.isNotEmpty()) {
+                        DesktopMenuRow(
+                            icon = BitChordIcons.MusicNote,
+                            label = DesktopStrings["d_lyrics_provider", "Lyrics provider"],
+                            value = lyricsProviders.firstOrNull { it.current }?.label.orEmpty(),
+                        ) { page = MenuPage.LyricsProvider }
+                    }
+                    if (onSetLyricsOffset != null) {
+                        DesktopMenuRow(
+                            icon = Icons.Rounded.Tune,
+                            label = DesktopStrings["d_lyrics_offset", "Lyrics offset"],
+                            value = if (lyricsOffsetMs != 0) formatLyricsOffset(lyricsOffsetMs) else "",
+                        ) { page = MenuPage.LyricsOffset }
+                    }
+                    DesktopMenuRow(
+                        icon = Icons.Rounded.Bedtime,
+                        label = DesktopStrings["sleep_timer", "Sleep timer"],
+                        value = sleepTimerLabel(sleepTimerMinutes, sleepAfterTrack),
+                    ) { page = MenuPage.SleepTimer }
+                    if (onAudioOutput != null || onConnect != null || onToggleAutoplay != null) {
+                        if (startsGroup()) DesktopMenuSeparator()
+                        onAudioOutput?.let {
+                            DesktopMenuRow(Icons.Rounded.Headphones, DesktopStrings["audio_output", "Audio output"], onClick = it)
+                        }
+                        onConnect?.let {
+                            DesktopMenuRow(Icons.Rounded.Devices, DesktopStrings["d_connect", "Connect"], onClick = it)
+                        }
+                        if (onToggleAutoplay != null && autoplayEnabled != null) {
+                            DesktopMenuRow(
+                                BitChordIcons.Infinity,
+                                DesktopStrings["d_autoplay", "Autoplay"],
+                                value = if (autoplayEnabled) DesktopStrings["d_on", "On"] else DesktopStrings["d_off", "Off"],
+                                selected = autoplayEnabled,
+                                onClick = onToggleAutoplay,
+                            )
+                        }
+                    }
+                } else {
+                    // A list's menu leads with the rating, kept up after a tap so the new state
+                    // shows in place, and the link.
+                    if (canRate || canShare) {
+                        DesktopMenuTiles {
+                            if (canRate) {
+                                DesktopLikeTile(liked, onToggleLike)
+                                DesktopMenuTile(
+                                    icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+                                    label = DesktopStrings["dislike", "Dislike"],
+                                    tint = if (disliked) DesktopAccent else null,
+                                    onClick = onToggleDislike,
+                                )
+                            }
+                            if (canShare) DesktopCopyLinkTile(onShare)
+                        }
+                        drawnAny = true
+                    }
+                    if (onRevertToOriginal != null || onUpgradeQuality != null) {
+                        if (startsGroup()) DesktopMenuSeparator()
+                        DesktopVersionRow(onRevertToOriginal, onUpgradeQuality)
+                    }
+                    if (!isOffline) {
+                        if (startsGroup()) DesktopMenuSeparator()
+                        DesktopMenuRow(
+                            Icons.AutoMirrored.Rounded.PlaylistAdd,
+                            DesktopStrings["add_to_playlist", "Add to playlist"],
+                            onClick = onAddToPlaylist,
+                        )
+                    }
+
+                    // Where the track goes next, and what is kept of it. A saved copy is offered
+                    // its own way out whatever the track is playing from, since a download being
+                    // played is a local file; only starting one needs a YouTube identity.
+                    if (startsGroup()) DesktopMenuSeparator()
+                    DesktopMenuRow(Icons.Rounded.Radio, DesktopStrings["start_radio", "Start radio"], onClick = onStartRadio)
+                    DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistPlay, DesktopStrings["play_next", "Play next"], onClick = onPlayNext)
+                    DesktopMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, DesktopStrings["add_to_queue", "Add to queue"], onClick = onAddToQueue)
+                    when {
+                        downloadInProgress -> DesktopMenuRow(
+                            icon = BitChordIcons.Download,
+                            label = DesktopStrings["cancel_download", "Cancel download"],
+                            busy = true,
+                            onClick = onDownload,
+                        )
+                        downloaded -> DesktopSavedRow(onRemoveDownload)
+                        !isOffline -> DesktopMenuRow(
+                            icon = BitChordIcons.Download,
+                            label = DesktopStrings["download", "Download"],
+                            onClick = onDownload,
+                        )
+                    }
+
+                    if (startsGroup()) DesktopMenuSeparator()
+                    DesktopGoToRows(song, albumId, artistId, onOpenAlbum, onOpenArtist) { page = MenuPage.SongInfo }
+                }
             }
         }
     }
+}
+
+/** The rating the tiles hold, filled and tinted once it is given. */
+@Composable
+private fun RowScope.DesktopLikeTile(liked: Boolean, onToggleLike: () -> Unit) {
+    DesktopMenuTile(
+        icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
+        label = DesktopStrings["like", "Like"],
+        tint = if (liked) DesktopAccent else null,
+        onClick = onToggleLike,
+    )
+}
+
+/**
+ * Share on a computer is copying the track's link, so the tile says so; the window confirms it
+ * with a notice once the link is on the clipboard.
+ */
+@Composable
+private fun RowScope.DesktopCopyLinkTile(onShare: () -> Unit) {
+    DesktopMenuTile(
+        icon = Icons.Rounded.Link,
+        label = DesktopStrings["listen_together_copy_link", "Copy link"],
+        onClick = onShare,
+    )
+}
+
+/**
+ * The download as a tile: start, watch, cancel — in a glyph and a word. Once saved it only says
+ * so; deleting the file is the row's job.
+ */
+@Composable
+private fun RowScope.DesktopDownloadTile(
+    downloaded: Boolean,
+    inProgress: Boolean,
+    isOffline: Boolean,
+    onDownload: () -> Unit,
+) {
+    when {
+        inProgress -> DesktopMenuTile(
+            icon = BitChordIcons.Download,
+            label = DesktopStrings["download_notification_title", "Downloading"],
+            tint = DesktopAccent,
+            busy = true,
+            onClick = onDownload,
+        )
+        downloaded -> DesktopMenuTile(
+            icon = Icons.Rounded.DownloadDone,
+            label = DesktopStrings["downloaded", "Downloaded"],
+            tint = DesktopAccent,
+            onClick = {},
+        )
+        !isOffline -> DesktopMenuTile(
+            icon = BitChordIcons.Download,
+            label = DesktopStrings["download", "Download"],
+            onClick = onDownload,
+        )
+    }
+}
+
+@Composable
+private fun DesktopDislikeRow(disliked: Boolean, onToggleDislike: () -> Unit) {
+    DesktopMenuRow(
+        icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+        label = DesktopStrings["dislike", "Dislike"],
+        tint = if (disliked) DesktopAccent else null,
+        onClick = onToggleDislike,
+    )
+}
+
+/** A saved copy, and the way to delete it. */
+@Composable
+private fun DesktopSavedRow(onRemoveDownload: () -> Unit) {
+    DesktopMenuRow(
+        icon = Icons.Rounded.DownloadDone,
+        label = DesktopStrings["saved_to_downloads", "Saved to Downloads"],
+        tint = DesktopAccent,
+        value = DesktopStrings["delete", "Delete"],
+        onClick = onRemoveDownload,
+    )
+}
+
+/**
+ * Which recording plays. The two are never both offered, and between them they are the whole of
+ * the choice, which is why they share a group.
+ */
+@Composable
+private fun DesktopVersionRow(onRevertToOriginal: (() -> Unit)?, onUpgradeQuality: (() -> Unit)?) {
+    val action = onRevertToOriginal ?: onUpgradeQuality ?: return
+    DesktopMenuRow(
+        icon = if (onRevertToOriginal != null) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.HighQuality,
+        label = if (onRevertToOriginal != null) {
+            DesktopStrings["d_revert_to_original", "Revert to original"]
+        } else {
+            DesktopStrings["d_upgrade_quality", "Upgrade quality"]
+        },
+        onClick = action,
+    )
+}
+
+/** "Open album" and "Open artist", each naming where it leads, then Song Info. */
+@Composable
+private fun DesktopGoToRows(
+    song: Song,
+    albumId: String?,
+    artistId: String?,
+    onOpenAlbum: ((String) -> Unit)?,
+    onOpenArtist: ((String) -> Unit)?,
+    onSongInfo: () -> Unit,
+) {
+    if (albumId != null && onOpenAlbum != null) {
+        DesktopMenuRow(
+            Icons.Rounded.Album,
+            DesktopStrings["open_album", "Open album"],
+            description = song.albumName,
+        ) { onOpenAlbum(albumId) }
+    }
+    if (artistId != null && onOpenArtist != null) {
+        DesktopMenuRow(
+            Icons.Rounded.Person,
+            DesktopStrings["open_artist", "Open artist"],
+            description = song.artist.takeIf { it.isNotBlank() },
+        ) { onOpenArtist(artistId) }
+    }
+    DesktopMenuRow(Icons.Rounded.Info, DesktopStrings["song_info", "Song Info"], onClick = onSongInfo)
 }
 
 private fun sleepTimerLabel(minutes: Int?, afterTrack: Boolean): String = when {
@@ -628,29 +802,34 @@ private const val LYRICS_OFFSET_STEP_MS = 100
 private const val MIN_LYRICS_OFFSET_MS = -5_000
 private const val MAX_LYRICS_OFFSET_MS = 5_000
 
+/** The slab's silhouette, as the phone's menu panel has it. */
+private val MenuShape = RoundedCornerShape(26.dp)
+
+/** How wide the panel runs for its rows, and for a page of its own such as Song Info. */
+private val MENU_WIDTH = 276.dp
+private val MENU_PAGE_WIDTH = 340.dp
+
 /** The panel a menu is drawn in: a floating card in the app's own glass. */
 @Composable
-private fun DesktopMenuSurface(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun DesktopMenuSurface(onDismiss: () -> Unit, wide: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Popup(
         popupPositionProvider = remember { DesktopMenuPosition() },
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true),
     ) {
         // The mini player's own glass and edge, like every other panel that opens from it.
-        val shape = com.music.bitchord.ui.player.FloatingPanelShape
         Column(
             Modifier
-                .widthIn(min = 232.dp, max = 300.dp)
-                .clip(shape)
-                .desktopPlayerGlass(shape)
-                .padding(vertical = 6.dp)
+                .width(if (wide) MENU_PAGE_WIDTH else MENU_WIDTH)
+                .clip(MenuShape)
+                .desktopPlayerGlass(MenuShape)
+                .padding(vertical = 8.dp)
                 // A menu with every optional row on it is taller than a small window; capped and
                 // scrolled rather than run off the screen.
-                .heightIn(max = 460.dp)
+                .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState()),
-        ) {
-            content()
-        }
+            content = content,
+        )
     }
 }
 
@@ -690,43 +869,114 @@ private class DesktopMenuPosition : PopupPositionProvider {
 /** Air kept between a menu and the window's edges. */
 private const val MENU_MARGIN = FLOATING_PANEL_GAP_PX
 
-/** A submenu's title, and the way back out of it. */
+/** A page's title, the way back out of it, and under it what it is about. */
 @Composable
-private fun DesktopMenuHeader(title: String, onBack: () -> Unit) {
+private fun DesktopMenuHeader(title: String, subtitle: String = "", onBack: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 32.dp)
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onBack)
-            .padding(horizontal = 12.dp),
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, DesktopStrings["back", "Back"], tint = DesktopSecondary, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(10.dp))
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, DesktopStrings["back", "Back"], tint = DesktopSecondary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DesktopSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+    DesktopMenuSeparator()
+}
+
+/** The break between groups: a hairline inset from the panel's edges, with air either side. */
+@Composable
+private fun DesktopMenuSeparator() {
+    Box(Modifier.fillMaxWidth().height(17.dp).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DesktopCardEdge))
+    }
+}
+
+/** The tiles across the top of a menu: the actions reached for most, side by side. */
+@Composable
+private fun DesktopMenuTiles(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        content = content,
+    )
+}
+
+/** One tile of [DesktopMenuTiles]: the glyph over a short label. */
+@Composable
+private fun RowScope.DesktopMenuTile(
+    icon: ImageVector,
+    label: String,
+    tint: Color? = null,
+    busy: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (hovered) DesktopRowHover else Color.Transparent)
+            .hoverable(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(23.dp), color = tint ?: Ink, strokeWidth = 2.dp)
+        } else {
+            Icon(icon, null, tint = tint ?: Ink, modifier = Modifier.size(23.dp))
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
-            title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Ink,
+            label,
+            color = tint ?: Ink,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-@Composable
-private fun DesktopMenuDivider() {
-    HorizontalDivider(
-        Modifier.padding(vertical = 5.dp),
-        thickness = 0.5.dp,
-        color = DesktopCardEdge,
-    )
-}
-
-/** One menu row. */
+/**
+ * One line of the menu: the glyph leading in a fixed column, so the labels line up whether a row
+ * has one or not, then the label with an optional dimmer line under it, and an optional value at
+ * the far end.
+ */
 @Composable
 private fun DesktopMenuRow(
     icon: ImageVector,
     label: String,
     tint: Color? = null,
+    description: String? = null,
     value: String = "",
     selected: Boolean = false,
     enabled: Boolean = true,
@@ -735,44 +985,175 @@ private fun DesktopMenuRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val ink = if (enabled) Ink else Ink.copy(alpha = 0.4f)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 5.dp)
-            .clip(RoundedCornerShape(7.dp))
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(if (hovered && enabled) DesktopRowHover else Color.Transparent)
             .hoverable(interaction, enabled = enabled)
-            .clickable(enabled = enabled, onClick = onClick)
-            .heightIn(min = 32.dp)
-            .padding(horizontal = 9.dp),
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
+            .heightIn(min = 42.dp)
+            .padding(start = 12.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (busy) {
-            CircularProgressIndicator(Modifier.size(15.dp), color = DesktopAccent, strokeWidth = 2.dp)
-        } else {
-            Icon(
-                icon,
-                null,
-                tint = tint ?: if (enabled) Ink.copy(alpha = 0.82f) else DesktopSecondary,
-                modifier = Modifier.size(16.dp),
-            )
+        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = DesktopAccent, strokeWidth = 2.dp)
+            } else {
+                Icon(icon, null, tint = tint ?: ink, modifier = Modifier.size(20.dp))
+            }
         }
-        Spacer(Modifier.width(11.dp))
-        Text(
-            label,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = tint ?: if (enabled) Ink else DesktopSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 19.sp),
+                color = tint ?: ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!description.isNullOrBlank()) {
+                Text(
+                    description,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    color = DesktopSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         if (value.isNotBlank()) {
-            Text(value, style = MaterialTheme.typography.bodySmall, color = DesktopSecondary)
+            Spacer(Modifier.width(10.dp))
+            Text(value, fontSize = 13.sp, color = DesktopSecondary, maxLines = 1)
         }
         if (selected) {
             Spacer(Modifier.width(8.dp))
-            Icon(BitChordIcons.Check, null, tint = DesktopAccent, modifier = Modifier.size(15.dp))
+            Icon(BitChordIcons.Check, null, tint = DesktopAccent, modifier = Modifier.size(16.dp))
         }
+    }
+}
+
+/**
+ * Song Info as a page of the menu: the album, the artist, the numbers and every credit, with
+ * stand-ins where a value is still loading so the page does not grow under the pointer when they
+ * land, and a retry in place of the error when the lookup failed. The artist and the album are
+ * links to their pages.
+ */
+@Composable
+private fun DesktopSongInfoBody(
+    song: Song,
+    onOpenAlbum: ((String) -> Unit)?,
+    onOpenArtist: ((String) -> Unit)?,
+) {
+    var retry by remember(song.videoId) { mutableIntStateOf(0) }
+    val info by produceState<SongInfo?>(null, song, retry) {
+        value = null
+        value = SongInfoRepository.load(song)
+    }
+    val unavailable = DesktopStrings["song_info_unavailable", "Not available"]
+    val loaded = info
+    Column(Modifier.fillMaxWidth()) {
+        if (song.artist.isNotBlank()) {
+            DesktopSongInfoRow(
+                label = DesktopStrings["song_info_artist", "Artist"],
+                value = song.artist,
+                skeletonWidth = SKELETON_WIDTHS[0],
+                onClick = song.artistId?.let { id -> onOpenArtist?.let { open -> { open(id) } } },
+            )
+        }
+        DesktopSongInfoRow(
+            label = DesktopStrings["song_info_album", "Album"],
+            value = (loaded?.album ?: song.albumName) ?: unavailable.takeIf { loaded != null },
+            skeletonWidth = SKELETON_WIDTHS[1],
+            onClick = song.albumId?.let { id -> onOpenAlbum?.let { open -> { open(id) } } },
+        )
+        listOf(
+            DesktopStrings["song_info_release_date", "Release date"] to (loaded?.releaseDate ?: loaded?.releaseYear),
+            DesktopStrings["song_info_views", "Plays / views"] to loaded?.views?.let(::compactCount),
+            DesktopStrings["song_info_likes", "Likes"] to loaded?.likes,
+            DesktopStrings["song_info_comments", "Comments"] to loaded?.comments,
+        ).forEachIndexed { index, (label, value) ->
+            DesktopSongInfoRow(
+                label = label,
+                value = value ?: unavailable.takeIf { loaded != null },
+                skeletonWidth = SKELETON_WIDTHS[(index + 2) % SKELETON_WIDTHS.size],
+            )
+        }
+        if (loaded == null) {
+            // The usual "Performed by" and "Written by".
+            repeat(2) { index -> DesktopSongInfoCreditSkeleton(index) }
+        }
+        loaded?.credits?.forEach { credit ->
+            DesktopMenuSeparator()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+                Text(credit.role, fontSize = 12.sp, lineHeight = 16.sp, color = DesktopSecondary)
+                Text(credit.text, fontSize = 14.sp, lineHeight = 19.sp, color = Ink, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        if (loaded?.failed == true) {
+            DesktopMenuSeparator()
+            DesktopMenuRow(
+                icon = Icons.Rounded.Refresh,
+                label = DesktopStrings["song_info_retry", "Retry"],
+            ) { retry++ }
+        }
+    }
+}
+
+/** Widths for the stand-ins, ragged so they read as text. */
+private val SKELETON_WIDTHS = listOf(72.dp, 96.dp, 52.dp, 44.dp, 40.dp)
+
+/** Label on the left, value on the right; a shimmering bar stands in for a value still loading. */
+@Composable
+private fun DesktopSongInfoRow(label: String, value: String?, skeletonWidth: Dp, onClick: (() -> Unit)? = null) {
+    val link = onClick != null && value != null
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .then(if (link) Modifier.clickable(onClick = onClick!!) else Modifier)
+            .heightIn(min = 38.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, fontSize = 14.sp, color = DesktopSecondary)
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (value == null) {
+                ShimmerBox(Modifier.width(skeletonWidth).height(14.dp), RoundedCornerShape(4.dp))
+            } else {
+                Text(
+                    value,
+                    fontSize = 14.sp,
+                    color = if (link) DesktopAccent else Ink,
+                    textAlign = TextAlign.End,
+                    textDecoration = if (link) TextDecoration.Underline else null,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (link) {
+            Spacer(Modifier.width(4.dp))
+            Icon(BitChordIcons.ChevronRight, null, tint = DesktopAccent, modifier = Modifier.size(13.dp))
+        }
+    }
+}
+
+/** A credit still loading: its role and a line of names, at the real row's height. */
+@Composable
+private fun DesktopSongInfoCreditSkeleton(index: Int) {
+    DesktopMenuSeparator()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+        ShimmerBox(Modifier.padding(vertical = 3.dp).width(if (index == 0) 92.dp else 76.dp).height(11.dp), RoundedCornerShape(4.dp))
+        ShimmerBox(
+            Modifier.padding(top = 2.dp, bottom = 3.dp).fillMaxWidth(if (index == 0) 0.42f else 0.7f).height(14.dp),
+            RoundedCornerShape(4.dp),
+        )
     }
 }
 

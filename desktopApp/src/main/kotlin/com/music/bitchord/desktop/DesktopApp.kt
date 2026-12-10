@@ -1465,6 +1465,7 @@ fun BitChordDesktopApp() {
     /** Copies the track's YouTube Music link. */
     fun shareSong(song: Song) {
         DesktopExternalLinks.copy("https://music.youtube.com/watch?v=${song.videoId}")
+        DesktopPlayerHost.showMessage(DesktopStrings["link_copied", "Link copied"])
         DesktopTrackLog.log("copied a link to '${song.title}'")
     }
 
@@ -1481,6 +1482,7 @@ fun BitChordDesktopApp() {
             else -> return
         }
         DesktopExternalLinks.copy(url)
+        DesktopPlayerHost.showMessage(DesktopStrings["link_copied", "Link copied"])
         DesktopTrackLog.log("copied a link to '${collection.title}'")
     }
 
@@ -2725,7 +2727,6 @@ fun BitChordDesktopApp() {
         },
         onSleepAfterTrack = { DesktopSleepTimer.startAfterTrack() },
         onShare = ::shareSong,
-        onOpenEqualizer = { overlays.equalizerDialog = true },
     )
 
     /** The "…" a song row hangs off, built the same way on every page that offers one. */
@@ -3981,7 +3982,6 @@ fun BitChordDesktopApp() {
         },
         onSleepAfterTrack = { DesktopSleepTimer.startAfterTrack() },
         onShare = ::shareSong,
-        onOpenEqualizer = { overlays.equalizerDialog = true },
     )
 
     // What the shared player reads as settings, kept in step with the window's own.

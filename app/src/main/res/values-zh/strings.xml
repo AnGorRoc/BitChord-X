@@ -419,6 +419,7 @@
     <string name="search_this_list">搜索此列表</string>
     <string name="second_button">第二个按钮</string>
     <string name="share">分享</string>
+    <string name="link_copied">链接已复制</string>
     <string name="sharing_as">以 @%1$s 身份分享</string>
     <string name="sharing_listens">正在分享你的收听记录</string>
     <string name="show_what_playing">显示我正在播放的内容</string>

@@ -419,6 +419,7 @@
     <string name="search_this_list">このリスト内を検索</string>
     <string name="second_button">2つ目のボタン</string>
     <string name="share">共有</string>
+    <string name="link_copied">リンクをコピーしました</string>
     <string name="sharing_as">@%1$sとして共有中</string>
     <string name="sharing_listens">再生履歴を共有中</string>
     <string name="show_what_playing">再生中の曲を表示する</string>
