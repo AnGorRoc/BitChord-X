@@ -1,6 +1,8 @@
 package com.music.bitchord.desktop
 
 import com.music.bitchord.data.innertube.StreamResolver
+import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.data.model.PlaybackSourceType
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AutomixPerformanceMode
 import com.music.bitchord.data.settings.MixBlend
@@ -131,6 +133,9 @@ class DesktopPlaybackEngine(
     @Volatile private var audioQuality = "HIGH"
     @Volatile private var crossfadeSeconds = 0
     @Volatile private var automixEnabled = false
+
+    /** "Don't mix within an album": two tracks of one album queue play straight through. */
+    @Volatile private var automixSkipAlbums = true
     /**
      * Whether a manual skip may blend into the next track instead of cutting. When on but neither
      * Automix nor a Crossfade length is set, it still keeps the incoming deck prepared so a skip has
@@ -526,6 +531,18 @@ class DesktopPlaybackEngine(
         automixEnabled = enabled
         if (!enabled && crossfadeSeconds == 0 && !skipMixEnabled) clearUpcoming()
     }
+
+    fun setAutomixSkipAlbums(skip: Boolean) {
+        automixSkipAlbums = skip
+    }
+
+    /** Whether [from] into [to] is a step inside one album's queue, which the album rule leaves unmixed. */
+    private fun withinAlbum(from: Song, to: Song): Boolean =
+        automixSkipAlbums &&
+            from.playbackSourceType == PlaybackSourceType.BROWSE &&
+            to.playbackSourceType == PlaybackSourceType.BROWSE &&
+            from.playbackSourceId == to.playbackSourceId &&
+            from.playbackSourceId?.let { browseTypeOf(it) } == BrowseType.ALBUM
 
     /** Enables blending into the next track on a manual skip; see [beginSkipMix]. */
     fun setSkipMixEnabled(enabled: Boolean) {
@@ -1866,7 +1883,8 @@ class DesktopPlaybackEngine(
         durationMs: Long,
     ): TransitionPlan {
         val manualSeconds = crossfadeSeconds
-        val smart = automixEnabled
+        // Inside an album the setting steps aside, as the phone's does: what follows still mixes.
+        val smart = automixEnabled && !withinAlbum(track.song, next)
         if (!smart && manualSeconds <= 0) return TransitionPlan()
         return planTransition(
             analysis = analyzer.analysisFor(track.song.videoId),

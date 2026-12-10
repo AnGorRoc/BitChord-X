@@ -776,6 +776,7 @@ fun BitChordDesktopApp() {
     var automix by remember { mutableStateOf(persistence.boolean("automix", false)) }
     // A manual skip blends into the already-prepared next track over ~15s instead of cutting.
     var automixOnSkip by remember { mutableStateOf(persistence.boolean("automix_on_skip", false)) }
+    var automixSkipAlbums by remember { mutableStateOf(persistence.boolean("automix_skip_albums", true)) }
     // Apple-style Automix phrase length in bars: 0 = adaptive (default), 8 or 16 = fixed.
     var automixPhraseBars by remember {
         mutableStateOf(persistence.string("automix_phrase_bars", "0").toIntOrNull()?.let { if (it == 8 || it == 16) it else 0 } ?: 0)
@@ -2444,8 +2445,9 @@ fun BitChordDesktopApp() {
     LaunchedEffect(automix) {
         if (automix) DesktopAutomixModels.ensureDownloaded()
     }
-    LaunchedEffect(automix, automixOnSkip, automixPhraseBars, crossfadeSeconds, inParty, audioQuality, selectedSong?.videoId, queue, liveQueue.index, shuffle, repeatMode) {
+    LaunchedEffect(automix, automixOnSkip, automixSkipAlbums, automixPhraseBars, crossfadeSeconds, inParty, audioQuality, selectedSong?.videoId, queue, liveQueue.index, shuffle, repeatMode) {
         playbackEngine.setAutomixEnabled(automix && !inParty)
+        playbackEngine.setAutomixSkipAlbums(automixSkipAlbums)
         playbackEngine.setAutomixPhraseBars(if (automix && !inParty) automixPhraseBars else 0)
         playbackEngine.setCrossfadeSeconds(if (inParty) 0 else crossfadeSeconds)
         // A party mixes only with the plain transition, so a skip there cuts like it always did.
@@ -5146,6 +5148,11 @@ fun BitChordDesktopApp() {
                                     onAutomixOnSkipChange = {
                                         automixOnSkip = it
                                         persistence.saveBoolean("automix_on_skip", it)
+                                    },
+                                    automixSkipAlbums = automixSkipAlbums,
+                                    onAutomixSkipAlbumsChange = {
+                                        automixSkipAlbums = it
+                                        persistence.saveBoolean("automix_skip_albums", it)
                                     },
                                     automixPerformance = automixPerformance,
                                     onAutomixPerformanceChange = {
@@ -8188,6 +8195,8 @@ private fun DesktopSettingsScreen(
     onAutomixChange: (Boolean) -> Unit,
     automixOnSkip: Boolean,
     onAutomixOnSkipChange: (Boolean) -> Unit,
+    automixSkipAlbums: Boolean,
+    onAutomixSkipAlbumsChange: (Boolean) -> Unit,
     automixPerformance: AutomixPerformanceMode,
     onAutomixPerformanceChange: (AutomixPerformanceMode) -> Unit,
     /** Apple-style Automix phrase length in bars: 0 = adaptive, 8 or 16 = fixed. */
@@ -8582,6 +8591,12 @@ private fun DesktopSettingsScreen(
                             onAutomixOnSkipChange,
                         )
                         if (automix) {
+                            SettingsToggle(
+                                DesktopStrings["automix_skip_albums", "Don't mix within an album"],
+                                DesktopStrings["automix_skip_albums_subtitle", "Album tracks play straight through; what follows still mixes"],
+                                automixSkipAlbums,
+                                onAutomixSkipAlbumsChange,
+                            )
                             val phraseTitle = DesktopStrings["automix_phrase_length", "Automix phrase length"]
                             val phraseSubtitle =
                                 DesktopStrings["automix_phrase_length_subtitle", "Blend over a fixed number of bars, beat-aligned"]
