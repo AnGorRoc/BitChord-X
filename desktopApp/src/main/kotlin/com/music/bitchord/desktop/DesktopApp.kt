@@ -5472,6 +5472,15 @@ fun BitChordDesktopApp() {
                                 loadingMore = collectionLoadingMore,
                                 onLoadMore = ::loadMoreCollectionSongs,
                                 onRename = { overlays.rename = true }.takeIf { canEditPlaylist },
+                                // An album's credit is its artist; a playlist's is a person the
+                                // page gives no id for, so it stays a label.
+                                onOpenCredit = collection
+                                    .takeIf { it.type == BrowseType.ALBUM }
+                                    ?.let { album ->
+                                        val id = album.songs.firstNotNullOfOrNull { it.artistId }
+                                        val name = album.songs.firstOrNull()?.artist
+                                        if (id != null && !name.isNullOrBlank()) ({ openArtist(id, name) }) else null
+                                    },
                                 onShare = collection
                                     .takeIf { !isLocalPlaylist && !isSpotifyPlaylist && (it.type == BrowseType.ALBUM || it.type == BrowseType.PLAYLIST) }
                                     ?.let { { shareCollection(it) } },
@@ -9813,6 +9822,8 @@ private fun DesktopCollectionPage(
     onLoadMore: () -> Unit,
     /** The three edits only a playlist's owner is offered. */
     onRename: (() -> Unit)?,
+    /** Opens the credited artist's page; null where the credit names no one that has one. */
+    onOpenCredit: (() -> Unit)? = null,
     onDelete: (() -> Unit)?,
     /** Opens the drag-into-order sheet; only a playlist the account owns can be rearranged. */
     onReorder: (() -> Unit)?,
@@ -9930,17 +9941,28 @@ private fun DesktopCollectionPage(
                             letterSpacing = 1.2.sp,
                         )
                         Spacer(Modifier.height(8.dp))
+                        // As on the phone, a playlist's own name opens its edit sheet.
                         Text(
                             collection.title,
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = if (collection.type == BrowseType.PLAYLIST && onRename != null) {
+                                Modifier.clip(RoundedCornerShape(8.dp)).clickable { onRename() }
+                            } else {
+                                Modifier
+                            },
                         )
                         if (credit.isNotBlank()) {
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 credit,
+                                modifier = if (onOpenCredit != null) {
+                                    Modifier.clip(RoundedCornerShape(6.dp)).clickable { onOpenCredit() }
+                                } else {
+                                    Modifier
+                                },
                                 color = DesktopAccent,
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
