@@ -1386,7 +1386,7 @@ private fun PartyHero(
                     ),
             ) {
                 Column(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val content = if (onJam) spotifySession?.joinSessionUrl.orEmpty() else inviteLink
+                    val content = if (onJam) spotifySession.joinSessionUrl.orEmpty() else inviteLink
                     if (content.isNotBlank()) {
                         QrCode(
                             content = content,

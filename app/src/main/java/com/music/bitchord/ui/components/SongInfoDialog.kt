@@ -188,7 +188,7 @@ private fun SongInfoRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (link) Modifier.clickable(onClick = onClick!!) else Modifier)
+            .then(if (onClick != null && value != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = ACTION_HEIGHT)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -2808,7 +2808,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val supplements = YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.map { browseId ->
             async { YtMusicRepository.homeSupplement(browseId) }
         }
-        HomeFetch(core.await(), recent?.await(), supplements.map { it.await() })
+        HomeFetch(core.await(), recent.await(), supplements.map { it.await() })
     }
 
     /**
