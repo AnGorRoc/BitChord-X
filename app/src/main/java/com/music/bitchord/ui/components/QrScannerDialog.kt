@@ -5,19 +5,27 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.graphics.ImageFormat
+import android.graphics.Matrix
+import android.graphics.RectF
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
+import android.media.Image
+import android.media.ImageReader
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.provider.MediaStore
+import android.util.Size
 import android.view.Surface
 import android.view.TextureView
+import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,14 +75,22 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.LuminanceSource
 import com.google.zxing.MultiFormatReader
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.music.bitchord.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Fullscreen or modal QR code scanner for joining Listen Together & Spotify Jam sessions.
@@ -283,22 +299,30 @@ private fun CameraPreview(
     onQrDetected: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
     var cameraDevice by remember { mutableStateOf<CameraDevice?>(null) }
     var captureSession by remember { mutableStateOf<CameraCaptureSession?>(null) }
-    var backgroundThread by remember { mutableStateOf<HandlerThread?>(null) }
+    var imageReader by remember { mutableStateOf<ImageReader?>(null) }
+    var previewSize by remember { mutableStateOf<Size?>(null) }
+    var sensorOrientation by remember { mutableStateOf(90) }
     var backgroundHandler by remember { mutableStateOf<Handler?>(null) }
 
-    var isScanning by remember { mutableStateOf(true) }
+    val isScanning = remember { AtomicBoolean(true) }
+    val isDisposed = remember { AtomicBoolean(false) }
 
     DisposableEffect(Unit) {
         val thread = HandlerThread("CameraBackground").apply { start() }
-        backgroundThread = thread
         backgroundHandler = Handler(thread.looper)
 
         onDispose {
-            captureSession?.close()
-            cameraDevice?.close()
+            isDisposed.set(true)
+            isScanning.set(false)
+            runCatching { captureSession?.close() }
+            runCatching { cameraDevice?.close() }
+            runCatching { imageReader?.close() }
+            captureSession = null
+            cameraDevice = null
+            imageReader = null
             thread.quitSafely()
         }
     }
@@ -309,39 +333,151 @@ private fun CameraPreview(
             TextureView(ctx).apply {
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-                        openCamera(context, this@apply, backgroundHandler) { dev, session ->
-                            cameraDevice = dev
-                            captureSession = session
+                        openCamera(
+                            context = context,
+                            textureView = this@apply,
+                            viewWidth = width,
+                            viewHeight = height,
+                            handler = backgroundHandler,
+                            mainHandler = mainHandler,
+                            isDisposed = isDisposed,
+                            isScanning = isScanning,
+                            onQrDetected = onQrDetected,
+                            onConfigured = { dev, session, reader, chosenSize, orientation ->
+                                cameraDevice = dev
+                                captureSession = session
+                                imageReader = reader
+                                previewSize = chosenSize
+                                sensorOrientation = orientation
+                            }
+                        )
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
+                        previewSize?.let { size ->
+                            configureTransform(this@apply, width, height, size, sensorOrientation, context)
                         }
                     }
 
-                    override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}
                     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true
 
-                    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
-                        if (!isScanning) return
-                        val bitmap = getBitmap(width / 2, height / 2) ?: return
-                        coroutineScope.launch(Dispatchers.Default) {
-                            val result = decodeQrBitmap(bitmap)
-                            if (!result.isNullOrBlank() && isScanning) {
-                                isScanning = false
-                                withContext(Dispatchers.Main) {
-                                    onQrDetected(result)
-                                }
-                            }
-                        }
-                    }
+                    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
                 }
             }
         }
     )
 }
 
+private fun getDisplayRotation(context: Context): Int {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        context.display?.rotation ?: Surface.ROTATION_0
+    } else {
+        @Suppress("DEPRECATION")
+        (context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.defaultDisplay?.rotation
+            ?: Surface.ROTATION_0
+    }
+}
+
+private fun chooseOptimalSize(
+    choices: Array<Size>,
+    viewWidth: Int,
+    viewHeight: Int,
+    sensorOrientation: Int,
+    displayRotation: Int,
+    maxWidth: Int = 1920,
+    maxHeight: Int = 1080,
+): Size {
+    val displayDegrees = when (displayRotation) {
+        Surface.ROTATION_90 -> 90
+        Surface.ROTATION_180 -> 180
+        Surface.ROTATION_270 -> 270
+        else -> 0
+    }
+    val swapped = ((sensorOrientation - displayDegrees + 360) % 180) != 0
+    val targetW = if (swapped) viewHeight else viewWidth
+    val targetH = if (swapped) viewWidth else viewHeight
+    val targetRatio = if (targetH > 0) targetW.toDouble() / targetH.toDouble() else 16.0 / 9.0
+
+    val bounded = choices.filter { it.width <= maxWidth && it.height <= maxHeight }
+    val pool = bounded.ifEmpty { choices.toList() }
+
+    return pool.minWithOrNull(
+        compareBy<Size> { abs((it.width.toDouble() / it.height.toDouble()) - targetRatio) }
+            .thenByDescending { min(it.width, it.height) >= 720 }
+            .thenByDescending { it.width.toLong() * it.height.toLong() }
+    ) ?: choices.first()
+}
+
+private fun configureTransform(
+    textureView: TextureView,
+    viewWidth: Int,
+    viewHeight: Int,
+    previewSize: Size,
+    sensorOrientation: Int,
+    context: Context,
+) {
+    if (viewWidth <= 0 || viewHeight <= 0) return
+
+    val rotation = getDisplayRotation(context)
+    val matrix = Matrix()
+    val viewRect = RectF(0f, 0f, viewWidth.toFloat(), viewHeight.toFloat())
+    val centerX = viewRect.centerX()
+    val centerY = viewRect.centerY()
+
+    if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
+        val bufferRect = RectF(0f, 0f, previewSize.height.toFloat(), previewSize.width.toFloat())
+        bufferRect.offset(centerX - bufferRect.centerX(), centerY - bufferRect.centerY())
+        matrix.setRectToRect(viewRect, bufferRect, Matrix.ScaleToFit.FILL)
+        val scale = max(
+            viewHeight.toFloat() / previewSize.height.toFloat(),
+            viewWidth.toFloat() / previewSize.width.toFloat()
+        )
+        matrix.postScale(scale, scale, centerX, centerY)
+        matrix.postRotate((90 * (rotation - 2)).toFloat(), centerX, centerY)
+    } else {
+        val displayDegrees = if (rotation == Surface.ROTATION_180) 180 else 0
+        val relativeRotation = (sensorOrientation - displayDegrees + 360) % 360
+        val contentWidth: Float
+        val contentHeight: Float
+        if (relativeRotation == 90 || relativeRotation == 270) {
+            contentWidth = previewSize.height.toFloat()
+            contentHeight = previewSize.width.toFloat()
+        } else {
+            contentWidth = previewSize.width.toFloat()
+            contentHeight = previewSize.height.toFloat()
+        }
+
+        val viewRatio = viewWidth.toFloat() / viewHeight.toFloat()
+        val contentRatio = contentWidth / contentHeight
+        val scaleX: Float
+        val scaleY: Float
+        if (contentRatio > viewRatio) {
+            scaleX = contentRatio / viewRatio
+            scaleY = 1f
+        } else {
+            scaleX = 1f
+            scaleY = viewRatio / contentRatio
+        }
+        matrix.setScale(scaleX, scaleY, centerX, centerY)
+        if (rotation == Surface.ROTATION_180) {
+            matrix.postRotate(180f, centerX, centerY)
+        }
+    }
+
+    textureView.setTransform(matrix)
+}
+
 private fun openCamera(
     context: Context,
     textureView: TextureView,
+    viewWidth: Int,
+    viewHeight: Int,
     handler: Handler?,
-    onConfigured: (CameraDevice, CameraCaptureSession) -> Unit
+    mainHandler: Handler,
+    isDisposed: AtomicBoolean,
+    isScanning: AtomicBoolean,
+    onQrDetected: (String) -> Unit,
+    onConfigured: (CameraDevice, CameraCaptureSession, ImageReader, Size, Int) -> Unit,
 ) {
     val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return
     val cameraId = manager.cameraIdList.firstOrNull { id ->
@@ -351,25 +487,143 @@ private fun openCamera(
 
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
 
+    val characteristics = manager.getCameraCharacteristics(cameraId)
+    val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: return
+    val sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+    val displayRotation = getDisplayRotation(context)
+
+    val previewChoices = map.getOutputSizes(SurfaceTexture::class.java) ?: return
+    val previewSize = chooseOptimalSize(
+        choices = previewChoices,
+        viewWidth = viewWidth,
+        viewHeight = viewHeight,
+        sensorOrientation = sensorOrientation,
+        displayRotation = displayRotation,
+        maxWidth = 1920,
+        maxHeight = 1080,
+    )
+
+    val yuvChoices = map.getOutputSizes(ImageFormat.YUV_420_888) ?: previewChoices
+    val analysisSize = chooseOptimalSize(
+        choices = yuvChoices,
+        viewWidth = viewWidth,
+        viewHeight = viewHeight,
+        sensorOrientation = sensorOrientation,
+        displayRotation = displayRotation,
+        maxWidth = 1280,
+        maxHeight = 960,
+    )
+
+    val afModes = characteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+    val afMode = when {
+        afModes?.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE) == true ->
+            CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
+        afModes?.contains(CaptureRequest.CONTROL_AF_MODE_AUTO) == true ->
+            CaptureRequest.CONTROL_AF_MODE_AUTO
+        else -> null
+    }
+
+    mainHandler.post {
+        if (!isDisposed.get()) {
+            configureTransform(textureView, viewWidth, viewHeight, previewSize, sensorOrientation, context)
+        }
+    }
+
     manager.openCamera(cameraId, object : CameraDevice.StateCallback() {
         override fun onOpened(camera: CameraDevice) {
-            val texture = textureView.surfaceTexture ?: return
-            val surface = Surface(texture)
+            if (isDisposed.get()) {
+                camera.close()
+                return
+            }
+            val texture = textureView.surfaceTexture ?: run {
+                camera.close()
+                return
+            }
+            texture.setDefaultBufferSize(previewSize.width, previewSize.height)
+            val previewSurface = Surface(texture)
+
+            val reader = ImageReader.newInstance(
+                analysisSize.width,
+                analysisSize.height,
+                ImageFormat.YUV_420_888,
+                2
+            )
+            val qrReader = createQrReader()
+            var yBuffer = ByteArray(analysisSize.width * analysisSize.height)
+            var lastDecodeMs = 0L
+
+            reader.setOnImageAvailableListener({ imgReader ->
+                val image = runCatching { imgReader.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
+                try {
+                    if (!isScanning.get() || isDisposed.get()) return@setOnImageAvailableListener
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastDecodeMs < 100L) return@setOnImageAvailableListener
+                    lastDecodeMs = now
+
+                    val yBytes = extractYPlane(image, yBuffer)
+                    if (yBytes.size != yBuffer.size) {
+                        yBuffer = yBytes
+                    }
+                    val source = PlanarYUVLuminanceSource(
+                        yBytes,
+                        image.width,
+                        image.height,
+                        0,
+                        0,
+                        image.width,
+                        image.height,
+                        false
+                    )
+                    val decoded = decodeQrFromLuminance(qrReader, source)
+                    if (!decoded.isNullOrBlank() && isScanning.compareAndSet(true, false)) {
+                        mainHandler.post {
+                            if (!isDisposed.get()) {
+                                onQrDetected(decoded)
+                            }
+                        }
+                    }
+                } finally {
+                    image.close()
+                }
+            }, handler)
+
             val builder = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
-                addTarget(surface)
-                set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+                addTarget(previewSurface)
+                addTarget(reader.surface)
+                set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                if (afMode != null) {
+                    set(CaptureRequest.CONTROL_AF_MODE, afMode)
+                }
             }
 
-            camera.createCaptureSession(listOf(surface), object : CameraCaptureSession.StateCallback() {
-                override fun onConfigured(session: CameraCaptureSession) {
-                    runCatching {
-                        session.setRepeatingRequest(builder.build(), null, handler)
-                        onConfigured(camera, session)
+            @Suppress("DEPRECATION")
+            camera.createCaptureSession(
+                listOf(previewSurface, reader.surface),
+                object : CameraCaptureSession.StateCallback() {
+                    override fun onConfigured(session: CameraCaptureSession) {
+                        if (isDisposed.get()) {
+                            runCatching { session.close() }
+                            runCatching { camera.close() }
+                            runCatching { reader.close() }
+                            return
+                        }
+                        runCatching {
+                            session.setRepeatingRequest(builder.build(), null, handler)
+                            onConfigured(camera, session, reader, previewSize, sensorOrientation)
+                        }.onFailure {
+                            runCatching { session.close() }
+                            runCatching { camera.close() }
+                            runCatching { reader.close() }
+                        }
                     }
-                }
 
-                override fun onConfigureFailed(session: CameraCaptureSession) {}
-            }, handler)
+                    override fun onConfigureFailed(session: CameraCaptureSession) {
+                        runCatching { reader.close() }
+                        runCatching { camera.close() }
+                    }
+                },
+                handler
+            )
         }
 
         override fun onDisconnected(camera: CameraDevice) {
@@ -382,15 +636,80 @@ private fun openCamera(
     }, handler)
 }
 
+private fun extractYPlane(image: Image, reuseBuffer: ByteArray): ByteArray {
+    val plane = image.planes[0]
+    val buffer = plane.buffer
+    buffer.rewind()
+    val width = image.width
+    val height = image.height
+    val rowStride = plane.rowStride
+    val requiredSize = width * height
+    val out = if (reuseBuffer.size == requiredSize) reuseBuffer else ByteArray(requiredSize)
+
+    if (rowStride == width) {
+        buffer.get(out, 0, min(requiredSize, buffer.remaining()))
+    } else {
+        var offset = 0
+        for (row in 0 until height) {
+            val rowStart = row * rowStride
+            if (rowStart >= buffer.limit()) break
+            buffer.position(rowStart)
+            val toRead = min(width, buffer.remaining())
+            buffer.get(out, offset, toRead)
+            offset += width
+        }
+    }
+    return out
+}
+
+private fun createQrReader(): MultiFormatReader {
+    return MultiFormatReader().apply {
+        setHints(
+            mapOf(
+                DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+                DecodeHintType.TRY_HARDER to true,
+            )
+        )
+    }
+}
+
+private fun decodeQrFromLuminance(reader: MultiFormatReader, source: LuminanceSource): String? {
+    val normal = runCatching {
+        reader.decodeWithState(BinaryBitmap(HybridBinarizer(source))).text
+    }.getOrNull()
+    reader.reset()
+    if (!normal.isNullOrBlank()) return normal
+
+    val inverted = runCatching {
+        reader.decodeWithState(BinaryBitmap(HybridBinarizer(source.invert()))).text
+    }.getOrNull()
+    reader.reset()
+    return inverted
+}
+
 private fun decodeQrBitmap(bitmap: Bitmap): String? {
     return runCatching {
-        val width = bitmap.width
-        val height = bitmap.height
+        val maxDim = max(bitmap.width, bitmap.height)
+        val targetBitmap = if (maxDim > 1600) {
+            val scale = 1600f / maxDim.toFloat()
+            Bitmap.createScaledBitmap(
+                bitmap,
+                max(1, (bitmap.width * scale).toInt()),
+                max(1, (bitmap.height * scale).toInt()),
+                true
+            )
+        } else {
+            bitmap
+        }
+        val width = targetBitmap.width
+        val height = targetBitmap.height
         val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        targetBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        if (targetBitmap !== bitmap) {
+            targetBitmap.recycle()
+        }
         val source = RGBLuminanceSource(width, height, pixels)
-        val binaryBitmap = BinaryBitmap(HybridBinarizer(source))
-        MultiFormatReader().decodeWithState(binaryBitmap).text
+        decodeQrFromLuminance(createQrReader(), source)
     }.getOrNull()
 }
 
