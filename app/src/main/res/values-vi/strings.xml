@@ -2038,4 +2038,24 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="player_controls_layout_standard">Tiêu chuẩn</string>
     <string name="player_controls_style_header">Kiểu</string>
     <string name="song_removed_from_playlist">Đã xóa khỏi playlist</string>
+    <string name="device_likes_import_action">Nhập vào YouTube Music</string>
+    <string name="device_likes_title">Mang theo các bài hát đã thích</string>
+    <string name="device_likes_desc">Những bài hát này đã được thích trên thiết bị này. Hãy nhập để chúng cũng được thích trên tài khoản YouTube Music của bạn.</string>
+    <string name="device_likes_stat_songs">Bài hát: %1$d</string>
+    <string name="device_likes_stat_already">Đã thích trước đó: %1$d</string>
+    <string name="device_likes_start">Nhập %1$d bài hát</string>
+    <string name="device_likes_nothing">Tất cả bài hát ở đây đều đã được thích trên tài khoản của bạn.</string>
+    <string name="device_likes_close">Đóng</string>
+    <string name="device_likes_running_title">Đang nhập bài hát đã thích</string>
+    <string name="device_likes_running_desc">Các lượt thích được thêm từng bài một để tuân thủ giới hạn của YouTube. Bạn có thể đóng cửa sổ này và quá trình vẫn tiếp tục.</string>
+    <string name="device_likes_throttled">Tạm nghỉ ngắn để tuân thủ giới hạn của YouTube…</string>
+    <string name="device_likes_background">Tiếp tục chạy nền</string>
+    <string name="device_likes_stop">Dừng</string>
+    <string name="device_likes_done_title">Đã nhập bài hát đã thích</string>
+    <string name="device_likes_done_desc">%1$d bài hát hiện đã được thích trên YouTube Music.</string>
+    <string name="device_likes_failed_title">Đã tạm dừng nhập</string>
+    <string name="device_likes_failed_rate">YouTube yêu cầu giảm tốc độ. Đã nhập %1$d trên %2$d bài hát. Hãy thử lại sau vài phút để tiếp tục.</string>
+    <string name="device_likes_failed_network">Không có kết nối. Đã nhập %1$d trên %2$d bài hát. Hãy thử lại để tiếp tục.</string>
+    <string name="device_likes_failed_other">Đã xảy ra lỗi. Đã nhập %1$d trên %2$d bài hát.</string>
+    <string name="device_likes_retry">Thử lại</string>
 </resources>

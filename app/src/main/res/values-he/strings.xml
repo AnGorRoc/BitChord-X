@@ -2122,4 +2122,24 @@
     <string name="player_controls_layout_standard">רגיל</string>
     <string name="player_controls_style_header">סגנון</string>
     <string name="song_removed_from_playlist">הוסר מהפלייליסט</string>
+    <string name="device_likes_import_action">ייבא אל YouTube Music</string>
+    <string name="device_likes_title">הבא את הלייקים שלך איתך</string>
+    <string name="device_likes_desc">שירים אלה סומנו בלייק במכשיר זה. ייבא אותם כדי שיופיעו בלייקים גם בחשבון YouTube Music שלך.</string>
+    <string name="device_likes_stat_songs">שירים: %1$d</string>
+    <string name="device_likes_stat_already">כבר בלייקים: %1$d</string>
+    <string name="device_likes_start">ייבא %1$d שירים</string>
+    <string name="device_likes_nothing">כל השירים כאן כבר סומנו בלייק בחשבונך.</string>
+    <string name="device_likes_close">סגור</string>
+    <string name="device_likes_running_title">מייבא את הלייקים שלך</string>
+    <string name="device_likes_running_desc">הלייקים נוספים אחד-אחד כדי לעמוד במגבלות YouTube. אפשר לסגור חלון זה והייבוא יימשך.</string>
+    <string name="device_likes_throttled">הפסקה קצרה כדי לעמוד במגבלות YouTube…</string>
+    <string name="device_likes_background">המשך ברקע</string>
+    <string name="device_likes_stop">עצור</string>
+    <string name="device_likes_done_title">הלייקים יובאו</string>
+    <string name="device_likes_done_desc">%1$d שירים מסומנים כעת בלייק ב-YouTube Music.</string>
+    <string name="device_likes_failed_title">הייבוא הושהה</string>
+    <string name="device_likes_failed_rate">YouTube ביקש להאט. %1$d מתוך %2$d יובאו עד כה. נסה שוב בעוד מספר דקות כדי להמשיך.</string>
+    <string name="device_likes_failed_network">אין חיבור. %1$d מתוך %2$d יובאו עד כה. נסה שוב כדי להמשיך.</string>
+    <string name="device_likes_failed_other">משהו השתבש. %1$d מתוך %2$d יובאו עד כה.</string>
+    <string name="device_likes_retry">נסה שוב</string>
 </resources>

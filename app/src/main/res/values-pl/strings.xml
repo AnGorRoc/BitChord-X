@@ -2162,4 +2162,24 @@
     <string name="player_controls_layout_standard">Standardowy</string>
     <string name="player_controls_style_header">Styl</string>
     <string name="song_removed_from_playlist">Usunięto z playlisty</string>
+    <string name="device_likes_import_action">Importuj do YouTube Music</string>
+    <string name="device_likes_title">Zabierz swoje polubienia ze sobą</string>
+    <string name="device_likes_desc">Te utwory zostały polubione na tym urządzeniu. Zaimportuj je, aby były polubione także na Twoim koncie YouTube Music.</string>
+    <string name="device_likes_stat_songs">Utwory: %1$d</string>
+    <string name="device_likes_stat_already">Już polubione: %1$d</string>
+    <string name="device_likes_start">Importuj %1$d utworów</string>
+    <string name="device_likes_nothing">Wszystkie te utwory są już polubione na Twoim koncie.</string>
+    <string name="device_likes_close">Zamknij</string>
+    <string name="device_likes_running_title">Importowanie polubień</string>
+    <string name="device_likes_running_desc">Polubienia są dodawane pojedynczo, aby zachować limity YouTube. Możesz zamknąć to okno, a import będzie trwać dalej.</string>
+    <string name="device_likes_throttled">Krótka przerwa, aby zachować limity YouTube…</string>
+    <string name="device_likes_background">Kontynuuj w tle</string>
+    <string name="device_likes_stop">Zatrzymaj</string>
+    <string name="device_likes_done_title">Zaimportowano polubienia</string>
+    <string name="device_likes_done_desc">%1$d utworów jest teraz polubionych w YouTube Music.</string>
+    <string name="device_likes_failed_title">Import wstrzymany</string>
+    <string name="device_likes_failed_rate">YouTube poprosił o zwolnienie tempa. Dotychczas polubiono %1$d z %2$d. Spróbuj ponownie za kilka minut, aby kontynuować.</string>
+    <string name="device_likes_failed_network">Brak połączenia. Dotychczas polubiono %1$d z %2$d. Spróbuj ponownie, aby kontynuować.</string>
+    <string name="device_likes_failed_other">Coś poszło nie tak. Dotychczas polubiono %1$d z %2$d.</string>
+    <string name="device_likes_retry">Spróbuj ponownie</string>
 </resources>

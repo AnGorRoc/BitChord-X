@@ -1476,7 +1476,6 @@
     <string name="spotify_sync_unmatched_view">Übersprungene anzeigen (%1$d)</string>
     <string name="spotify_sync_unmatched_title">Übersprungene Titel</string>
     <string name="spotify_sync_unmatched_hint">Diese Titel konnten auf YouTube Music nicht gefunden werden:</string>
-    <!-- Spotify Import & Sing Mode -->
     <string name="spotify_import_intro_title">Playlist importieren</string>
     <string name="spotify_import_intro_desc">Hol dir eine Playlist aus:</string>
     <string name="spotify_import_target_local_title">Auf diesem Gerät</string>
@@ -2046,30 +2045,6 @@
 
 
 
-    <string name="sing">Singen</string>
-    <string name="sing_duet_note">In der Mitte bleiben die Backing-Vocals erhalten, während die Hauptstimme zurücktritt – diese Mitte ist der Duett-Mix.</string>
-    <string name="sing_full_vocals">Volle Vocals</string>
-    <string name="sing_level_percent">Gesang bei %1$d%%</string>
-    <string name="sing_method_band">Band</string>
-    <string name="sing_method_gate">Smart</string>
-    <string name="sing_method_gate_note">Dasselbe Band, als echter Bandpass neu aufgebaut, mit einem Stimmdetektor, der Instrumentals in Ruhe lässt, und seitlichem Ausgleich, der die entfernte Energie ersetzt.</string>
-    <string name="sing_method_original">Klassisch</string>
-    <string name="sing_no_vocals">Keine Vocals</string>
-    <string name="sing_subtitle">Hauptstimme leiser stellen und über den Titel singen</string>
-    <string name="sing_title">Singen</string>
-    <string name="sing_turn_off">Ausschalten</string>
-    <string name="sing_method_original_note">Der einfache Mittenausschnitt der ersten Version. Am schnellsten und saubersten bei alten Aufnahmen; entfernt bei modernen Tracks auch Kick und Snare mit dem Gesang.</string>
-    <string name="sing_method_band_note">Schneidet nur 150 Hz bis 10 kHz ab und lässt Drums durch. Hinterlässt eine leichte Ausdünnung durch die Phasenüberblendung.</string>
-    <!-- Spotify Import & Sing Mode -->
-    <string name="sing_preset_karaoke">Karaoke</string>
-    <string name="sing_preset_duet">Duett</string>
-    <string name="sing_preset_original">Original</string>
-    <string name="sing_mode_original">Original-Gesang</string>
-    <string name="sing_mode_duet">Duett (50%)</string>
-    <string name="sing_mode_karaoke">Karaoke (0%)</string>
-    <string name="sing_status_duet">Duett (50%)</string>
-    <string name="sing_status_karaoke">Karaoke</string>
-    <string name="sing_engine_title">Akustik-Engine</string>
 
     <!-- Spotify Onboarding -->
 
@@ -2231,4 +2206,24 @@
     <string name="player_controls_layout_standard">Standard</string>
     <string name="player_controls_style_header">Stil</string>
     <string name="song_removed_from_playlist">Aus der Playlist entfernt</string>
+    <string name="device_likes_import_action">In YouTube Music importieren</string>
+    <string name="device_likes_title">Nimm deine Likes mit</string>
+    <string name="device_likes_desc">Diese Songs wurden auf diesem Gerät gelikt. Importiere sie, damit sie auch in deinem YouTube Music-Konto gelikt sind.</string>
+    <string name="device_likes_stat_songs">Songs: %1$d</string>
+    <string name="device_likes_stat_already">Bereits gelikt: %1$d</string>
+    <string name="device_likes_start">%1$d Songs importieren</string>
+    <string name="device_likes_nothing">Alle diese Songs sind bereits in deinem Konto gelikt.</string>
+    <string name="device_likes_close">Schließen</string>
+    <string name="device_likes_running_title">Likes werden importiert</string>
+    <string name="device_likes_running_desc">Likes werden einzeln übertragen, um die Limits von YouTube einzuhalten. Du kannst dies schließen, es läuft im Hintergrund weiter.</string>
+    <string name="device_likes_throttled">Kurze Pause, um die Limits von YouTube einzuhalten…</string>
+    <string name="device_likes_background">Im Hintergrund fortsetzen</string>
+    <string name="device_likes_stop">Stoppen</string>
+    <string name="device_likes_done_title">Likes importiert</string>
+    <string name="device_likes_done_desc">%1$d Songs sind jetzt auf YouTube Music gelikt.</string>
+    <string name="device_likes_failed_title">Import pausiert</string>
+    <string name="device_likes_failed_rate">YouTube hat um eine Pause gebeten. Bisher %1$d von %2$d gelikt. Versuche es in ein paar Minuten erneut, um fortzufahren.</string>
+    <string name="device_likes_failed_network">Keine Verbindung. Bisher %1$d von %2$d gelikt. Versuche es erneut, um fortzufahren.</string>
+    <string name="device_likes_failed_other">Etwas ist schiefgelaufen. Bisher %1$d von %2$d gelikt.</string>
+    <string name="device_likes_retry">Erneut versuchen</string>
 </resources>

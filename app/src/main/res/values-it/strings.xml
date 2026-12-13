@@ -2055,4 +2055,24 @@
     <string name="player_controls_layout_standard">Standard</string>
     <string name="player_controls_style_header">Stile</string>
     <string name="song_removed_from_playlist">Rimosso dalla playlist</string>
+    <string name="device_likes_import_action">Importa in YouTube Music</string>
+    <string name="device_likes_title">Porta con te i tuoi Mi piace</string>
+    <string name="device_likes_desc">Questi brani hanno ricevuto Mi piace su questo dispositivo. Importali per aggiungerli anche al tuo account YouTube Music.</string>
+    <string name="device_likes_stat_songs">Brani: %1$d</string>
+    <string name="device_likes_stat_already">Già nei Mi piace: %1$d</string>
+    <string name="device_likes_start">Importa %1$d brani</string>
+    <string name="device_likes_nothing">Tutti questi brani sono già nei Mi piace del tuo account.</string>
+    <string name="device_likes_close">Chiudi</string>
+    <string name="device_likes_running_title">Importazione dei Mi piace</string>
+    <string name="device_likes_running_desc">I Mi piace vengono aggiunti uno alla volta per rispettare i limiti di YouTube. Puoi chiudere questa finestra, continuerà in autonomia.</string>
+    <string name="device_likes_throttled">Breve pausa per rispettare i limiti di YouTube…</string>
+    <string name="device_likes_background">Continua in background</string>
+    <string name="device_likes_stop">Interrompi</string>
+    <string name="device_likes_done_title">Mi piace importati</string>
+    <string name="device_likes_done_desc">%1$d brani sono ora nei Mi piace su YouTube Music.</string>
+    <string name="device_likes_failed_title">Importazione in pausa</string>
+    <string name="device_likes_failed_rate">YouTube ha chiesto di rallentare. %1$d su %2$d importati finora. Riprova tra qualche minuto per continuare.</string>
+    <string name="device_likes_failed_network">Nessuna connessione. %1$d su %2$d importati finora. Riprova per continuare.</string>
+    <string name="device_likes_failed_other">Qualcosa è andato storto. %1$d su %2$d importati finora.</string>
+    <string name="device_likes_retry">Riprova</string>
 </resources>

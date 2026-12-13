@@ -2116,4 +2116,24 @@
     <string name="player_controls_layout_standard">मानक</string>
     <string name="player_controls_style_header">शैली</string>
     <string name="song_removed_from_playlist">प्लेलिस्ट से हटाया गया</string>
+    <string name="device_likes_import_action">YouTube Music में आयात करें</string>
+    <string name="device_likes_title">अपने लाइक साथ लाएं</string>
+    <string name="device_likes_desc">ये गाने इस डिवाइस पर लाइक किए गए थे। इन्हें अपने YouTube Music खाते में भी लाइक करने के लिए आयात करें।</string>
+    <string name="device_likes_stat_songs">गाने: %1$d</string>
+    <string name="device_likes_stat_already">पहले से लाइक: %1$d</string>
+    <string name="device_likes_start">%1$d गाने आयात करें</string>
+    <string name="device_likes_nothing">यहाँ के सभी गाने आपके खाते में पहले से लाइक हैं।</string>
+    <string name="device_likes_close">बंद करें</string>
+    <string name="device_likes_running_title">आपके लाइक आयात किए जा रहे हैं</string>
+    <string name="device_likes_running_desc">YouTube की सीमाओं के भीतर रहने के लिए लाइक एक-एक करके जोड़े जाते हैं। आप इसे बंद कर सकते हैं, यह चलता रहेगा।</string>
+    <string name="device_likes_throttled">YouTube की सीमाओं के भीतर रहने के लिए छोटा विराम…</string>
+    <string name="device_likes_background">बैकग्राउंड में जारी रखें</string>
+    <string name="device_likes_stop">रोकें</string>
+    <string name="device_likes_done_title">लाइक आयात हो गए</string>
+    <string name="device_likes_done_desc">अब YouTube Music पर %1$d गाने लाइक हैं।</string>
+    <string name="device_likes_failed_title">आयात रुका हुआ है</string>
+    <string name="device_likes_failed_rate">YouTube ने धीमा करने को कहा। अब तक %2$d में से %1$d लाइक हुए। जारी रखने के लिए कुछ मिनटों में फिर कोशिश करें।</string>
+    <string name="device_likes_failed_network">कोई कनेक्शन नहीं। अब तक %2$d में से %1$d लाइक हुए। जारी रखने के लिए फिर कोशिश करें।</string>
+    <string name="device_likes_failed_other">कुछ गलत हो गया। अब तक %2$d में से %1$d लाइक हुए।</string>
+    <string name="device_likes_retry">फिर कोशिश करें</string>
 </resources>

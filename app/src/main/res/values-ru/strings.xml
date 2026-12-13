@@ -2151,4 +2151,24 @@
     <string name="player_controls_layout_standard">Стандартный</string>
     <string name="player_controls_style_header">Стиль</string>
     <string name="song_removed_from_playlist">Удалено из плейлиста</string>
+    <string name="device_likes_import_action">Импортировать в YouTube Music</string>
+    <string name="device_likes_title">Перенесите свои лайки</string>
+    <string name="device_likes_desc">Эти треки были отмечены как понравившиеся на этом устройстве. Импортируйте их, чтобы они также появились в вашем аккаунте YouTube Music.</string>
+    <string name="device_likes_stat_songs">Треки: %1$d</string>
+    <string name="device_likes_stat_already">Уже нравятся: %1$d</string>
+    <string name="device_likes_start">Импортировать %1$d треков</string>
+    <string name="device_likes_nothing">Все эти треки уже отмечены как понравившиеся в вашем аккаунте.</string>
+    <string name="device_likes_close">Закрыть</string>
+    <string name="device_likes_running_title">Импорт лайков</string>
+    <string name="device_likes_running_desc">Лайки добавляются по одному, чтобы не превышать ограничения YouTube. Окно можно закрыть — процесс продолжится.</string>
+    <string name="device_likes_throttled">Короткая пауза, чтобы не превысить ограничения YouTube…</string>
+    <string name="device_likes_background">Продолжить в фоне</string>
+    <string name="device_likes_stop">Остановить</string>
+    <string name="device_likes_done_title">Лайки импортированы</string>
+    <string name="device_likes_done_desc">%1$d треков теперь отмечены как понравившиеся в YouTube Music.</string>
+    <string name="device_likes_failed_title">Импорт приостановлен</string>
+    <string name="device_likes_failed_rate">YouTube попросил снизить частоту запросов. Пока добавлено %1$d из %2$d. Повторите попытку через несколько минут.</string>
+    <string name="device_likes_failed_network">Нет подключения. Пока добавлено %1$d из %2$d. Повторите попытку, чтобы продолжить.</string>
+    <string name="device_likes_failed_other">Что-то пошло не так. Пока добавлено %1$d из %2$d.</string>
+    <string name="device_likes_retry">Повторить</string>
 </resources>

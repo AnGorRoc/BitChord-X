@@ -2121,4 +2121,24 @@
     <string name="player_controls_layout_standard">Padrão</string>
     <string name="player_controls_style_header">Estilo</string>
     <string name="song_removed_from_playlist">Removida da playlist</string>
+    <string name="device_likes_import_action">Importar para o YouTube Music</string>
+    <string name="device_likes_title">Leve suas curtidas com você</string>
+    <string name="device_likes_desc">Estas músicas foram curtidas neste dispositivo. Importe-as para curti-las também na sua conta do YouTube Music.</string>
+    <string name="device_likes_stat_songs">Músicas: %1$d</string>
+    <string name="device_likes_stat_already">Já curtidas: %1$d</string>
+    <string name="device_likes_start">Importar %1$d músicas</string>
+    <string name="device_likes_nothing">Todas estas músicas já estão curtidas na sua conta.</string>
+    <string name="device_likes_close">Fechar</string>
+    <string name="device_likes_running_title">Importando suas curtidas</string>
+    <string name="device_likes_running_desc">As curtidas são enviadas uma por vez para respeitar os limites do YouTube. Você pode fechar isto e continuar usando o app.</string>
+    <string name="device_likes_throttled">Pausa rápida para respeitar os limites do YouTube…</string>
+    <string name="device_likes_background">Continuar em segundo plano</string>
+    <string name="device_likes_stop">Parar</string>
+    <string name="device_likes_done_title">Curtidas importadas</string>
+    <string name="device_likes_done_desc">%1$d músicas agora estão curtidas no YouTube Music.</string>
+    <string name="device_likes_failed_title">Importação pausada</string>
+    <string name="device_likes_failed_rate">O YouTube pediu para ir mais devagar. %1$d de %2$d curtidas até agora. Tente novamente em alguns minutos para continuar.</string>
+    <string name="device_likes_failed_network">Sem conexão. %1$d de %2$d curtidas até agora. Tente novamente para continuar.</string>
+    <string name="device_likes_failed_other">Algo deu errado. %1$d de %2$d curtidas até agora.</string>
+    <string name="device_likes_retry">Tentar novamente</string>
 </resources>

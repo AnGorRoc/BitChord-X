@@ -2098,4 +2098,24 @@
     <string name="player_controls_layout_standard">มาตรฐาน</string>
     <string name="player_controls_style_header">สไตล์</string>
     <string name="song_removed_from_playlist">นำออกจากเพลย์ลิสต์แล้ว</string>
+    <string name="device_likes_import_action">นำเข้าสู่ YouTube Music</string>
+    <string name="device_likes_title">นำเพลงที่ถูกใจของคุณไปด้วย</string>
+    <string name="device_likes_desc">เพลงเหล่านี้ถูกกดถูกใจบนอุปกรณ์นี้ นำเข้าเพื่อให้ถูกใจในบัญชี YouTube Music ของคุณด้วย</string>
+    <string name="device_likes_stat_songs">เพลง: %1$d</string>
+    <string name="device_likes_stat_already">ถูกใจแล้ว: %1$d</string>
+    <string name="device_likes_start">นำเข้า %1$d เพลง</string>
+    <string name="device_likes_nothing">ทุกเพลงที่นี่ถูกใจในบัญชีของคุณแล้ว</string>
+    <string name="device_likes_close">ปิด</string>
+    <string name="device_likes_running_title">กำลังนำเข้าเพลงที่ถูกใจ</string>
+    <string name="device_likes_running_desc">กำลังเพิ่มทีละเพลงเพื่อให้เป็นไปตามขีดจำกัดของ YouTube คุณสามารถปิดหน้านี้ได้และระบบจะทำงานต่อ</string>
+    <string name="device_likes_throttled">พักสักครู่เพื่อให้เป็นไปตามขีดจำกัดของ YouTube…</string>
+    <string name="device_likes_background">ทำต่อในพื้นหลัง</string>
+    <string name="device_likes_stop">หยุด</string>
+    <string name="device_likes_done_title">นำเข้าเพลงที่ถูกใจแล้ว</string>
+    <string name="device_likes_done_desc">ถูกใจ %1$d เพลงบน YouTube Music แล้ว</string>
+    <string name="device_likes_failed_title">หยุดการนำเข้าชั่วคราว</string>
+    <string name="device_likes_failed_rate">YouTube ขอให้ชะลอความเร็ว ดำเนินการแล้ว %1$d จาก %2$d เพลง ลองอีกครั้งในอีกสักครู่เพื่อทำต่อ</string>
+    <string name="device_likes_failed_network">ไม่มีการเชื่อมต่อ ดำเนินการแล้ว %1$d จาก %2$d เพลง ลองอีกครั้งเพื่อทำต่อ</string>
+    <string name="device_likes_failed_other">เกิดข้อผิดพลาด ดำเนินการแล้ว %1$d จาก %2$d เพลง</string>
+    <string name="device_likes_retry">ลองอีกครั้ง</string>
 </resources>

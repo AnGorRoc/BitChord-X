@@ -2073,4 +2073,24 @@
     <string name="player_controls_layout_standard">Standart</string>
     <string name="player_controls_style_header">Stil</string>
     <string name="song_removed_from_playlist">Çalma listesinden kaldırıldı</string>
+    <string name="device_likes_import_action">YouTube Music\'e aktar</string>
+    <string name="device_likes_title">Beğenilerini yanında getir</string>
+    <string name="device_likes_desc">Bu şarkılar bu cihazda beğenildi. YouTube Music hesabında da beğenilmeleri için onları aktar.</string>
+    <string name="device_likes_stat_songs">Şarkılar: %1$d</string>
+    <string name="device_likes_stat_already">Zaten beğenilen: %1$d</string>
+    <string name="device_likes_start">%1$d şarkıyı aktar</string>
+    <string name="device_likes_nothing">Buradaki tüm şarkılar hesabında zaten beğenilmiş.</string>
+    <string name="device_likes_close">Kapat</string>
+    <string name="device_likes_running_title">Beğenilerin aktarılıyor</string>
+    <string name="device_likes_running_desc">YouTube sınırları içinde kalmak için beğeniler tek tek eklenir. Bunu kapatabilirsin, işlem devam eder.</string>
+    <string name="device_likes_throttled">YouTube sınırları içinde kalmak için kısa bir ara…</string>
+    <string name="device_likes_background">Arka planda devam et</string>
+    <string name="device_likes_stop">Durdur</string>
+    <string name="device_likes_done_title">Beğeniler aktarıldı</string>
+    <string name="device_likes_done_desc">%1$d şarkı artık YouTube Music\'te beğenildi.</string>
+    <string name="device_likes_failed_title">Aktarım duraklatıldı</string>
+    <string name="device_likes_failed_rate">YouTube yavaşlamamızı istedi. Şimdiye kadar %2$d şarkıdan %1$d tanesi aktarıldı. Devam etmek için birkaç dakika sonra tekrar dene.</string>
+    <string name="device_likes_failed_network">Bağlantı yok. Şimdiye kadar %2$d şarkıdan %1$d tanesi aktarıldı. Devam etmek için tekrar dene.</string>
+    <string name="device_likes_failed_other">Bir şeyler ters gitti. Şimdiye kadar %2$d şarkıdan %1$d tanesi aktarıldı.</string>
+    <string name="device_likes_retry">Tekrar dene</string>
 </resources>

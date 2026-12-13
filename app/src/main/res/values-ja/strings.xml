@@ -2093,4 +2093,24 @@
     <string name="player_controls_layout_standard">標準</string>
     <string name="player_controls_style_header">スタイル</string>
     <string name="song_removed_from_playlist">プレイリストから削除しました</string>
+    <string name="device_likes_import_action">YouTube Music にインポート</string>
+    <string name="device_likes_title">高評価を引き継ぐ</string>
+    <string name="device_likes_desc">この端末で高評価した曲です。インポートすると YouTube Music アカウントでも高評価されます。</string>
+    <string name="device_likes_stat_songs">曲数: %1$d</string>
+    <string name="device_likes_stat_already">高評価済み: %1$d</string>
+    <string name="device_likes_start">%1$d 曲をインポート</string>
+    <string name="device_likes_nothing">ここの曲はすべてアカウントで高評価済みです。</string>
+    <string name="device_likes_close">閉じる</string>
+    <string name="device_likes_running_title">高評価をインポート中</string>
+    <string name="device_likes_running_desc">YouTube の制限内に収めるため 1 曲ずつ追加しています。閉じても処理は続きます。</string>
+    <string name="device_likes_throttled">YouTube の制限内に収めるため小休止中…</string>
+    <string name="device_likes_background">バックグラウンドで続ける</string>
+    <string name="device_likes_stop">停止</string>
+    <string name="device_likes_done_title">高評価をインポートしました</string>
+    <string name="device_likes_done_desc">%1$d 曲が YouTube Music で高評価されました。</string>
+    <string name="device_likes_failed_title">インポートを一時停止しました</string>
+    <string name="device_likes_failed_rate">YouTube から待機を求められました。現在 %2$d 曲中 %1$d 曲完了。数分後に再試行してください。</string>
+    <string name="device_likes_failed_network">接続がありません。現在 %2$d 曲中 %1$d 曲完了。再試行して続行してください。</string>
+    <string name="device_likes_failed_other">問題が発生しました。現在 %2$d 曲中 %1$d 曲完了。</string>
+    <string name="device_likes_retry">再試行</string>
 </resources>

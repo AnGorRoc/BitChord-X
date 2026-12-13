@@ -2092,4 +2092,24 @@
     <string name="player_controls_layout_standard">Standar</string>
     <string name="player_controls_style_header">Gaya</string>
     <string name="song_removed_from_playlist">Dihapus dari playlist</string>
+    <string name="device_likes_import_action">Impor ke YouTube Music</string>
+    <string name="device_likes_title">Bawa lagu yang Anda sukai</string>
+    <string name="device_likes_desc">Lagu-lagu ini disukai di perangkat ini. Impor agar juga disukai di akun YouTube Music Anda.</string>
+    <string name="device_likes_stat_songs">Lagu: %1$d</string>
+    <string name="device_likes_stat_already">Sudah disukai: %1$d</string>
+    <string name="device_likes_start">Impor %1$d lagu</string>
+    <string name="device_likes_nothing">Semua lagu di sini sudah disukai di akun Anda.</string>
+    <string name="device_likes_close">Tutup</string>
+    <string name="device_likes_running_title">Mengimpor lagu yang disukai</string>
+    <string name="device_likes_running_desc">Suka dikirim satu per satu agar tetap dalam batas YouTube. Anda dapat menutup ini dan prosesnya tetap berjalan.</string>
+    <string name="device_likes_throttled">Jeda singkat agar tetap dalam batas YouTube…</string>
+    <string name="device_likes_background">Lanjutkan di latar belakang</string>
+    <string name="device_likes_stop">Hentikan</string>
+    <string name="device_likes_done_title">Lagu yang disukai diimpor</string>
+    <string name="device_likes_done_desc">%1$d lagu kini disukai di YouTube Music.</string>
+    <string name="device_likes_failed_title">Impor dijeda</string>
+    <string name="device_likes_failed_rate">YouTube meminta untuk melambat. %1$d dari %2$d disukai sejauh ini. Coba lagi dalam beberapa menit untuk melanjutkan.</string>
+    <string name="device_likes_failed_network">Tidak ada koneksi. %1$d dari %2$d disukai sejauh ini. Coba lagi untuk melanjutkan.</string>
+    <string name="device_likes_failed_other">Terjadi kesalahan. %1$d dari %2$d disukai sejauh ini.</string>
+    <string name="device_likes_retry">Coba lagi</string>
 </resources>

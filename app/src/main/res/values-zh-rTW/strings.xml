@@ -2092,4 +2092,24 @@
     <string name="player_controls_layout_standard">標準</string>
     <string name="player_controls_style_header">樣式</string>
     <string name="song_removed_from_playlist">已從播放清單中移除</string>
+    <string name="device_likes_import_action">匯入至 YouTube Music</string>
+    <string name="device_likes_title">同步你喜歡的歌曲</string>
+    <string name="device_likes_desc">這些歌曲是在此裝置上喜歡的。匯入它們即可同步到你的 YouTube Music 帳號。</string>
+    <string name="device_likes_stat_songs">歌曲數：%1$d</string>
+    <string name="device_likes_stat_already">已喜歡：%1$d</string>
+    <string name="device_likes_start">匯入 %1$d 首歌曲</string>
+    <string name="device_likes_nothing">這裡的所有歌曲都已經在你的帳號中喜歡過了。</string>
+    <string name="device_likes_close">關閉</string>
+    <string name="device_likes_running_title">正在匯入喜歡的歌曲</string>
+    <string name="device_likes_running_desc">為遵守 YouTube 限制，歌曲會逐首加入。你可以關閉此視窗，匯入會繼續進行。</string>
+    <string name="device_likes_throttled">稍作暫停以遵守 YouTube 限制…</string>
+    <string name="device_likes_background">在背景繼續</string>
+    <string name="device_likes_stop">停止</string>
+    <string name="device_likes_done_title">已匯入喜歡的歌曲</string>
+    <string name="device_likes_done_desc">現已在 YouTube Music 中喜歡 %1$d 首歌曲。</string>
+    <string name="device_likes_failed_title">匯入已暫停</string>
+    <string name="device_likes_failed_rate">YouTube 要求放慢速度。目前已匯入 %1$d / %2$d。請幾分鐘後再試以繼續。</string>
+    <string name="device_likes_failed_network">沒有網路連線。目前已匯入 %1$d / %2$d。請重試以繼續。</string>
+    <string name="device_likes_failed_other">發生錯誤。目前已匯入 %1$d / %2$d。</string>
+    <string name="device_likes_retry">重試</string>
 </resources>

@@ -2117,4 +2117,24 @@
     <string name="player_controls_layout_standard">Standard</string>
     <string name="player_controls_style_header">Style</string>
     <string name="song_removed_from_playlist">Retiré de la playlist</string>
+    <string name="device_likes_import_action">Importer vers YouTube Music</string>
+    <string name="device_likes_title">Emportez vos titres aimés</string>
+    <string name="device_likes_desc">Ces titres ont été aimés sur cet appareil. Importez-les pour les aimer aussi sur votre compte YouTube Music.</string>
+    <string name="device_likes_stat_songs">Titres : %1$d</string>
+    <string name="device_likes_stat_already">Déjà aimés : %1$d</string>
+    <string name="device_likes_start">Importer %1$d titres</string>
+    <string name="device_likes_nothing">Tous ces titres sont déjà aimés sur votre compte.</string>
+    <string name="device_likes_close">Fermer</string>
+    <string name="device_likes_running_title">Importation de vos titres aimés</string>
+    <string name="device_likes_running_desc">Les titres sont ajoutés un par un pour respecter les limites de YouTube. Vous pouvez fermer cette fenêtre, cela continue.</string>
+    <string name="device_likes_throttled">Courte pause pour respecter les limites de YouTube…</string>
+    <string name="device_likes_background">Continuer en arrière-plan</string>
+    <string name="device_likes_stop">Arrêter</string>
+    <string name="device_likes_done_title">Titres aimés importés</string>
+    <string name="device_likes_done_desc">%1$d titres sont maintenant aimés sur YouTube Music.</string>
+    <string name="device_likes_failed_title">Importation en pause</string>
+    <string name="device_likes_failed_rate">YouTube a demandé de ralentir. %1$d sur %2$d importés jusqu\'ici. Réessayez dans quelques minutes pour continuer.</string>
+    <string name="device_likes_failed_network">Aucune connexion. %1$d sur %2$d importés jusqu\'ici. Réessayez pour continuer.</string>
+    <string name="device_likes_failed_other">Un problème est survenu. %1$d sur %2$d importés jusqu\'ici.</string>
+    <string name="device_likes_retry">Réessayer</string>
 </resources>
