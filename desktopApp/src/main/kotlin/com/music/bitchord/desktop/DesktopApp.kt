@@ -2445,7 +2445,7 @@ fun BitChordDesktopApp() {
     val inParty = partyState.inParty
     // The Automix models are downloaded on first use, both when it is switched on and at launch.
     LaunchedEffect(automix) {
-        if (automix) DesktopAutomixModels.ensureDownloaded()
+        if (automix) DesktopAutomixModels.ensureDownloaded() else DesktopAutomixModels.cancel()
     }
     LaunchedEffect(automix, automixOnSkip, automixSkipAlbums, automixAnalyzeAlbums, automixPhraseBars, crossfadeSeconds, inParty, audioQuality, selectedSong?.videoId, queue, liveQueue.index, shuffle, repeatMode) {
         playbackEngine.setAutomixEnabled(automix && !inParty)

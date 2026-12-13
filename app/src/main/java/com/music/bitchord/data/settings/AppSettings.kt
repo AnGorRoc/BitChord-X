@@ -1842,7 +1842,11 @@ object AppSettings {
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
         // The models are not in the APK: the first time Automix is on, fetch them.
-        if (value) com.music.bitchord.playback.smart.AutomixModels.ensureDownloaded()
+        if (value) {
+            com.music.bitchord.playback.smart.AutomixModels.ensureDownloaded()
+        } else {
+            com.music.bitchord.playback.smart.AutomixModels.cancel()
+        }
     }
 
     fun setAutoMixArtTransition(value: Boolean) {

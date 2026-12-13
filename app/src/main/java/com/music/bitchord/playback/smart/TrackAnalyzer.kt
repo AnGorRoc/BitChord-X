@@ -952,9 +952,13 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         effectiveDuration: Double,
     ): Structural {
         val structRate = TrackFeatures.sampleRate
-        val decoded = copy.open()?.use { AudioDecoder.decodeRegion(it, 0.0, effectiveDuration) { stopped } }
-            ?: return Structural(null)
-        val (pcm, _) = decoded
+        val downsampler = StreamingDownsampler(structRate)
+        val decoded = copy.open()?.use {
+            AudioDecoder.streamRegion(it, 0.0, effectiveDuration, { stopped }) { chunk, _, sampleRate ->
+                downsampler.push(chunk, sampleRate)
+            }
+        } ?: return Structural(null)
+        val inputRate = decoded.first
 
         // A decode that stops early is indistinguishable, downstream, from a
         // track that simply goes quiet: [TrackFeatures] is handed the
@@ -965,7 +969,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         // track being faded out minutes early. Refused outright rather than
         // published, because a missing analysis degrades to a plain crossfade
         // while a confidently wrong one does not degrade at all.
-        val decodedSeconds = if (pcm.sampleRate > 0) pcm.samples.size / pcm.sampleRate else 0.0
+        val decodedSeconds = if (inputRate > 0) downsampler.inputSamples / inputRate else 0.0
         if (decodedSeconds < effectiveDuration * MIN_DECODED_FRACTION) {
             Log.w(
                 TAG,
@@ -1019,13 +1023,95 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
             return Structural(null, decodedShort = true)
         }
 
-        val samples = if (abs(pcm.sampleRate - structRate) > 1.0) {
-            TrackFeatures.resample(pcm.samples, pcm.sampleRate, structRate) ?: return Structural(null)
-        } else {
-            pcm.samples
+        val samples = downsampler.finish()
+        return Structural(TrackFeatures.analyze(samples, effectiveDuration))
+    }
+
+    /**
+     * Box-averages decoded mono chunks down to [targetRate] on the fly so
+     * whole-track structural analysis never holds full-rate PCM (48–192 kHz)
+     * in the Java heap.
+     */
+    private class StreamingDownsampler(private val targetRate: Double) {
+        var inputSamples: Long = 0L
+            private set
+
+        private var passthrough = false
+        private var step = 1.0
+        private var nextBoundary = 1.0
+        private var acc = 0.0
+        private var accCount = 0
+
+        private val chunks = ArrayList<FloatArray>()
+        private var block = FloatArray(BLOCK_SIZE)
+        private var blockPos = 0
+
+        fun push(chunk: FloatArray, sampleRate: Int) {
+            if (chunk.isEmpty()) return
+            if (inputSamples == 0L) {
+                passthrough = abs(sampleRate - targetRate) <= 1.0
+                if (!passthrough && sampleRate > 0) {
+                    step = sampleRate / targetRate
+                    nextBoundary = step
+                }
+            }
+            if (passthrough) {
+                inputSamples += chunk.size
+                chunks.add(chunk)
+                return
+            }
+            for (sample in chunk) {
+                acc += sample
+                accCount++
+                inputSamples++
+                if (inputSamples >= nextBoundary) {
+                    emit((acc / accCount).toFloat())
+                    acc = 0.0
+                    accCount = 0
+                    nextBoundary += step
+                }
+            }
         }
 
-        return Structural(TrackFeatures.analyze(samples, effectiveDuration))
+        private fun emit(sample: Float) {
+            if (blockPos == block.size) {
+                chunks.add(block)
+                block = FloatArray(BLOCK_SIZE)
+                blockPos = 0
+            }
+            block[blockPos++] = sample
+        }
+
+        fun finish(): FloatArray {
+            if (!passthrough) {
+                if (accCount > 0) {
+                    emit((acc / accCount).toFloat())
+                    acc = 0.0
+                    accCount = 0
+                }
+                if (blockPos > 0) {
+                    chunks.add(block.copyOf(blockPos))
+                    blockPos = 0
+                }
+            }
+            if (chunks.isEmpty()) return FloatArray(0)
+            if (chunks.size == 1) return chunks[0]
+            val total = chunks.sumOf { it.size }
+            val out = FloatArray(total)
+            var offset = 0
+            for (i in chunks.indices) {
+                val c = chunks[i]
+                c.copyInto(out, offset)
+                offset += c.size
+                chunks[i] = FloatArray(0)
+            }
+            chunks.clear()
+            return out
+        }
+
+        private companion object {
+            const val BLOCK_SIZE = 8192
+        }
     }
 
     /**
@@ -1051,6 +1137,10 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         if (effectiveDuration <= 0) {
             Log.d(TAG, "Skipping $trackId: ${copy.key} has no readable duration")
             return WholeTrack(empty(trackId, 0.0))
+        }
+        if (effectiveDuration > MAX_ANALYSIS_DURATION_SECONDS) {
+            Log.d(TAG, "Skipping $trackId: duration ${effectiveDuration}s exceeds ${MAX_ANALYSIS_DURATION_SECONDS}s cap")
+            return WholeTrack(empty(trackId, effectiveDuration))
         }
 
         // Pass 1 (Phase 1, DSP-only): the analyzer needs the whole track — the energy curve,
@@ -1647,5 +1737,12 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
          * whose first attempt covered only a few seconds.
          */
         const val HEAD_RETRY_GROWTH = 2
+
+        /**
+         * Longest track put through whole-track structural analysis. Long mixes,
+         * DJ sets and podcasts do not need Automix phrase/key analysis and would
+         * otherwise allocate tens or hundreds of megabytes of PCM on the heap.
+         */
+        const val MAX_ANALYSIS_DURATION_SECONDS = 20.0 * 60.0
     }
 }

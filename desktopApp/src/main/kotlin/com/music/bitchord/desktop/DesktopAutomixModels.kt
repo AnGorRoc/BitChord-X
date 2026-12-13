@@ -24,6 +24,9 @@ internal object DesktopAutomixModels {
     /** Starts the download if any model is missing. */
     fun ensureDownloaded() = store.ensureDownloaded()
 
+    /** Cancels any in-flight model download. */
+    fun cancel() = store.cancel()
+
     /** Downloads on the calling thread; for tests. Returns whether the models are present. */
     fun downloadBlocking(): Boolean = store.downloadBlocking()
 }

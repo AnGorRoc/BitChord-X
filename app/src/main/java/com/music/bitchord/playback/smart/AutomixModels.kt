@@ -52,4 +52,7 @@ object AutomixModels {
 
     /** Starts the download if any model is missing. See [AutomixModelStore.ensureDownloaded]. */
     fun ensureDownloaded() = store.ensureDownloaded()
+
+    /** Cancels any in-flight model download. See [AutomixModelStore.cancel]. */
+    fun cancel() = store.cancel()
 }

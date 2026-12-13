@@ -20,16 +20,19 @@ package com.music.bitchord.playback.smart
 import com.music.bitchord.data.Http
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import okhttp3.Call
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicBoolean
 
 /** Where the Automix model download stands, for a settings row to show. */
 sealed interface AutomixModelState {
@@ -74,7 +77,10 @@ class AutomixModelStore(private val scope: CoroutineScope = CoroutineScope(Super
     /** Set by [attach]; null until then, which makes every entry point a no-op. */
     @Volatile private var directory: File? = null
 
-    private val inFlight = AtomicBoolean(false)
+    private val lock = Any()
+    private var activeJob: Job? = null
+    private var activeCall: Call? = null
+    private var blockingInFlight = false
 
     /**
      * Sets where the models live and records what is already there. Called once
@@ -108,24 +114,64 @@ class AutomixModelStore(private val scope: CoroutineScope = CoroutineScope(Super
             _state.value = AutomixModelState.Ready
             return
         }
-        if (!inFlight.compareAndSet(false, true)) return
-        _state.value = AutomixModelState.Downloading(0f)
-        scope.launch {
-            try {
-                runDownloads()
-                _state.value = AutomixModelState.Ready
-            } catch (error: CancellationException) {
-                // The scope is going away: not a download failure, so no warning, but the
-                // state must not stay on Downloading forever.
-                _state.value = AutomixModelState.Failed
-                throw error
-            } catch (error: Throwable) {
-                AnalysisLog.warn("Automix model download failed", error)
-                _state.value = AutomixModelState.Failed
-            } finally {
-                inFlight.set(false)
+        synchronized(lock) {
+            if (activeJob?.isActive == true || blockingInFlight) return
+            _state.value = AutomixModelState.Downloading(0f)
+            var job: Job? = null
+            job = scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    runDownloads { isActive && synchronized(lock) { activeJob === job } }
+                    synchronized(lock) {
+                        if (activeJob === job) {
+                            activeJob = null
+                            _state.value = AutomixModelState.Ready
+                        }
+                    }
+                } catch (error: CancellationException) {
+                    synchronized(lock) {
+                        if (activeJob === job) {
+                            activeJob = null
+                            _state.value = AutomixModelState.Failed
+                        }
+                    }
+                    throw error
+                } catch (error: Throwable) {
+                    AnalysisLog.warn("Automix model download failed", error)
+                    synchronized(lock) {
+                        if (activeJob === job) {
+                            activeJob = null
+                            _state.value = AutomixModelState.Failed
+                        }
+                    }
+                } finally {
+                    synchronized(lock) {
+                        if (activeJob === job) activeJob = null
+                    }
+                }
+            }
+            activeJob = job
+            job.start()
+        }
+    }
+
+    /**
+     * Cancels any in-flight background download and aborts its HTTP call so a
+     * stalled transfer can be retried cleanly when Automix is turned back on.
+     */
+    fun cancel() {
+        val jobToCancel: Job?
+        val callToCancel: Call?
+        synchronized(lock) {
+            jobToCancel = activeJob
+            activeJob = null
+            callToCancel = activeCall
+            activeCall = null
+            if (_state.value is AutomixModelState.Downloading) {
+                _state.value = if (MODELS.all(::isPresent)) AutomixModelState.Ready else AutomixModelState.Idle
             }
         }
+        callToCancel?.cancel()
+        jobToCancel?.cancel()
     }
 
     /**
@@ -134,9 +180,12 @@ class AutomixModelStore(private val scope: CoroutineScope = CoroutineScope(Super
      */
     fun downloadBlocking(): Boolean {
         if (directory == null) return false
-        if (!inFlight.compareAndSet(false, true)) return MODELS.all(::isPresent)
+        synchronized(lock) {
+            if (activeJob?.isActive == true || blockingInFlight) return MODELS.all(::isPresent)
+            blockingInFlight = true
+        }
         return try {
-            runDownloads()
+            runDownloads { true }
             _state.value = AutomixModelState.Ready
             true
         } catch (error: Throwable) {
@@ -144,18 +193,22 @@ class AutomixModelStore(private val scope: CoroutineScope = CoroutineScope(Super
             _state.value = AutomixModelState.Failed
             false
         } finally {
-            inFlight.set(false)
+            synchronized(lock) {
+                blockingInFlight = false
+            }
         }
     }
 
-    private fun runDownloads() {
+    private fun runDownloads(isActive: () -> Boolean) {
         val total = MODELS.sumOf { it.bytes }.toFloat()
         var finished = 0L
         for (model in MODELS) {
             if (!isPresent(model)) {
                 val base = finished
-                download(model) { written ->
-                    _state.value = AutomixModelState.Downloading((base + written) / total)
+                download(model, isActive) { written ->
+                    if (isActive()) {
+                        _state.value = AutomixModelState.Downloading((base + written) / total)
+                    }
                 }
             }
             finished += model.bytes
@@ -168,11 +221,17 @@ class AutomixModelStore(private val scope: CoroutineScope = CoroutineScope(Super
         return file.isFile && file.length() == model.bytes
     }
 
-    private fun download(model: Model, onProgress: (Long) -> Unit) {
+    private fun download(model: Model, isActive: () -> Boolean, onProgress: (Long) -> Unit) {
         val dir = requireNotNull(directory)
         val part = File(dir, "${model.asset}.part")
         val request = Request.Builder().url("$RELEASE_BASE/${model.asset}").build()
-        Http.client.newCall(request).execute().use { response ->
+        val call = Http.transportClient.newCall(request)
+        synchronized(lock) {
+            if (!isActive()) throw CancellationException("Automix model download cancelled")
+            activeCall = call
+        }
+        try {
+            call.execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for ${model.asset}")
             val digest = MessageDigest.getInstance("SHA-256")
             var written = 0L
@@ -193,6 +252,11 @@ class AutomixModelStore(private val scope: CoroutineScope = CoroutineScope(Super
             if (written != model.bytes || hash != model.sha256) {
                 part.delete()
                 throw IOException("Checksum mismatch for ${model.asset}: $written bytes, $hash")
+            }
+        }
+        } finally {
+            synchronized(lock) {
+                if (activeCall === call) activeCall = null
             }
         }
         if (!part.renameTo(File(dir, model.asset))) {
