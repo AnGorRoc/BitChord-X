@@ -25,9 +25,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * back. Gating on this is the difference between "cheap while visible" and
  * "cheap", and it costs nothing on screen.
  *
- * RESUMED rather than STARTED: a paused-but-visible activity is one behind a
- * dialog or in the background half of split screen, which is not a case worth
- * animating for either.
+ * STARTED rather than RESUMED: on desktop, an unfocused but visible window
+ * (e.g. beside another window in a tiling WM, on a second monitor, or under an
+ * overlay bar) is still on screen and should keep animating; only minimized or
+ * hidden windows drop below STARTED to CREATED.
  *
  * Playback itself is not gated on this and must not be — audio comes from
  * [com.music.bitchord.playback.PlaybackService], which is a foreground service
@@ -37,14 +38,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 fun rememberIsForeground(): Boolean {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var foreground by remember(lifecycle) {
-        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
     }
     DisposableEffect(lifecycle) {
-        // Every event rather than ON_RESUME/ON_PAUSE alone: the state is read
+        // Every event rather than ON_START/ON_STOP alone: the state is read
         // back off the lifecycle instead of inferred from which event arrived,
         // so there is no transition this can be left out of step by.
         val observer = LifecycleEventObserver { owner, _ ->
-            foreground = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            foreground = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
