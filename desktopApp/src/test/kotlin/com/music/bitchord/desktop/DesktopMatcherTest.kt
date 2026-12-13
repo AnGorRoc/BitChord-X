@@ -105,4 +105,25 @@ class DesktopMatcherTest {
         assertEquals(listOf("sic slipknot", "sic"), DesktopTrackMatcher.queries(slipknot))
         assertNotNull(DesktopTrackMatcher.best(listOf(plainRadiohead), radiohead))
     }
+
+    @Test
+    fun pureCjkAndCjkLatinDashTitlesProduceQueriesAndMatch() {
+        val idol = Song("yt1", "アイドル", "YOASOBI", null, durationText = "3:33")
+        val idolCatalogue = Song("tidal:1", "アイドル", "YOASOBI", null, durationText = "3:33")
+        val idolQueries = DesktopTrackMatcher.queries(idol)
+        assertEquals("アイドル", DesktopTrackMatcher.searchableTitle(idol.title, idol.artist))
+        assertEquals(listOf("アイドル yoasobi", "アイドル", "aidoru"), idolQueries)
+        assertNotNull(DesktopTrackMatcher.best(listOf(idolCatalogue), idol))
+
+        val gurenge = Song("yt2", "紅蓮華", "LiSA", null, durationText = "3:56")
+        val gurengeCatalogue = Song("tidal:2", "紅蓮華", "LiSA", null, durationText = "3:56")
+        assertEquals(listOf("紅蓮華 lisa", "紅蓮華"), DesktopTrackMatcher.queries(gurenge))
+        assertNotNull(DesktopTrackMatcher.best(listOf(gurengeCatalogue), gurenge))
+
+        val liarVeil = Song("yt3", "ライアーヴェール - Liar Veil", "ZAQ", null, durationText = "4:00")
+        val liarVeilCatalogue = Song("tidal:3", "Liar Veil", "ZAQ", null, durationText = "4:00")
+        assertEquals("liar veil", DesktopTrackMatcher.searchableTitle(liarVeil.title, liarVeil.artist))
+        assertEquals(listOf("liar veil zaq", "liar veil"), DesktopTrackMatcher.queries(liarVeil))
+        assertNotNull(DesktopTrackMatcher.best(listOf(liarVeilCatalogue), liarVeil))
+    }
 }

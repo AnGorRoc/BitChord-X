@@ -48,7 +48,8 @@ class DesktopParityTest {
     @Test
     fun sourceMatcherRejectsAConflictingArtist() {
         val target = Song("youtube-id", "Tera Mera Rishta", "Mithoon", null, durationText = "6:05")
-        val cover = Song("jiosaavn:cover", "Tera Mera Rishta", "Different Artist", null, durationText = "6:05")
+        // Differing by > CREDIT_OVERRIDE_SEC (2s) but within DURATION_LIMIT_SEC (30s) so rejection is due to artist mismatch.
+        val cover = Song("jiosaavn:cover", "Tera Mera Rishta", "Different Artist", null, durationText = "6:15")
 
         assertEquals(null, DesktopTrackMatcher.best(listOf(cover), target))
     }
