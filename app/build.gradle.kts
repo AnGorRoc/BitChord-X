@@ -560,9 +560,11 @@ if (providers.gradleProperty("bitchord.bundleWear").orNull != "false" && findPro
         // The benchmark build has no watch counterpart.
         if (type != "debug" && type != "release") return@onVariants
         val cap = variant.name.replaceFirstChar { it.uppercase() }
+        val injectedAbi = !providers.gradleProperty("android.injected.build.abi").orNull.isNullOrBlank()
+        val apkSubdir = if (injectedAbi) "intermediates/apk/$flavor/$type" else "outputs/apk/$flavor/$type"
         val bundle = tasks.register<BundleWearApk>("bundleWearApk$cap") {
             dependsOn(":wearos:assemble$cap")
-            apks.from(rootProject.layout.projectDirectory.dir("wearos/build/outputs/apk/$flavor/$type"))
+            apks.from(rootProject.layout.projectDirectory.dir("wearos/build/$apkSubdir"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(bundle, BundleWearApk::outputDir)
     }
