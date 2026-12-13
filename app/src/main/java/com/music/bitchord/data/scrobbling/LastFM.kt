@@ -69,7 +69,7 @@ object LastFM {
             // standalone client had: a stalled Last.fm should fail a scrobble
             // into the retry queue as quickly as it did before.
             engine {
-                preconfigured = com.music.bitchord.data.Http.client.newBuilder()
+                preconfigured = com.music.bitchord.data.Http.transportClient.newBuilder()
                     .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
                     .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
                     .writeTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
