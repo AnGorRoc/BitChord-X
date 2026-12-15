@@ -20,7 +20,13 @@ object NativeTools {
      * missing-tool path this build already handles.
      */
     fun runs(tool: File): Boolean = runCatching {
-        val process = ProcessBuilder(tool.absolutePath, "--version")
+        // cl.exe rejects `--version` (exit code 2); invoking it with no args prints its banner and exits 0.
+        val command = if (tool.nameWithoutExtension.equals("cl", ignoreCase = true)) {
+            listOf(tool.absolutePath)
+        } else {
+            listOf(tool.absolutePath, "--version")
+        }
+        val process = ProcessBuilder(command)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()

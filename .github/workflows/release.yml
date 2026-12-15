@@ -191,6 +191,11 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
+    - name: Set up MSVC
+      uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: x64
+
     - name: Install WiX Toolset 3
       shell: pwsh
       run: |

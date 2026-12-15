@@ -233,6 +233,12 @@ val buildAnalysisNative by tasks.registering {
                     "a Gradle daemon started before it was on PATH may be in use: ./gradlew --stop",
             )
         }
+        // MSVC builds the SMTC library from smtc_jni.cpp (C++/WinRT). MinGW only builds it when
+        // its headers carry the WinRT media namespace, which the CI toolchain did not — 1.10.3
+        // shipped without bitchord_smtc.dll and Windows media controls silently stayed off. On a
+        // Windows host with cl on PATH (a VS developer prompt, or ilammy/msvc-dev-cmd on CI),
+        // cmake alone is enough.
+        if (os == "windows" && !crossing && findOnPath("cl") != null) return@onlyIf cmake != null
         val compilerName = if (crossing) "x86_64-w64-mingw32-g++" else "g++"
         val compiler = os != "windows" || findOnPath(compilerName) != null
         val ninja = os != "windows" || findOnPath("ninja") != null
@@ -246,16 +252,16 @@ val buildAnalysisNative by tasks.registering {
     }
     doLast {
         val javaHome = System.getProperty("java.home")
-        val compiler = if (os == "windows") {
+        val msvc = if (os == "windows" && !crossing) findOnPath("cl") else null
+        val compiler = if (msvc == null && os == "windows") {
             findOnPath(if (crossing) "x86_64-w64-mingw32-g++" else "g++")
                 ?: error("the Windows C++ compiler disappeared while building the analyser")
         } else {
             null
         }
-        val ninja = if (os == "windows") {
-            findOnPath("ninja") ?: error("Ninja disappeared while building the analyser")
-        } else {
-            null
+        val ninja = if (os == "windows") findOnPath("ninja") else null
+        if (msvc == null && os == "windows" && ninja == null) {
+            error("Ninja disappeared while building the analyser")
         }
         try {
             execProviders.exec {
@@ -263,16 +269,33 @@ val buildAnalysisNative by tasks.registering {
                     buildList {
                         addAll(listOf(cmakeBinary(), "-S", cmakeSource.absolutePath, "-B", outputDir.absolutePath))
                         if (os == "windows") {
-                            // The host may not have Visual Studio/nmake. Select the MinGW toolchain we
-                            // checked above and discard any generator cached by an earlier configure.
-                            addAll(
-                                listOf(
-                                    "--fresh",
-                                    "-G", "Ninja",
-                                    "-DCMAKE_MAKE_PROGRAM=${ninja!!.absolutePath}",
-                                    "-DCMAKE_CXX_COMPILER=${compiler!!.absolutePath}",
-                                ),
-                            )
+                            if (msvc != null) {
+                                // Prefer Ninja + cl when Ninja is on PATH (works across any VS/BuildTools
+                                // version); otherwise let CMake pick the installed VS generator.
+                                add("--fresh")
+                                if (ninja != null) {
+                                    addAll(
+                                        listOf(
+                                            "-G", "Ninja",
+                                            "-DCMAKE_MAKE_PROGRAM=${ninja.absolutePath}",
+                                            "-DCMAKE_CXX_COMPILER=${msvc.absolutePath}",
+                                        ),
+                                    )
+                                } else {
+                                    addAll(listOf("-A", "x64"))
+                                }
+                            } else {
+                                // The host may not have Visual Studio/nmake. Select the MinGW toolchain we
+                                // checked above and discard any generator cached by an earlier configure.
+                                addAll(
+                                    listOf(
+                                        "--fresh",
+                                        "-G", "Ninja",
+                                        "-DCMAKE_MAKE_PROGRAM=${ninja!!.absolutePath}",
+                                        "-DCMAKE_CXX_COMPILER=${compiler!!.absolutePath}",
+                                    ),
+                                )
+                            }
                         }
                         add("-DCMAKE_BUILD_TYPE=Release")
                         if (crossing) add("-DCMAKE_TOOLCHAIN_FILE=${toolchain.absolutePath}")
@@ -470,6 +493,12 @@ val windowsPortableAssemble by tasks.registering {
                     "Rebuild with: nix-shell -p cmake pkgsCross.mingwW64.buildPackages.gcc"
             },
         )
+        if (!File(analysisNativeDir.get().asFile, "bitchord_smtc.dll").isFile) {
+            // The MinGW build silently skips the SMTC target when its headers lack the WinRT media
+            // namespace; the app then runs with no media card and no error. MSVC builds it — see
+            // buildAnalysisNative.
+            logger.warn("windowsPortable: no bitchord_smtc.dll — Windows media controls (media card / Nusa) will not work in this archive.")
+        }
     }
 }
 

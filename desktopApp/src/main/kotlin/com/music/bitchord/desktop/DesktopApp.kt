@@ -785,8 +785,8 @@ fun BitChordDesktopApp() {
     }
     var automixPerformance by remember {
         mutableStateOf(
-            runCatching { AutomixPerformanceMode.valueOf(persistence.string("automix_performance", "BALANCED")) }
-                .getOrDefault(AutomixPerformanceMode.BALANCED),
+            runCatching { AutomixPerformanceMode.valueOf(persistence.string("automix_performance", "EFFICIENT")) }
+                .getOrDefault(AutomixPerformanceMode.EFFICIENT),
         )
     }
     var shuffle by remember { mutableStateOf(persistence.boolean("shuffle", false)) }
@@ -3630,8 +3630,9 @@ fun BitChordDesktopApp() {
     }
 
     LaunchedEffect(Unit) {
-        // Unpacks the analyser and its models on first run.
-        DesktopAnalysisRuntime.ensureStarted()
+        // The analyser is loaded on first use instead (DesktopAnalysisRuntime.available
+        // self-starts): unpacking and loading its native library at every launch cost startup
+        // time and memory even when Automix is off and nothing is ever measured.
         DesktopHorizontalScroll.install()
         localSongs = withContext(Dispatchers.IO) { DesktopLocalMusic.scan() }
         // A download record is a claim about a folder this app does not own, so it can outlive the
