@@ -50,7 +50,7 @@
     <item>Il ritmo sta arrivando</item>
     <item>Il brano sta iniziando</item>
     <item>Riscaldamento</item>
-    <item>Si crea l\'atmosfera</item>
+    <item>Si crea l'atmosfera</item>
     <item>Prima il basso, poi le parole</item>
     <item>Aspetta</item>
     <item>Senti la crescita</item>
@@ -383,7 +383,7 @@
   <string name="daily_moment_weekend">Un weekend da esplorare</string>
   <string name="daily_moment_sunday">Una domenica lenta, orecchie aperte</string>
   <string name="daily_moment_late_night">Per le ore piccole</string>
-  <string name="daily_moment_holidays">Le feste, e una via d\'uscita dal solito</string>
+  <string name="daily_moment_holidays">Le feste, e una via d'uscita dal solito</string>
   <string name="daily_reason_moment">Giusto per adesso</string>
   <string name="daily_reason_home_ground">Il tuo terreno</string>
   <string name="daily_reason_next_door">Vicino ai tuoi gusti</string>
