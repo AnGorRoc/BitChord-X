@@ -694,7 +694,6 @@
     <string name="listen_together_sign_in_footer">Birlikte dinlemek için hesap gerekir; böylece partideki herkes kimlerin olduğunu görür.</string>
     <string name="listen_together_server">Parti sunucusu</string>
     <string name="listen_together_server_online">Çevrimiçi · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">Çevrimiçi (varsayılan yedek) · %1$d ms</string>
     <string name="listen_together_server_offline">Şu anda erişilemiyor</string>
     <string name="listen_together_server_checking">Kontrol ediliyor…</string>
     <string name="listen_together_server_unknown">Kontrol etmek için dokun</string>
@@ -1088,10 +1087,6 @@
     <string name="song_added_to_queue">Şarkı sıraya eklendi</string>
     <string name="song_added_to_playlist">Çalma listesine eklendi</string>
     <string name="song_already_in_playlist">Zaten çalma listesinde</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">%1$d çalma listesine ekle</item>
-        <item quantity="other">%1$d çalma listesine ekle</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">%1$d çalma listesine eklendi</item>
         <item quantity="other">%1$d çalma listesine eklendi</item>
@@ -1167,7 +1162,6 @@
     <string name="song_info_likes">Beğeniler</string>
     <string name="song_info_comments">Yorumlar</string>
     <string name="song_info_unavailable">Mevcut değil</string>
-    <string name="song_info_error">Bazı bilgiler yüklenemedi.</string>
     <string name="song_info_retry">Tekrar dene</string>
     <string name="artist_signatures">Sanatçı imzaları</string>
     <string name="artist_signatures_subtitle">Apple Music\'te başlık logosu yokken el yazısı imza gösterir</string>
@@ -1505,7 +1499,6 @@
     <string name="listen_together_play_here_on">Burada sen duyarsın, diğer herkes kendi cihazında duyar.</string>
     <string name="listen_together_play_here_off">Ses yalnızca ev sahibinden gelir. Partiyi yine de görür ve yönetirsin.</string>
     <string name="listen_together_output_delay">Ses gecikmesi</string>
-    <string name="listen_together_output_delay_subtitle">Bu cihaz diğerlerinin gerisinden geliyorsa, örneğin bir Bluetooth hoparlör ya da TV, hepsi tek ses gibi duyulana kadar artırın.</string>
     <string name="listen_together_sync_measured">Şu an partiden %1$d ms uzakta</string>
     <string name="listen_together_play_remote">Yalnızca diğer cihazda</string>
     <string name="listen_together_play_remote_named">%1$s cihazında çal</string>
@@ -2069,7 +2062,6 @@
     <string name="mini_player_preview_title">Şarkı adı</string>
     <string name="player_controls_animation_header">Animasyon</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Karıştır ve tekrarla, geri ve ileri düğmelerinin iki yanında</string>
     <string name="player_controls_layout_standard">Standart</string>
     <string name="player_controls_style_header">Stil</string>
     <string name="song_removed_from_playlist">Çalma listesinden kaldırıldı</string>

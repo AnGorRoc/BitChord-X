@@ -633,7 +633,6 @@
     <string name="listen_together_sign_in_footer">一緒に聴くにはアカウントが必要です。パーティーの全員が、ほかに誰がいるかを見られるようにするためです。</string>
     <string name="listen_together_server">パーティーサーバー</string>
     <string name="listen_together_server_online">オンライン · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">オンライン（既定のフォールバック） · %1$d ms</string>
     <string name="listen_together_server_offline">今は接続できません</string>
     <string name="listen_together_server_checking">確認中…</string>
     <string name="listen_together_server_unknown">タップして確認</string>
@@ -1112,9 +1111,6 @@
     <string name="song_added_to_queue">キューに曲を追加しました</string>
     <string name="song_added_to_playlist">プレイリストに追加しました</string>
     <string name="song_already_in_playlist">すでにプレイリストにあります</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="other">%1$d件のプレイリストに追加</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="other">%1$d件のプレイリストに追加しました</item>
     </plurals>
@@ -1254,7 +1250,6 @@
     <string name="song_info_likes">高評価</string>
     <string name="song_info_comments">コメント</string>
     <string name="song_info_unavailable">情報なし</string>
-    <string name="song_info_error">一部の情報を読み込めませんでした。</string>
     <string name="song_info_retry">再試行</string>
     <string name="no_audio_version">この動画の音声バージョンが見つかりませんでした</string>
     <string name="no_video_version">この曲の動画バージョンが見つかりませんでした</string>
@@ -1527,7 +1522,6 @@
     <string name="listen_together_play_here_on">ここで聞こえ、他の人は各自のデバイスで聞こえます。</string>
     <string name="listen_together_play_here_off">音はホストからのみ出ます。パーティーの表示と操作はできます。</string>
     <string name="listen_together_output_delay">音声の遅延</string>
-    <string name="listen_together_output_delay_subtitle">Bluetoothスピーカーやテレビなど、このデバイスがほかより遅れて聞こえる場合は、ひとつに聞こえるまで値を上げてください。</string>
     <string name="listen_together_sync_measured">現在パーティーとの差 %1$d ms</string>
     <string name="listen_together_play_remote">他のデバイスでのみ再生</string>
     <string name="listen_together_play_remote_named">%1$s のデバイスで再生</string>
@@ -2089,7 +2083,6 @@
     <string name="mini_player_preview_title">曲名</string>
     <string name="player_controls_animation_header">アニメーション</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">シャッフルとリピートが前へ・次への両側に並びます</string>
     <string name="player_controls_layout_standard">標準</string>
     <string name="player_controls_style_header">スタイル</string>
     <string name="song_removed_from_playlist">プレイリストから削除しました</string>

@@ -735,7 +735,6 @@
     <string name="listen_together_sign_in_footer">Escuchar juntos requiere una cuenta, para que todos en la fiesta vean quién más está.</string>
     <string name="listen_together_server">Servidor de la fiesta</string>
     <string name="listen_together_server_online">En línea · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">En línea (respaldo predeterminado) · %1$d ms</string>
     <string name="listen_together_server_offline">Ahora mismo no responde</string>
     <string name="listen_together_server_checking">Comprobando…</string>
     <string name="listen_together_server_unknown">Toca para comprobar</string>
@@ -760,7 +759,6 @@
     <string name="listen_together_play_here_on">Lo escuchas aquí y cada quien lo escucha en el suyo.</string>
     <string name="listen_together_play_here_off">El sonido sale solo del anfitrión. Sigues viendo y controlando la sesión.</string>
     <string name="listen_together_output_delay">Retraso del audio</string>
-    <string name="listen_together_output_delay_subtitle">Si este dispositivo suena detrás de los demás, como un altavoz Bluetooth o una TV, súbelo hasta que suenen como uno.</string>
     <string name="listen_together_sync_measured">Sync: %1$d ms</string>
     <string name="listen_together_play_remote">Solo en el otro dispositivo</string>
     <string name="listen_together_play_remote_named">Reproducir en el dispositivo de %1$s</string>
@@ -1211,10 +1209,6 @@
     <string name="song_added_to_queue">Canción añadida a la cola</string>
     <string name="song_added_to_playlist">Agregada a la playlist</string>
     <string name="song_already_in_playlist">Ya está en la playlist</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">Añadir a %1$d playlist</item>
-        <item quantity="other">Añadir a %1$d playlists</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">Agregada a %1$d playlist</item>
         <item quantity="other">Agregada a %1$d playlists</item>
@@ -1472,7 +1466,6 @@
     <string name="song_info_likes">Me gusta</string>
     <string name="song_info_comments">Comentarios</string>
     <string name="song_info_unavailable">No disponible</string>
-    <string name="song_info_error">No se pudo cargar parte de la información.</string>
     <string name="song_info_retry">Reintentar</string>
     <string name="no_audio_version">No se encontró versión de solo audio para este vídeo</string>
     <string name="no_video_version">No se encontró versión de vídeo para esta canción</string>
@@ -1967,7 +1960,6 @@
     <string name="player_controls_style_header">Estilo</string>
     <string name="player_controls_layout_standard">Estándar</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Aleatorio y repetir a los lados de anterior y siguiente</string>
     <string name="mini_player_preview_title">Nombre de la canción</string>
     <string name="mini_player_preview_artist">Nombre del artista</string>
     <string name="player_controls_full_player">Reproductor grande</string>

@@ -659,10 +659,6 @@
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">Added to playlist</string>
     <string name="song_already_in_playlist">Already in playlist</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">Add to %1$d playlist</item>
-        <item quantity="other">Add to %1$d playlists</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">Added to %1$d playlist</item>
         <item quantity="other">Added to %1$d playlists</item>
@@ -1010,7 +1006,6 @@
     <string name="listen_together_sign_in_footer">Listening together needs an account, so everyone in the party can see who else is in it.</string>
     <string name="listen_together_server">Party server</string>
     <string name="listen_together_server_online">Online · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">Online (default fallback) · %1$d ms</string>
     <string name="listen_together_server_offline">Can’t be reached right now</string>
     <string name="listen_together_server_checking">Checking…</string>
     <string name="listen_together_server_unknown">Tap to check</string>
@@ -1035,7 +1030,6 @@
     <string name="listen_together_play_here_on">You hear it here and everyone else hears it on theirs.</string>
     <string name="listen_together_play_here_off">Sound comes only from the host.</string>
     <string name="listen_together_output_delay">Audio delay</string>
-    <string name="listen_together_output_delay_subtitle">If this device sounds behind the others, such as a Bluetooth speaker or a TV, raise it until they sound as one.</string>
     <string name="listen_together_sync_measured">Sync: %1$d ms</string>
     <string name="listen_together_play_remote">Only on the other device</string>
     <string name="listen_together_play_remote_named">Play on %1$s’s device</string>
@@ -1414,7 +1408,6 @@
     <string name="song_info_likes">Likes</string>
     <string name="song_info_comments">Comments</string>
     <string name="song_info_unavailable">Not available</string>
-    <string name="song_info_error">Some information could not be loaded.</string>
     <string name="song_info_retry">Retry</string>
     <!-- Settings: BitChord for Wear OS -->
     <string name="wear_os_section">BitChord for Wear OS</string>
@@ -1860,7 +1853,6 @@
     <string name="player_controls_style_header">Style</string>
     <string name="player_controls_layout_standard">Standard</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Shuffle and repeat sit either side of back and next</string>
     <string name="mini_player_preview_title">Song name</string>
     <string name="mini_player_preview_artist">Artist name</string>
     <string name="player_controls_full_player">Full player</string>

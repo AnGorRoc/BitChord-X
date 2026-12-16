@@ -676,7 +676,6 @@
     <string name="listen_together_sign_in_footer">การฟังด้วยกันต้องมีบัญชี เพื่อให้ทุกคนในปาร์ตี้เห็นว่ามีใครอยู่ด้วย</string>
     <string name="listen_together_server">เซิร์ฟเวอร์ปาร์ตี้</string>
     <string name="listen_together_server_online">ออนไลน์ · %1$d มิลลิวินาที</string>
-    <string name="listen_together_server_online_fallback">ออนไลน์ (สำรองเริ่มต้น) · %1$d มิลลิวินาที</string>
     <string name="listen_together_server_offline">ติดต่อไม่ได้ในตอนนี้</string>
     <string name="listen_together_server_checking">กำลังตรวจสอบ…</string>
     <string name="listen_together_server_unknown">แตะเพื่อตรวจสอบ</string>
@@ -984,9 +983,6 @@
     <string name="song_added_to_queue">เพิ่มเพลงลงในคิวแล้ว</string>
     <string name="song_added_to_playlist">เพิ่มลงในเพลย์ลิสต์แล้ว</string>
     <string name="song_already_in_playlist">อยู่ในเพลย์ลิสต์แล้ว</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="other">เพิ่มลงใน %1$d เพลย์ลิสต์</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="other">เพิ่มลงใน %1$d เพลย์ลิสต์แล้ว</item>
     </plurals>
@@ -1259,7 +1255,6 @@
     <string name="song_info_likes">การกดชอบ</string>
     <string name="song_info_comments">ความคิดเห็น</string>
     <string name="song_info_unavailable">ไม่มีข้อมูล</string>
-    <string name="song_info_error">ไม่สามารถโหลดข้อมูลบางส่วนได้</string>
     <string name="song_info_retry">ลองอีกครั้ง</string>
     <string name="no_audio_version">ไม่พบเวอร์ชันเสียงสำหรับวิดีโอนี้</string>
     <string name="no_video_version">ไม่พบเวอร์ชันวิดีโอสำหรับเพลงนี้</string>
@@ -1532,7 +1527,6 @@
     <string name="listen_together_play_here_on">คุณได้ยินที่นี่ และคนอื่นได้ยินบนอุปกรณ์ของตน</string>
     <string name="listen_together_play_here_off">เสียงมาจากโฮสต์เท่านั้น คุณยังเห็นและควบคุมปาร์ตี้ได้</string>
     <string name="listen_together_output_delay">ความหน่วงเสียง</string>
-    <string name="listen_together_output_delay_subtitle">หากอุปกรณ์นี้ดังช้ากว่าเครื่องอื่น เช่น ลำโพง Bluetooth หรือทีวี ให้เพิ่มค่าจนเสียงดังเป็นหนึ่งเดียว</string>
     <string name="listen_together_sync_measured">ตอนนี้ห่างจากปาร์ตี้ %1$d ms</string>
     <string name="listen_together_play_remote">เฉพาะบนอุปกรณ์อื่น</string>
     <string name="listen_together_play_remote_named">เล่นบนอุปกรณ์ของ %1$s</string>
@@ -2094,7 +2088,6 @@
     <string name="mini_player_preview_title">ชื่อเพลง</string>
     <string name="player_controls_animation_header">แอนิเมชัน</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">สุ่มและเล่นซ้ำอยู่สองข้างของปุ่มย้อนกลับและถัดไป</string>
     <string name="player_controls_layout_standard">มาตรฐาน</string>
     <string name="player_controls_style_header">สไตล์</string>
     <string name="song_removed_from_playlist">นำออกจากเพลย์ลิสต์แล้ว</string>

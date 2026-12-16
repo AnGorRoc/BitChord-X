@@ -1048,13 +1048,9 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="audio_pipeline_subtitle">Đường tín hiệu trực tiếp, từ bộ giải mã đến đầu ra</string>
     <string name="song_added_to_playlist">Đã thêm vào danh sách phát</string>
     <string name="song_already_in_playlist">Đã có trong danh sách phát</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="other">Thêm vào %1$d danh sách phát</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="other">Đã thêm vào %1$d danh sách phát</item>
     </plurals>
-    <string name="listen_together_server_online_fallback">Trực tuyến (dự phòng mặc định) · %1$d ms</string>
     <string name="listen_together_ping">%1$d ms</string>
     <string name="listen_together_server_offline_dash">—</string>
     <string name="listen_together_invalid_server_url">URL máy chủ không hợp lệ. Vui lòng nhập địa chỉ hợp lệ (ví dụ: https://your-server.com)</string>
@@ -1199,7 +1195,6 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="song_info_likes">Lượt thích</string>
     <string name="song_info_comments">Bình luận</string>
     <string name="song_info_unavailable">Không có thông tin</string>
-    <string name="song_info_error">Không thể tải một số thông tin.</string>
     <string name="song_info_retry">Thử lại</string>
     <string name="no_audio_version">Không tìm thấy phiên bản âm thanh cho video này</string>
     <string name="no_video_version">Không tìm thấy phiên bản video cho bài hát này</string>
@@ -1472,7 +1467,6 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="listen_together_play_here_on">Bạn nghe ở đây còn mọi người nghe trên thiết bị của họ.</string>
     <string name="listen_together_play_here_off">Âm thanh chỉ phát từ chủ phòng. Bạn vẫn xem và điều khiển được party.</string>
     <string name="listen_together_output_delay">Độ trễ âm thanh</string>
-    <string name="listen_together_output_delay_subtitle">Nếu thiết bị này phát chậm hơn các thiết bị khác, như loa Bluetooth hay TV, hãy tăng lên cho đến khi chúng nghe như một.</string>
     <string name="listen_together_sync_measured">Hiện lệch %1$d ms so với bữa tiệc</string>
     <string name="listen_together_play_remote">Chỉ trên thiết bị kia</string>
     <string name="listen_together_play_remote_named">Phát trên thiết bị của %1$s</string>
@@ -2034,7 +2028,6 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="mini_player_preview_title">Tên bài hát</string>
     <string name="player_controls_animation_header">Hiệu ứng</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Ngẫu nhiên và lặp lại ở hai bên nút trước và tiếp</string>
     <string name="player_controls_layout_standard">Tiêu chuẩn</string>
     <string name="player_controls_style_header">Kiểu</string>
     <string name="song_removed_from_playlist">Đã xóa khỏi playlist</string>

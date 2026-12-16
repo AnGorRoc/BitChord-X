@@ -556,10 +556,6 @@
     <string name="song_added_to_queue">대기열에 곡 추가됨</string>
     <string name="song_added_to_playlist">재생목록에 추가했습니다</string>
     <string name="song_already_in_playlist">이미 재생목록에 있습니다</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">재생목록 %1$d개에 추가했습니다</item>
-        <item quantity="other">재생목록 %1$d개에 추가했습니다</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">재생목록 %1$d개에 추가했습니다</item>
         <item quantity="other">재생목록 %1$d개에 추가했습니다</item>
@@ -874,7 +870,6 @@
     <string name="listen_together_sign_in_footer">함께 듣기를 이용하려면, 누가 들어왔는지 확인할 수 있도록 계정이 필요합니다.</string>
     <string name="listen_together_server">파티 서버</string>
     <string name="listen_together_server_online">온라인 · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">온라인 (기본 폴백) · %1$d ms</string>
     <string name="listen_together_server_offline">지금은 연결할 수 없습니다</string>
     <string name="listen_together_server_checking">확인 중…</string>
     <string name="listen_together_server_unknown">눌러서 확인</string>
@@ -1137,7 +1132,6 @@
     <string name="song_info_likes">좋아요</string>
     <string name="song_info_comments">댓글</string>
     <string name="song_info_unavailable">정보 없음</string>
-    <string name="song_info_error">일부 정보를 불러오지 못했습니다.</string>
     <string name="song_info_retry">재시도</string>
     <string name="no_audio_version">이 동영상의 오디오 버전을 찾을 수 없습니다</string>
     <string name="no_video_version">이 곡의 동영상 버전을 찾을 수 없습니다</string>
@@ -1385,7 +1379,6 @@
     <string name="listen_together_play_here_on">여기서 들리고 다른 사람은 각자의 기기에서 듣습니다.</string>
     <string name="listen_together_play_here_off">소리는 호스트에서만 나옵니다. 파티를 보고 제어할 수는 있습니다.</string>
     <string name="listen_together_output_delay">오디오 지연</string>
-    <string name="listen_together_output_delay_subtitle">블루투스 스피커나 TV처럼 이 기기가 다른 기기보다 늦게 들리면 하나로 들릴 때까지 값을 올리세요.</string>
     <string name="listen_together_sync_measured">지금 파티와 %1$d ms 차이</string>
     <string name="listen_together_play_remote">다른 기기에서만 재생</string>
     <string name="listen_together_play_remote_named">%1$s님의 기기에서 재생</string>
@@ -1947,7 +1940,6 @@
     <string name="mini_player_preview_title">곡 이름</string>
     <string name="player_controls_animation_header">애니메이션</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">셔플과 반복이 이전·다음 버튼 양옆에 놓입니다</string>
     <string name="player_controls_layout_standard">표준</string>
     <string name="player_controls_style_header">스타일</string>
     <string name="song_removed_from_playlist">플레이리스트에서 삭제했습니다</string>

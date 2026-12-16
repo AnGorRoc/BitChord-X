@@ -650,7 +650,6 @@
     <string name="listen_together_sign_in_footer">Gemeinsames Hören braucht ein Konto, damit jeder in der Party sieht, wer sonst dabei ist.</string>
     <string name="listen_together_server">Party-Server</string>
     <string name="listen_together_server_online">Online · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">Online (Standard-Fallback) · %1$d ms</string>
     <string name="listen_together_server_offline">Momentan nicht erreichbar</string>
     <string name="listen_together_server_checking">Wird geprüft…</string>
     <string name="listen_together_server_unknown">Zum Prüfen tippen</string>
@@ -1131,10 +1130,6 @@
     <string name="song_added_to_queue">Titel zur Warteschlange hinzugefügt</string>
     <string name="song_added_to_playlist">Zur Playlist hinzugefügt</string>
     <string name="song_already_in_playlist">Bereits in der Playlist</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">Zu %1$d Playlist hinzufügen</item>
-        <item quantity="other">Zu %1$d Playlists hinzufügen</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">Zu %1$d Playlist hinzugefügt</item>
         <item quantity="other">Zu %1$d Playlists hinzugefügt</item>
@@ -1275,7 +1270,6 @@
     <string name="song_info_likes">Gefällt mir</string>
     <string name="song_info_comments">Kommentare</string>
     <string name="song_info_unavailable">Nicht verfügbar</string>
-    <string name="song_info_error">Einige Informationen konnten nicht geladen werden.</string>
     <string name="song_info_retry">Erneut versuchen</string>
     <string name="no_audio_version">Keine reine Audioversion für dieses Video gefunden</string>
     <string name="no_video_version">Keine Videoversion für diesen Song gefunden</string>
@@ -1547,7 +1541,6 @@
     <string name="listen_together_play_here_on">Du hörst es hier und alle anderen auf ihrem Gerät.</string>
     <string name="listen_together_play_here_off">Der Ton kommt nur vom Host. Du siehst die Party weiterhin und steuerst sie.</string>
     <string name="listen_together_output_delay">Audioverzögerung</string>
-    <string name="listen_together_output_delay_subtitle">Klingt dieses Gerät hinter den anderen her, etwa ein Bluetooth-Lautsprecher oder ein Fernseher, erhöhe den Wert, bis alle wie eins klingen.</string>
     <string name="listen_together_sync_measured">Gerade %1$d ms neben der Party</string>
     <string name="listen_together_play_remote">Nur auf dem anderen Gerät</string>
     <string name="listen_together_play_remote_named">Auf dem Gerät von %1$s abspielen</string>
@@ -2202,7 +2195,6 @@
     <string name="mini_player_preview_title">Songname</string>
     <string name="player_controls_animation_header">Animation</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Zufall und Wiederholung beiderseits von Zurück und Weiter</string>
     <string name="player_controls_layout_standard">Standard</string>
     <string name="player_controls_style_header">Stil</string>
     <string name="song_removed_from_playlist">Aus der Playlist entfernt</string>

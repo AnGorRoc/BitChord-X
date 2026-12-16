@@ -655,7 +655,6 @@
     <string name="listen_together_sign_in_footer">Ouvir junto precisa de uma conta, para que todos na festa vejam quem mais está ouvindo.</string>
     <string name="listen_together_server">Servidor da festa</string>
     <string name="listen_together_server_online">Online · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">Online (reserva padrão) · %1$d ms</string>
     <string name="listen_together_server_offline">Não está acessível agora</string>
     <string name="listen_together_server_checking">Verificando…</string>
     <string name="listen_together_server_unknown">Toque para verificar</string>
@@ -1137,10 +1136,6 @@
     <string name="song_added_to_queue">Música adicionada à fila</string>
     <string name="song_added_to_playlist">Adicionada à playlist</string>
     <string name="song_already_in_playlist">Já está na playlist</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">Adicionar a %1$d playlist</item>
-        <item quantity="other">Adicionar a %1$d playlists</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">Adicionada a %1$d playlist</item>
         <item quantity="other">Adicionada a %1$d playlists</item>
@@ -1312,7 +1307,6 @@
     <string name="song_info_likes">Curtidas</string>
     <string name="song_info_comments">Comentários</string>
     <string name="song_info_unavailable">Não disponível</string>
-    <string name="song_info_error">Não foi possível carregar algumas informações.</string>
     <string name="song_info_retry">Tentar novamente</string>
     <string name="no_audio_version">Nenhuma versão em áudio encontrada para este vídeo</string>
     <string name="no_video_version">Nenhuma versão em vídeo encontrada para esta música</string>
@@ -1553,7 +1547,6 @@
     <string name="listen_together_play_here_on">Você ouve aqui e as outras pessoas ouvem nos seus.</string>
     <string name="listen_together_play_here_off">O som vem apenas do anfitrião. Você continua a ver e a controlar a party.</string>
     <string name="listen_together_output_delay">Atraso do áudio</string>
-    <string name="listen_together_output_delay_subtitle">Se este dispositivo soa atrás dos outros, como uma caixa Bluetooth ou uma TV, aumente até que soem como um só.</string>
     <string name="listen_together_sync_measured">Agora a %1$d ms da festa</string>
     <string name="listen_together_play_remote">Só no outro dispositivo</string>
     <string name="listen_together_play_remote_named">Reproduzir no dispositivo de %1$s</string>
@@ -2117,7 +2110,6 @@
     <string name="mini_player_preview_title">Nome da música</string>
     <string name="player_controls_animation_header">Animação</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Aleatório e repetir de cada lado de anterior e seguinte</string>
     <string name="player_controls_layout_standard">Padrão</string>
     <string name="player_controls_style_header">Estilo</string>
     <string name="song_removed_from_playlist">Removida da playlist</string>
