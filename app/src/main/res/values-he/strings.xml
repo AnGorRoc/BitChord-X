@@ -655,7 +655,6 @@
     <string name="listen_together_sign_in_footer">האזנה משותפת דורשת חשבון, כדי שכל מי שבמסיבה יראה מי עוד נמצא בה.</string>
     <string name="listen_together_server">שרת המסיבה</string>
     <string name="listen_together_server_online">מחובר · %1$d מ״ש</string>
-    <string name="listen_together_server_online_fallback">מחובר (גיבוי ברירת מחדל) · %1$d מ״ש</string>
     <string name="listen_together_server_offline">לא ניתן להגיע אליו כרגע</string>
     <string name="listen_together_server_checking">בבדיקה…</string>
     <string name="listen_together_server_unknown">הקישו לבדיקה</string>
@@ -1136,10 +1135,6 @@
     <string name="song_added_to_queue">השיר נוסף לתור</string>
     <string name="song_added_to_playlist">נוסף לרשימת ההשמעה</string>
     <string name="song_already_in_playlist">כבר ברשימת ההשמעה</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">הוסף לרשימת השמעה %1$d</item>
-        <item quantity="other">הוסף ל-%1$d רשימות השמעה</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">נוסף לרשימת השמעה %1$d</item>
         <item quantity="other">נוסף ל-%1$d רשימות השמעה</item>
@@ -1280,7 +1275,6 @@
     <string name="song_info_likes">לייקים</string>
     <string name="song_info_comments">תגובות</string>
     <string name="song_info_unavailable">לא זמין</string>
-    <string name="song_info_error">לא ניתן לטעון חלק מהמידע.</string>
     <string name="song_info_retry">ניסיון חוזר</string>
     <string name="no_audio_version">לא נמצאה גרסת שמע לסרטון זה</string>
     <string name="no_video_version">לא נמצאה גרסת וידאו לשיר זה</string>
@@ -1553,7 +1547,6 @@
     <string name="listen_together_play_here_on">אתה שומע את זה כאן וכולם שומעים בשלהם.</string>
     <string name="listen_together_play_here_off">הצליל מגיע רק מהמארח. אתה עדיין רואה ושולט בפארטי.</string>
     <string name="listen_together_output_delay">השהיית שמע</string>
-    <string name="listen_together_output_delay_subtitle">אם המכשיר הזה נשמע מאחורי האחרים, כמו רמקול Bluetooth או טלוויזיה, הגדל את הערך עד שכולם יישמעו כאחד.</string>
     <string name="listen_together_sync_measured">כרגע %1$d מ״ש מהמסיבה</string>
     <string name="listen_together_play_remote">רק במכשיר השני</string>
     <string name="listen_together_play_remote_named">הפעלה במכשיר של %1$s</string>
@@ -2118,7 +2111,6 @@
     <string name="mini_player_preview_title">שם השיר</string>
     <string name="player_controls_animation_header">אנימציה</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">ערבוב וחזרה משני צדי הקודם והבא</string>
     <string name="player_controls_layout_standard">רגיל</string>
     <string name="player_controls_style_header">סגנון</string>
     <string name="song_removed_from_playlist">הוסר מהפלייליסט</string>

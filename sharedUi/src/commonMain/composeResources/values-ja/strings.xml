@@ -38,7 +38,6 @@
     <string name="listen_together_in_party">パーティー中 · %1$s</string>
     <string name="listen_together_jam">%1$s のジャム</string>
     <string name="listen_together_jam_unnamed">一緒に聴いています</string>
-    <string name="listen_together_manage">管理</string>
     <string name="listen_together_open">一緒に聴く</string>
     <string name="listen_together_open_count">一緒に聴いています · %1$d</string>
     <string name="listen_together_you">あなた</string>

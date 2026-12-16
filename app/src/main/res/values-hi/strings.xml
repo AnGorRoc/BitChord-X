@@ -650,7 +650,6 @@
     <string name="listen_together_sign_in_footer">साथ में सुनने के लिए अकाउंट चाहिए, ताकि पार्टी में सबको दिखे कि और कौन है।</string>
     <string name="listen_together_server">पार्टी सर्वर</string>
     <string name="listen_together_server_online">ऑनलाइन · %1$d मि.से.</string>
-    <string name="listen_together_server_online_fallback">ऑनलाइन (डिफ़ॉल्ट फ़ॉलबैक) · %1$d मि.से.</string>
     <string name="listen_together_server_offline">अभी पहुँच में नहीं है</string>
     <string name="listen_together_server_checking">जाँच हो रही है…</string>
     <string name="listen_together_server_unknown">जाँचने के लिए टैप करें</string>
@@ -1131,10 +1130,6 @@
     <string name="song_added_to_queue">गाना कतार में जोड़ा गया</string>
     <string name="song_added_to_playlist">प्लेलिस्ट में जोड़ा गया</string>
     <string name="song_already_in_playlist">पहले से प्लेलिस्ट में है</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">%1$d प्लेलिस्ट में जोड़ें</item>
-        <item quantity="other">%1$d प्लेलिस्ट में जोड़ें</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">%1$d प्लेलिस्ट में जोड़ा गया</item>
         <item quantity="other">%1$d प्लेलिस्ट में जोड़ा गया</item>
@@ -1275,7 +1270,6 @@
     <string name="song_info_likes">पसंद</string>
     <string name="song_info_comments">टिप्पणियाँ</string>
     <string name="song_info_unavailable">उपलब्ध नहीं</string>
-    <string name="song_info_error">कुछ जानकारी लोड नहीं हो सकी।</string>
     <string name="song_info_retry">फिर से कोशिश करें</string>
     <string name="no_audio_version">इस वीडियो के लिए कोई ऑडियो संस्करण नहीं मिला</string>
     <string name="no_video_version">इस गाने के लिए कोई वीडियो संस्करण नहीं मिला</string>
@@ -1548,7 +1542,6 @@
     <string name="listen_together_play_here_on">आप इसे यहाँ सुनते हैं और बाकी सब अपने डिवाइस पर।</string>
     <string name="listen_together_play_here_off">आवाज़ केवल होस्ट से आती है। आप फिर भी पार्टी देख और नियंत्रित कर सकते हैं।</string>
     <string name="listen_together_output_delay">ऑडियो देरी</string>
-    <string name="listen_together_output_delay_subtitle">अगर यह डिवाइस बाकी से पीछे सुनाई देता है, जैसे Bluetooth स्पीकर या टीवी, तो इसे तब तक बढ़ाएं जब तक सब एक जैसे न सुनाई दें।</string>
     <string name="listen_together_sync_measured">अभी पार्टी से %1$d मि.से. दूर</string>
     <string name="listen_together_play_remote">केवल दूसरे डिवाइस पर</string>
     <string name="listen_together_play_remote_named">%1$s के डिवाइस पर चलाएँ</string>
@@ -2112,7 +2105,6 @@
     <string name="mini_player_preview_title">गाने का नाम</string>
     <string name="player_controls_animation_header">एनिमेशन</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">शफ़ल और रिपीट पिछला और अगला बटनों के दोनों ओर</string>
     <string name="player_controls_layout_standard">मानक</string>
     <string name="player_controls_style_header">शैली</string>
     <string name="song_removed_from_playlist">प्लेलिस्ट से हटाया गया</string>

@@ -633,7 +633,6 @@
     <string name="listen_together_sign_in_footer">一起听需要账号，这样派对里的每个人都能看到还有谁在。</string>
     <string name="listen_together_server">派对服务器</string>
     <string name="listen_together_server_online">在线 · %1$d 毫秒</string>
-    <string name="listen_together_server_online_fallback">在线（默认备用）· %1$d 毫秒</string>
     <string name="listen_together_server_offline">目前无法连接</string>
     <string name="listen_together_server_checking">正在检查…</string>
     <string name="listen_together_server_unknown">点按以检查</string>
@@ -1111,9 +1110,6 @@
     <string name="song_added_to_queue">歌曲已添加到队列</string>
     <string name="song_added_to_playlist">已添加到播放列表</string>
     <string name="song_already_in_playlist">已在播放列表中</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="other">添加到 %1$d 个播放列表</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="other">已添加到 %1$d 个播放列表</item>
     </plurals>
@@ -1253,7 +1249,6 @@
     <string name="song_info_likes">点赞数</string>
     <string name="song_info_comments">评论数</string>
     <string name="song_info_unavailable">暂无信息</string>
-    <string name="song_info_error">部分信息无法加载。</string>
     <string name="song_info_retry">重试</string>
     <string name="no_audio_version">未找到此视频的纯音频版本</string>
     <string name="no_video_version">未找到此歌曲的视频版本</string>
@@ -1526,7 +1521,6 @@
     <string name="listen_together_play_here_on">你在这里听到，其他人在各自的设备上听到。</string>
     <string name="listen_together_play_here_off">声音只来自主持人。你仍可查看并控制派对。</string>
     <string name="listen_together_output_delay">音频延迟</string>
-    <string name="listen_together_output_delay_subtitle">如果这台设备听起来比其他设备慢，比如蓝牙音箱或电视，请调高数值，直到听起来合而为一。</string>
     <string name="listen_together_sync_measured">当前与派对相差 %1$d 毫秒</string>
     <string name="listen_together_play_remote">仅在另一台设备上播放</string>
     <string name="listen_together_play_remote_named">在 %1$s 的设备上播放</string>
@@ -2088,7 +2082,6 @@
     <string name="mini_player_preview_title">歌曲名称</string>
     <string name="player_controls_animation_header">动画</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">随机和重复位于上一首和下一首两侧</string>
     <string name="player_controls_layout_standard">标准</string>
     <string name="player_controls_style_header">样式</string>
     <string name="song_removed_from_playlist">已从播放列表中移除</string>

@@ -671,7 +671,6 @@
     <string name="listen_together_sign_in_footer">Для совместного прослушивания нужен аккаунт, чтобы все участники видели, кто ещё слушает.</string>
     <string name="listen_together_server">Сервер вечеринки</string>
     <string name="listen_together_server_online">В сети · %1$d мс</string>
-    <string name="listen_together_server_online_fallback">В сети (резервный по умолчанию) · %1$d мс</string>
     <string name="listen_together_server_offline">Сейчас недоступен</string>
     <string name="listen_together_server_checking">Проверка…</string>
     <string name="listen_together_server_unknown">Нажмите, чтобы проверить</string>
@@ -1158,12 +1157,6 @@
     <string name="song_added_to_queue">Трек добавлен в очередь</string>
     <string name="song_added_to_playlist">Добавлено в плейлист</string>
     <string name="song_already_in_playlist">Уже в плейлисте</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">Добавить в %1$d плейлист</item>
-        <item quantity="few">Добавить в %1$d плейлиста</item>
-        <item quantity="many">Добавить в %1$d плейлистов</item>
-        <item quantity="other">Добавить в %1$d плейлиста</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">Добавлено в %1$d плейлист</item>
         <item quantity="few">Добавлено в %1$d плейлиста</item>
@@ -1306,7 +1299,6 @@
     <string name="song_info_likes">Отметки «Нравится»</string>
     <string name="song_info_comments">Комментарии</string>
     <string name="song_info_unavailable">Недоступно</string>
-    <string name="song_info_error">Не удалось загрузить часть информации.</string>
     <string name="song_info_retry">Повторить</string>
     <string name="no_audio_version">Аудиоверсия для этого видео не найдена</string>
     <string name="no_video_version">Видеоверсия для этого трека не найдена</string>
@@ -1579,7 +1571,6 @@
     <string name="listen_together_play_here_on">Вы слышите это здесь, а остальные — на своих устройствах.</string>
     <string name="listen_together_play_here_off">Звук идёт только от хоста. Вы по-прежнему видите пати и управляете ею.</string>
     <string name="listen_together_output_delay">Задержка звука</string>
-    <string name="listen_together_output_delay_subtitle">Если это устройство звучит позже остальных, например Bluetooth-колонка или телевизор, увеличивайте значение, пока звук не сольётся.</string>
     <string name="listen_together_sync_measured">Сейчас %1$d мс от вечеринки</string>
     <string name="listen_together_play_remote">Только на другом устройстве</string>
     <string name="listen_together_play_remote_named">Воспроизводить на устройстве %1$s</string>
@@ -2147,7 +2138,6 @@
     <string name="mini_player_preview_title">Название трека</string>
     <string name="player_controls_animation_header">Анимация</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Перемешивание и повтор по обе стороны от кнопок назад и далее</string>
     <string name="player_controls_layout_standard">Стандартный</string>
     <string name="player_controls_style_header">Стиль</string>
     <string name="song_removed_from_playlist">Удалено из плейлиста</string>

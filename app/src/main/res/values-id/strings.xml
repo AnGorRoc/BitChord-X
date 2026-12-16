@@ -633,7 +633,6 @@
     <string name="listen_together_sign_in_footer">Mendengar bersama butuh akun, supaya semua orang di pesta bisa lihat siapa saja yang ikut.</string>
     <string name="listen_together_server">Server pesta</string>
     <string name="listen_together_server_online">Daring · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">Online (cadangan bawaan) · %1$d ms</string>
     <string name="listen_together_server_offline">Sedang tidak bisa dihubungi</string>
     <string name="listen_together_server_checking">Memeriksa…</string>
     <string name="listen_together_server_unknown">Ketuk untuk memeriksa</string>
@@ -1111,9 +1110,6 @@
     <string name="song_added_to_queue">Lagu ditambahkan ke antrean</string>
     <string name="song_added_to_playlist">Ditambahkan ke playlist</string>
     <string name="song_already_in_playlist">Sudah ada di playlist</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="other">Tambahkan ke %1$d playlist</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="other">Ditambahkan ke %1$d playlist</item>
     </plurals>
@@ -1253,7 +1249,6 @@
     <string name="song_info_likes">Suka</string>
     <string name="song_info_comments">Komentar</string>
     <string name="song_info_unavailable">Tidak tersedia</string>
-    <string name="song_info_error">Sebagian informasi tidak dapat dimuat.</string>
     <string name="song_info_retry">Coba lagi</string>
     <string name="no_audio_version">Tidak ada versi audio yang ditemukan untuk video ini</string>
     <string name="no_video_version">Tidak ada versi video yang ditemukan untuk lagu ini</string>
@@ -1526,7 +1521,6 @@
     <string name="listen_together_play_here_on">Anda mendengarnya di sini dan yang lain di perangkat masing-masing.</string>
     <string name="listen_together_play_here_off">Suara hanya berasal dari host. Anda tetap melihat dan mengendalikan party.</string>
     <string name="listen_together_output_delay">Jeda audio</string>
-    <string name="listen_together_output_delay_subtitle">Jika perangkat ini terdengar tertinggal dari yang lain, seperti speaker Bluetooth atau TV, naikkan hingga semuanya terdengar menyatu.</string>
     <string name="listen_together_sync_measured">Saat ini %1$d ms dari pesta</string>
     <string name="listen_together_play_remote">Hanya di perangkat lain</string>
     <string name="listen_together_play_remote_named">Putar di perangkat %1$s</string>
@@ -2088,7 +2082,6 @@
     <string name="mini_player_preview_title">Nama lagu</string>
     <string name="player_controls_animation_header">Animasi</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Acak dan ulangi di kedua sisi sebelumnya dan berikutnya</string>
     <string name="player_controls_layout_standard">Standar</string>
     <string name="player_controls_style_header">Gaya</string>
     <string name="song_removed_from_playlist">Dihapus dari playlist</string>

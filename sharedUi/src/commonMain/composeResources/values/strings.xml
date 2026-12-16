@@ -41,7 +41,6 @@
     <string name="listen_together_in_party">In a party · %1$s</string>
     <string name="listen_together_jam">%1$s’s Party</string>
     <string name="listen_together_jam_unnamed">Listening together</string>
-    <string name="listen_together_manage">Manage</string>
     <string name="connect_title">Connect</string>
     <string name="connect_your_devices">Your devices</string>
     <string name="connect_this_device">This device</string>

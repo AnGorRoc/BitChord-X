@@ -684,7 +684,6 @@
     <string name="listen_together_sign_in_footer">Wspólne słuchanie wymaga konta, żeby każdy w imprezie widział, kto jeszcze słucha.</string>
     <string name="listen_together_server">Serwer imprezy</string>
     <string name="listen_together_server_online">Online · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">Online (domyślny zapasowy) · %1$d ms</string>
     <string name="listen_together_server_offline">Teraz nieosiągalny</string>
     <string name="listen_together_server_checking">Sprawdzanie…</string>
     <string name="listen_together_server_unknown">Dotknij, aby sprawdzić</string>
@@ -1173,10 +1172,6 @@
     <string name="song_added_to_queue">Utwór dodany do kolejki</string>
     <string name="song_added_to_playlist">Dodano do playlisty</string>
     <string name="song_already_in_playlist">Już jest na playliście</string>
-    <plurals name="add_to_playlists_count">
-        <item quantity="one">Dodaj do %1$d playlisty</item>
-        <item quantity="other">Dodaj do %1$d playlist</item>
-    </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">Dodano do %1$d playlisty</item>
         <item quantity="other">Dodano do %1$d playlist</item>
@@ -1317,7 +1312,6 @@
     <string name="song_info_likes">Polubienia</string>
     <string name="song_info_comments">Komentarze</string>
     <string name="song_info_unavailable">Niedostępne</string>
-    <string name="song_info_error">Nie udało się wczytać części informacji.</string>
     <string name="song_info_retry">Spróbuj ponownie</string>
     <string name="no_audio_version">Nie znaleziono wersji audio dla tego wideo</string>
     <string name="no_video_version">Nie znaleziono wersji wideo dla tego utworu</string>
@@ -1590,7 +1584,6 @@
     <string name="listen_together_play_here_on">Słyszysz to tutaj, a pozostali na swoich urządzeniach.</string>
     <string name="listen_together_play_here_off">Dźwięk pochodzi tylko od gospodarza. Nadal widzisz party i możesz nim sterować.</string>
     <string name="listen_together_output_delay">Opóźnienie dźwięku</string>
-    <string name="listen_together_output_delay_subtitle">Jeśli to urządzenie gra za innymi, na przykład głośnik Bluetooth lub telewizor, zwiększaj wartość, aż zabrzmią jak jedno.</string>
     <string name="listen_together_sync_measured">Teraz %1$d ms od imprezy</string>
     <string name="listen_together_play_remote">Tylko na drugim urządzeniu</string>
     <string name="listen_together_play_remote_named">Odtwarzaj na urządzeniu użytkownika %1$s</string>
@@ -2158,7 +2151,6 @@
     <string name="mini_player_preview_title">Tytuł utworu</string>
     <string name="player_controls_animation_header">Animacja</string>
     <string name="player_controls_layout_spotify">Spotify</string>
-    <string name="player_controls_layout_spotify_hint">Losowo i powtarzanie po obu stronach przycisków wstecz i dalej</string>
     <string name="player_controls_layout_standard">Standardowy</string>
     <string name="player_controls_style_header">Styl</string>
     <string name="song_removed_from_playlist">Usunięto z playlisty</string>

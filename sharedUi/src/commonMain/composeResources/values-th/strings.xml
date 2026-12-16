@@ -38,7 +38,6 @@
     <string name="listen_together_in_party">อยู่ในปาร์ตี้ · %1$s</string>
     <string name="listen_together_jam">Jam ของ %1$s</string>
     <string name="listen_together_jam_unnamed">ฟังด้วยกัน</string>
-    <string name="listen_together_manage">จัดการ</string>
     <string name="listen_together_open">ฟังด้วยกัน</string>
     <string name="listen_together_open_count">ฟังด้วยกัน · %1$d คน</string>
     <string name="listen_together_you">คุณ</string>
