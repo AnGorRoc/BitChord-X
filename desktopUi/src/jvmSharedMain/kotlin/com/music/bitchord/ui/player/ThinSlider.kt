@@ -16,9 +16,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -103,20 +107,21 @@ fun ThinSlider(
      * Rendered as a subtle, feathered glowing marker that breathes with a slow, gentle pulse.
      */
     bestPartFraction: Float? = null,
-    idleHeight: Dp = 7.dp,
-    activeHeight: Dp = 12.dp,
-    activeColor: Color = Color.White.copy(alpha = 0.92f),
-    inactiveColor: Color = Color.White.copy(alpha = 0.26f),
+    idleHeight: Dp = 4.dp,
+    activeHeight: Dp = 8.dp,
+    activeColor: Color = Color.White.copy(alpha = 0.60f),
+    hoverActiveColor: Color = Color.White,
+    inactiveColor: Color = Color.White.copy(alpha = 0.18f),
     /** Halfway between the two track colours: visible against unplayed, invisible under played. */
-    markerColor: Color = Color.White.copy(alpha = 0.5f),
+    markerColor: Color = Color.White.copy(alpha = 0.48f),
 ) {
     val haptics = rememberHaptics()
-    // The gesture loop below is keyed on Unit, so it lives as long as the slider does. Read the
-    // callbacks through state, or a drag keeps calling the lambdas of the first composition (a
-    // volume slider would then keep sending to the device it was first shown for).
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
+    val hoverInteraction = remember { MutableInteractionSource() }
+    val hovered by hoverInteraction.collectIsHoveredAsState()
     var dragging by remember { mutableStateOf(false) }
+    val barActive = hovered || dragging
     val infiniteTransition = rememberInfiniteTransition(label = "bestPartPulse")
     val bestPartPulse by infiniteTransition.animateFloat(
         initialValue = 0.30f,
@@ -129,12 +134,14 @@ fun ThinSlider(
     )
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val height by animateDpAsState(
-        targetValue = if (dragging) activeHeight else idleHeight,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        targetValue = if (barActive) activeHeight else idleHeight,
+        animationSpec = tween(durationMillis = 120),
         label = "sliderHeight",
+    )
+    val resolvedFillColor by animateColorAsState(
+        targetValue = if (barActive) hoverActiveColor else activeColor,
+        animationSpec = tween(durationMillis = 120),
+        label = "sliderFillColor",
     )
     // The sheen gets a minimum beat even when the switch resolves instantly —
     // a cached offset can land in a few hundred milliseconds — so its entry,
@@ -178,8 +185,9 @@ fun ThinSlider(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // Generous invisible touch target — the visible bar is only ~7dp.
-            .height(activeHeight + 22.dp)
+            // Generous invisible hit target (`h-4` / `20dp`) around the `4dp -> 8dp` pill bar.
+            .height(activeHeight + 14.dp)
+            .hoverable(hoverInteraction)
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
@@ -324,9 +332,9 @@ fun ThinSlider(
             // dot under the sheen.
             val filled = size.width * fraction * fillFactor
             if (filled > 0f) {
-                val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
+                val alpha = if (barActive) resolvedFillColor.alpha else mixPulse?.alpha(resolvedFillColor.alpha) ?: resolvedFillColor.alpha
                 drawRoundRect(
-                    color = activeColor.copy(alpha = alpha),
+                    color = resolvedFillColor.copy(alpha = alpha),
                     size = Size(
                         filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width),
                         size.height,

@@ -328,21 +328,14 @@ private val LANDSCAPE_PLAYER_MIN_WIDTH = 560.dp
  * three settled poses, never a blend of two.
  */
 private const val ARTWORK_EXPANDED_SCALE = 1f
-private const val ARTWORK_PAUSE_SHRINK_SCALE = 0.88f
-private const val ARTWORK_DRAG_SHRINK_SCALE = 0.94f
+private const val ARTWORK_PAUSE_SHRINK_SCALE = 0.92f
+private const val ARTWORK_DRAG_SHRINK_SCALE = 0.96f
 
 /**
- * The curve and duration those three poses move between — an ease-out cubic
- * over 500ms rather than a spring. A spring reads wrong for a press-and-release
- * gesture specifically: it visibly lags a quick scrub and keeps settling after
- * the finger has already lifted.
- *
- * The phone layout keeps its own bouncy spring ([artScale]) — it is answering a
- * different thing there, a sleeve that also collapses into a header, and the
- * bounce is the signature.
+ * Matches `FullScreenPlayer.tsx` line 908 (`duration-450 ease-[cubic-bezier(0.34,1.3,0.64,1)]`).
  */
-private val ArtworkScaleEasing = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
-private const val ARTWORK_SCALE_DURATION_MS = 500
+private val ArtworkScaleEasing = CubicBezierEasing(0.34f, 1.3f, 0.64f, 1f)
+private const val ARTWORK_SCALE_DURATION_MS = 450
 
 /**
  * How far a tall screen is allowed to push the transport from the blocks either
@@ -1822,7 +1815,7 @@ fun NowPlayingScreen(
     // Back to plain white while a Spotify Canvas fills the screen: the video
     // is the backdrop then, not the sleeve the tint was read from.
     val playerTint by animateColorAsState(
-        targetValue = if (spotifyCanvasPresentation) Color.White else artworkTint,
+        targetValue = if (spotifyCanvasPresentation || landscape) Color.White else artworkTint,
         animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
         label = "playerTint",
     )
@@ -1896,10 +1889,21 @@ fun NowPlayingScreen(
                         else -> PlayerPane.Main
                     },
                     hasLyrics = lyricsTranslation.displayedLyrics.isNotEmpty(),
+                    onToggleLyrics = toggleLyrics,
+                    onToggleQueue = toggleQueue,
+                    onOpenConnect = openListenTogetherMembers,
+                    volumeLevel = { volume.level.value },
+                    onVolumeChange = onVolumeChange,
+                    onVolumeChangeFinished = onVolumeChangeFinished,
                     background = { backgroundModifier ->
-                        // The whole screen is the sheets' frost source: there is
-                        // no full-bleed banner here to be it instead.
-                        fullArtworkBlurContent(backgroundModifier.hazeSource(playerHaze))
+                        // Exact port of Electron's `MeshBackdrop.tsx`: dark velvety Apple TV-style
+                        // mesh with luminance ceiling so white controls & lyrics never wash out.
+                        val electronTrio = rememberElectronBackdropTrio(remoteArt, ART_PX)
+                        ElectronMeshBackdrop(
+                            trio = electronTrio,
+                            playing = isPlaying && !dockMoving,
+                            modifier = backgroundModifier.hazeSource(playerHaze),
+                        )
                     },
                     artwork = { artworkModifier, glowRounded ->
                         LandscapeArtwork(
@@ -1985,20 +1989,8 @@ fun NowPlayingScreen(
                         }
                     },
                     actions = playerActions,
-                    outputCaption = {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            OutputCaption(
-                                accountName = accountName,
-                                // Connect holds this device as well as the others, so it is where the
-                                // line under the controls leads, whoever the sound is coming from.
-                                onOpenOutput = openListenTogetherMembers,
-                                onOpenMembers = openListenTogetherMembers,
-                            )
-                        }
-                    },
+                    // BitChord-PC's full-screen player says nothing of where the sound is going.
+                    outputCaption = {},
                     controls = { compact ->
                         LandscapeMainPane(
                             compact = compact,
@@ -2109,12 +2101,10 @@ fun NowPlayingScreen(
                             },
                             status = lyricsTranslation.status,
                             onStatusClick = { showLyricsProviders = true },
-                            // On a desktop window the sheet's footer is folded into
-                            // the song menu and the overflow; a phone-height window
-                            // keeps it. Where the sung line rests is the panel's own
-                            // anchor (see [LyricsPanel]), so the sheet runs the full
-                            // height of the column.
                             showBar = compact,
+                            currentLyricsSource = lyricsSource,
+                            lyricsProviderStates = lyricsProviderStates,
+                            onSelectLyricsProvider = if (!compact) onSelectLyricsProvider else null,
                             picking = lyricPicker.picking,
                             pickBar = {
                                 LyricsPickBar(
@@ -2130,6 +2120,7 @@ fun NowPlayingScreen(
                                     showingRomanization = lyricsTranslation.showingRomanization,
                                     enabled = !lyrics.isNullOrEmpty(),
                                     onClick = lyricsTranslation.toggleRomanization,
+                                    pillStyle = !compact,
                                 )
                             },
                             translationToggle = {
@@ -2138,6 +2129,7 @@ fun NowPlayingScreen(
                                     showingTranslation = lyricsTranslation.showingTranslation,
                                     enabled = !lyrics.isNullOrEmpty(),
                                     onClick = lyricsTranslation.toggleTranslation,
+                                    pillStyle = !compact,
                                 )
                             },
                         ) { panelModifier ->
@@ -2170,6 +2162,7 @@ fun NowPlayingScreen(
                                     onPickLine = lyricPicker.pick,
                                     onTogglePick = lyricPicker.toggle,
                                     centerFocus = true,
+                                    fullScreen = true,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }

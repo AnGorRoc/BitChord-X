@@ -8,10 +8,17 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,24 +38,62 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.lyrics.LyricsSource
+import com.music.bitchord.ui.LyricsProviderState
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.sp
+import com.music.bitchord.ui.icons.AppleIcons
+import com.music.bitchord.ui.icons.AppleVolumeIcon
+import com.music.bitchord.ui.icons.LucideIcons
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -59,6 +104,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -190,6 +238,12 @@ internal fun LandscapePlayerLayout(
     lyricsPane: @Composable (compact: Boolean) -> Unit,
     queuePane: @Composable () -> Unit,
     hasLyrics: Boolean = true,
+    onToggleLyrics: (() -> Unit)? = null,
+    onToggleQueue: (() -> Unit)? = null,
+    onOpenConnect: (() -> Unit)? = null,
+    volumeLevel: (() -> Float)? = null,
+    onVolumeChange: ((Float) -> Unit)? = null,
+    onVolumeChangeFinished: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -282,12 +336,12 @@ internal fun LandscapePlayerLayout(
                     }
                 }
             } else {
-                // Desktop window: when lyrics are not yet loaded (and queue is closed),
-                // the player column (sleeve + controls) stays cleanly centered without
-                // showing any placeholder. Once lyrics load (or queue opens), it smoothly
-                // glides to the left half to give way to the right pane.
-                val showRightPane = pane == PlayerPane.Queue || hasLyrics
-                val shown = if (pane == PlayerPane.Queue) PlayerPane.Queue else PlayerPane.Lyrics
+                // BitChord-PC FullScreenPlayer (`FullScreenPlayer.tsx` lines 780 & 889-1107):
+                // Single centered `--art` column by default (`pane == PlayerPane.Main`), smoothly gliding
+                // into the 2-column split ONLY when Lyrics (`pane == PlayerPane.Lyrics`) or Up Next (`pane == PlayerPane.Queue`) is toggled open.
+                val showRightPane = pane == PlayerPane.Lyrics || pane == PlayerPane.Queue
+                var lastRightPane by remember { mutableStateOf(PlayerPane.Lyrics) }
+                if (showRightPane) lastRightPane = pane
 
                 val splitProgress by animateFloatAsState(
                     targetValue = if (showRightPane) 1f else 0f,
@@ -298,48 +352,78 @@ internal fun LandscapePlayerLayout(
                     label = "desktopSplitProgress",
                 )
 
+                val windowW = maxWidth
+                val windowH = maxHeight
+                // `--art: min(32vw, calc(100dvh - 330px), 720px)` in `FullScreenPlayer.tsx` line 811
+                val artSide = minOf(windowW * 0.32f, (windowH - 330.dp).coerceAtLeast(200.dp), 720.dp)
+                val artToControlsGap = (windowH * 0.032f).coerceIn(20.dp, 32.dp)
+
                 BoxWithConstraints(
                     modifier = Modifier
-                        .widthIn(max = LANDSCAPE_PLAYER_MAX_WIDTH)
+                        .widthIn(max = 1680.dp)
                         .fillMaxSize()
                         .padding(
-                            top = LANDSCAPE_HANDLE_STRIP,
-                            bottom = 20.dp,
+                            horizontal = (windowW * 0.09f).coerceIn(24.dp, 160.dp),
+                            vertical = 48.dp,
                         ),
                 ) {
                     val totalWidth = maxWidth
                     val colWidth = totalWidth / 2
                     val centerOffset = totalWidth / 4
                     val playerOffsetX = centerOffset * (1f - splitProgress)
+                    val resolvedArtSide = artSide.coerceAtMost(colWidth - 24.dp)
+                    val morphState = LocalPlayerMorphState.current
+                    var fullArtRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
                             .width(colWidth)
                             .offset(x = playerOffsetX),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = gutter),
+                            modifier = Modifier.width(resolvedArtSide),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            BoxWithConstraints(
-                                modifier = Modifier.fillMaxWidth(),
+                            Box(
+                                modifier = Modifier
+                                    .size(resolvedArtSide)
+                                    .onGloballyPositioned { coords ->
+                                        fullArtRect = coords.boundsInWindow()
+                                    },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 artwork(
-                                    Modifier.size(
-                                        minOf(maxWidth, maxHeight - LANDSCAPE_DESKTOP_CONTROLS_RESERVE),
-                                    ),
+                                    Modifier
+                                        .size(resolvedArtSide)
+                                        .graphicsLayer {
+                                            val p = morphState.progress.coerceIn(0f, 1f)
+                                            val from = morphState.pillArtworkRect
+                                            val to = fullArtRect
+                                            if (p < 0.999f && from != null) {
+                                                if (to != null && to.width > 0f && to.height > 0f) {
+                                                    translationX = (from.center.x - to.center.x) * (1f - p)
+                                                    translationY = (from.center.y - to.center.y) * (1f - p)
+                                                    scaleX = lerp(from.width / to.width, 1f, p)
+                                                    scaleY = lerp(from.height / to.height, 1f, p)
+                                                } else {
+                                                    alpha = 0f
+                                                }
+                                            }
+                                        },
                                     true,
                                 )
                             }
-                            Spacer(Modifier.height(24.dp))
-                            controls(false)
-                            Spacer(Modifier.height(8.dp))
-                            outputCaption()
+                            Spacer(Modifier.height(artToControlsGap))
+                            Box(Modifier.graphicsLayer { alpha = morphState.contentAlpha }) {
+                                controls(false)
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Box(Modifier.graphicsLayer { alpha = morphState.contentAlpha }) {
+                                outputCaption()
+                            }
                         }
                     }
 
@@ -351,11 +435,11 @@ internal fun LandscapePlayerLayout(
                                 .width(colWidth)
                                 .offset(x = colWidth + slideOffset)
                                 .graphicsLayer {
-                                    alpha = splitProgress.coerceIn(0f, 1f)
+                                    alpha = splitProgress.coerceIn(0f, 1f) * morphState.contentAlpha
                                 },
                         ) {
                             AnimatedContent(
-                                targetState = shown,
+                                targetState = lastRightPane,
                                 transitionSpec = {
                                     fadeIn(
                                         tween(
@@ -379,19 +463,233 @@ internal fun LandscapePlayerLayout(
                         }
                     }
                 }
+
+                // Bottom-left Lyrics corner toggle (`FullScreenPlayer.tsx` line 1050: `bottom-5 left-5 size-8`)
+                val cornerAlpha = LocalPlayerMorphState.current.contentAlpha
+                if (onToggleLyrics != null) {
+                    val lyricsActive = pane == PlayerPane.Lyrics
+                    FullScreenCornerChromeButton(
+                        onClick = onToggleLyrics,
+                        active = lyricsActive,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 20.dp, bottom = 20.dp)
+                            .graphicsLayer { alpha = cornerAlpha },
+                    ) { tint ->
+                        Icon(
+                            imageVector = if (lyricsActive) AppleIcons.LyricsActive else AppleIcons.Lyrics,
+                            contentDescription = stringResource(if (lyricsActive) Res.string.close_lyrics else Res.string.open_lyrics),
+                            tint = tint,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+
+                // Bottom-right Volume + Connect + Up Next corner chrome (`FullScreenPlayer.tsx` lines 1060-1107)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp, bottom = 20.dp)
+                        .graphicsLayer { alpha = cornerAlpha },
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (volumeLevel != null && onVolumeChange != null) {
+                        FullScreenCornerVolumeControl(
+                            volumeLevel = volumeLevel,
+                            onVolumeChange = onVolumeChange,
+                            onVolumeChangeFinished = onVolumeChangeFinished,
+                        )
+                    }
+                    if (onOpenConnect != null) {
+                        FullScreenCornerChromeButton(
+                            onClick = onOpenConnect,
+                            active = false,
+                        ) { tint ->
+                            Icon(
+                                imageVector = LucideIcons.Smartphone,
+                                contentDescription = "Devices",
+                                tint = tint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    if (onToggleQueue != null) {
+                        val queueActive = pane == PlayerPane.Queue
+                        FullScreenCornerChromeButton(
+                            onClick = onToggleQueue,
+                            active = queueActive,
+                        ) { tint ->
+                            Icon(
+                                imageVector = AppleIcons.UpNext,
+                                contentDescription = stringResource(Res.string.queue),
+                                tint = tint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
             }
 
-            // The sheet closes from a downward drag anywhere nothing else
-            // claims, as it does in portrait; this is only the promise.
+            // Top grabber (`FullScreenPlayer.tsx` line 847: `h-1 w-9 rounded-pill bg-white/30 hover:w-11 hover:bg-white/55`)
+            val grabberInteraction = remember { MutableInteractionSource() }
+            val grabberHovered by grabberInteraction.collectIsHoveredAsState()
+            val grabberWidth by animateDpAsState(
+                targetValue = if (grabberHovered) 44.dp else 36.dp,
+                animationSpec = tween(150),
+                label = "fsGrabberWidth",
+            )
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = 8.dp)
-                    .width(38.dp)
-                    .height(5.dp)
-                    .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(LocalPlayerTint.current.copy(alpha = 0.70f)),
+                    .padding(top = 10.dp)
+                    .hoverable(grabberInteraction)
+                    .width(grabberWidth)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color.White.copy(alpha = if (grabberHovered) 0.55f else 0.30f)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FullScreenCornerChromeButton(
+    onClick: () -> Unit,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    hoverSource: MutableInteractionSource? = null,
+    content: @Composable (tint: Color) -> Unit,
+) {
+    val interaction = hoverSource ?: remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val pressInteraction = remember { MutableInteractionSource() }
+    val pressed by pressInteraction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.90f else 1f,
+        animationSpec = tween(100),
+        label = "fsCornerScale",
+    )
+    val tint = when {
+        active || hovered -> Color.White
+        else -> Color.White.copy(alpha = 0.62f)
+    }
+    Box(
+        modifier
+            .size(32.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .background(
+                when {
+                    hovered -> Color.White.copy(alpha = 0.12f)
+                    active -> Color.White.copy(alpha = 0.08f)
+                    else -> Color.Transparent
+                },
+            )
+            .hoverable(interaction)
+            .clickable(
+                interactionSource = pressInteraction,
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content(tint)
+    }
+}
+
+@Composable
+private fun FullScreenCornerVolumeControl(
+    volumeLevel: () -> Float,
+    onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: (() -> Unit)?,
+) {
+    val speakerHover = remember { MutableInteractionSource() }
+    val speakerHovered by speakerHover.collectIsHoveredAsState()
+    val sliderHover = remember { MutableInteractionSource() }
+    val sliderHovered by sliderHover.collectIsHoveredAsState()
+    var open by remember { mutableStateOf(false) }
+    var wheelTick by remember { mutableStateOf(0) }
+    var lastNonZero by remember { mutableStateOf(0.8f) }
+    val currentLevel = volumeLevel()
+    if (currentLevel > 0.01f) lastNonZero = currentLevel
+    val updatedLevel by rememberUpdatedState(currentLevel)
+    val updatedOnChange by rememberUpdatedState(onVolumeChange)
+    val updatedOnFinished by rememberUpdatedState(onVolumeChangeFinished)
+
+    val engaged = speakerHovered || sliderHovered
+    LaunchedEffect(open, engaged, wheelTick) {
+        if (!open || engaged) return@LaunchedEffect
+        delay(if (wheelTick > 0) 1_100L else 600L)
+        if (!speakerHovered && !sliderHovered) {
+            open = false
+            wheelTick = 0
+        }
+    }
+
+    val sliderAlpha by animateFloatAsState(
+        targetValue = if (open) 1f else 0f,
+        animationSpec = tween(150),
+        label = "fsVolAlpha",
+    )
+
+    Row(
+        modifier = Modifier
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Main)
+                        if (event.type == PointerEventType.Scroll) {
+                            val deltaY = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                            if (deltaY != 0f) {
+                                val step = if (deltaY < 0f) 0.05f else -0.05f
+                                val next = (updatedLevel + step).coerceIn(0f, 1f)
+                                if (next != updatedLevel) {
+                                    open = true
+                                    wheelTick++
+                                    updatedOnChange(next)
+                                    updatedOnFinished?.invoke()
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (sliderAlpha > 0.01f) {
+            Box(
+                Modifier
+                    .width(96.dp)
+                    .hoverable(sliderHover)
+                    .graphicsLayer { alpha = sliderAlpha },
+            ) {
+                ThinSlider(
+                    value = currentLevel,
+                    onValueChange = onVolumeChange,
+                    onValueChangeFinished = onVolumeChangeFinished,
+                    idleHeight = 4.dp,
+                    activeHeight = 8.dp,
+                )
+            }
+        }
+        FullScreenCornerChromeButton(
+            onClick = {
+                wheelTick = 0
+                open = !open
+            },
+            active = open || currentLevel <= 0.001f,
+            hoverSource = speakerHover,
+        ) { tint ->
+            AppleVolumeIcon(
+                level = currentLevel,
+                size = 18.dp,
+                tint = tint,
             )
         }
     }
@@ -489,6 +787,25 @@ internal fun LandscapeArtwork(
                 }
             },
     ) {
+        // Electron's `FullScreenPlayer.tsx` line 914-917 ambient artwork glow:
+        // blurred saturated copy shifted 8dp down behind the cover.
+        if (artLoaded && canvas == null) {
+            AsyncImage(
+                model = artRequest,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(2f) }),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset(y = 8.dp)
+                    .graphicsLayer {
+                        scaleX = 0.96f
+                        scaleY = 0.96f
+                        alpha = 0.40f * shadowFraction()
+                    }
+                    .blur(20.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -499,7 +816,7 @@ internal fun LandscapeArtwork(
                 // Only cast once there is a picture: on the flat placeholder
                 // tile a shadow reads as a second, darker square.
                 .graphicsLayer {
-                    shadowElevation = if (casts) 14.dp.toPx() * shadowFraction() else 0f
+                    shadowElevation = if (casts) 24.dp.toPx() * shadowFraction() else 0f
                     shape = sleeveShape()
                     // As `.shadow` did: it clips only when it casts.
                     clip = casts
@@ -508,7 +825,8 @@ internal fun LandscapeArtwork(
                     shape = sleeveShape()
                     clip = true
                 }
-                .background(Color.Black.copy(alpha = 0.18f)),
+                .background(Color.Black.copy(alpha = 0.18f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.14f), sleeveShape()),
             contentAlignment = Alignment.Center,
         ) {
             if (!artLoaded && !canvasRendered) {
@@ -624,7 +942,7 @@ internal fun LandscapeCredits(
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Crossfade(
-            targetState = song.title to song.artist,
+            targetState = Triple(song.title, song.artist, song.albumName),
             animationSpec = tween(durationMillis = 300),
             modifier = Modifier.weight(1f),
             label = "landscapeCredits",
@@ -633,47 +951,122 @@ internal fun LandscapeCredits(
                 var titleOverflowing by remember { mutableStateOf(false) }
                 MarqueeText(
                     text = song.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = Color.White,
                     onOverflowChange = { titleOverflowing = it },
                     leading = if (song.isExplicit == true) {
-                        { ExplicitBadge(Ink) }
+                        { ExplicitBadge(Color.White.copy(alpha = 0.75f)) }
                     } else {
                         null
                     },
-                    modifier = Modifier.opensPage(song.albumId, onOpenAlbum),
+                    onClick = song.albumId?.let { id -> { onOpenAlbum(id) } },
+                    modifier = Modifier,
                 )
                 Spacer(Modifier.height(2.dp))
-                ArtistCreditsMarquee(
-                    text = song.artist,
-                    credits = remember(song.artist, song.artists, song.artistId) {
-                        artistCredits(song.artist, song.artists, song.artistId)
-                    },
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
-                    color = LocalPlayerTint.current.copy(alpha = 0.55f),
-                    // A title that's also scrolling gets to go first — starting
-                    // together reads as clutter, so the artist waits a beat.
-                    startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
-                    onOpenArtist = onOpenArtist,
-                )
+                val alb = song.albumName?.takeIf { it.isNotBlank() }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ArtistCreditsMarquee(
+                        text = song.artist,
+                        credits = remember(song.artist, song.artists, song.artistId) {
+                            artistCredits(song.artist, song.artists, song.artistId)
+                        },
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                        color = Color.White.copy(alpha = 0.60f),
+                        startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
+                        onOpenArtist = onOpenArtist,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (alb != null) {
+                        Text(
+                            text = " · ",
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.Normal,
+                            ),
+                            color = Color.White.copy(alpha = 0.60f),
+                            maxLines = 1,
+                        )
+                        val albInteraction = remember { MutableInteractionSource() }
+                        val albHovered by albInteraction.collectIsHoveredAsState()
+                        val albumId = song.albumId
+                        Text(
+                            text = alb,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.Normal,
+                                textDecoration = if (albHovered && albumId != null) {
+                                    androidx.compose.ui.text.style.TextDecoration.Underline
+                                } else {
+                                    androidx.compose.ui.text.style.TextDecoration.None
+                                },
+                            ),
+                            color = if (albHovered && albumId != null) {
+                                Color.White.copy(alpha = 0.85f)
+                            } else {
+                                Color.White.copy(alpha = 0.60f)
+                            },
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .hoverable(albInteraction)
+                                .then(
+                                    if (albumId != null) {
+                                        Modifier.clickable(
+                                            interactionSource = albInteraction,
+                                            indication = null,
+                                            onClick = { onOpenAlbum(albumId) },
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        )
+                    }
+                }
             }
         }
-        Spacer(Modifier.width(10.dp))
-        // The account gate, except where the caller keeps likes locally (the
-        // desktop app does): there the heart is still a real control, and a
-        // local file or a finished download has no YouTube identity to rate.
+        Spacer(Modifier.width(12.dp))
+        // `actionPillStyle` in `FullScreenPlayer.tsx` line 791: `size-8 rounded-full bg-quinary hover:bg-quaternary`
         if (signedIn && song.localUri == null) {
             val liked = likeStatus == LikeStatus.LIKE
-            CircleGlyph(
-                icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
-                contentDescription = stringResource(
-                    if (liked) Res.string.remove_from_liked else Res.string.like,
-                ),
-                onClick = onToggleLike,
-                active = liked,
-                haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
-                onLongClick = onHoldLike,
-            )
+            val likeHover = remember { MutableInteractionSource() }
+            val isLikeHovered by likeHover.collectIsHoveredAsState()
+            Box(
+                Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (isLikeHovered) 0.18f else 0.10f))
+                    .hoverable(likeHover)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onToggleLike,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (liked) AppleIcons.StarFilled else AppleIcons.Star,
+                    contentDescription = stringResource(
+                        if (liked) Res.string.remove_from_liked else Res.string.like,
+                    ),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Spacer(Modifier.width(8.dp))
         }
         Box(
@@ -683,11 +1076,28 @@ internal fun LandscapeCredits(
                 Modifier
             },
         ) {
-            CircleGlyph(
-                icon = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreHoriz,
-                contentDescription = stringResource(Res.string.more),
-                onClick = onOpenMenu,
-            )
+            val menuHover = remember { MutableInteractionSource() }
+            val isMenuHovered by menuHover.collectIsHoveredAsState()
+            Box(
+                Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (isMenuHovered) 0.18f else 0.10f))
+                    .hoverable(menuHover)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onOpenMenu,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else LucideIcons.MoreHorizontal,
+                    contentDescription = stringResource(Res.string.more),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
@@ -716,14 +1126,84 @@ internal fun LandscapeLyricsPane(
     translationToggle: @Composable () -> Unit,
     /**
      * Whether the romanize / source / translate bar sits under the sheet. A
-     * desktop window folds it into the player's overflow and shows the sheet
+     * desktop window folds it into the hover toolbar and shows the sheet
      * alone; every other caller keeps it.
      */
     showBar: Boolean = true,
+    /** True in the side panel: shows the hover toolbar inside a floating `liquid-glass` pill. */
+    floatingPill: Boolean = false,
+    /** Shows Electron's hover-only toolbar at the top of the lyrics pane when [!showBar]. */
+    hoverToolbar: Boolean = true,
+    currentLyricsSource: LyricsSource? = null,
+    lyricsProviderStates: Map<LyricsSource, LyricsProviderState> = emptyMap(),
+    onSelectLyricsProvider: ((LyricsSource) -> Unit)? = null,
     modifier: Modifier = Modifier,
     panel: @Composable (Modifier) -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    val paneInteraction = remember { MutableInteractionSource() }
+    val paneHovered by paneInteraction.collectIsHoveredAsState()
+    var providerMenuOpen by remember { mutableStateOf(false) }
+    val toolbarVisible = paneHovered || providerMenuOpen
+    val toolbarAlpha by animateFloatAsState(
+        targetValue = if (toolbarVisible) 1f else 0f,
+        animationSpec = tween(200),
+        label = "lyricsHoverToolbarAlpha",
+    )
+    val toolbarScale by animateFloatAsState(
+        targetValue = if (toolbarVisible) 1f else 0.98f,
+        animationSpec = tween(200),
+        label = "lyricsHoverToolbarScale",
+    )
+    val isDarkTint = LocalPlayerTint.current == Ink
+    val pillFill = if (isDarkTint) Color(0xCC242428) else Color(0xDDF4F4F7)
+    val pillBorder = LocalPlayerTint.current.copy(alpha = if (isDarkTint) 0.18f else 0.10f)
+
+    val openProviderChooser = {
+        if (onSelectLyricsProvider != null) {
+            providerMenuOpen = !providerMenuOpen
+        } else {
+            onStatusClick()
+        }
+    }
+
+    Column(modifier = modifier.fillMaxSize().hoverable(paneInteraction)) {
+        if (!showBar && hoverToolbar && !floatingPill && !picking) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+                    .graphicsLayer { alpha = toolbarAlpha },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box {
+                    LyricsProviderPillButton(
+                        status = status,
+                        onClick = openProviderChooser,
+                        enabled = toolbarAlpha > 0.05f || providerMenuOpen,
+                    )
+                    if (providerMenuOpen && onSelectLyricsProvider != null) {
+                        LyricsProviderDropdown(
+                            currentSource = currentLyricsSource,
+                            states = lyricsProviderStates,
+                            onSelect = { source ->
+                                providerMenuOpen = false
+                                onSelectLyricsProvider(source)
+                            },
+                            onOpenSettings = {
+                                providerMenuOpen = false
+                                PlayerPlatform.host.openSettings()
+                            },
+                            onDismiss = { providerMenuOpen = false },
+                        )
+                    }
+                }
+                LyricsSettingsPillButton(
+                    enabled = toolbarAlpha > 0.05f,
+                    onClick = { PlayerPlatform.host.openSettings() },
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -739,10 +1219,88 @@ internal fun LandscapeLyricsPane(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Ink.copy(alpha = 0.6f),
+                    color = LocalPlayerTint.current.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center),
                 )
+            }
+
+            if (!showBar && hoverToolbar && floatingPill && !picking && toolbarAlpha > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 6.dp, start = 8.dp, end = 8.dp)
+                        .graphicsLayer {
+                            alpha = toolbarAlpha
+                            scaleX = toolbarScale
+                            scaleY = toolbarScale
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .shadow(10.dp, CircleShape, clip = false)
+                            .clip(CircleShape)
+                            .background(pillFill, CircleShape)
+                            .border(0.5.dp, pillBorder, CircleShape)
+                            .padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box {
+                            LyricsProviderPillButton(
+                                status = status,
+                                onClick = openProviderChooser,
+                                enabled = toolbarAlpha > 0.05f || providerMenuOpen,
+                            )
+                            if (providerMenuOpen && onSelectLyricsProvider != null) {
+                                LyricsProviderDropdown(
+                                    currentSource = currentLyricsSource,
+                                    states = lyricsProviderStates,
+                                    onSelect = { source ->
+                                        providerMenuOpen = false
+                                        onSelectLyricsProvider(source)
+                                    },
+                                    onOpenSettings = {
+                                        providerMenuOpen = false
+                                        PlayerPlatform.host.openSettings()
+                                    },
+                                    onDismiss = { providerMenuOpen = false },
+                                )
+                            }
+                        }
+                        LyricsSettingsPillButton(
+                            enabled = toolbarAlpha > 0.05f,
+                            onClick = { PlayerPlatform.host.openSettings() },
+                        )
+                    }
+                }
+            }
+
+            if (!showBar && hoverToolbar && hasLyrics && !picking && toolbarAlpha > 0.01f) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 16.dp)
+                        .graphicsLayer {
+                            alpha = toolbarAlpha
+                            scaleX = toolbarScale
+                            scaleY = toolbarScale
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .shadow(12.dp, CircleShape, clip = false)
+                            .clip(CircleShape)
+                            .background(pillFill, CircleShape)
+                            .border(0.5.dp, pillBorder, CircleShape)
+                            .padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        romanizationToggle()
+                        translationToggle()
+                    }
+                }
             }
         }
         // While a pick is open the row below gives way to the bar: the two
@@ -774,6 +1332,312 @@ internal fun LandscapeLyricsPane(
             }
             Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
         }
+        }
+    }
+}
+
+@Composable
+private fun LyricsProviderPillButton(
+    status: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    val label = remember(status) {
+        val clean = status.trim()
+        when {
+            clean.isEmpty() -> "Lyrics"
+            clean.startsWith("Lyrics by ", ignoreCase = true) -> clean.removePrefix("Lyrics by ").trim()
+            clean.startsWith("Letra de ", ignoreCase = true) -> clean.removePrefix("Letra de ").trim()
+            clean.startsWith("Lyrics: ", ignoreCase = true) -> clean.removePrefix("Lyrics: ").trim()
+            else -> clean
+        }.ifEmpty { "Lyrics" }
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val tint = if (hovered) LocalPlayerTint.current else LocalPlayerTint.current.copy(alpha = 0.68f)
+    val bgAlpha by animateFloatAsState(
+        targetValue = if (hovered && enabled) 0.14f else 0f,
+        animationSpec = tween(150),
+        label = "providerPillHover",
+    )
+    Row(
+        modifier = Modifier
+            .height(28.dp)
+            .clip(CircleShape)
+            .background(LocalPlayerTint.current.copy(alpha = bgAlpha))
+            .hoverable(interaction)
+            .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = tint,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(14.dp),
+        )
+    }
+}
+
+@Composable
+private fun LyricsSettingsPillButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val tint = if (hovered) LocalPlayerTint.current else LocalPlayerTint.current.copy(alpha = 0.68f)
+    val bgAlpha by animateFloatAsState(
+        targetValue = if (hovered && enabled) 0.14f else 0f,
+        animationSpec = tween(150),
+        label = "lyricsSettingsHover",
+    )
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(LocalPlayerTint.current.copy(alpha = bgAlpha))
+            .hoverable(interaction)
+            .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Tune,
+            contentDescription = "Settings",
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun LyricsProviderDropdown(
+    currentSource: LyricsSource?,
+    states: Map<LyricsSource, LyricsProviderState>,
+    onSelect: (LyricsSource) -> Unit,
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val savedOrder by PlayerSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
+    val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
+    val dark = LocalPlayerTint.current == Ink
+    val menuFill = if (dark) Color(0xEB262628) else Color(0xEBF5F5F7)
+    val menuBorder = if (dark) Color(0x30EBEBF5) else Color(0x4A3C3C43)
+    val menuPrimary = if (dark) Color.White else Color(0xFF1C1C1E)
+    val menuSecondary = if (dark) Color(0x99EBEBF5) else Color(0x993C3C43)
+    val menuHover = if (dark) Color(0x1AFFFFFF) else Color(0x0F000000)
+    val shape = RoundedCornerShape(16.dp)
+    val positionProvider = remember {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset {
+                val margin = 12
+                val x = anchorBounds.left.coerceIn(margin, (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin))
+                val belowY = anchorBounds.bottom + 6
+                val y = if (belowY + popupContentSize.height <= windowSize.height - margin) {
+                    belowY
+                } else {
+                    (anchorBounds.top - popupContentSize.height - 6).coerceAtLeast(margin)
+                }
+                return IntOffset(x, y)
+            }
+        }
+    }
+    var entered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { entered = true }
+    var lastInsidePressMs by remember { mutableStateOf(0L) }
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val listener = java.awt.event.AWTEventListener { event ->
+            val me = event as? java.awt.event.MouseEvent ?: return@AWTEventListener
+            if (me.id != java.awt.event.MouseEvent.MOUSE_PRESSED) return@AWTEventListener
+            val w = javax.swing.SwingUtilities.getWindowAncestor(me.component) ?: me.component as? java.awt.Window
+            if (w != null && w.isFocusableWindow) {
+                javax.swing.SwingUtilities.invokeLater {
+                    if (System.currentTimeMillis() - lastInsidePressMs > 120L) {
+                        latestOnDismiss()
+                    }
+                }
+            }
+        }
+        java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(listener, java.awt.AWTEvent.MOUSE_EVENT_MASK)
+        onDispose {
+            java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(listener)
+        }
+    }
+    val scale by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.92f,
+        animationSpec = tween(150),
+        label = "providerDropdownScale",
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = tween(130),
+        label = "providerDropdownAlpha",
+    )
+
+    Popup(
+        popupPositionProvider = positionProvider,
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = false),
+    ) {
+        Column(
+            Modifier
+                .width(224.dp)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Press) {
+                                lastInsidePressMs = System.currentTimeMillis()
+                            }
+                        }
+                    }
+                }
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    this.alpha = alpha
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
+                .shadow(20.dp, shape)
+                .clip(shape)
+                .background(menuFill, shape)
+                .border(0.5.dp, menuBorder, shape)
+                .padding(6.dp),
+        ) {
+            Text(
+                text = "Providers",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = menuSecondary,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 2.dp),
+                thickness = 0.5.dp,
+                color = menuBorder,
+            )
+            sources.forEach { source ->
+                val state = states[source] ?: LyricsProviderState.NOT_FETCHED
+                val selected = source == currentSource
+                val enabled = !selected && state != LyricsProviderState.NOT_FOUND
+                val rowInteraction = remember { MutableInteractionSource() }
+                val rowHovered by rowInteraction.collectIsHoveredAsState()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (rowHovered && enabled) menuHover else Color.Transparent)
+                        .hoverable(rowInteraction)
+                        .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+                        .clickable(
+                            enabled = enabled,
+                            interactionSource = rowInteraction,
+                            indication = null,
+                            onClick = { onSelect(source) },
+                        )
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = menuPrimary,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = source.label,
+                        fontSize = 13.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (state == LyricsProviderState.NOT_FOUND) menuSecondary else menuPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+                        when {
+                            state == LyricsProviderState.FETCHING -> CircularProgressIndicator(
+                                modifier = Modifier.requiredSize(12.dp),
+                                strokeWidth = 1.5.dp,
+                                color = menuSecondary,
+                            )
+                            state == LyricsProviderState.FOUND -> Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = menuSecondary,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            state == LyricsProviderState.NOT_FOUND -> Icon(
+                                imageVector = Icons.Rounded.Remove,
+                                contentDescription = null,
+                                tint = menuSecondary.copy(alpha = 0.7f),
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 2.dp),
+                thickness = 0.5.dp,
+                color = menuBorder,
+            )
+            val settingsInteraction = remember { MutableInteractionSource() }
+            val settingsHovered by settingsInteraction.collectIsHoveredAsState()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (settingsHovered) menuHover else Color.Transparent)
+                    .hoverable(settingsInteraction)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable(
+                        interactionSource = settingsInteraction,
+                        indication = null,
+                        onClick = onOpenSettings,
+                    )
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Lyric Settings…",
+                    fontSize = 13.sp,
+                    color = menuPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

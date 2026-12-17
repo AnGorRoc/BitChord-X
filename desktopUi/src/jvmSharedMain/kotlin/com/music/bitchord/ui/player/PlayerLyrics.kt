@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.player
 
 import com.music.bitchord.ui.theme.Ink
+import com.music.bitchord.ui.theme.LocalDesktopDark
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -26,10 +27,12 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +47,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -102,6 +106,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1464,48 +1470,21 @@ internal fun TranslationToggleButton(
     showingTranslation: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    pillStyle: Boolean = false,
 ) {
-    val active = showingTranslation || state is LyricsTranslationUiState.Loading
-    val tint = when {
-        !enabled || state is LyricsTranslationUiState.SameLanguage -> LocalPlayerTint.current.copy(alpha = 0.42f)
-        active -> LocalPlayerTint.current
-        else -> LocalPlayerTint.current.copy(alpha = 0.78f)
-    }
-    val discAlpha by animateFloatAsState(
-        targetValue = if (active) 0.34f else 0.18f,
-        label = "translateDisc",
+    LyricToolbarToggleDisc(
+        loading = state is LyricsTranslationUiState.Loading,
+        active = showingTranslation || state is LyricsTranslationUiState.Loading,
+        enabled = enabled,
+        dimmed = state is LyricsTranslationUiState.SameLanguage,
+        icon = Icons.Rounded.Translate,
+        contentDescription = stringResource(
+            if (showingTranslation) Res.string.show_original_lyrics
+            else Res.string.translate_lyrics,
+        ),
+        pillStyle = pillStyle,
+        onClick = onClick,
     )
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(LocalPlayerTint.current.copy(alpha = discAlpha))
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (state is LyricsTranslationUiState.Loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                color = tint,
-                strokeWidth = 1.7.dp,
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Rounded.Translate,
-                contentDescription = stringResource(
-                    if (showingTranslation) Res.string.show_original_lyrics
-                    else Res.string.translate_lyrics,
-                ),
-                tint = tint,
-                modifier = Modifier.size(19.dp),
-            )
-        }
-    }
 }
 
 /** The left-hand companion to [TranslationToggleButton], producing Latin script. */
@@ -1515,45 +1494,81 @@ internal fun RomanizationToggleButton(
     showingRomanization: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    pillStyle: Boolean = false,
 ) {
-    val active = showingRomanization || state is LyricsTranslationUiState.Loading
+    LyricToolbarToggleDisc(
+        loading = state is LyricsTranslationUiState.Loading,
+        active = showingRomanization || state is LyricsTranslationUiState.Loading,
+        enabled = enabled,
+        dimmed = state is LyricsTranslationUiState.SameLanguage,
+        icon = Icons.Rounded.Language,
+        contentDescription = stringResource(
+            if (showingRomanization) Res.string.show_original_lyrics
+            else Res.string.romanize_lyrics,
+        ),
+        pillStyle = pillStyle,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun LyricToolbarToggleDisc(
+    loading: Boolean,
+    active: Boolean,
+    enabled: Boolean,
+    dimmed: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    pillStyle: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
     val tint = when {
-        !enabled || state is LyricsTranslationUiState.SameLanguage -> LocalPlayerTint.current.copy(alpha = 0.42f)
-        active -> LocalPlayerTint.current
-        else -> LocalPlayerTint.current.copy(alpha = 0.78f)
+        !enabled || dimmed -> LocalPlayerTint.current.copy(alpha = 0.42f)
+        active || (pillStyle && hovered) -> LocalPlayerTint.current
+        else -> LocalPlayerTint.current.copy(alpha = if (pillStyle) 0.68f else 0.78f)
     }
     val discAlpha by animateFloatAsState(
-        targetValue = if (active) 0.34f else 0.18f,
-        label = "romanizeDisc",
+        targetValue = if (pillStyle) {
+            when {
+                active -> 0.18f
+                hovered && enabled -> 0.14f
+                else -> 0f
+            }
+        } else {
+            if (active) 0.34f else 0.18f
+        },
+        animationSpec = tween(150),
+        label = "lyricToggleDisc",
     )
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(if (pillStyle) 36.dp else 34.dp)
             .clip(CircleShape)
             .background(LocalPlayerTint.current.copy(alpha = discAlpha))
+            .hoverable(interaction)
+            .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .clickable(
                 enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (state is LyricsTranslationUiState.Loading) {
+        if (loading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.requiredSize(if (pillStyle) 15.dp else 16.dp),
                 color = tint,
-                strokeWidth = 1.7.dp,
+                strokeWidth = 1.6.dp,
             )
         } else {
             Icon(
-                imageVector = Icons.Rounded.Language,
-                contentDescription = stringResource(
-                    if (showingRomanization) Res.string.show_original_lyrics
-                    else Res.string.romanize_lyrics,
-                ),
+                imageVector = icon,
+                contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(if (pillStyle) 17.dp else 19.dp),
             )
         }
     }
@@ -1801,6 +1816,7 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = true,
+    fullScreen: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
@@ -2121,35 +2137,45 @@ internal fun LyricsPanel(
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier
-            .bleedHorizontally(PLAYER_GUTTER)
-            .nestedScroll(controlsOnScroll)
-            .nestedScroll(keepScroll)
-            // Browsing leaves taps to each lyric row's seek action throughout
-            // the list — and picking leaves them nothing at all: the gesture
-            // below takes taps at the initial pass, so while a pick is open it
-            // would swallow every choice before the row ever saw it.
-            .revealLyricsControlsOnTap(!controlsOpen && !picking, onBottomHalfTap)
-            .fadingEdges(),
-        // Each row carries GLOW_ROOM of its own inset for the halo, so the
-        // list hands that much back — otherwise the lines would sit a glow's
-        // width further apart and further in than they used to.
-        // Centred, half the viewport above the first line, so that it too can
-        // be brought to the middle.
-        contentPadding = PaddingValues(
-            top = if (centered) {
-                with(LocalDensity.current) { viewportHeight.toDp() } * 0.5f
-            } else {
-                40.dp - GLOW_ROOM
-            },
-            bottom = with(LocalDensity.current) { viewportHeight.toDp() } * 0.8f,
-            start = PLAYER_GUTTER - GLOW_ROOM,
-            end = PLAYER_GUTTER - GLOW_ROOM,
-        ),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
+    BoxWithConstraints(modifier = modifier) {
+        val windowWidthEstimate = maxWidth * 2
+        val fullFontSize = when {
+            windowWidthEstimate >= 1680.dp -> 42.sp
+            windowWidthEstimate >= 1320.dp -> 36.sp
+            windowWidthEstimate >= 980.dp -> 30.sp
+            else -> 26.sp
+        }
+        val rowGap = if (fullScreen) (fullFontSize.value * 0.30f).dp else 0.dp
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .bleedHorizontally(PLAYER_GUTTER)
+                .nestedScroll(controlsOnScroll)
+                .nestedScroll(keepScroll)
+                // Browsing leaves taps to each lyric row's seek action throughout
+                // the list — and picking leaves them nothing at all: the gesture
+                // below takes taps at the initial pass, so while a pick is open it
+                // would swallow every choice before the row ever saw it.
+                .revealLyricsControlsOnTap(!controlsOpen && !picking, onBottomHalfTap)
+                .fadingEdges(),
+            // Each row carries GLOW_ROOM of its own inset for the halo, so the
+            // list hands that much back — otherwise the lines would sit a glow's
+            // width further apart and further in than they used to.
+            // Centred, half the viewport above the first line, so that it too can
+            // be brought to the middle.
+            contentPadding = PaddingValues(
+                top = if (centered) {
+                    with(LocalDensity.current) { viewportHeight.toDp() } * 0.5f
+                } else {
+                    40.dp - GLOW_ROOM
+                },
+                bottom = with(LocalDensity.current) { viewportHeight.toDp() } * 0.8f,
+                start = PLAYER_GUTTER - GLOW_ROOM,
+                end = PLAYER_GUTTER - GLOW_ROOM,
+            ),
+            verticalArrangement = Arrangement.spacedBy(rowGap),
+        ) {
         itemsIndexed(lines) { index, line ->
             if (!isSynced && isGeniusSectionHeader(line.text)) {
                 val sectionTitle = line.text.removePrefix("[").removeSuffix("]").trim()
@@ -2204,20 +2230,30 @@ internal fun LyricsPanel(
                 isActive -> 0.dp
                 else -> LINE_FALLOFF_BLUR[step.coerceAtMost(LINE_FALLOFF_BLUR.lastIndex)]
             }
+            val interaction = remember { MutableInteractionSource() }
+            val hovered by interaction.collectIsHoveredAsState()
+            val pressed by interaction.collectIsPressedAsState()
             val blur by animateDpAsState(
-                targetValue = targetBlur,
-                animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+                targetValue = if (hovered && (isSynced || picking)) 0.dp else targetBlur,
+                animationSpec = tween(
+                    durationMillis = if (hovered) 160 else 450,
+                    easing = FastOutSlowInEasing,
+                ),
                 label = "lyricBlur",
             )
+            val baseAlpha = when {
+                !isSynced -> 0.95f
+                isActive -> 1f
+                browsing -> if (index in edgeRows) 0.65f else 0.95f
+                offset < 0 -> 0.92f
+                else -> falloff[step]
+            }
             val lineAlpha by animateFloatAsState(
-                targetValue = when {
-                    !isSynced -> 0.95f
-                    isActive -> 1f
-                    browsing -> if (index in edgeRows) 0.65f else 0.95f
-                    offset < 0 -> 0.92f
-                    else -> falloff[step]
-                },
-                animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
+                targetValue = if (hovered && (isSynced || picking)) maxOf(baseAlpha, 0.92f) else baseAlpha,
+                animationSpec = tween(
+                    durationMillis = if (hovered) 180 else 350,
+                    easing = FastOutSlowInEasing,
+                ),
                 label = "lyricAlpha",
             )
             if (line.isGap) {
@@ -2262,11 +2298,17 @@ internal fun LyricsPanel(
                 Box(
                     modifier = Modifier
                         .blur(blur, BlurredEdgeTreatment.Unbounded)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(16.dp))
+                        .hoverable(interaction)
+                        .then(if (isSynced && !picking) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                         // A gap is nothing to pick, so it only ever seeks — and
                         // not even that while a pick is open, where a stray tap
                         // in the silence would jump the song.
-                        .clickable(enabled = isSynced && !picking) { seekToLine(index, line.timeMs) }
+                        .clickable(
+                            enabled = isSynced && !picking,
+                            interactionSource = interaction,
+                            indication = null,
+                        ) { seekToLine(index, line.timeMs) }
                         // Matches the inset every sung line carries, so the
                         // rhythm of the list doesn't break at a break.
                         .padding(GLOW_ROOM)
@@ -2308,17 +2350,23 @@ internal fun LyricsPanel(
                 }
             } else {
                 val alignEnd = duet && line.alignment == LyricAlignment.End
+                val leadFontSize = if (fullScreen) {
+                    if (isSynced) fullFontSize else fullFontSize * 0.88f
+                } else {
+                    if (isSynced) 38.sp else 33.sp
+                }
+                val leadLineHeight = if (fullScreen) leadFontSize * 1.2f else if (isSynced) 46.sp else 42.sp
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 38.sp,
-                        lineHeight = 46.sp,
+                        fontSize = leadFontSize,
+                        lineHeight = leadLineHeight,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 33.sp,
-                        lineHeight = 42.sp,
+                        fontSize = leadFontSize,
+                        lineHeight = leadLineHeight,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
@@ -2340,8 +2388,6 @@ internal fun LyricsPanel(
                 val behind = if (run.delta >= 0f) index - focusLine else focusLine - index
                 val staggerDelay = behind.coerceIn(0, STAGGER_STEPS) *
                     STAGGER_FRACTION * run.durationMs
-                val interaction = remember { MutableInteractionSource() }
-                val pressed by interaction.collectIsPressedAsState()
                 val scale by animateFloatAsState(
                     targetValue = when {
                         pressed -> PRESSED_SCALE
@@ -2361,6 +2407,21 @@ internal fun LyricsPanel(
                     targetValue = if (isActive && glowing) GLOW_ALPHA else 0f,
                     animationSpec = tween(durationMillis = 420),
                     label = "lyricGlow",
+                )
+                val hoverSurface = if (LocalDesktopDark.current) {
+                    Color.White.copy(alpha = 0.08f)
+                } else {
+                    Color(0xFF222225).copy(alpha = 0.06f)
+                }
+                val rowBg by animateColorAsState(
+                    targetValue = when {
+                        index in picked -> Ink.copy(alpha = 0.16f)
+                        hovered && (isSynced || picking) -> hoverSurface
+                        picking -> Ink.copy(alpha = 0.05f)
+                        else -> Color.Transparent
+                    },
+                    animationSpec = tween(durationMillis = 180),
+                    label = "lyricHoverBg",
                 )
                 // No width held back for the swell any more: nothing draws past
                 // its own bounds now that the playing line tops out at 1, so the
@@ -2404,20 +2465,16 @@ internal fun LyricsPanel(
                         }
                     }
                     .blur(blur, BlurredEdgeTreatment.Unbounded)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     // The chosen lines are marked on the row itself rather
                     // than with a mark beside it: a lane down the side would
                     // have to be reserved for every line whether or not
                     // anybody was picking, and this panel is words from edge
                     // to edge. Everything else dims a little instead, so what
                     // is picked is read against what isn't.
-                    .background(
-                        when {
-                            index in picked -> Ink.copy(alpha = 0.16f)
-                            picking -> Ink.copy(alpha = 0.05f)
-                            else -> Color.Transparent
-                        },
-                    )
+                    .background(rowBg)
+                    .hoverable(interaction)
+                    .then(if (isSynced || picking) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                     // A combined click because long-press is the way in: a list
                     // of words gives no sign that pressing one does anything
                     // beyond seeking, so the gesture has to be discoverable
@@ -2430,7 +2487,7 @@ internal fun LyricsPanel(
                             Modifier.combinedClickable(
                                 enabled = picking || isSynced,
                                 interactionSource = interaction,
-                                indication = LocalIndication.current,
+                                indication = null,
                                 onLongClick = { onPickLine(index) },
                                 onClick = {
                                     if (picking) {
@@ -2448,7 +2505,7 @@ internal fun LyricsPanel(
                             Modifier.clickable(
                                 enabled = isSynced,
                                 interactionSource = interaction,
-                                indication = LocalIndication.current,
+                                indication = null,
                             ) { seekToLine(index, line.timeMs) }
                         },
                     )
@@ -2456,9 +2513,11 @@ internal fun LyricsPanel(
                 // the song, they scale and dim together, and tapping either
                 // seeks to the same place.
                 val sub = subReveal.lines?.getOrNull(index)
+                val subFontSize = if (fullScreen) fullFontSize * 0.60f else SUB_LYRIC_FONT_SIZE
+                val subLineHeight = if (fullScreen) subFontSize * 1.2f else SUB_LYRIC_LINE_HEIGHT
                 val subStyle = style.copy(
-                    fontSize = SUB_LYRIC_FONT_SIZE,
-                    lineHeight = SUB_LYRIC_LINE_HEIGHT,
+                    fontSize = subFontSize,
+                    lineHeight = subLineHeight,
                     fontWeight = FontWeight.Bold,
                 )
                 // The answering voice is only on screen while it is being sung,
@@ -2552,6 +2611,8 @@ internal fun LyricsPanel(
                                 .graphicsLayer { alpha = SUB_LYRIC_ALPHA },
                         )
                     }
+                    val backingFontSize = if (fullScreen) fullFontSize * 0.65f else BACKING_FONT_SIZE
+                    val backingLineHeight = if (fullScreen) backingFontSize * 1.2f else BACKING_LINE_HEIGHT
                     line.background?.let { backing ->
                         Column(
                             Modifier
@@ -2562,8 +2623,8 @@ internal fun LyricsPanel(
                                 line = backing.withoutBracketPunctuation(),
                                 clock = clock,
                                 style = voiceStyle(style.copy(
-                                    fontSize = BACKING_FONT_SIZE,
-                                    lineHeight = BACKING_LINE_HEIGHT,
+                                    fontSize = backingFontSize,
+                                    lineHeight = backingLineHeight,
                                 ), backing.text, alignEnd, duet),
                                 isActive = isActive,
                                 sung = sung,
@@ -2618,6 +2679,7 @@ internal fun LyricsPanel(
                 }
                 }
             }
+        }
         }
     }
 }

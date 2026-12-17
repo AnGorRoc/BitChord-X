@@ -6,12 +6,15 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -56,3 +59,18 @@ internal fun Modifier.playerHoverDisc(alpha: Float = PLAYER_HOVER_DISC_ALPHA): M
 
 private const val PLAYER_HOVER_MS = 120
 private const val PLAYER_HOVER_DISC_ALPHA = 0.14f
+
+/**
+ * Live morph progress (`0f` = MiniPlayer pill, `1f` = settled FullScreenPlayer) and the
+ * window-space bounds of the MiniPlayer's thumbnail, so the full-screen cover flies out of
+ * and back into the pill thumbnail just like Electron's `artFlipTransform`.
+ */
+@Immutable
+data class PlayerMorphState(
+    val progress: Float = 1f,
+    val contentAlpha: Float = 1f,
+    val dragOffsetPx: Float = 0f,
+    val pillArtworkRect: Rect? = null,
+)
+
+val LocalPlayerMorphState = compositionLocalOf { PlayerMorphState() }

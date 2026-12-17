@@ -37,6 +37,7 @@ internal class DesktopOverlays {
 
     /** The party this device is listening with. */
     var listenTogether by mutableStateOf(false)
+    var lyricsSources by mutableStateOf(false)
     var songMenu by mutableStateOf(false)
     var downloadManager by mutableStateOf(false)
     var replay by mutableStateOf(false)

@@ -10,7 +10,11 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,9 +39,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.music.bitchord.ui.icons.LucideIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -239,6 +250,12 @@ internal fun InlineQueue(
     collapsePlayerOnScroll: Boolean = false,
     onRevealPlayer: () -> Unit = {},
     onHidePlayer: () -> Unit = {},
+    desktopSidePanel: Boolean = false,
+    onToggleAutoplay: (() -> Unit)? = null,
+    crossfadeSeconds: Int = 0,
+    onCrossfadeChange: ((Int) -> Unit)? = null,
+    automixEnabled: Boolean = false,
+    onAutomixToggle: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -277,32 +294,177 @@ internal fun InlineQueue(
         }
     }
 
+    val keyColor = if (com.music.bitchord.ui.theme.LocalDesktopDark.current) Color(0xFFFA586A) else Color(0xFFD60017)
+    var optionsOpen by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.queue),
-                style = MaterialTheme.typography.titleLarge,
-                color = Ink,
-                modifier = Modifier.weight(1f),
-            )
-            onSaveQueue?.let { saveQueue ->
-                if (queue.isNotEmpty()) {
-                    QueueSaveButton(MaterialTheme.typography.titleMedium, onSave = saveQueue)
+        if (desktopSidePanel) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Up Next",
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!contextTitle.isNullOrBlank()) {
+                        Text(
+                            text = "Playing from $contextTitle",
+                            fontSize = 12.sp,
+                            lineHeight = 15.sp,
+                            color = Ink.copy(alpha = 0.6f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (tracks.user.isNotEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.clear),
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                        color = keyColor,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(enabled = !controlsLocked, onClick = onClear)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                    )
+                }
+                if (onToggleAutoplay != null) {
+                    Box(
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Ink.copy(alpha = 0.08f))
+                            .clickable(enabled = !controlsLocked, onClick = onToggleAutoplay),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AllInclusive,
+                            contentDescription = "AutoPlay",
+                            tint = if (autoplayEnabled) keyColor else Ink,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                Box {
+                    Box(
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Ink.copy(alpha = 0.08f))
+                            .clickable { optionsOpen = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = LucideIcons.MoreHorizontal,
+                            contentDescription = "Playback options",
+                            tint = Ink,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = optionsOpen,
+                        onDismissRequest = { optionsOpen = false },
+                        containerColor = if (com.music.bitchord.ui.theme.LocalDesktopDark.current) Color(0xEB262628) else Color(0xEBF5F5F7),
+                    ) {
+                        if (onCrossfadeChange != null) {
+                            Text(
+                                text = "Crossfade",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Ink.copy(alpha = 0.55f),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                            listOf(0, 2, 4, 6, 8, 10, 12).forEach { seconds ->
+                                val selected = !automixEnabled && crossfadeSeconds == seconds
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            if (seconds == 0) "Off" else "$seconds seconds",
+                                            color = Ink,
+                                            fontSize = 13.sp,
+                                        )
+                                    },
+                                    trailingIcon = if (selected) {
+                                        { Icon(Icons.Rounded.Check, null, tint = keyColor, modifier = Modifier.size(16.dp)) }
+                                    } else null,
+                                    onClick = {
+                                        optionsOpen = false
+                                        onCrossfadeChange(seconds)
+                                    },
+                                )
+                            }
+                        }
+                        if (onAutomixToggle != null) {
+                            DropdownMenuItem(
+                                text = { Text("Automix", color = Ink, fontSize = 13.sp) },
+                                trailingIcon = if (automixEnabled) {
+                                    { Icon(Icons.Rounded.Check, null, tint = keyColor, modifier = Modifier.size(16.dp)) }
+                                } else null,
+                                onClick = {
+                                    optionsOpen = false
+                                    onAutomixToggle()
+                                },
+                            )
+                        }
+                        onSaveQueue?.let { saveQueue ->
+                            if (queue.isNotEmpty()) {
+                                HorizontalDivider(color = Ink.copy(alpha = 0.10f))
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.save_as_playlist), color = Ink, fontSize = 13.sp) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.AutoMirrored.Rounded.PlaylistAdd,
+                                            null,
+                                            tint = Ink,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        optionsOpen = false
+                                        saveQueue()
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            if (tracks.user.isNotEmpty()) {
-                QueueClearButton(MaterialTheme.typography.titleMedium, controlsLocked, onClear)
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(Res.string.queue),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Ink,
+                    modifier = Modifier.weight(1f),
+                )
+                onSaveQueue?.let { saveQueue ->
+                    if (queue.isNotEmpty()) {
+                        QueueSaveButton(MaterialTheme.typography.titleMedium, onSave = saveQueue)
+                    }
+                }
+                if (tracks.user.isNotEmpty()) {
+                    QueueClearButton(MaterialTheme.typography.titleMedium, controlsLocked, onClear)
+                }
             }
+            Spacer(Modifier.height(4.dp))
         }
-        Spacer(Modifier.height(4.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .bleedHorizontally(PLAYER_GUTTER)
-                .fadingEdges(),
+                .then(if (desktopSidePanel) Modifier else Modifier.bleedHorizontally(PLAYER_GUTTER).fadingEdges()),
         ) {
             LazyColumn(
                 state = listState,
@@ -312,7 +474,11 @@ internal fun InlineQueue(
                     // drag on itself and slides the whole player away.
                     .nestedScroll(keepScroll)
                     .then(if (collapsePlayerOnScroll) Modifier.nestedScroll(controlsOnScroll) else Modifier),
-                contentPadding = PaddingValues(horizontal = PLAYER_GUTTER),
+                contentPadding = if (desktopSidePanel) {
+                    PaddingValues(start = 10.dp, end = 10.dp, bottom = 116.dp)
+                } else {
+                    PaddingValues(horizontal = PLAYER_GUTTER)
+                },
             ) {
                 if (tracks.history.isNotEmpty()) {
                     item(key = "header-history") {
@@ -800,41 +966,44 @@ private fun InlineQueueRow(
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
 ) {
+    val rowInteraction = remember { MutableInteractionSource() }
+    val rowHovered by rowInteraction.collectIsHoveredAsState()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (lifted) Ink.copy(alpha = 0.06f) else Color.Transparent)
-            // Disabled rather than ignored: a tap that ripples and then does
-            // nothing reads as the app having missed it.
-            .clickable(enabled = !locked, onClick = onClick)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (draggable) {
-            Icon(
-                Icons.Rounded.DragHandle,
-                contentDescription = stringResource(Res.string.drag_to_reorder),
-                tint = Ink.copy(alpha = 0.4f),
-                modifier = Modifier
-                    .size(20.dp)
-                    // The glyph sits well inset in its own box; this pulls it
-                    // back to the row's edge.
-                    .offset(x = (-4).dp)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
+            .height(55.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(
+                when {
+                    lifted -> Ink.copy(alpha = 0.09f)
+                    rowHovered -> Ink.copy(alpha = 0.06f)
+                    else -> Color.Transparent
+                },
+            )
+            .hoverable(rowInteraction)
+            .then(
+                if (draggable) {
+                    Modifier.pointerInput(Unit) {
+                        detectVerticalDragGestures(
                             onDragStart = { onDragStart() },
                             onDragEnd = { onDragEnd() },
                             onDragCancel = { onDragEnd() },
-                            onDrag = { change, amount ->
+                            onVerticalDrag = { change, amount ->
                                 change.consume()
-                                onDrag(amount.y)
+                                onDrag(amount)
                             },
                         )
-                    },
+                    }
+                } else {
+                    Modifier
+                },
             )
-            Spacer(Modifier.width(4.dp))
-        }
+            // Disabled rather than ignored: a tap that ripples and then does
+            // nothing reads as the app having missed it.
+            .clickable(enabled = !locked, onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         val party by PlayerPlatform.host.party.collectAsStateWithLifecycle()
         Box {
             AsyncImage(
@@ -842,11 +1011,32 @@ private fun InlineQueueRow(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .trackArtSize(44.dp, song.isVideo)
-                    .clip(RoundedCornerShape(6.dp))
-                    .thumbnailBorder(RoundedCornerShape(6.dp))
+                    .trackArtSize(40.dp, song.isVideo)
+                    .clip(RoundedCornerShape(5.dp))
+                    .thumbnailBorder(RoundedCornerShape(5.dp))
                     .background(Ink.copy(alpha = 0.08f)),
             )
+            if (!locked && rowHovered) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = (-6).dp, y = (-6).dp)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (com.music.bitchord.ui.theme.LocalDesktopDark.current) Color(0xCC2C2C2E) else Color(0xE6FFFFFF),
+                        )
+                        .clickable(onClick = onRemove),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(Res.string.remove_from_queue),
+                        tint = Ink,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
             // In a party, who put this song here: their picture in the cover's bottom-right corner.
             party.addedBy[song.videoId]?.let { who ->
                 AddedByBadge(who, Modifier.align(Alignment.BottomEnd).offset(x = 5.dp, y = 5.dp))
@@ -856,12 +1046,18 @@ private fun InlineQueueRow(
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp,
+                ),
                 color = if (isCurrent) Ink else Ink.copy(alpha = 0.92f),
             )
             Text(
                 text = song.artist,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                ),
                 color = Ink.copy(alpha = 0.55f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -874,23 +1070,13 @@ private fun InlineQueueRow(
                 tint = Ink,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(10.dp))
-        }
-        if (!locked) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onRemove),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Close,
-                    contentDescription = stringResource(Res.string.remove_from_queue),
-                    tint = Ink.copy(alpha = 0.55f),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+        } else if (song.durationText != null) {
+            Text(
+                text = song.durationText.orEmpty(),
+                fontSize = 12.sp,
+                color = Ink.copy(alpha = 0.55f),
+                maxLines = 1,
+            )
         }
     }
 }

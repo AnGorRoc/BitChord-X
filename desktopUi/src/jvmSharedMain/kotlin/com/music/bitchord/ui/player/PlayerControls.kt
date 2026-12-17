@@ -36,7 +36,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.composed
+import com.music.bitchord.ui.icons.AppleIcons
+import com.music.bitchord.ui.icons.ApplePlayPauseMorphIcon
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -216,13 +220,23 @@ private fun ScrubberTimestamps(
     ) {
         Text(
             text = elapsedText,
-            style = MaterialTheme.typography.labelMedium,
-            color = tint.copy(alpha = 0.55f),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+            ),
+            color = tint.copy(alpha = 0.45f),
         )
         Text(
             text = remainingText,
-            style = MaterialTheme.typography.labelMedium,
-            color = tint.copy(alpha = 0.55f),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+            ),
+            color = tint.copy(alpha = 0.45f),
         )
     }
 }
@@ -282,9 +296,9 @@ internal fun PlayerScrubber(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                // The slider's touch target extends well past the drawn bar,
-                // so pull the labels back up under it.
-                .offset(y = (-9).dp),
+                // The slider's hit target extends past the 4dp->8dp bar,
+                // so pull the timestamps back up right beneath it (`mt-0.5`).
+                .offset(y = (-5).dp),
         ) {
             ScrubberTimestamps(
                 shown = shown,
@@ -546,12 +560,127 @@ internal fun TransportRow(
     onToggleShuffle: (() -> Unit)? = null,
     onCycleRepeat: (() -> Unit)? = null,
 ) {
-    val playSize = if (compact) 58.dp else 74.dp
-    val playTouch = if (compact) 76.dp else 92.dp
-    val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
     val toggleShuffle = onToggleShuffle
     val cycleRepeat = onCycleRepeat
     val showsModes = toggleShuffle != null && cycleRepeat != null
+
+    // Desktop FullScreenPlayer transport (`FullScreenPlayer.tsx` lines 172-231):
+    // centered `315dp` row, `52dp` tall, AppleIcons SVG paths (`30 / 40 / 48 / 40 / 30dp`).
+    if (toggleShuffle != null && cycleRepeat != null) {
+        val haptics = rememberHaptics()
+        Row(
+            modifier = Modifier
+                .widthIn(max = 315.dp)
+                .fillMaxWidth()
+                .height(56.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DesktopFullScreenTransportButton(
+                onClick = {
+                    haptics.play(if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn)
+                    toggleShuffle()
+                },
+                size = 36.dp,
+                contentDescription = stringResource(
+                    if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+                ),
+            ) {
+                Icon(
+                    imageVector = AppleIcons.Shuffle,
+                    contentDescription = null,
+                    tint = if (shuffleEnabled) Color.White else Color.White.copy(alpha = 0.38f),
+                    modifier = Modifier.size(30.dp),
+                )
+            }
+
+            DesktopFullScreenTransportButton(
+                onClick = {
+                    haptics.play(Haptic.SkipPrevious)
+                    onPrevious()
+                },
+                enabled = previousEnabled,
+                size = 48.dp,
+                contentDescription = stringResource(Res.string.widget_previous),
+            ) {
+                Icon(
+                    imageVector = AppleIcons.Backward,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = if (previousEnabled) 1f else 0.40f),
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+
+            DesktopFullScreenTransportButton(
+                onClick = onPlayPause,
+                size = 56.dp,
+                contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        strokeWidth = 2.8.dp,
+                        modifier = Modifier.size(30.dp),
+                    )
+                } else {
+                    ApplePlayPauseMorphIcon(
+                        playing = isPlaying,
+                        size = 48.dp,
+                        tint = Color.White,
+                    )
+                }
+            }
+
+            DesktopFullScreenTransportButton(
+                onClick = {
+                    haptics.play(Haptic.SkipNext)
+                    onNext()
+                },
+                enabled = nextEnabled,
+                size = 48.dp,
+                contentDescription = stringResource(Res.string.widget_next),
+            ) {
+                Icon(
+                    imageVector = AppleIcons.Forward,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = if (nextEnabled) 1f else 0.40f),
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+
+            val repeatActive = repeatMode != RepeatModes.OFF
+            DesktopFullScreenTransportButton(
+                onClick = {
+                    haptics.play(
+                        when (repeatMode) {
+                            RepeatModes.OFF -> Haptic.ToggleOn
+                            RepeatModes.ONE -> Haptic.ToggleOff
+                            else -> Haptic.Select
+                        },
+                    )
+                    cycleRepeat()
+                },
+                size = 36.dp,
+                contentDescription = when (repeatMode) {
+                    RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                    RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                    else -> stringResource(Res.string.repeat_off)
+                },
+            ) {
+                Icon(
+                    imageVector = if (repeatMode == RepeatModes.ONE) AppleIcons.RepeatOne else AppleIcons.Repeat,
+                    contentDescription = null,
+                    tint = if (repeatActive) Color.White else Color.White.copy(alpha = 0.38f),
+                    modifier = Modifier.size(30.dp),
+                )
+            }
+        }
+        return
+    }
+
+    val playSize = if (compact) 58.dp else 74.dp
+    val playTouch = if (compact) 76.dp else 92.dp
+    val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
 
     // Previous, play/pause and next, kept in one block so the five-control row
     // can hold them together: SpaceAround would pull them apart to fill the
@@ -605,7 +734,7 @@ internal fun TransportRow(
             // pulled to its edges they stop reading as one transport. Held to
             // the measure the modes give them, and centred by the caller.
             .then(
-                if (showsModes) {
+                if (toggleShuffle != null && cycleRepeat != null) {
                     Modifier.widthIn(max = TRANSPORT_WITH_MODES_MAX_WIDTH)
                 } else {
                     Modifier
@@ -617,7 +746,7 @@ internal fun TransportRow(
         horizontalArrangement = if (showsModes) Arrangement.SpaceBetween else Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showsModes) {
+        if (toggleShuffle != null && cycleRepeat != null) {
             TransportModeGlyph(
                 icon = BitChordIcons.Shuffle,
                 contentDescription = stringResource(
@@ -635,7 +764,7 @@ internal fun TransportRow(
         ) {
             actionButtons()
         }
-        if (showsModes) {
+        if (toggleShuffle != null && cycleRepeat != null) {
             TransportModeGlyph(
                 icon = BitChordIcons.Repeat,
                 contentDescription = when (repeatMode) {
@@ -656,6 +785,46 @@ internal fun TransportRow(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun DesktopFullScreenTransportButton(
+    onClick: () -> Unit,
+    size: Dp,
+    contentDescription: String,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val hoverInteraction = remember { MutableInteractionSource() }
+    val hovered by hoverInteraction.collectIsHoveredAsState()
+    val pressInteraction = remember { MutableInteractionSource() }
+    val pressed by pressInteraction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.90f else 1f,
+        animationSpec = tween(100),
+        label = "fsTransportScale",
+    )
+    Box(
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .background(if (hovered && enabled) Color.White.copy(alpha = 0.10f) else Color.Transparent)
+            .hoverable(hoverInteraction)
+            .clickable(
+                enabled = enabled,
+                interactionSource = pressInteraction,
+                indication = null,
+                onClick = onClick,
+            )
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 
@@ -1618,7 +1787,13 @@ internal fun Modifier.opensPage(browseId: String?, onOpen: (String) -> Unit): Mo
     if (browseId == null) {
         this
     } else {
-        clip(LinkPressShape).clickable { onOpen(browseId) }
+        // No press wash: a link answers the pointer with an underline on its text, never a background.
+        composed {
+            clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onOpen(browseId) }
+        }
     }
 
 /**
@@ -1673,10 +1848,30 @@ internal fun MarqueeText(
     startDelayMillis: Long = 0L,
     leading: (@Composable () -> Unit)? = null,
     onOverflowChange: (Boolean) -> Unit = {},
+    /** Makes the line a link: underlined while the pointer is on it, never washed. */
+    onClick: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    val linkInteraction = remember { MutableInteractionSource() }
+    val linkHovered by linkInteraction.collectIsHoveredAsState()
+    val linkStyle = if (onClick != null && linkHovered) {
+        style.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+    } else {
+        style
+    }
+    Row(
+        modifier = modifier.then(
+            if (onClick != null) {
+                Modifier
+                    .hoverable(linkInteraction)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            } else {
+                Modifier
+            },
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (leading != null) {
             leading()
             Spacer(Modifier.width(6.dp))
@@ -1684,7 +1879,7 @@ internal fun MarqueeText(
         if (!enabled) {
             Text(
                 text = text,
-                style = style,
+                style = linkStyle,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1735,10 +1930,10 @@ internal fun MarqueeText(
                     .offset { IntOffset(offsetX.value.roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MarqueeLine(text = text, style = style, color = color)
+                MarqueeLine(text = text, style = linkStyle, color = color)
                 if (overflowing) {
                     Spacer(Modifier.width(MARQUEE_GAP))
-                    MarqueeLine(text = text, style = style, color = color)
+                    MarqueeLine(text = text, style = linkStyle, color = color)
                 }
             }
         }
@@ -1870,9 +2065,15 @@ private fun CreditLine(
 ) {
     segments.forEach { segment ->
         val credit = segment.credit
+        val interaction = remember { MutableInteractionSource() }
+        val hovered by interaction.collectIsHoveredAsState()
         Text(
             text = segment.text,
-            style = style,
+            style = if (credit != null && hovered) {
+                style.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+            } else {
+                style
+            },
             color = color,
             maxLines = 1,
             softWrap = false,
@@ -1880,17 +2081,13 @@ private fun CreditLine(
             modifier = if (credit == null) {
                 Modifier
             } else {
+                // Tappable even with no channel behind it (the host resolves the exact name).
+                // The pointer answers with an underline on the name, never a background.
                 Modifier
-                    // The same shape a whole linked row presses with, so a name
-                    // answers a finger the way the title above it does.
-                    .clip(LinkPressShape)
-                    // Tappable even with no channel behind it. YouTube links the
-                    // credited artists inconsistently — the same album leaves
-                    // one name linked and another not — so a name without an id
-                    // is a name the reader still expects to be able to open, and
-                    // the host resolves it by asking for that exact name and
-                    // opening only what answers to it exactly.
-                    .clickable { onOpenArtist(credit.browseId, credit.name) }
+                    .hoverable(interaction)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        onOpenArtist(credit.browseId, credit.name)
+                    }
             },
         )
     }
@@ -1946,14 +2143,8 @@ private fun LosslessOrStats(
     isAutomixAnalyzing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    // As on the phone: a file on this computer is described by what it is
-    // ("24-bit · 96 kHz"), a lossy stream by who serves it, named the way the
-    // listener knows it ("YouTube", not "YouTube Music").
     val fromDevice = nerdStats?.sourceName == NerdStats.LOCAL_SOURCE
     val deviceQuality = if (fromDevice) nerdStats?.qualityLine() else null
-    val lossySource = nerdStats?.sourceName
-        ?.takeUnless { it.isBlank() || it == NerdStats.LOCAL_SOURCE || it == "Unknown" }
-        ?.let { if (it.startsWith("YouTube", ignoreCase = true)) "YouTube" else it }
     when {
         // Still resolving — either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background
@@ -2019,16 +2210,7 @@ private fun LosslessOrStats(
             iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             modifier = modifier,
         )
-        // Lossy: say who is serving it — YouTube, JioSaavn, an addon — with the
-        // same glyph, without the shimmer lossless earns.
-        lossySource != null -> LosslessLabel(
-            text = lossySource,
-            animated = false,
-            iconPainter = painterResource(Res.drawable.ic_lossless),
-            modifier = modifier,
-        )
-        // Below that, no badge: "Medium Quality" and "Data Saver" are gone.
-        // The space under the bar is kept for what is worth announcing.
+        // Lossy / non-lossless streams: keep the space under the scrubber clean without showing the provider name.
         else -> {}
     }
 }

@@ -57,6 +57,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -125,39 +132,49 @@ internal fun ConnectSheet(
 
     PlayerBackHandler(enabled = shown && !isClosing) { close(null) }
 
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(if (shown) 240 else 180, easing = FastOutSlowInEasing),
-        label = "desktopConnectScrimAlpha",
-    )
     val contentScale by animateFloatAsState(
-        targetValue = if (shown) 1f else 0.94f,
-        animationSpec = tween(if (shown) 240 else 180, easing = FastOutSlowInEasing),
+        targetValue = if (shown) 1f else 0.90f,
+        animationSpec = tween(if (shown) 220 else 160, easing = FastOutSlowInEasing),
         label = "desktopConnectContentScale",
     )
     val contentAlpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(if (shown) 200 else 160, easing = FastOutSlowInEasing),
+        animationSpec = tween(if (shown) 180 else 140, easing = FastOutSlowInEasing),
         label = "desktopConnectContentAlpha",
     )
 
-    val none = remember { MutableInteractionSource() }
+    var overlayCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var cardBounds by remember { mutableStateOf<Rect?>(null) }
     Box(
         modifier
             .fillMaxSize()
-            .background(SCRIM_COLOR.copy(alpha = SCRIM_COLOR.alpha * scrimAlpha))
-            .clickable(interactionSource = none, indication = null, onClick = { close(null) }),
-        contentAlignment = Alignment.BottomCenter,
+            .onGloballyPositioned { overlayCoords = it }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Press) {
+                            val pos = event.changes.firstOrNull()?.position
+                            val winPos = if (pos != null) overlayCoords?.localToWindow(pos) ?: pos else null
+                            if (winPos != null && cardBounds != null && !cardBounds!!.contains(winPos)) {
+                                close(null)
+                            }
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.BottomEnd,
     ) {
         Box(
             Modifier
-                .padding(bottom = FLOATING_PANEL_GAP)
+                .padding(end = 20.dp, bottom = 64.dp)
+                .onGloballyPositioned { cardBounds = it.boundsInWindow() }
                 .graphicsLayer {
                     scaleX = contentScale
                     scaleY = contentScale
                     alpha = contentAlpha
-                }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)
+                },
         ) {
             CompositionLocalProvider(LocalConnectSheetDismiss provides close) {
                 ConnectPopover(
@@ -183,7 +200,7 @@ val LocalFloatingPanelSurface = androidx.compose.runtime.compositionLocalOf<@Com
 }
 
 /** The corner radius shared by every floating panel. */
-val FloatingPanelShape = RoundedCornerShape(20.dp)
+val FloatingPanelShape = RoundedCornerShape(16.dp)
 
 /** Air between a floating panel and the window edge, the same as around the mini player. */
 val FLOATING_PANEL_GAP = 16.dp

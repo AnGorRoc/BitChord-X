@@ -82,16 +82,20 @@ fun LyricsSidePanel(
                     lyricsLoadingText
                 },
                 status = lyricsTranslation.status,
-                // Keeps its "Lyrics by …" line: this column is shown with the
-                // player closed, so the player's song menu is not there to switch
-                // provider from, and the line is the only way to.
                 onStatusClick = { showLyricsProviders = true },
+                showBar = false,
+                floatingPill = true,
+                hoverToolbar = true,
+                currentLyricsSource = lyricsSource,
+                lyricsProviderStates = lyricsProviderStates,
+                onSelectLyricsProvider = onSelectLyricsProvider,
                 romanizationToggle = {
                     RomanizationToggleButton(
                         state = lyricsTranslation.romanizationState,
                         showingRomanization = lyricsTranslation.showingRomanization,
                         enabled = !lyrics.isNullOrEmpty(),
                         onClick = lyricsTranslation.toggleRomanization,
+                        pillStyle = true,
                     )
                 },
                 translationToggle = {
@@ -100,6 +104,7 @@ fun LyricsSidePanel(
                         showingTranslation = lyricsTranslation.showingTranslation,
                         enabled = !lyrics.isNullOrEmpty(),
                         onClick = lyricsTranslation.toggleTranslation,
+                        pillStyle = true,
                     )
                 },
             ) { panelModifier ->
@@ -153,6 +158,11 @@ fun QueueSidePanel(
     onMove: (Int, Int) -> Unit,
     onClear: () -> Unit,
     onSaveQueue: (() -> Unit)? = null,
+    onToggleAutoplay: (() -> Unit)? = null,
+    crossfadeSeconds: Int = 0,
+    onCrossfadeChange: ((Int) -> Unit)? = null,
+    automixEnabled: Boolean = false,
+    onAutomixToggle: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val tint = if (com.music.bitchord.ui.theme.LocalDesktopDark.current) LocalPlayerTint.current else androidx.compose.ui.graphics.Color(0xFF6E6E73)
@@ -167,6 +177,12 @@ fun QueueSidePanel(
         onMove = onMove,
         onClear = onClear,
         onSaveQueue = onSaveQueue,
+        desktopSidePanel = true,
+        onToggleAutoplay = onToggleAutoplay,
+        crossfadeSeconds = crossfadeSeconds,
+        onCrossfadeChange = onCrossfadeChange,
+        automixEnabled = automixEnabled,
+        onAutomixToggle = onAutomixToggle,
         modifier = modifier,
     )
     }
