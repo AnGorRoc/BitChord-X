@@ -8,6 +8,7 @@
     <string name="audio_pipeline">Quy trình âm thanh</string>
     <string name="automix_analysis_status">Automix · bài này: %1$s · tiếp theo: %2$s</string>
     <string name="automix_not_supported_video">Automix không được hỗ trợ trên các bài hát dạng video</string>
+    <string name="automix_waiting_cool">Automix: đang chờ điện thoại nguội bớt</string>
     <string name="automix_stopped_in_party">Automix: đã dừng trong Listen together</string>
     <string name="autoplay">Tự động phát (AutoPlay)</string>
     <string name="autoplay_empty_description">Nhạc tương tự sẽ tiếp tục được phát</string>

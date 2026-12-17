@@ -106,6 +106,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showListenTogetherButton get() = AppSettings.showListenTogetherButton
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val automixDetail get() = AppSettings.automixDetail
+        override val automixCooling get() = AppSettings.automixCooling
         // Lo de la cola que suena: un álbum arranca sin Automix aunque el ajuste esté prendido.
         override val smartFadeEnabled get() = com.music.bitchord.playback.QueueAutomix.enabled
         override val autoMixArtwork get() = AppSettings.autoMixArtwork

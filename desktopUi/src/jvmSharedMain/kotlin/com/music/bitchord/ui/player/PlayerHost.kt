@@ -176,6 +176,9 @@ interface PlayerHost {
      */
     @Composable
     fun LyricsShareSheet(hazeState: HazeState, request: LyricsShareRequest, onDismiss: () -> Unit) = Unit
+
+    /** Opens the app's general settings view (or lyrics settings). */
+    fun openSettings() = Unit
 }
 
 private val NoCast = MutableStateFlow(CastUi())
@@ -288,6 +291,7 @@ interface PlayerSettingsSource {
      * there is nothing to say beyond [smartAnalysis].
      */
     val automixDetail: StateFlow<String?>
+    val automixCooling: StateFlow<Boolean>
     val smartFadeEnabled: StateFlow<Boolean>
     /** True only while an analysed Automix transition is audibly mixing two tracks. */
     val smartMixInProgress: StateFlow<Boolean>

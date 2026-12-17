@@ -341,6 +341,7 @@ interface PlayerSettingsSource {
      * there is nothing to say beyond [smartAnalysis].
      */
     val automixDetail: StateFlow<String?>
+    val automixCooling: StateFlow<Boolean>
     val smartFadeEnabled: StateFlow<Boolean>
     val autoMixArtwork: StateFlow<AutoMixArtworkPreferences> get() = defaultAutoMixArtwork
     /** True only while an analysed Automix transition is audibly mixing two tracks. */

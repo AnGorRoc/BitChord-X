@@ -8,6 +8,7 @@
     <string name="audio_pipeline">音訊管線</string>
     <string name="automix_analysis_status">自動混音 · 當前歌曲：%1$s · 下一首：%2$s</string>
     <string name="automix_not_supported_video">影片類歌曲不支援 Automix</string>
+    <string name="automix_waiting_cool">Automix：等待手機降溫</string>
     <string name="automix_stopped_in_party">Automix：一起聽期間已停止</string>
     <string name="autoplay">AutoPlay</string>
     <string name="autoplay_empty_description">相似音樂將繼續播放</string>

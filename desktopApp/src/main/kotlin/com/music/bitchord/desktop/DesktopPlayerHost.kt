@@ -255,6 +255,13 @@ internal object DesktopPlayerHost : PlayerHost {
         pendingPartyAction.value = action
     }
 
+    @Volatile
+    var onOpenSettings: (() -> Unit)? = null
+
+    override fun openSettings() {
+        onOpenSettings?.invoke()
+    }
+
     /** The desktop's signal-chain readout, supplied by the window that has the engine. */
     @Volatile
     var pipelineDialog: (@Composable (onDismiss: () -> Unit) -> Unit)? = null
@@ -308,6 +315,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override val showListenTogetherButton = MutableStateFlow(true)
     override val smartAnalysis = MutableStateFlow(SmartAnalysis())
     override val automixDetail = MutableStateFlow<String?>(null)
+    override val automixCooling = MutableStateFlow(false)
     override val smartFadeEnabled = MutableStateFlow(false)
     override val smartMixInProgress = MutableStateFlow(false)
     override val smartMixBlend = MutableStateFlow<MixBlend?>(null)

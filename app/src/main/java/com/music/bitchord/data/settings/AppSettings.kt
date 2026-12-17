@@ -1145,6 +1145,12 @@ object AppSettings {
     val automixDetail = MutableStateFlow<String?>(null)
 
     /**
+     * True while the analyzer is holding off new Automix passes because the
+     * phone is thermally throttled; see [com.music.bitchord.playback.smart.TrackAnalyzer].
+     */
+    val automixCooling = MutableStateFlow(false)
+
+    /**
      * Where on the *playing* track the next transition is planned to happen, as
      * fractions of its duration, or null when there is nothing worth drawing.
      *

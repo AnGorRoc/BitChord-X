@@ -487,6 +487,7 @@ internal fun SleeveNerdStats(
         val smartFadeOn by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
         val smartAnalysis by PlayerSettings.smartAnalysis.collectAsStateWithLifecycle()
         val automixDetail by PlayerSettings.automixDetail.collectAsStateWithLifecycle()
+        val cooling by PlayerSettings.automixCooling.collectAsStateWithLifecycle()
         // A party doesn't mix, and doesn't analyse for one either — see
         // [com.music.bitchord.playback.CrossfadeController]. So the two flows above
         // simply stop moving there, and the stats line has to say why rather than
@@ -535,6 +536,10 @@ internal fun SleeveNerdStats(
                     inParty -> stringResource(Res.string.automix_stopped_in_party)
                     song.isVideoOrigin ->
                         stringResource(Res.string.automix_not_supported_video)
+                    cooling && (
+                        smartAnalysis.current == TrackAnalysisState.WAITING ||
+                            smartAnalysis.next == TrackAnalysisState.WAITING
+                        ) -> stringResource(Res.string.automix_waiting_cool)
                     // The detailed line once the controller has one: each song's
                     // grid, then the planned mix — the loops and what cleared them.
                     automixDetail != null -> automixDetail!!
@@ -2259,8 +2264,7 @@ private fun BadgeInfoCard(stats: NerdStats.Snapshot, onClose: () -> Unit) {
     val name = stats.sourceName
     val source = when {
         name == NerdStats.LOCAL_SOURCE -> stringResource(Res.string.badge_info_your_copy)
-        name.isNullOrBlank() || name == "Unknown" -> null
-        name.startsWith("YouTube", ignoreCase = true) -> "YouTube"
+        name.isNullOrBlank() || name == "Unknown" || name.startsWith("YouTube", ignoreCase = true) -> null
         else -> name
     }?.let { if (stats.fromCache) "$it · ${stringResource(Res.string.from_cache)}" else it }
     val rows = buildList {
@@ -2326,11 +2330,16 @@ private fun LosslessBadge(
     // since "Hi-Res" would be a claim about a file nobody vouched for.
     val fromDevice = nerdStats?.sourceName == NerdStats.LOCAL_SOURCE
     val deviceQuality = if (fromDevice) nerdStats?.qualityLine() else null
-    // Who is serving a lossy stream (or, out of the cache, who first did),
-    // named the way the listener knows it: "YouTube", not "YouTube Music".
+    // Who is serving a lossy stream (or, out of the cache, who first did);
+    // YouTube is omitted on Android so only other providers (JioSaavn, addons)
+    // are announced under the bar.
     val lossySource = nerdStats?.sourceName
-        ?.takeUnless { it.isBlank() || it == NerdStats.LOCAL_SOURCE || it == "Unknown" }
-        ?.let { if (it.startsWith("YouTube", ignoreCase = true)) "YouTube" else it }
+        ?.takeUnless {
+            it.isBlank() ||
+                it == NerdStats.LOCAL_SOURCE ||
+                it == "Unknown" ||
+                it.startsWith("YouTube", ignoreCase = true)
+        }
     when {
         // Still resolving — either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background

@@ -8,6 +8,7 @@
     <string name="audio_pipeline">ऑडियो पाइपलाइन</string>
     <string name="automix_analysis_status">ऑटोमिक्स · यह गाना: %1$s · अगला: %2$s</string>
     <string name="automix_not_supported_video">वीडियो गानों पर Automix समर्थित नहीं है</string>
+    <string name="automix_waiting_cool">Automix: फ़ोन के ठंडा होने का इंतज़ार</string>
     <string name="automix_stopped_in_party">Automix: साथ में सुनें के दौरान बंद</string>
     <string name="autoplay">ऑटोप्ले</string>
     <string name="autoplay_empty_description">मिलता-जुलता संगीत चलता रहेगा</string>
