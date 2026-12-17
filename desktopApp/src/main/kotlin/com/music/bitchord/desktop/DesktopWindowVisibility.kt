@@ -78,6 +78,12 @@ internal object DesktopWindowVisibility {
         }
     }
 
+    /** Puts the window away into the system tray while playback continues. */
+    fun hide() {
+        DesktopWindowMode.exit()
+        _visible.value = false
+    }
+
     /**
      * Handles the window's close request.
      * @return true when the caller should end the application; false when the

@@ -45,6 +45,7 @@ internal object DesktopWindowMode {
 
     /** Takes the window's word for how it is sitting, rather than this object's. */
     fun adopt(placement: WindowPlacement) {
+        if (DesktopWindowsFrame.isFullscreenActive) return
         if (placement == _placement.value) return
         when (placement) {
             WindowPlacement.Floating -> {

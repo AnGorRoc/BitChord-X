@@ -45,8 +45,10 @@ internal object DesktopWindowsFrame {
     var isNowPlaying: Boolean = false
 
     private var fullscreenActive = false
+    val isFullscreenActive: Boolean get() = fullscreenActive
     private var fullscreenStyle = 0
     private val fullscreenRect = WinDef.RECT()
+    private var lastBackdropMaterial = false
 
     val available: Boolean get() = DesktopPlatform.isWindows
 
@@ -88,12 +90,24 @@ internal object DesktopWindowsFrame {
             }
 
             // Subclass the WindowProc
+            val taskbarMsg = User32Extra.INSTANCE?.RegisterWindowMessageW("TaskbarButtonCreated") ?: 0
             val proc = WindowProcCallback { hWnd, uMsg, wParam, lParam ->
+                if (taskbarMsg != 0 && uMsg == taskbarMsg) {
+                    DesktopWindowsThumbar.onTaskbarButtonCreated()
+                }
                 when (uMsg) {
+                    WM_COMMAND -> {
+                        val wp = wParam.toLong()
+                        val code = ((wp ushr 16) and 0xFFFF).toInt()
+                        val id = (wp and 0xFFFF).toInt()
+                        if (code == DesktopWindowsThumbar.THBN_CLICKED && DesktopWindowsThumbar.onCommand(id)) {
+                            return@WindowProcCallback LRESULT(0)
+                        }
+                    }
                     WM_NCCALCSIZE -> {
                         if (wParam.toInt() != 0) {
                             val extra = User32Extra.INSTANCE
-                            val zoomed = extra?.IsZoomed(hWnd) ?: false
+                            val zoomed = !fullscreenActive && (extra?.IsZoomed(hWnd) ?: false)
                             if (zoomed) {
                                 val hMonitor = extra.MonitorFromWindow(hWnd, 2 /* MONITOR_DEFAULTTONEAREST */)
                                 if (hMonitor != null) {
@@ -146,10 +160,10 @@ internal object DesktopWindowsFrame {
 
                             // Snap Layouts on the Maximize button (Windows 11)
                             if (snapLayoutsAllowed && !isNowPlaying) {
-                                val captionHeight = (32f * scale).toInt()
+                                val captionHeight = (44f * scale).toInt()
                                 if (y in rect.top until (rect.top + captionHeight)) {
-                                    val maxLeft = rect.right - ((46f * 2) * scale).toInt()
-                                    val maxRight = rect.right - (46f * scale).toInt()
+                                    val maxLeft = rect.right - ((44f * 2) * scale).toInt()
+                                    val maxRight = rect.right - (44f * scale).toInt()
                                     if (x in maxLeft until maxRight) {
                                         return@WindowProcCallback LRESULT(HTMAXBUTTON.toLong())
                                     }
@@ -243,8 +257,16 @@ internal object DesktopWindowsFrame {
 
             fullscreenActive = true
 
-            val newStyle = fullscreenStyle and (WS_OVERLAPPEDWINDOW.inv())
+            val newStyle = (fullscreenStyle and (WS_OVERLAPPEDWINDOW or WS_MAXIMIZE).inv()) or WS_POPUP
             user32.SetWindowLong(hwnd, GWL_STYLE, newStyle)
+
+            Dwmapi.INSTANCE?.let { dwmapi ->
+                val noRound = IntByReference(DWMWCP_DONOTROUND)
+                dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, noRound.pointer, 4)
+                val policy = IntByReference(DWMNCRP_DISABLED)
+                dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, policy.pointer, 4)
+                dwmapi.DwmExtendFrameIntoClientArea(hwnd, MARGINS(0, 0, 0, 0))
+            }
 
             val rc = monitorInfo.rcMonitor
             val width = rc.right - rc.left
@@ -263,6 +285,14 @@ internal object DesktopWindowsFrame {
         fullscreenActive = false
 
         user32.SetWindowLong(hwnd, GWL_STYLE, fullscreenStyle)
+        Dwmapi.INSTANCE?.let { dwmapi ->
+            val round = IntByReference(DWMWCP_ROUND)
+            dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, round.pointer, 4)
+            val policy = IntByReference(DWMNCRP_ENABLED)
+            dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, policy.pointer, 4)
+            val margins = if (lastBackdropMaterial) MARGINS(-1, -1, -1, -1) else MARGINS(1, 1, 1, 1)
+            dwmapi.DwmExtendFrameIntoClientArea(hwnd, margins)
+        }
         val width = fullscreenRect.right - fullscreenRect.left
         val height = fullscreenRect.bottom - fullscreenRect.top
 
@@ -283,12 +313,15 @@ internal object DesktopWindowsFrame {
         dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark.pointer, 4)
 
         val material = kind == 2 || kind == 3 // Mica or Acrylic
+        lastBackdropMaterial = material
         val type = IntByReference(if (material) kind else 1 /* DWMSBT_NONE */)
         val hr = dwmapi.DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, type.pointer, 4)
         if (hr != 0) return false
 
-        val margins = if (material) MARGINS(-1, -1, -1, -1) else MARGINS(1, 1, 1, 1)
-        dwmapi.DwmExtendFrameIntoClientArea(hwnd, margins)
+        if (!fullscreenActive) {
+            val margins = if (material) MARGINS(-1, -1, -1, -1) else MARGINS(1, 1, 1, 1)
+            dwmapi.DwmExtendFrameIntoClientArea(hwnd, margins)
+        }
         return true
     }
 
@@ -333,6 +366,7 @@ internal object DesktopWindowsFrame {
         fun MonitorFromWindow(hwnd: HWND, dwFlags: Int): WinUser.HMONITOR?
         fun GetMonitorInfoW(hMonitor: WinUser.HMONITOR, lpmi: WinUser.MONITORINFO): Boolean
         fun ScreenToClient(hwnd: HWND, lpPoint: WinDef.POINT): Boolean
+        fun RegisterWindowMessageW(lpString: com.sun.jna.WString): Int
 
         companion object {
             val INSTANCE: User32Extra? = runCatching {
@@ -340,6 +374,9 @@ internal object DesktopWindowsFrame {
             }.getOrNull()
         }
     }
+
+    private fun User32Extra.RegisterWindowMessageW(name: String): Int =
+        RegisterWindowMessageW(com.sun.jna.WString(name))
 
     private const val GWL_STYLE = -16
     private const val GWLP_WNDPROC = -4
@@ -351,11 +388,13 @@ internal object DesktopWindowsFrame {
     private const val WS_THICKFRAME = 0x00040000
     private const val WS_MINIMIZEBOX = 0x00020000
     private const val WS_MAXIMIZEBOX = 0x00010000
+    private const val WS_MAXIMIZE = 0x01000000
     private const val WS_OVERLAPPEDWINDOW = WS_OVERLAPPED or WS_CAPTION or WS_SYSMENU or WS_THICKFRAME or WS_MINIMIZEBOX or WS_MAXIMIZEBOX
 
     private const val WM_NCCALCSIZE = 0x0083
     private const val WM_NCHITTEST = 0x0084
     private const val WM_NCDESTROY = 0x0082
+    private const val WM_COMMAND = 0x0111
     private const val WM_SYSCOMMAND = 0x0112
     private const val WM_LBUTTONUP = 0x0202
     private const val WM_BITCHORD_DRAG = 0x8000 + 0x42
@@ -378,7 +417,9 @@ internal object DesktopWindowsFrame {
     private const val DWMWA_WINDOW_CORNER_PREFERENCE = 33
     private const val DWMWA_SYSTEMBACKDROP_TYPE = 38
 
+    private const val DWMNCRP_DISABLED = 1
     private const val DWMNCRP_ENABLED = 2
+    private const val DWMWCP_DONOTROUND = 1
     private const val DWMWCP_ROUND = 2
 
     private const val SWP_NOSIZE = 0x0001

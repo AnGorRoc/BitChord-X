@@ -3,9 +3,12 @@ package com.music.bitchord.desktop
 import java.awt.EventQueue
 import java.awt.SystemTray
 import java.awt.TrayIcon
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
+import javax.swing.SwingUtilities
 
 /** The tray icon on the platforms that have no StatusNotifierItem. */
 internal object DesktopAwtTray {
@@ -34,11 +37,28 @@ internal object DesktopAwtTray {
                 if (icon != null) return@invokeLater
                 val tray = runCatching { SystemTray.getSystemTray() }.getOrNull() ?: return@invokeLater
                 val art = image ?: blank(tray.trayIconSize.width.coerceAtLeast(16))
-                val created = TrayIcon(art, tooltip, DesktopTrayMenu.awtPopup()).apply {
+                val useGlassPopup = DesktopPlatform.isWindows
+                val created = TrayIcon(art, tooltip, if (useGlassPopup) null else DesktopTrayMenu.awtPopup()).apply {
                     isImageAutoSize = true
-                    // Windows opens the menu on right-click itself; the left click is the shortcut
-                    // back to the window, which is what every media player there does.
-                    addActionListener { EventQueue.invokeLater(onActivate) }
+                    if (useGlassPopup) {
+                        addMouseListener(object : MouseAdapter() {
+                            override fun mouseReleased(e: MouseEvent) {
+                                if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger) {
+                                    DesktopTrayPopup.toggle(e.xOnScreen, e.yOnScreen)
+                                } else if (SwingUtilities.isLeftMouseButton(e)) {
+                                    if (e.clickCount >= 2) {
+                                        DesktopTrayPopup.hide()
+                                        EventQueue.invokeLater(onActivate)
+                                    } else {
+                                        DesktopTrayPopup.toggle(e.xOnScreen, e.yOnScreen)
+                                    }
+                                }
+                            }
+                        })
+                    } else {
+                        // Non-Windows AWT fallback keeps the native popup menu.
+                        addActionListener { EventQueue.invokeLater(onActivate) }
+                    }
                 }
                 runCatching { tray.add(created) }
                     .onSuccess { icon = created }
@@ -80,7 +100,9 @@ internal object DesktopAwtTray {
                 tooltip = text
                 val current = icon ?: return@invokeLater
                 current.toolTip = text
-                current.popupMenu = DesktopTrayMenu.awtPopup()
+                if (!DesktopPlatform.isWindows) {
+                    current.popupMenu = DesktopTrayMenu.awtPopup()
+                }
             }
         }
     }

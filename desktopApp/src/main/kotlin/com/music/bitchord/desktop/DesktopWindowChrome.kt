@@ -177,14 +177,14 @@ internal fun DesktopWindowsCaptionButtons(
             onClick = actions.minimize,
             isClose = false,
         ) { glyphColor ->
-            val stroke = 1.dp.toPx()
-            val half = 5.dp.toPx()
+            val stroke = 1.5.dp.toPx()
+            val half = 5.5.dp.toPx()
             drawLine(
                 color = glyphColor,
                 start = Offset(center.x - half, center.y),
                 end = Offset(center.x + half, center.y),
                 strokeWidth = stroke,
-                cap = StrokeCap.Square,
+                cap = StrokeCap.Round,
             )
         }
         WindowsCaptionButton(
@@ -192,29 +192,27 @@ internal fun DesktopWindowsCaptionButtons(
             onClick = actions.toggleMaximize,
             isClose = false,
         ) { glyphColor ->
-            val stroke = 1.dp.toPx()
+            val stroke = 1.5.dp.toPx()
             val isRestored = maximized || fullScreen
             if (!isRestored) {
                 val half = 5.dp.toPx()
-                drawRect(
+                drawRoundRect(
                     color = glyphColor,
                     topLeft = Offset(center.x - half, center.y - half),
                     size = Size(10.dp.toPx(), 10.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx()),
                     style = Stroke(width = stroke),
                 )
             } else {
                 val half = 4.dp.toPx()
                 val offset = 2.dp.toPx()
-                // Back square
-                drawLine(glyphColor, Offset(center.x - half + offset, center.y - half - offset), Offset(center.x + half + offset, center.y - half - offset), stroke)
-                drawLine(glyphColor, Offset(center.x + half + offset, center.y - half - offset), Offset(center.x + half + offset, center.y + half - offset), stroke)
-                drawLine(glyphColor, Offset(center.x + half, center.y + half - offset), Offset(center.x + half + offset, center.y + half - offset), stroke)
-                drawLine(glyphColor, Offset(center.x - half + offset, center.y - half - offset), Offset(center.x - half + offset, center.y - half), stroke)
-                // Front square
-                drawRect(
+                drawLine(glyphColor, Offset(center.x - half + offset, center.y - half - offset), Offset(center.x + half + offset, center.y - half - offset), stroke, StrokeCap.Round)
+                drawLine(glyphColor, Offset(center.x + half + offset, center.y - half - offset), Offset(center.x + half + offset, center.y + half - offset), stroke, StrokeCap.Round)
+                drawRoundRect(
                     color = glyphColor,
                     topLeft = Offset(center.x - half - 1.dp.toPx(), center.y - half + 1.dp.toPx()),
                     size = Size(8.dp.toPx(), 8.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.2.dp.toPx(), 1.2.dp.toPx()),
                     style = Stroke(width = stroke),
                 )
             }
@@ -224,21 +222,21 @@ internal fun DesktopWindowsCaptionButtons(
             onClick = actions.close,
             isClose = true,
         ) { glyphColor ->
-            val reach = 4.5.dp.toPx()
-            val stroke = 1.dp.toPx()
+            val reach = 5.dp.toPx()
+            val stroke = 1.5.dp.toPx()
             drawLine(
                 color = glyphColor,
                 start = Offset(center.x - reach, center.y - reach),
                 end = Offset(center.x + reach, center.y + reach),
                 strokeWidth = stroke,
-                cap = StrokeCap.Square,
+                cap = StrokeCap.Round,
             )
             drawLine(
                 color = glyphColor,
                 start = Offset(center.x + reach, center.y - reach),
                 end = Offset(center.x - reach, center.y + reach),
                 strokeWidth = stroke,
-                cap = StrokeCap.Square,
+                cap = StrokeCap.Round,
             )
         }
     }
@@ -253,16 +251,24 @@ private fun WindowsCaptionButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    val tint = LocalDesktopPageTint.current
+    val primaryInk = tint?.primaryText ?: Ink
+    val secondaryInk = tint?.secondaryText ?: DesktopSecondary
+    val hoverQuinary = tint?.quinary ?: Ink.copy(alpha = 0.06f)
     val bgColor = when {
-        isClose && hovered -> Color(0xFFE81123)
-        hovered -> Ink.copy(alpha = 0.09f)
+        isClose && hovered -> Color(0xFFFF453A)
+        hovered -> hoverQuinary
         else -> Color.Transparent
     }
-    val glyphColor = if (isClose && hovered) Ink else Ink.copy(alpha = 0.88f)
+    val glyphColor = when {
+        isClose && hovered -> Color.White
+        hovered -> primaryInk
+        else -> secondaryInk
+    }
 
     Box(
         modifier = Modifier
-            .size(width = 46.dp, height = WINDOW_CAPTION_HEIGHT)
+            .size(width = 44.dp, height = WINDOW_CAPTION_HEIGHT)
             .background(bgColor)
             .hoverable(interaction)
             .pointerHoverIcon(PointerIcon.Default)
@@ -276,7 +282,7 @@ private fun WindowsCaptionButton(
     )
 }
 
-internal val WINDOW_CAPTION_HEIGHT = 32.dp
+internal val WINDOW_CAPTION_HEIGHT = 44.dp
 
 @Composable
 private fun MacCaptionButton(
@@ -358,3 +364,74 @@ private fun Modifier.captionPress(scope: WindowScope, actions: DesktopWindowActi
             }
         }
     }
+
+/**
+ * Edge and corner resize grips for undecorated desktop windows when native `WM_NCHITTEST`
+ * is shadowed by Compose's heavyweight canvas child window.
+ */
+@Composable
+internal fun androidx.compose.foundation.layout.BoxScope.DesktopWindowResizeBorders() {
+    val scope = LocalDesktopWindowScope.current ?: return
+    val maximized by DesktopWindowMode.maximized.collectAsState()
+    val fullScreen by DesktopWindowMode.fullScreen.collectAsState()
+    if (!DesktopPlatform.drawsOwnWindowFrame || maximized || fullScreen) return
+
+    val edge = 6.dp
+    val corner = 12.dp
+
+    @Composable
+    fun Grip(modifier: Modifier, cursorId: Int, dxSign: Int, dySign: Int, dwSign: Int, dhSign: Int) {
+        Box(
+            modifier
+                .pointerHoverIcon(PointerIcon(java.awt.Cursor.getPredefinedCursor(cursorId)))
+                .pointerInput(scope, dxSign, dySign, dwSign, dhSign) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        down.consume()
+                        val win = scope.window
+                        val startBounds = win.bounds
+                        val startPt = MouseInfo.getPointerInfo()?.location ?: return@awaitEachGesture
+                        val scaleX = win.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
+                        val scaleY = win.graphicsConfiguration?.defaultTransform?.scaleY ?: 1.0
+                        val minW = win.minimumSize.width.coerceAtLeast((900 * scaleX).toInt())
+                        val minH = win.minimumSize.height.coerceAtLeast((600 * scaleY).toInt())
+                        drag(down.id) {
+                            val curPt = MouseInfo.getPointerInfo()?.location ?: return@drag
+                            val dx = curPt.x - startPt.x
+                            val dy = curPt.y - startPt.y
+                            var newX = startBounds.x
+                            var newY = startBounds.y
+                            var newW = startBounds.width
+                            var newH = startBounds.height
+                            if (dwSign < 0) {
+                                val candW = (startBounds.width - dx).coerceAtLeast(minW)
+                                newX = startBounds.x + (startBounds.width - candW)
+                                newW = candW
+                            } else if (dwSign > 0) {
+                                newW = (startBounds.width + dx).coerceAtLeast(minW)
+                            }
+                            if (dhSign < 0) {
+                                val candH = (startBounds.height - dy).coerceAtLeast(minH)
+                                newY = startBounds.y + (startBounds.height - candH)
+                                newH = candH
+                            } else if (dhSign > 0) {
+                                newH = (startBounds.height + dy).coerceAtLeast(minH)
+                            }
+                            win.setBounds(newX, newY, newW, newH)
+                        }
+                    }
+                },
+        )
+    }
+
+    // 4 edges
+    Grip(Modifier.align(Alignment.CenterStart).size(width = edge, height = 10_000.dp).padding(vertical = corner), java.awt.Cursor.W_RESIZE_CURSOR, 1, 0, -1, 0)
+    Grip(Modifier.align(Alignment.CenterEnd).size(width = edge, height = 10_000.dp).padding(vertical = corner), java.awt.Cursor.E_RESIZE_CURSOR, 0, 0, 1, 0)
+    Grip(Modifier.align(Alignment.TopCenter).size(width = 10_000.dp, height = edge).padding(horizontal = corner), java.awt.Cursor.N_RESIZE_CURSOR, 0, 1, 0, -1)
+    Grip(Modifier.align(Alignment.BottomCenter).size(width = 10_000.dp, height = edge).padding(horizontal = corner), java.awt.Cursor.S_RESIZE_CURSOR, 0, 0, 0, 1)
+    // 4 corners
+    Grip(Modifier.align(Alignment.TopStart).size(corner), java.awt.Cursor.NW_RESIZE_CURSOR, 1, 1, -1, -1)
+    Grip(Modifier.align(Alignment.TopEnd).size(corner), java.awt.Cursor.NE_RESIZE_CURSOR, 0, 1, 1, -1)
+    Grip(Modifier.align(Alignment.BottomStart).size(corner), java.awt.Cursor.SW_RESIZE_CURSOR, 1, 0, -1, 1)
+    Grip(Modifier.align(Alignment.BottomEnd).size(corner), java.awt.Cursor.SE_RESIZE_CURSOR, 0, 0, 1, 1)
+}

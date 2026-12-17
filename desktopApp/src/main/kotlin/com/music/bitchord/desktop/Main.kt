@@ -25,12 +25,20 @@ import androidx.compose.ui.window.rememberWindowState
 import bitchord.desktopapp.generated.resources.Res
 import bitchord.desktopapp.generated.resources.logo
 import java.awt.Dimension
+import java.awt.Graphics2D
 import java.awt.Rectangle
+import java.awt.RenderingHints
 import java.awt.Toolkit
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
+import java.awt.image.BufferedImage
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.skia.Data
+import org.jetbrains.skia.Surface
+import org.jetbrains.skia.svg.SVGDOM
 
 fun main() {
     // Ensure only one instance of BitChord runs at a time.
@@ -139,15 +147,7 @@ private fun desktopMain() = application {
     // [DesktopWindowMode]. Fullscreen on Windows is a native borderless window that covers the
     // taskbar, so it needs no placement change here; only ordinary maximize does.
     val placement by DesktopWindowMode.placement.collectAsState()
-    LaunchedEffect(placement) { state.placement = placement }
-    // ...and back, for the times the window is moved between placements by something that is not
-    // us; see [DesktopWindowMode.adopt].
-    LaunchedEffect(state) {
-        snapshotFlow { state.placement }.collect { currentPlacement ->
-            DesktopWindowMode.adopt(currentPlacement)
-            persistence.saveBoolean("window_maximized", currentPlacement == WindowPlacement.Maximized)
-        }
-    }
+    val fullScreen by DesktopWindowMode.fullScreen.collectAsState()
     val maximized by DesktopWindowMode.maximized.collectAsState()
     LaunchedEffect(maximized) {
         if (DesktopPlatform.isMac) {
@@ -171,7 +171,51 @@ private fun desktopMain() = application {
     ) {
         val composeWindow = window
         val openingSize = remember { state.size }
+        fun applyWorkAreaMaximizedBounds() {
+            if (!DesktopPlatform.drawsOwnWindowFrame || !DesktopPlatform.isWindows) return
+            val config = composeWindow.graphicsConfiguration ?: return
+            val screen = config.bounds
+            val insets = Toolkit.getDefaultToolkit().getScreenInsets(config)
+            composeWindow.maximizedBounds = Rectangle(
+                screen.x + insets.left,
+                screen.y + insets.top,
+                screen.width - insets.left - insets.right,
+                screen.height - insets.top - insets.bottom,
+            )
+        }
+        LaunchedEffect(state) {
+            snapshotFlow { state.placement }.collect { currentPlacement ->
+                if (currentPlacement == WindowPlacement.Maximized) {
+                    applyWorkAreaMaximizedBounds()
+                }
+                DesktopWindowMode.adopt(currentPlacement)
+                persistence.saveBoolean("window_maximized", currentPlacement == WindowPlacement.Maximized)
+            }
+        }
+        LaunchedEffect(placement, fullScreen) {
+            if (DesktopPlatform.isWindows && DesktopPlatform.drawsOwnWindowFrame && DesktopWindowsFrame.available) {
+                if (fullScreen) {
+                    if (!DesktopWindowsFrame.setFullscreen(true)) {
+                        state.placement = WindowPlacement.Fullscreen
+                    }
+                    return@LaunchedEffect
+                } else if (DesktopWindowsFrame.isFullscreenActive) {
+                    DesktopWindowsFrame.setFullscreen(false)
+                }
+            }
+            if (placement == WindowPlacement.Maximized) {
+                applyWorkAreaMaximizedBounds()
+            }
+            if (placement != WindowPlacement.Fullscreen || !DesktopPlatform.isWindows) {
+                state.placement = placement
+            }
+        }
         LaunchedEffect(composeWindow) {
+            runCatching {
+                val icons = withContext(Dispatchers.IO) { buildSmoothWindowIcons() }
+                if (icons.isNotEmpty()) composeWindow.iconImages = icons
+            }
+            applyWorkAreaMaximizedBounds()
             val componentListener = object : ComponentAdapter() {
                 override fun componentResized(e: ComponentEvent) = saveBounds()
                 override fun componentMoved(e: ComponentEvent) = saveBounds()
@@ -230,6 +274,9 @@ private fun desktopMain() = application {
                 (openingSize.width.value * transform.scaleX).roundToInt(),
                 (openingSize.height.value * transform.scaleY).roundToInt(),
             )
+            if (DesktopPlatform.isWindows) {
+                DesktopWindowsThumbar.attach(composeWindow)
+            }
             if (DesktopPlatform.isWindows && DesktopPlatform.drawsOwnWindowFrame && DesktopWindowsFrame.install(composeWindow)) {
                 DesktopWindowBackdrop.apply()
             } else if (DesktopPlatform.isMac && DesktopMacFrame.install(composeWindow)) {
@@ -289,3 +336,70 @@ private fun primaryWorkAreaDp(): Pair<Int, Int>? = runCatching {
 
 private const val MIN_WINDOW_WIDTH_DP = 900.0
 private const val MIN_WINDOW_HEIGHT_DP = 600.0
+
+/**
+ * Renders `logo.svg` at high resolution via Skia SVGDOM and progressively downscales with
+ * bicubic anti-aliasing into every standard Windows taskbar / Alt-Tab icon size so edges never
+ * look jagged on 100%-200% DPI displays.
+ */
+private suspend fun buildSmoothWindowIcons(): List<BufferedImage> {
+    val bytes = Res.readBytes("drawable/logo.svg")
+    val dom = SVGDOM(Data.makeFromBytes(bytes))
+    val baseSize = 512
+    val surface = Surface.makeRasterN32Premul(baseSize, baseSize)
+    try {
+        val canvas = surface.canvas
+        val rootSize = dom.root?.let { it.width.value to it.height.value }
+        if (rootSize != null && rootSize.first > 0f && rootSize.second > 0f) {
+            canvas.scale(baseSize / rootSize.first, baseSize / rootSize.second)
+        } else {
+            dom.setContainerSize(baseSize.toFloat(), baseSize.toFloat())
+        }
+        dom.render(canvas)
+        val snapshot = surface.makeImageSnapshot()
+        val pixels = IntArray(baseSize * baseSize)
+        val bitmap = org.jetbrains.skia.Bitmap()
+        bitmap.allocN32Pixels(baseSize, baseSize)
+        snapshot.readPixels(bitmap, 0, 0)
+        val rawBytes = bitmap.readPixels() ?: return emptyList()
+        for (i in pixels.indices) {
+            val o = i * 4
+            val b = rawBytes[o].toInt() and 0xFF
+            val g = rawBytes[o + 1].toInt() and 0xFF
+            val r = rawBytes[o + 2].toInt() and 0xFF
+            val a = rawBytes[o + 3].toInt() and 0xFF
+            pixels[i] = (a shl 24) or (r shl 16) or (g shl 8) or b
+        }
+        val master = BufferedImage(baseSize, baseSize, BufferedImage.TYPE_INT_ARGB)
+        master.setRGB(0, 0, baseSize, baseSize, pixels, 0, baseSize)
+        return listOf(16, 20, 24, 32, 40, 48, 64, 128, 256).map { target ->
+            progressiveDownscale(master, target)
+        }
+    } finally {
+        surface.close()
+    }
+}
+
+private fun progressiveDownscale(src: BufferedImage, targetSize: Int): BufferedImage {
+    var cur = src
+    while (cur.width / 2 >= targetSize) {
+        val nextSize = (cur.width / 2).coerceAtLeast(targetSize)
+        val next = BufferedImage(nextSize, nextSize, BufferedImage.TYPE_INT_ARGB)
+        val g: Graphics2D = next.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.drawImage(cur, 0, 0, nextSize, nextSize, null)
+        g.dispose()
+        cur = next
+    }
+    if (cur.width == targetSize) return cur
+    val out = BufferedImage(targetSize, targetSize, BufferedImage.TYPE_INT_ARGB)
+    val g: Graphics2D = out.createGraphics()
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+    g.drawImage(cur, 0, 0, targetSize, targetSize, null)
+    g.dispose()
+    return out
+}
