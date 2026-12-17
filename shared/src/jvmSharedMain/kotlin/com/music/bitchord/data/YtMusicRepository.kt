@@ -136,6 +136,11 @@ object YtMusicRepository {
         shelvesOf(browseId).map { it.copy(tail = true) }
     }
 
+    /** The New page: YouTube Music's Explore shelves (`FEmusic_explore`). */
+    suspend fun exploreShelves(): Result<List<HomeShelf>> = call("explore") {
+        shelvesOf("FEmusic_explore").filter { it.title.isNotBlank() && it.items.isNotEmpty() }
+    }
+
     val HOME_SUPPLEMENT_BROWSE_IDS = listOf(
         "FEmusic_new_releases",
         "FEmusic_explore",

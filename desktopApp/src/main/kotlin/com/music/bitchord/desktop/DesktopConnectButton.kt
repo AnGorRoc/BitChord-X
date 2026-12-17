@@ -1,9 +1,13 @@
 package com.music.bitchord.desktop
 
 import com.music.bitchord.ui.theme.Ink
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -57,6 +64,7 @@ internal fun DesktopConnectButton(modifier: Modifier = Modifier) {
     val account by host.devices.collectAsState()
     val party by host.party.collectAsState()
     var open by remember { mutableStateOf(false) }
+    var lastOutsideDismissMs by remember { mutableStateOf(0L) }
 
     val remote = account.controlled?.name
     val partyElsewhere = party.inParty && !party.ownsPlayer
@@ -66,65 +74,106 @@ internal fun DesktopConnectButton(modifier: Modifier = Modifier) {
         party.inParty -> DesktopStrings.format("d_connect_party_people", party.members.size, fallback = "${party.members.size} in party")
         else -> null
     }
-    val tint = if (lit) DesktopAccent else DesktopSecondary
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val tint = when {
+        lit -> DesktopKeyColor
+        open || hovered -> Ink
+        else -> Ink.copy(alpha = 0.65f)
+    }
 
     Box(modifier) {
         Row(
             Modifier
-                .height(32.dp)
-                .clip(RoundedCornerShape(50))
-                .background(if (lit) Ink.copy(alpha = 0.14f) else Color.Transparent)
-                .desktopHoverWash(covered = open)
-                // The panel hands focus back on closing; a focused button would stay greyed.
+                .height(28.dp)
+                .clip(RoundedCornerShape(if (label != null) 50 else 22))
+                .background(
+                    when {
+                        lit -> DesktopKeyColor.copy(alpha = 0.14f)
+                        open -> Ink.copy(alpha = 0.10f)
+                        else -> Color.Transparent
+                    },
+                )
                 .focusProperties { canFocus = false }
-                // No ripple: it keeps its own hover layer, which the panel strands just like the
-                // wash (it takes the pointer, so the button never hears it leave). The wash above
-                // is the only hover the button shows, and it is dropped while the panel is open.
                 .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = interaction,
                     indication = null,
-                ) { open = !open }
-                .padding(horizontal = if (label != null) 10.dp else 7.dp),
+                ) {
+                    if (open) {
+                        open = false
+                    } else if (System.currentTimeMillis() - lastOutsideDismissMs > 200L) {
+                        open = true
+                    }
+                }
+                .padding(horizontal = if (label != null) 9.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(
                 Icons.Rounded.Devices,
                 DesktopStrings["d_connect", "Connect"],
                 tint = tint,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(18.dp),
             )
             if (label != null) {
                 Text(
                     label,
                     color = tint,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 120.dp),
+                    modifier = Modifier.widthIn(max = 110.dp),
                 )
             }
         }
         if (open) {
+            val positionProvider = remember { UnderAnchor(gap = 16.dp) }
+            var entered by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { entered = true }
+            val scale by animateFloatAsState(
+                targetValue = if (entered) 1f else 0.84f,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 440f),
+                label = "connectScale",
+            )
+            val alpha by animateFloatAsState(
+                targetValue = if (entered) 1f else 0f,
+                animationSpec = tween(150),
+                label = "connectAlpha",
+            )
             Popup(
-                popupPositionProvider = remember { UnderAnchor(gap = 16.dp) },
+                popupPositionProvider = positionProvider,
                 onDismissRequest = { open = false },
-                properties = PopupProperties(focusable = true),
+                properties = PopupProperties(focusable = false),
             ) {
-                ConnectPopover(
-                    onOpenParty = { open = false; DesktopPlayerHost.openListenTogether() },
-                    onStartParty = {
-                        open = false
-                        DesktopPlayerHost.requestPartyAction(PartyAction.START)
-                        DesktopPlayerHost.openListenTogether()
+                PopupOutsideClickDismiss {
+                    lastOutsideDismissMs = System.currentTimeMillis()
+                    open = false
+                }
+                Box(
+                    Modifier
+                        .trackPopupInsidePress()
+                        .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        this.alpha = alpha
+                        transformOrigin = positionProvider.origin
                     },
-                    onJoinParty = {
-                        open = false
-                        DesktopPlayerHost.requestPartyAction(PartyAction.JOIN)
-                        DesktopPlayerHost.openListenTogether()
-                    },
-                )
+                ) {
+                    ConnectPopover(
+                        onOpenParty = { open = false; DesktopPlayerHost.openListenTogether() },
+                        onStartParty = {
+                            open = false
+                            DesktopPlayerHost.requestPartyAction(PartyAction.START)
+                            DesktopPlayerHost.openListenTogether()
+                        },
+                        onJoinParty = {
+                            open = false
+                            DesktopPlayerHost.requestPartyAction(PartyAction.JOIN)
+                            DesktopPlayerHost.openListenTogether()
+                        },
+                    )
+                }
             }
         }
     }
@@ -132,6 +181,8 @@ internal fun DesktopConnectButton(modifier: Modifier = Modifier) {
 
 /** Under the button, right edges aligned, kept inside the window. */
 private class UnderAnchor(private val gap: Dp) : PopupPositionProvider {
+    var origin by mutableStateOf(TransformOrigin(1f, 0f))
+
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -142,12 +193,16 @@ private class UnderAnchor(private val gap: Dp) : PopupPositionProvider {
         val x = (anchorBounds.right - popupContentSize.width).coerceIn(8, (windowSize.width - popupContentSize.width - 8).coerceAtLeast(8))
         // Below the button when it fits (the bar at the top), above it otherwise (the bar at the bottom).
         val below = anchorBounds.bottom + g
-        val y = if (below + popupContentSize.height + 8 <= windowSize.height) {
+        val placeAbove = below + popupContentSize.height + 8 > windowSize.height
+        val y = if (!placeAbove) {
             below
         } else {
-            // The button sits inside the bar (52dp tall, the button 32dp), so the gap is kept from the bar's own edge.
-            (anchorBounds.top - BAR_OVERHANG_PX - g - popupContentSize.height).coerceAtLeast(8)
+            // Keep a generous 28px clearance above the MiniPlayer pill.
+            (anchorBounds.top - BAR_OVERHANG_PX - 28 - popupContentSize.height).coerceAtLeast(8)
         }
+        val originX = ((anchorBounds.center.x - x).toFloat() / popupContentSize.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val originY = if (placeAbove) 1f else 0f
+        origin = TransformOrigin(originX, originY)
         return IntOffset(x, y)
     }
 }

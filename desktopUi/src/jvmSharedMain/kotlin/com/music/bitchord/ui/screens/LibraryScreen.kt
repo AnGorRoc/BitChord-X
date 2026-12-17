@@ -54,8 +54,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.CARD_ART_PX
@@ -73,8 +75,11 @@ import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.PullToRefresh
 import com.music.bitchord.ui.components.SHELF_CARD_WIDTH
+import com.music.bitchord.ui.components.SHELF_GRID_GAP
+import com.music.bitchord.ui.components.ShelfKind
 import com.music.bitchord.ui.components.libraryGrid
 import com.music.bitchord.ui.components.librarySkeleton
+import com.music.bitchord.ui.components.shelfGridCardWidth
 
 /**
  * The signed-in library: the saved collections, as shelves of cards.
@@ -169,9 +174,18 @@ fun LibraryScreen(
                 item {
                     Text(
                         text = stringResource(Res.string.library),
-                        style = MaterialTheme.typography.displayLarge,
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
                         color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+                        modifier = Modifier.padding(
+                            start = PAGE_GUTTER,
+                            end = PAGE_GUTTER,
+                            top = 32.dp,
+                            bottom = 14.dp,
+                        ),
                     )
                 }
             }
@@ -455,24 +469,36 @@ internal fun LibraryGridShelf(
             return@Column
         }
         val keys = uniqueShelfKeys(visibleItems)
-        ShelfRow(
-            contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - LIBRARY_HOVER_PADDING).coerceAtLeast(0.dp)),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            artwork = List(leadingCount) { null } + visibleItems.map { it.thumbnailUrl.artworkAt(CARD_ART_PX) },
-        ) {
-            leadingCard?.let { card -> item(key = "leading") { card() } }
-            items(visibleItems.size, key = { keys[it] }) { index ->
-                val item = visibleItems[index]
-                ShelfCard(
-                    item = item,
-                    onClick = { onItemClick(item) },
-                    onLongPress = { onItemLongPress(item) },
-                    hoverPadding = LIBRARY_HOVER_PADDING,
-                    modifier = Modifier
-                        .width(SHELF_CARD_WIDTH + LIBRARY_HOVER_PADDING * 2)
-                        .animateItem(fadeInSpec = null, fadeOutSpec = null),
-                    isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
-                )
+        val hasArtists = visibleItems.isNotEmpty() &&
+            visibleItems.all { it.browseId?.removePrefix("MPLA")?.startsWith("UC") == true }
+        val kind = if (hasArtists) ShelfKind.CIRCLE else ShelfKind.SQUARE
+        BoxWithConstraints {
+            val cardWidth = if (maxWidth >= 600.dp) {
+                shelfGridCardWidth(maxWidth, kind)
+            } else {
+                SHELF_CARD_WIDTH
+            }
+            ShelfRow(
+                contentPadding = PaddingValues(horizontal = (PAGE_GUTTER - LIBRARY_HOVER_PADDING).coerceAtLeast(0.dp)),
+                horizontalArrangement = Arrangement.spacedBy(
+                    (SHELF_GRID_GAP - LIBRARY_HOVER_PADDING * 2).coerceAtLeast(0.dp),
+                ),
+                artwork = List(leadingCount) { null } + visibleItems.map { it.thumbnailUrl.artworkAt(CARD_ART_PX) },
+            ) {
+                leadingCard?.let { card -> item(key = "leading") { card() } }
+                items(visibleItems.size, key = { keys[it] }) { index ->
+                    val item = visibleItems[index]
+                    ShelfCard(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        onLongPress = { onItemLongPress(item) },
+                        hoverPadding = LIBRARY_HOVER_PADDING,
+                        modifier = Modifier
+                            .width(cardWidth + LIBRARY_HOVER_PADDING * 2)
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null),
+                        isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
+                    )
+                }
             }
         }
     }

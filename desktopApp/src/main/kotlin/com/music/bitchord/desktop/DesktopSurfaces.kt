@@ -1,8 +1,12 @@
 package com.music.bitchord.desktop
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,14 +24,34 @@ import androidx.compose.foundation.border
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.awt.AWTEvent
+import java.awt.Toolkit
+import java.awt.event.AWTEventListener
+import java.awt.event.MouseEvent
+import javax.swing.SwingUtilities
 
 // The look every modal card in the app shares.
 
@@ -58,7 +82,18 @@ internal val DesktopScrim = Color.Black.copy(alpha = 0.5f)
 /** Card, hairline and all. */
 @Composable
 internal fun Modifier.desktopCard(shape: Shape): Modifier =
-    clip(shape).background(DesktopCardFill).border(0.5.dp, DesktopCardEdge, shape)
+    clip(shape).background(DesktopCardFill).desktopPopupBorder(shape)
+
+/** Electron `tokens.css` `--vibrantDivider` (`#ebebf530` dark / `#3c3c434a` light). */
+internal val DesktopVibrantDivider: Color
+    @Composable get() = com.music.bitchord.ui.theme.themed(Color(0x30EBEBF5), Color(0x4A3C3C43))
+
+/** Electron `Menu.tsx` border: crisp `0.5dp` `--vibrantDivider` perimeter without thick top bleed. */
+internal fun Modifier.desktopPopupBorder(shape: Shape): Modifier = composed {
+    val dark = com.music.bitchord.ui.theme.LocalDesktopDark.current
+    val sideColor = if (dark) Color(0x30EBEBF5) else Color(0x4A3C3C43)
+    this.border(0.5.dp, sideColor, shape)
+}
 
 /** A block of rows inside a card. */
 @Composable
@@ -78,14 +113,13 @@ internal fun DesktopCardRule(modifier: Modifier = Modifier) {
  */
 internal val LocalDesktopPanelIsPage = staticCompositionLocalOf { false }
 
-/** The margin either side of a page of Settings: every title, heading and row starts on it. */
-internal val DesktopSettingsPageGutter = 28.dp
+/** The margin either side of a page of Settings (`--body-gutter: 40px` in `settingsStyles.ts`). */
+internal val DesktopSettingsPageGutter = 40.dp
 
 /**
- * How wide Settings and its pages run: the width the Settings card had, so a page in a wide window
- * reads as a column of rows rather than rows stretched to the window's edges.
+ * How wide Settings and its pages run (`max-w-[calc(640px+2*var(--body-gutter))]` = `720dp` in `settingsStyles.ts`).
  */
-internal val DesktopSettingsPageWidth = 840.dp
+internal val DesktopSettingsPageWidth = 720.dp
 
 /** A page of Settings: a column down the middle of the page area, as tall as the area. */
 @Composable
@@ -152,6 +186,81 @@ internal fun Modifier.desktopRowClickable(enabled: Boolean = true, onClick: () -
  * near-opaque card fill rather than the mini player's glass, so the page's own text and artwork do
  * not show behind the panel's, and grey secondary text stays readable.
  */
+/**
+ * Dismisses an in-window overlay on outside press without consuming the pointer event,
+ * so the click passes straight through to the underlying UI.
+ */
+@Composable
+internal fun Modifier.dismissOnOutsidePress(
+    cardBoundsInWindow: () -> Rect?,
+    onDismiss: () -> Unit,
+): Modifier {
+    var overlayCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    return this
+        .onGloballyPositioned { overlayCoords = it }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.type == PointerEventType.Press) {
+                        val pos = event.changes.firstOrNull()?.position
+                        val winPos = if (pos != null) overlayCoords?.localToWindow(pos) ?: pos else null
+                        val bounds = cardBoundsInWindow()
+                        if (winPos != null && bounds != null && !bounds.contains(winPos)) {
+                            latestOnDismiss()
+                        }
+                    }
+                }
+            }
+        }
+}
+
+private object PopupPressTracker {
+    @Volatile
+    var lastInsidePressMs: Long = 0L
+}
+
+/** Marks pointer presses inside a non-focusable `Popup` so [PopupOutsideClickDismiss] never swallows them. */
+internal fun Modifier.trackPopupInsidePress(): Modifier = this.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.type == PointerEventType.Press) {
+                PopupPressTracker.lastInsidePressMs = System.currentTimeMillis()
+            }
+        }
+    }
+}
+
+/**
+ * Dismisses a non-focusable native `Popup` when the user presses the mouse on the main window
+ * outside the popup, without swallowing the click.
+ */
+@Composable
+internal fun PopupOutsideClickDismiss(onDismiss: () -> Unit) {
+    val mainWindow = LocalDesktopWindowScope.current?.window
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    DisposableEffect(mainWindow) {
+        val listener = AWTEventListener { event ->
+            val me = event as? MouseEvent ?: return@AWTEventListener
+            if (me.id != MouseEvent.MOUSE_PRESSED) return@AWTEventListener
+            val targetWindow = SwingUtilities.getWindowAncestor(me.component) ?: me.component as? java.awt.Window
+            if (mainWindow == null || targetWindow === mainWindow) {
+                SwingUtilities.invokeLater {
+                    if (System.currentTimeMillis() - PopupPressTracker.lastInsidePressMs > 120L) {
+                        latestOnDismiss()
+                    }
+                }
+            }
+        }
+        Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK)
+        onDispose {
+            Toolkit.getDefaultToolkit().removeAWTEventListener(listener)
+        }
+    }
+}
+
 @Composable
 internal fun DesktopDialogPanel(
     onDismiss: () -> Unit,
@@ -167,35 +276,52 @@ internal fun DesktopDialogPanel(
         )
         return
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    var entered by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { entered = true }
+    val dialogScale by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.97f,
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "dialogSpringScale",
+    )
+    val dialogAlpha by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = tween(150, easing = FastOutSlowInEasing),
+        label = "dialogAlpha",
+    )
+    var cardBounds by remember { mutableStateOf<Rect?>(null) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .dismissOnOutsidePress(
+                cardBoundsInWindow = { cardBounds },
+                onDismiss = onDismiss,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(DesktopScrim)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss,
-                ),
+                .graphicsLayer { alpha = dialogAlpha }
+                .background(DesktopScrim),
         )
-        val shape = RoundedCornerShape(20.dp)
+        val shape = RoundedCornerShape(16.dp)
         Box(
             Modifier
+                .padding(24.dp)
                 .widthIn(max = maxWidth.dp)
                 .fillMaxWidth()
-                .then(if (solid) Modifier.desktopCard(shape) else Modifier.clip(shape).desktopPlayerGlass(shape)),
+                .onGloballyPositioned { cardBounds = it.boundsInWindow() }
+                .graphicsLayer {
+                    scaleX = dialogScale
+                    scaleY = dialogScale
+                    alpha = dialogAlpha
+                }
+                .shadow(24.dp, shape)
+                .then(
+                    if (solid) Modifier.desktopCard(shape)
+                    else Modifier.clip(shape).desktopPlayerGlass(shape, showBorder = false).desktopPopupBorder(shape),
+                ),
         ) {
-            // Behind the content rather than around it, so it swallows clicks on the panel's own
-            // background without eating the rows' own.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    ),
-            )
             Column(
                 Modifier.padding(bottom = 4.dp),
                 verticalArrangement = Arrangement.Top,

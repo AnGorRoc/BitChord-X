@@ -126,7 +126,7 @@ import androidx.compose.foundation.border
  * edge, which every other page now shares, so a track row, a card or a
  * heading starts at the same place whichever page it is on.
  */
-val PAGE_GUTTER = 16.dp
+val PAGE_GUTTER = 40.dp
 
 /**
  * The inset the floating chrome sits at: the mini player, the tab bar and the
@@ -172,7 +172,7 @@ val FLOATING_BAR_MAX_WIDTH = 440.dp
  * Sized so a phone-width row shows two cards whole with the edge of a third
  * showing: enough to say the row scrolls without a card being half a card.
  */
-val SHELF_CARD_WIDTH = 150.dp
+val SHELF_CARD_WIDTH = 188.dp
 
 /**
  * A track's thumbnail box at [height]: square for a song, 16:9 at the same
@@ -231,7 +231,55 @@ private const val TRACK_COLUMN_FRACTION = 0.88f
  * to a column near a phone's own width, which is the size these rows were drawn
  * at, with the next page showing beside it.
  */
-private val TRACK_COLUMN_MAX_WIDTH = 400.dp
+private val TRACK_COLUMN_MAX_WIDTH = 340.dp
+
+/**
+ * Electron-matched shelf column kinds for responsive grid sizing (`shelf.ts`):
+ * - `SQUARE`: 4 / 5 / 6 columns across
+ * - `VIDEO`: 3 / 4 / 5 columns across
+ * - `CIRCLE`: 6 / 8 / 10 columns across
+ * - `TRACKS`: 2 / 3 / 4 columns across
+ */
+enum class ShelfKind { SQUARE, VIDEO, CIRCLE, TRACKS }
+
+/** Gap between cards in Electron shelves (`gap: 20px`). */
+val SHELF_GRID_GAP = 20.dp
+
+/**
+ * Computes the exact card cover width so [cols] cards fit inside [available]
+ * (minus `PAGE_GUTTER * 2`) with `20.dp` gaps, matching `TeamBitChord/BitChord-PC`
+ * `shelf.ts`.
+ */
+fun shelfGridCardWidth(available: Dp, kind: ShelfKind): Dp {
+    val innerWidth = (available - PAGE_GUTTER * 2).coerceAtLeast(240.dp)
+    val cols = when (kind) {
+        ShelfKind.SQUARE -> when {
+            innerWidth >= 1020.dp -> 6
+            innerWidth >= 780.dp -> 5
+            innerWidth >= 560.dp -> 4
+            else -> 2
+        }
+        ShelfKind.VIDEO -> when {
+            innerWidth >= 1020.dp -> 5
+            innerWidth >= 780.dp -> 4
+            innerWidth >= 560.dp -> 3
+            else -> 2
+        }
+        ShelfKind.CIRCLE -> when {
+            innerWidth >= 1020.dp -> 10
+            innerWidth >= 780.dp -> 8
+            innerWidth >= 560.dp -> 6
+            else -> 3
+        }
+        ShelfKind.TRACKS -> when {
+            innerWidth >= 1020.dp -> 4
+            innerWidth >= 780.dp -> 3
+            innerWidth >= 560.dp -> 2
+            else -> 1
+        }
+    }
+    return ((innerWidth - SHELF_GRID_GAP * (cols - 1)) / cols).coerceAtLeast(96.dp)
+}
 
 /**
  * How wide a column of track rows should be in a row [available] wide — shared
@@ -239,7 +287,11 @@ private val TRACK_COLUMN_MAX_WIDTH = 400.dp
  * them, which have to agree to the pixel or the page jumps when the data lands.
  */
 fun trackColumnWidth(available: Dp): Dp =
-    minOf(available * TRACK_COLUMN_FRACTION, TRACK_COLUMN_MAX_WIDTH)
+    if (available >= 640.dp) {
+        shelfGridCardWidth(available, ShelfKind.TRACKS)
+    } else {
+        minOf(available * TRACK_COLUMN_FRACTION, TRACK_COLUMN_MAX_WIDTH)
+    }
 
 /** How many cards sit across a library grid row, and how wide each lands. */
 data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)
@@ -251,15 +303,15 @@ data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)
  * to `GridCells.Adaptive`, so a cover on a "Show all" page is the same size as
  * the same cover on those pages rather than noticeably smaller.
  */
-private val LIBRARY_GRID_MIN_CARD_WIDTH = 140.dp
+private val LIBRARY_GRID_MIN_CARD_WIDTH = 168.dp
 
 /** Gap between cards in a library grid, in both directions. */
-val LIBRARY_GRID_SPACING = 12.dp
+val LIBRARY_GRID_SPACING = 20.dp
 
 private const val LIBRARY_GRID_MIN_COLUMNS = 2
 
 /** Library shelves never grow past this many across, however wide the screen. */
-private const val LIBRARY_GRID_MAX_COLUMNS = 5
+private const val LIBRARY_GRID_MAX_COLUMNS = 6
 
 /**
  * How a Library shelf's full "Show all" page lays out as a grid, in
@@ -685,11 +737,8 @@ private fun SongRowContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (trackNumber != null) {
-            // Centred between the screen edge and the title (see
-            // [TRACK_NUMBER_WIDTH]). Same height as the artwork, so rows stay
-            // level.
             Box(
-                Modifier.width(TRACK_NUMBER_WIDTH).height(52.dp),
+                Modifier.width(TRACK_NUMBER_WIDTH).height(46.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (searchPlayingStyle && isCurrent && isPlaying) {
@@ -699,27 +748,27 @@ private fun SongRowContent(
                         imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(Res.string.now_playing),
                         tint = activeTint,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 } else {
                     Text(
                         text = "$trackNumber",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
                         color = subtitleColor,
                         maxLines = 1,
                     )
                 }
             }
         } else {
-            Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
+            Box(Modifier.trackArtSize(40.dp, song.isVideo)) {
                 AsyncImage(
                     model = com.music.bitchord.ui.player.rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(5.dp))
+                        .thumbnailBorder(RoundedCornerShape(5.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
                 if (searchPlayingStyle && isCurrent && isPlaying) {
@@ -727,17 +776,14 @@ private fun SongRowContent(
                 }
             }
         }
-        // A number is followed by the page gutter again, so the gap from the
-        // screen edge to the number and from the number to the title match,
-        // whatever its digit count.
-        Spacer(Modifier.width(if (trackNumber == null) 14.dp else PAGE_GUTTER))
+        Spacer(Modifier.width(if (trackNumber == null) 12.dp else PAGE_GUTTER))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
                 color = titleColor,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(1.dp))
             val subtitle = listOfNotNull(
                 song.artist.takeIf { it.isNotBlank() },
                 song.downloadFormat,
@@ -748,12 +794,12 @@ private fun SongRowContent(
                     SourceQualityBadge(
                         quality = quality,
                         color = subtitleColor,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
                     )
                 }
                 Text(
                     text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

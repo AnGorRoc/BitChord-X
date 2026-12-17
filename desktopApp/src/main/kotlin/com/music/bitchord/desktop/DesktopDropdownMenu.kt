@@ -51,20 +51,27 @@ internal fun DesktopDropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset(0.dp, 0.dp),
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         offset = offset,
-        modifier = modifier.widthIn(min = 180.dp, max = 280.dp),
+        properties = androidx.compose.ui.window.PopupProperties(focusable = false),
+        modifier = modifier.trackPopupInsidePress().widthIn(min = 185.dp, max = 300.dp),
         shape = shape,
-        containerColor = DesktopCardFill,
+        containerColor = com.music.bitchord.ui.theme.themed(Color(0xEB262628), Color(0xEBF5F5F7)),
         tonalElevation = 0.dp,
-        shadowElevation = 12.dp,
-        border = BorderStroke(0.5.dp, DesktopCardEdge),
-        content = content,
+        shadowElevation = 20.dp,
+        border = BorderStroke(
+            0.75.dp,
+            DesktopVibrantDivider,
+        ),
+        content = {
+            PopupOutsideClickDismiss(onDismissRequest)
+            content()
+        },
     )
 }
 
@@ -85,7 +92,7 @@ internal fun DesktopDropdownMenuItem(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val shape = RoundedCornerShape(7.dp)
+    val shape = RoundedCornerShape(9.dp)
     val itemColor = contentColor ?: if (enabled) Ink else DesktopSecondary
     val iconColor = contentColor ?: if (enabled) Ink.copy(alpha = 0.85f) else DesktopSecondary
 
@@ -102,8 +109,8 @@ internal fun DesktopDropdownMenuItem(
                 interactionSource = interaction,
                 indication = null,
             )
-            .heightIn(min = 32.dp)
-            .padding(horizontal = 8.dp),
+            .heightIn(min = 28.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingIcon != null) {

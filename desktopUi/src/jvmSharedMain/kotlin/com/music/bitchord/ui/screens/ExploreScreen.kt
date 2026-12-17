@@ -399,14 +399,18 @@ fun ExploreScreen(
                 if (showTitle) {
                     item {
                         Text(
-                            text = stringResource(Res.string.explore),
-                            style = MaterialTheme.typography.displayLarge,
+                            text = "New",
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontSize = 34.sp,
+                                lineHeight = 40.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(
                                 start = PAGE_GUTTER,
                                 end = PAGE_GUTTER,
-                                top = 8.dp,
-                                bottom = 8.dp,
+                                top = 32.dp,
+                                bottom = 0.dp,
                             ),
                         )
                     }
@@ -417,31 +421,26 @@ fun ExploreScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+                            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 36.dp, bottom = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Whatshot,
-                                    contentDescription = null,
-                                    tint = Color(0xFFFF5722),
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Text(
-                                    text = stringResource(Res.string.trending_now),
-                                    style = MaterialTheme.typography.titleLarge,
+                            Text(
+                                text = stringResource(Res.string.trending_now),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = 17.sp,
+                                    lineHeight = 22.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                )
-                            }
+                                ),
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
                             Text(
                                 text = stringResource(Res.string.trending_subtitle, regionCountryName(chartsRegion)),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    lineHeight = 15.sp,
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -755,19 +754,25 @@ fun ExploreScreen(
                                 .padding(
                                     start = PAGE_GUTTER,
                                     end = PAGE_GUTTER,
-                                    top = 22.dp,
-                                    bottom = 12.dp,
+                                    top = 36.dp,
+                                    bottom = 14.dp,
                                 ),
                         ) {
                             Text(
                                 text = stringResource(Res.string.daily_discovery_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = 17.sp,
+                                    lineHeight = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
                                 color = MaterialTheme.colorScheme.onBackground,
                             )
                             Text(
                                 text = stringResource(dailyMomentText(row.moment)),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    lineHeight = 15.sp,
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -797,19 +802,25 @@ fun ExploreScreen(
                             .padding(
                                 start = PAGE_GUTTER,
                                 end = PAGE_GUTTER,
-                                top = 26.dp,
-                                bottom = 12.dp,
+                                top = 36.dp,
+                                bottom = 14.dp,
                             ),
                     ) {
                         Text(
                             text = stringResource(Res.string.browse_all_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 17.sp,
+                                lineHeight = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
                             text = stringResource(Res.string.browse_all_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                lineHeight = 15.sp,
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

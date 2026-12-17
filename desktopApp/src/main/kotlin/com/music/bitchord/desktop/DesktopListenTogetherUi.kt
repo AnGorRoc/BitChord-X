@@ -162,13 +162,10 @@ internal fun DesktopListenTogetherDialog(autoplayEnabled: Boolean, onDismiss: ()
         }
     }
 
-    // Solid and unblurred: this panel is forms and long grey explanations, which glass over a
-    // blurred page made hard to read. Only a party's room needs the height; the landing and the
-    // join prompt are as tall as what they hold.
-    DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 860, solid = true) {
-        Column(desktopPanelBody(cardMax = 720.dp, cardMin = if (state.inParty) 600.dp else 0.dp, fill = true)) {
+    DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 820, solid = false) {
+        Column(desktopPanelBody(cardMax = 640.dp, cardMin = if (state.inParty) 540.dp else 0.dp, fill = true)) {
             Row(
-                Modifier.fillMaxWidth().padding(start = panelInset(24.dp), end = panelInset(14.dp), top = 18.dp, bottom = 14.dp),
+                Modifier.fillMaxWidth().padding(start = panelInset(24.dp), end = panelInset(16.dp), top = 20.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -176,7 +173,9 @@ internal fun DesktopListenTogetherDialog(autoplayEnabled: Boolean, onDismiss: ()
                         DesktopStrings["listen_together", "Listen together"],
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
+                        color = Ink,
                     )
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         if (state.inParty) tr("d_lt_sub_in", "Everyone hears the same song at the same moment")
                         else tr("d_lt_sub_out", "Start a room or join friends with a six-character code"),
@@ -186,10 +185,10 @@ internal fun DesktopListenTogetherDialog(autoplayEnabled: Boolean, onDismiss: ()
                 }
                 // A page is left by the window's back, as every other page is.
                 if (!LocalDesktopPanelIsPage.current) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, tr("d_close", "Close")) }
+                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, tr("d_close", "Close"), tint = Ink) }
                 }
             }
-            if (!LocalDesktopPanelIsPage.current) HorizontalDivider(color = DesktopCardEdge)
+            if (!LocalDesktopPanelIsPage.current) HorizontalDivider(thickness = 0.5.dp, color = DesktopVibrantDivider)
 
             when {
                 state.inParty -> PartyRoom(
@@ -446,7 +445,7 @@ private fun PartyLanding(
             val offline = serverStatus.health == DesktopListenTogether.Health.OFFLINE
             var serverOpen by remember { mutableStateOf(server.isNotBlank() || offline) }
             LaunchedEffect(offline) { if (offline) serverOpen = true }
-            Column(Modifier.desktopCardInset(RoundedCornerShape(14.dp))) {
+            Column(Modifier.partyInsetCard(RoundedCornerShape(14.dp))) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -511,14 +510,23 @@ private fun PartyLanding(
 /** Field outlines bright enough to find the field by; the theme's own are close to invisible here. */
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedBorderColor = Ink.copy(alpha = 0.28f),
-    focusedBorderColor = DesktopAccent,
+    unfocusedBorderColor = Ink.copy(alpha = 0.20f),
+    focusedBorderColor = DesktopKeyColor,
+    focusedContainerColor = Ink.copy(alpha = 0.04f),
+    unfocusedContainerColor = Ink.copy(alpha = 0.04f),
+    cursorColor = DesktopKeyColor,
+    focusedLabelColor = DesktopKeyColor,
 )
 
 @Composable
 private fun PartyChoiceCard(title: String, subtitle: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxHeight().desktopCardInset(RoundedCornerShape(16.dp)).padding(18.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Column(
+        modifier
+            .fillMaxHeight()
+            .partyInsetCard(RoundedCornerShape(14.dp))
+            .padding(18.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ink)
         Spacer(Modifier.height(4.dp))
         Text(subtitle, color = PartySecondary, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(16.dp))
@@ -619,7 +627,7 @@ private fun RoomHero(state: DesktopListenTogether.State) {
     Column(
         Modifier
             .fillMaxWidth()
-            .desktopCardInset(RoundedCornerShape(16.dp))
+            .partyInsetCard(RoundedCornerShape(16.dp))
             .padding(vertical = 20.dp, horizontal = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -729,7 +737,7 @@ private fun NowPlayingCard(state: DesktopListenTogether.State) {
     val duration = track?.durationMs?.takeIf { it > 0 }
     val healthy = state.connection == DesktopListenTogether.Connection.LIVE && state.clockSynced
     fun clock(ms: Long) = (ms / 1000).coerceAtLeast(0).let { "%d:%02d".format(it / 60, it % 60) }
-    Column(Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(16.dp)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().partyInsetCard(RoundedCornerShape(16.dp)).padding(16.dp)) {
         CardTitle(tr("d_now_playing", "Now playing"))
         if (track == null) {
             Text(tr("d_nothing_yet", "Nothing playing yet"), color = PartySecondary)
@@ -797,7 +805,7 @@ private fun Tag(text: String) {
 
 @Composable
 private fun QueueCard(state: DesktopListenTogether.State) {
-    Column(Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(16.dp)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().partyInsetCard(RoundedCornerShape(16.dp)).padding(16.dp)) {
         CardTitle(tr("d_up_next", "Up next"))
         val upcoming = state.queue.items.drop((state.queue.index + 1).coerceAtLeast(0)).take(5)
         if (upcoming.isEmpty()) Text(tr("d_queue_empty", "The shared queue is empty"), color = PartySecondary)
@@ -817,7 +825,7 @@ private fun QueueCard(state: DesktopListenTogether.State) {
 @Composable
 private fun MembersCard(state: DesktopListenTogether.State) {
     val people = state.members.byPerson()
-    Column(Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(16.dp)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().partyInsetCard(RoundedCornerShape(16.dp)).padding(16.dp)) {
         CardTitle(tr("d_people", "People"), "${people.size} / ${state.maxMembers}")
         people.forEachIndexed { index, person ->
             if (index > 0 && !LocalDesktopPanelIsPage.current) HorizontalDivider(color = DesktopCardEdge)
@@ -853,7 +861,7 @@ private fun PlayHereRow(playHere: Boolean, onChange: (Boolean) -> Unit, modifier
 @Composable
 private fun PlayHereCard() {
     val playHere by DesktopListenTogether.listenHere.collectAsState()
-    Column(Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(16.dp)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().partyInsetCard(RoundedCornerShape(16.dp)).padding(16.dp)) {
         PlayHereRow(playHere, DesktopListenTogether::setListenHere)
         if (playHere) {
             HorizontalDivider(color = DesktopCardEdge, modifier = Modifier.padding(vertical = 10.dp))
@@ -893,7 +901,7 @@ private const val DEFAULT_PARTY_SIZE = 10
 
 @Composable
 private fun HostControls(state: DesktopListenTogether.State) {
-    Column(Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(16.dp)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().partyInsetCard(RoundedCornerShape(16.dp)).padding(16.dp)) {
         CardTitle(tr("d_room_settings", "Room settings"))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (state.hostOnlyControl) Icons.Rounded.Lock else Icons.Rounded.LockOpen, null, tint = DesktopAccent, modifier = Modifier.size(20.dp))
@@ -923,7 +931,7 @@ private fun HostControls(state: DesktopListenTogether.State) {
 @Composable
 private fun ActivityCard(entries: List<PartyActivity>) {
     val clock = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    Column(Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(16.dp)).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().partyInsetCard(RoundedCornerShape(16.dp)).padding(16.dp)) {
         CardTitle(tr("d_activity", "Activity"))
         // The same thing said twice in a row (two reports of one song change) is one line.
         entries.distinctBy { "${it.by}|${it.detail.ifBlank { it.action }}|${it.atMs / 60_000}" }.take(8).forEach { entry ->
@@ -1011,10 +1019,10 @@ private fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !busy,
         shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(containerColor = DesktopAccent, contentColor = InkInverse),
-        modifier = modifier.height(46.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = DesktopKeyColor, contentColor = Color.White),
+        modifier = modifier.height(42.dp),
     ) {
-        if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = InkInverse)
+        if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
         else Text(label, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -1025,7 +1033,7 @@ private fun Notice(text: String, destructive: Boolean) {
         text,
         color = if (destructive) DesktopDestructive else PartySecondary,
         style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.fillMaxWidth().desktopCardInset(RoundedCornerShape(12.dp)).padding(14.dp),
+        modifier = Modifier.fillMaxWidth().partyInsetCard(RoundedCornerShape(12.dp)).padding(14.dp),
     )
 }
 
@@ -1072,11 +1080,22 @@ private fun PlayHereOption(selected: Boolean, title: String, subtitle: String, e
 }
 
 /**
- * Secondary text on this panel's solid card: a step lighter than the app's grey, which reads well on
- * a glass bar but is faint on the inset blocks this panel is made of.
+ * Inset card surface for Listen Together blocks: less transparent so forms, text and controls stay
+ * crisp over the blurred glass dialog.
+ */
+@Composable
+private fun Modifier.partyInsetCard(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val dark = com.music.bitchord.ui.theme.LocalDesktopDark.current
+    val fill = if (dark) Color(0x991E1E22) else Color(0xCCF2F2F7)
+    val edge = if (dark) Color(0x30EBEBF5) else Color(0x24000000)
+    return clip(shape).background(fill).border(0.5.dp, edge, shape)
+}
+
+/**
+ * Secondary text on this panel: near-white in dark mode for clear legibility over the blurred glass.
  */
 private val PartySecondary: Color
-    @Composable get() = com.music.bitchord.ui.theme.themed(Color(0xFFAEAEB4), Color(0xFF6E6E73))
+    @Composable get() = com.music.bitchord.ui.theme.themed(Color(0xFFE5E5EA), Color(0xFF48484A))
 
 /** The desktop's own words in the language in force; a key with no translation reads as the English given. */
 private fun tr(key: String, fallback: String, vararg args: Any?): String =
