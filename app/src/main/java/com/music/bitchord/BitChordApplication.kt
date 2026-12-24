@@ -124,6 +124,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // stream resolution is authenticated from the first play onwards.
         authInit.join()
         authStore = openedAuthStore!!
+        com.music.bitchord.data.discord.SuperProperties.init(this)
         // Opened off the main thread, alongside everything below: none of these
         // reads a setting or the session, and between them they are the slowest
         // opens at startup — SourceRegistry's encrypted store most of all.
