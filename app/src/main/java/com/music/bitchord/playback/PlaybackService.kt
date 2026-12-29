@@ -1717,7 +1717,7 @@ class PlaybackService : MediaLibraryService() {
             if (!analysisRead &&
                 dataSpec.uri.getQueryParameter(AudioCache.WATCH_READ_PARAM) == null &&
                 !QualityUpgrade.isAuditioning(videoId) &&
-                !ListenTogether.state.value.inParty
+                !ListenTogether.inPartyPlayback()
             ) {
                 runBlocking(about) { DirectSourceGate.awaitPrepared(videoId) }
             }
@@ -2167,8 +2167,10 @@ class PlaybackService : MediaLibraryService() {
         // ID takes over. That election is deterministic on every phone, so two
         // listeners never append different recommendations at once.
         scope.launch {
-            ListenTogether.state
-                .map { state -> Triple(state.code, state.playback.autoplayEnabled, autoplaySupplierId(state)) }
+            combine(ListenTogether.state, ListenTogether.soloLocal) { state, solo ->
+                if (solo) Triple(null, false, null)
+                else Triple(state.code, state.playback.autoplayEnabled, autoplaySupplierId(state))
+            }
                 .distinctUntilChanged()
                 .collectLatest { (code, enabled, supplierId) ->
                     if (code != null && enabled && supplierId == ListenTogether.state.value.you?.memberId) {
@@ -2180,9 +2182,8 @@ class PlaybackService : MediaLibraryService() {
                 }
         }
         scope.launch {
-            var wasInParty = ListenTogether.state.value.inParty
-            ListenTogether.state
-                .map { it.inParty }
+            var wasInParty = ListenTogether.inPartyPlayback()
+            combine(ListenTogether.state, ListenTogether.soloLocal) { state, solo -> state.inParty && !solo }
                 .distinctUntilChanged()
                 .collect { inParty ->
                     if (wasInParty && !inParty) rebuildBoundedContextAfterParty()
@@ -2204,11 +2205,11 @@ class PlaybackService : MediaLibraryService() {
         val partySpeakerWatch = com.music.bitchord.data.listentogether.account.PartySpeakerWatch()
         var partySpeakerAwayJob: Job? = null
         scope.launch {
-            combine(ListenTogether.state, ListenTogether.listenHere, ListenTogether.account.state) { party, here, account ->
-                val code = party.code?.takeIf { party.inParty }
+            combine(ListenTogether.state, ListenTogether.listenHere, ListenTogether.soloLocal, ListenTogether.account.state) { party, here, solo, account ->
+                val code = party.code?.takeIf { party.inParty && !solo }
                 Triple(
                     code,
-                    here,
+                    here || solo,
                     code != null && com.music.bitchord.data.listentogether.account.PartySpeakerWatch.speakerIn(code, account.others),
                 )
             }.distinctUntilChanged().collect { (code, here, speakerPresent) ->
@@ -2756,7 +2757,7 @@ class PlaybackService : MediaLibraryService() {
         // [ListenTogether]'s own note on why Automix stays off in a party for
         // the same reason. The toggle is hidden client-side for this, but the
         // command can still arrive from a controller that predates the hide.
-        if (ListenTogether.state.value.inParty) {
+        if (ListenTogether.inPartyPlayback()) {
             TrackLog.d("BitChord", "version swap ignored: in a Listen Together party", about = currentItem.mediaId)
             return null
         }
@@ -3463,7 +3464,7 @@ class PlaybackService : MediaLibraryService() {
      * row could not be found or the caller should fall back to that seek.
      */
     private fun replayFromHistory(args: Bundle): Boolean {
-        if (ListenTogether.state.value.controlsLocked || ListenTogether.state.value.inParty) return false
+        if ((ListenTogether.state.value.controlsLocked && !ListenTogether.soloLocal.value) || ListenTogether.inPartyPlayback()) return false
         val activePlayer = activeSessionPlayer() ?: return false
         val requestedIndex = args.getInt(EXTRA_QUEUE_MOVE_INDEX, -1)
         val entryId = args.getString(EXTRA_QUEUE_MOVE_ENTRY)
@@ -3546,7 +3547,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleShuffleFromSession() {
         val window = boundedContextWindow
-        if (window != null && !ListenTogether.state.value.inParty) {
+        if (window != null && !ListenTogether.inPartyPlayback()) {
             val target = !(boundedEditState.desiredShuffle ?: window.isShuffleEnabled)
             boundedEditState = BoundedQueueEdits.requestShuffle(
                 boundedEditState,
@@ -3558,7 +3559,7 @@ class PlaybackService : MediaLibraryService() {
         // A party's queue is the server's, not the album last played here.
         // A stale canonical order would let turning shuffle off splice that
         // album back in whenever the party plays one of its tracks.
-        if (ListenTogether.state.value.inParty) QueueShuffle.clearCanonicalContext()
+        if (ListenTogether.inPartyPlayback()) QueueShuffle.clearCanonicalContext()
         player?.let(QueueShuffle::toggle)
         refreshCustomLayouts()
     }
@@ -3571,7 +3572,7 @@ class PlaybackService : MediaLibraryService() {
     private fun applyDeferredBoundedQueueEdit() {
         val exoPlayer = player ?: return
         val window = boundedContextWindow ?: return
-        if (ListenTogether.state.value.inParty || crossfade?.isTransitioning() == true) return
+        if (ListenTogether.inPartyPlayback() || crossfade?.isTransitioning() == true) return
         val settlement = BoundedQueueEdits.settle(
             state = boundedEditState,
             settledGeneration = boundedEditState.contextGeneration,
@@ -3845,7 +3846,7 @@ class PlaybackService : MediaLibraryService() {
         boundedEditState = BoundedQueueEdits.requestTopUp(boundedEditState)
         if (boundedTopUpJob?.isActive == true) return
         boundedTopUpJob = scope.launch {
-            if (ListenTogether.state.value.inParty) return@launch
+            if (ListenTogether.inPartyPlayback()) return@launch
             if (crossfade?.isTransitioning() == true) {
                 return@launch
             }
@@ -3984,9 +3985,10 @@ class PlaybackService : MediaLibraryService() {
 
     private fun toggleAutoplayFromNotification() {
         val party = ListenTogether.state.value
-        val enabled = if (party.inParty) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
+        val inPartyPlayback = party.inParty && !ListenTogether.soloLocal.value
+        val enabled = if (inPartyPlayback) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
         AppSettings.setAutoplay(enabled)
-        if (party.inParty) {
+        if (inPartyPlayback) {
             // The party owns this setting while connected. The state frame
             // wakes whichever connected member currently won the supplier
             // election, including after the host has become unreachable.
@@ -4028,9 +4030,10 @@ class PlaybackService : MediaLibraryService() {
         // radio seeded from a broadcast is a list of other broadcasts.
         if (exoPlayer.currentMediaItem?.isLiveBroadcast == true) return
         val party = ListenTogether.state.value
+        val inPartyPlayback = party.inParty && !ListenTogether.soloLocal.value
         if (!autoplayEnabled(party) ||
             exoPlayer.repeatMode == Player.REPEAT_MODE_ALL ||
-            (party.inParty && autoplaySupplierId(party) != party.you?.memberId)
+            (inPartyPlayback && autoplaySupplierId(party) != party.you?.memberId)
         ) {
             return
         }
@@ -4042,7 +4045,7 @@ class PlaybackService : MediaLibraryService() {
         // The station follows the end of what the listener chose, not the song that happens to be
         // playing: a track queued by hand, or one played on its own, becomes the base and the
         // tail is rebuilt around it. Not in a party, where the server's queue is the one topped up.
-        val base = if (party.inParty) null else autoplayBaseOf(exoPlayer)
+        val base = if (inPartyPlayback) null else autoplayBaseOf(exoPlayer)
         if (base != null && base.videoId != autoplayBaseId) {
             autoplayBaseId = base.videoId
             autoplayReserve = emptyList()
@@ -4055,7 +4058,7 @@ class PlaybackService : MediaLibraryService() {
         val aheadOf = { p: ExoPlayer ->
             (p.currentMediaItemIndex + 1 until p.mediaItemCount).count { p.getMediaItemAt(it).fromAutoplay }
         }
-        if (!party.inParty) {
+        if (!inPartyPlayback) {
             // Tracks already fetched go in first, so the queue stays full without a request.
             val room = MAX_QUEUED_AUTOPLAY - aheadOf(exoPlayer)
             if (room > 0 && autoplayReserve.isNotEmpty()) {
@@ -4074,7 +4077,7 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         if (AppSettings.effectiveOffline.value) {
-            if (party.inParty) return
+            if (inPartyPlayback) return
             val offlineNeeded = MAX_QUEUED_AUTOPLAY - aheadOf(exoPlayer)
             if (offlineNeeded <= 0) return
             if (autoplaySeed == current.videoId) return
@@ -4093,7 +4096,7 @@ class PlaybackService : MediaLibraryService() {
                     val activePlayer = player ?: return@withContext
                     val activeParty = ListenTogether.state.value
                     if (!AppSettings.effectiveOffline.value ||
-                        activeParty.inParty ||
+                        (activeParty.inParty && !ListenTogether.soloLocal.value) ||
                         !autoplayEnabled(activeParty) ||
                         activePlayer.repeatMode == Player.REPEAT_MODE_ALL ||
                         activePlayer.currentMediaItem?.mediaId != current.videoId
@@ -4133,7 +4136,7 @@ class PlaybackService : MediaLibraryService() {
         val queuedAutoplay = partyAutoplayWaiting(party, current.videoId) ?: aheadOf(exoPlayer)
         // Outside a party the stock is what is queued plus what is held back; asked for again only
         // once that is down to a full queue.
-        val needed = if (party.inParty) {
+        val needed = if (inPartyPlayback) {
             MAX_QUEUED_AUTOPLAY - queuedAutoplay
         } else {
             val stock = queuedAutoplay + autoplayReserve.size
@@ -4155,16 +4158,17 @@ class PlaybackService : MediaLibraryService() {
             while (isActive) {
                 val activePlayer = player ?: return@launch
                 val activeParty = ListenTogether.state.value
+                val activeInPartyPlayback = activeParty.inParty && !ListenTogether.soloLocal.value
                 if (!autoplayEnabled(activeParty) ||
                     activePlayer.repeatMode == Player.REPEAT_MODE_ALL ||
                     activePlayer.currentMediaItem?.mediaId != current.videoId ||
-                    (activeParty.inParty && autoplaySupplierId(activeParty) != activeParty.you?.memberId)
+                    (activeInPartyPlayback && autoplaySupplierId(activeParty) != activeParty.you?.memberId)
                 ) {
                     return@launch
                 }
                 val queueSongs = (0 until activePlayer.mediaItemCount)
                     .map { activePlayer.getMediaItemAt(it).toSong() } +
-                    activeParty.queue.items.takeIf { activeParty.inParty }.orEmpty().map { it.toSong() }
+                    activeParty.queue.items.takeIf { activeInPartyPlayback }.orEmpty().map { it.toSong() }
                 val existing = if (AppSettings.dontRepeatSuggestions.value) {
                     queueSongs + sessionSongHistory
                 } else {
@@ -4198,15 +4202,16 @@ class PlaybackService : MediaLibraryService() {
                 }
                 val latestPlayer = player ?: return@launch
                 val latestParty = ListenTogether.state.value
+                val latestInPartyPlayback = latestParty.inParty && !ListenTogether.soloLocal.value
                 if (!autoplayEnabled(latestParty) ||
                     latestPlayer.repeatMode == Player.REPEAT_MODE_ALL ||
                     latestPlayer.currentMediaItem?.mediaId != current.videoId ||
-                    (latestParty.inParty && autoplaySupplierId(latestParty) != latestParty.you?.memberId)
+                    (latestInPartyPlayback && autoplaySupplierId(latestParty) != latestParty.you?.memberId)
                 ) {
                     return@launch
                 }
                 if (resolved.isNotEmpty()) {
-                    if (latestParty.inParty) {
+                    if (latestInPartyPlayback) {
                         // Do not mutate ExoPlayer directly here. The server's
                         // state broadcast reconciles every device atomically,
                         // including this one, and keeps the AutoPlay section
@@ -4301,7 +4306,7 @@ class PlaybackService : MediaLibraryService() {
      * or null outside a party or while its queue does not hold that track yet.
      */
     private fun partyAutoplayWaiting(party: ListenTogether.State, videoId: String): Int? {
-        if (!party.inParty) return null
+        if (!party.inParty || ListenTogether.soloLocal.value) return null
         if (partyQueueIndexOf(party.queue, party.playback, videoId) < 0) return null
         return partyUpcomingAfter(party.queue, party.playback, videoId).count { it.fromAutoplay }
     }
@@ -4382,6 +4387,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun boundedAutoplayEligible(exoPlayer: ExoPlayer): Boolean {
+        // In a party, CONTEXT tracks are stripped from the queue so the party is not
+        // bounded by the host's personal album/playlist window.
+        if (ListenTogether.inPartyPlayback()) return true
         val window = boundedContextWindow ?: return true
         val snapshot = boundedContextRegistry.snapshot() ?: return false
         if (snapshot.contextToken != boundedContextToken) return false
@@ -4397,7 +4405,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** @see autoplayEnabledFor — shared with the player, which draws the toggle. */
     private fun autoplayEnabled(party: ListenTogether.State): Boolean =
-        autoplayEnabledFor(party, AppSettings.autoplay.value)
+        autoplayEnabledFor(party, AppSettings.autoplay.value, ListenTogether.soloLocal.value)
 
     /**
      * Takes back what AutoPlay queued and hasn't played yet — what switching
@@ -4759,7 +4767,7 @@ class PlaybackService : MediaLibraryService() {
     ) {
         val exoPlayer = player ?: return
         syncBoundedContextCursor(mediaItem)
-        if (boundedContextWindow != null && !ListenTogether.state.value.inParty) {
+        if (boundedContextWindow != null && !ListenTogether.inPartyPlayback()) {
             saveBoundedContextSnapshot(exoPlayer)
         }
         currentAudioInputFormat = null
@@ -5951,7 +5959,7 @@ class PlaybackService : MediaLibraryService() {
                 onOriginal = QualityUpgrade.cacheTag(uri) == "original" || OriginalVersion.isPinned(mediaId),
                 swapping = downgradeJob?.isActive == true || versionSwapJob?.isActive == true || swappingMediaId != null,
                 transitioning = crossfade?.isTransitioning() == true,
-                inParty = ListenTogether.state.value.inParty,
+                inParty = ListenTogether.inPartyPlayback(),
                 fullyCached = AudioCache.isFullyCached(uri),
                 noFallback = mediaId == noFallbackFor,
             ),
@@ -8627,7 +8635,7 @@ class PlaybackService : MediaLibraryService() {
     /** Persist index and position without touching or serializing queue contents. */
     private fun savePlaybackState(player: ExoPlayer) {
         if (player.mediaItemCount == 0) return
-        if (boundedContextWindow != null && !ListenTogether.state.value.inParty) {
+        if (boundedContextWindow != null && !ListenTogether.inPartyPlayback()) {
             BoundedContextPersistence.savePlaybackState(
                 currentEntryId = player.currentMediaItem?.queueEntryId,
                 positionMs = player.currentPosition,
@@ -11325,7 +11333,7 @@ class PlaybackService : MediaLibraryService() {
          * from a listener independently; this is what stops a surface from
          * appearing to work and then being silently overruled.
          */
-        private fun locked(): Boolean = ListenTogether.state.value.controlsLocked
+        private fun locked(): Boolean = ListenTogether.isControlsLocked()
 
         override fun play() {
             // Locked, this plays only here — the party carries on untouched and

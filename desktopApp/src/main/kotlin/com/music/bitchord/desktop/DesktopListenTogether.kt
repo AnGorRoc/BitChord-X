@@ -22,6 +22,9 @@ import com.music.bitchord.data.listentogether.PartyServers
 import com.music.bitchord.data.listentogether.PartySnapshot
 import com.music.bitchord.data.listentogether.PartyTrack
 import com.music.bitchord.data.listentogether.ServerClock
+import com.music.bitchord.data.listentogether.decodePartyMembershipPreservingAutoplay
+import com.music.bitchord.data.listentogether.decodePartyPlaybackPreservingAutoplay
+import com.music.bitchord.data.listentogether.partyPlaybackWithAutoplayFallback
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
@@ -1090,20 +1093,21 @@ internal object DesktopListenTogether {
         val frame = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
         when (frame["type"]?.jsonPrimitive?.content) {
             "welcome" -> {
-                val party = frame["party"]?.let {
-                    runCatching { json.decodeFromJsonElement(PartySnapshot.serializer(), it) }.getOrNull()
-                } ?: return
+                val partyElement = frame["party"] ?: return
+                val party = runCatching { json.decodeFromJsonElement(PartySnapshot.serializer(), partyElement) }.getOrNull()
+                    ?: return
                 val you = frame["you"]?.let {
                     runCatching { json.decodeFromJsonElement(PartyMember.serializer(), it) }.getOrNull()
                 }
                 _state.update {
+                    val resolvedPlayback = partyPlaybackWithAutoplayFallback(party, partyElement, it.playback.autoplayEnabled)
                     it.copy(
                         code = party.code,
                         you = you ?: it.you,
                         members = party.members,
                         maxMembers = party.maxMembers,
                         hostOnlyControl = party.hostOnlyControl,
-                        playback = party.playback,
+                        playback = resolvedPlayback,
                         queue = party.queue,
                         connection = Connection.LIVE,
                         error = null,
@@ -1126,7 +1130,7 @@ internal object DesktopListenTogether {
 
             "state" -> {
                 val playback = frame["playback"]?.let {
-                    runCatching { json.decodeFromJsonElement(PartyPlayback.serializer(), it) }.getOrNull()
+                    decodePartyPlaybackPreservingAutoplay(json, it, _state.value.playback.autoplayEnabled)
                 } ?: return
                 // An out-of-order frame is older news than what is already held.
                 if (playback.seq < _state.value.playback.seq) return
@@ -1303,7 +1307,7 @@ internal object DesktopListenTogether {
             setBody(body)
         }
         if (!response.status.isSuccess()) throw response.toPartyException()
-        return response.body()
+        return decodePartyMembershipPreservingAutoplay(json, response.bodyAsText(), body.autoplayEnabled)
     }
 
     suspend fun previewParty(code: String, server: String? = null): Result<PartyPreview> = withContext(Dispatchers.IO) {

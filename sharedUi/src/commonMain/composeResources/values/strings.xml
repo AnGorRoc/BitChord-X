@@ -70,6 +70,13 @@
     <string name="connect_party">Party</string>
     <string name="connect_start_party">Start a party</string>
     <string name="connect_view_party">View party</string>
+    <string name="connect_rejoin_party">Listen in party</string>
+    <string name="connect_own_party_locked">You are already hosting a party</string>
+    <string name="connect_leave_party_title">Leave current party?</string>
+    <string name="connect_leave_party_create_message">You are currently in a party. Do you want to leave it to create a new one?</string>
+    <string name="connect_leave_party_join_message">You are currently in a party. Do you want to leave it to join another one?</string>
+    <string name="connect_leave_party_confirm">Leave &amp; continue</string>
+    <string name="connect_cancel">Cancel</string>
     <string name="connect_in_party_of">In %1$s's party</string>
     <string name="listen_together_open">Listen together</string>
     <string name="listen_together_open_count">Listening together · %1$d</string>

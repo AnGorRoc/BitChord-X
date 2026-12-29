@@ -174,6 +174,15 @@ interface PlayerHost {
     /** The person tapped "This device" while another one is the speaker: bring the sound back. */
     fun comeBackToThisDevice() {}
 
+    /** The person tapped "This device" while in a party: listen to personal music solo without leaving the party. */
+    fun listenSoloOnThisDevice() {}
+
+    /** The person tapped the party while listening solo: return to synced party audio. */
+    fun rejoinPartyAudio() {}
+
+    /** Leaves the current party and queues [action] so the user can start or join a new one. */
+    fun leavePartyAndRequest(action: PartyAction) {}
+
     /** Sets the internal software playback volume for a specific device (local or remote). */
     fun setDeviceVolume(deviceId: String, volume: Float) {}
 
@@ -429,6 +438,10 @@ data class OutputFormatUi(
 
 data class PartyUi(
     val inParty: Boolean = false,
+    /** True while connected to a party, even if the listener stepped out to [soloLocal] playback. */
+    val connectedToParty: Boolean = false,
+    /** True when listening to personal music solo on this device while staying connected to a party. */
+    val soloLocal: Boolean = false,
     val controlsLocked: Boolean = false,
     val members: List<PartyMember> = emptyList(),
     val you: PartyMember? = null,
@@ -440,6 +453,9 @@ data class PartyUi(
     val ownsPlayer: Boolean = false,
     /** Whose party this is, as the host is named in it. */
     val hostName: String? = null,
+    /** Currently playing track in the party, shown on its device row while in [soloLocal]. */
+    val partyTrackTitle: String? = null,
+    val partyTrackArtist: String? = null,
     /**
      * Who queued each song, by video id, for the picture on its cover in the queue. Only songs
      * somebody queued appear: AutoPlay's suggestions, and anything an older server did not stamp,

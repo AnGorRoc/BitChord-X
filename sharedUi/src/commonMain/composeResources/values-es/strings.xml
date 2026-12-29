@@ -68,6 +68,13 @@
     <string name="connect_party">Party</string>
     <string name="connect_start_party">Iniciar party</string>
     <string name="connect_view_party">Ver party</string>
+    <string name="connect_rejoin_party">Escuchar en la party</string>
+    <string name="connect_own_party_locked">Ya tienes una party activa</string>
+    <string name="connect_leave_party_title">¿Salir de la party actual?</string>
+    <string name="connect_leave_party_create_message">Estás en una party. ¿Quieres salir de ella para crear una nueva?</string>
+    <string name="connect_leave_party_join_message">Estás en una party. ¿Quieres salir de ella para unirte a otra?</string>
+    <string name="connect_leave_party_confirm">Salir y continuar</string>
+    <string name="connect_cancel">Cancelar</string>
     <string name="connect_in_party_of">En la party de %1$s</string>
     <string name="listen_together_open">Escuchar juntos</string>
     <string name="listen_together_open_count">Escuchando juntos · %1$d</string>

@@ -1,6 +1,7 @@
 package com.music.bitchord.data.listentogether
 
 import com.music.bitchord.data.listentogether.PartyProtocol.Ending
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,5 +58,45 @@ class PartyProtocolTest {
         val b = PartyProtocol.newRequestId()
         assertEquals(16, a.length)
         assertNotEquals(a, b)
+    }
+
+    @Test
+    fun `omitted autoplayEnabled preserves requested or existing value`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val rawCreateWithoutField = """
+            {
+              "code": "ABC123",
+              "token": "tok",
+              "you": { "memberId": "m1", "displayName": "Host", "isHost": true },
+              "party": {
+                "code": "ABC123",
+                "playback": { "seq": 1 }
+              }
+            }
+        """.trimIndent()
+        val preserved = decodePartyMembershipPreservingAutoplay(json, rawCreateWithoutField, requestedAutoplay = true)
+        assertTrue(preserved.party.playback.autoplayEnabled)
+
+        val rawCreateExplicitFalse = """
+            {
+              "code": "ABC123",
+              "token": "tok",
+              "you": { "memberId": "m1", "displayName": "Host", "isHost": true },
+              "party": {
+                "code": "ABC123",
+                "playback": { "seq": 1, "autoplayEnabled": false }
+              }
+            }
+        """.trimIndent()
+        val explicitFalse = decodePartyMembershipPreservingAutoplay(json, rawCreateExplicitFalse, requestedAutoplay = true)
+        assertFalse(explicitFalse.party.playback.autoplayEnabled)
+
+        val stateWithoutField = json.parseToJsonElement("""{ "seq": 2 }""")
+        val preservedState = decodePartyPlaybackPreservingAutoplay(json, stateWithoutField, fallbackAutoplay = true)
+        assertEquals(true, preservedState?.autoplayEnabled)
+
+        val stateExplicitFalse = json.parseToJsonElement("""{ "seq": 2, "autoplayEnabled": false }""")
+        val explicitState = decodePartyPlaybackPreservingAutoplay(json, stateExplicitFalse, fallbackAutoplay = true)
+        assertEquals(false, explicitState?.autoplayEnabled)
     }
 }

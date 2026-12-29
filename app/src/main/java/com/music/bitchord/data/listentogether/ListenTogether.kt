@@ -952,6 +952,7 @@ object ListenTogether {
 
         withContext(NonCancellable) {
             _listenHere.value = true
+            _soloLocal.value = false
             activePartyServerBase = serverBase
             token = membership.token
             prefs.edit()
@@ -1016,6 +1017,7 @@ object ListenTogether {
         )
 
         withContext(NonCancellable) {
+            _soloLocal.value = false
             activePartyServerBase = serverBase
             token = membership.token
             prefs.edit()
@@ -1202,6 +1204,7 @@ object ListenTogether {
             token = null
             activePartyServerBase = null
             _listenHere.value = true
+            _soloLocal.value = false
             prefs.edit().remove(KEY_CODE).remove(KEY_ACTIVE_SERVER).apply()
             writeStoredToken(null)
             _state.value = State(error = reason)
@@ -1309,12 +1312,27 @@ object ListenTogether {
      */
     val listenHere: StateFlow<Boolean> = _listenHere.asStateFlow()
 
+    private val _soloLocal = MutableStateFlow(false)
+
+    /**
+     * Whether the listener stepped out of the party's audio to play their own music locally on
+     * this device while staying connected to the party so they can return to it from the devices
+     * list at any time.
+     */
+    val soloLocal: StateFlow<Boolean> = _soloLocal.asStateFlow()
+
+    /** Whether the local player is currently driven by a party (connected and not in solo mode). */
+    fun inPartyPlayback(): Boolean = _state.value.inParty && !_soloLocal.value
+
+    /** Whether host-only control currently locks this device's local playback. */
+    fun isControlsLocked(): Boolean = _state.value.controlsLocked && !_soloLocal.value
+
     /**
      * Whether a party is what this device's player follows right now. While it is, the party
      * reconciles the player against its own state many times a second, so another of the person's
      * devices handing it music or taking its sound would be undone at once.
      */
-    fun partyOwnsPlayer(): Boolean = _state.value.inParty && _listenHere.value
+    fun partyOwnsPlayer(): Boolean = _state.value.inParty && _listenHere.value && !_soloLocal.value
 
     private val featureCache = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
 
@@ -1362,7 +1380,19 @@ object ListenTogether {
      * *announced* to the party (the speaker icon beside the name) on a server that understands it.
      */
     fun setListenHere(enabled: Boolean) {
+        if (enabled) _soloLocal.value = false
         _listenHere.value = enabled
+        announceListening()
+    }
+
+    /**
+     * Switches between playing personal music solo on this device and returning to the party's
+     * synced audio without disconnecting from the party.
+     */
+    fun setSoloLocal(enabled: Boolean) {
+        if (_soloLocal.value == enabled && (!enabled || !_listenHere.value)) return
+        _soloLocal.value = enabled
+        _listenHere.value = !enabled
         announceListening()
     }
 
@@ -1881,26 +1911,29 @@ object ListenTogether {
         val frame = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
         when (frame["type"]?.jsonPrimitive?.content) {
             "welcome" -> {
-                val party = frame["party"]?.let {
-                    runCatching { json.decodeFromJsonElement(PartySnapshot.serializer(), it) }.getOrNull()
-                } ?: return
+                val partyElement = frame["party"] ?: return
+                val party = runCatching { json.decodeFromJsonElement(PartySnapshot.serializer(), partyElement) }.getOrNull()
+                    ?: return
                 val you = frame["you"]?.let {
                     runCatching { json.decodeFromJsonElement(PartyMember.serializer(), it) }.getOrNull()
                 }
-                _state.update { it.copy(
-                    code = party.code,
-                    you = you ?: it.you,
-                    members = party.members,
-                    maxMembers = party.maxMembers,
-                    hostOnlyControl = party.hostOnlyControl,
-                    playback = party.playback,
-                    // A snapshot is the one message that carries the queue
-                    // unconditionally — a device that has just arrived has no
-                    // other way to learn it.
-                    queue = party.queue,
-                    connection = Connection.LIVE,
-                    error = null,
-                ) }
+                _state.update {
+                    val resolvedPlayback = partyPlaybackWithAutoplayFallback(party, partyElement, it.playback.autoplayEnabled)
+                    it.copy(
+                        code = party.code,
+                        you = you ?: it.you,
+                        members = party.members,
+                        maxMembers = party.maxMembers,
+                        hostOnlyControl = party.hostOnlyControl,
+                        playback = resolvedPlayback,
+                        // A snapshot is the one message that carries the queue
+                        // unconditionally — a device that has just arrived has no
+                        // other way to learn it.
+                        queue = party.queue,
+                        connection = Connection.LIVE,
+                        error = null,
+                    )
+                }
                 // Controls sent while the socket was down, or into the one that died, never
                 // reached the party. Still wanted if they are recent, so they go now.
                 sendAgain(synchronized(intents) { intents.dueAfterReconnect(party.playback.seq) })
@@ -1922,7 +1955,7 @@ object ListenTogether {
 
             "state" -> {
                 val playback = frame["playback"]?.let {
-                    runCatching { json.decodeFromJsonElement(PartyPlayback.serializer(), it) }.getOrNull()
+                    decodePartyPlaybackPreservingAutoplay(json, it, _state.value.playback.autoplayEnabled)
                 } ?: return
                 // Older than what is already applied, so it says nothing. This
                 // is the guard that keeps two simultaneous controllers from
@@ -2443,7 +2476,7 @@ object ListenTogether {
             setBody(body)
         }
         if (!response.status.isSuccess()) throw response.toPartyException()
-        return response.body()
+        return decodePartyMembershipPreservingAutoplay(json, response.bodyAsText(), body.autoplayEnabled)
     }
 
     private suspend fun HttpResponse.toPartyException(): PartyException {

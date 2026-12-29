@@ -934,13 +934,8 @@ private fun BitChordApp(
     }
     val autoplay by AppSettings.autoplay.collectAsStateWithLifecycle()
     val partyState by ListenTogether.state.collectAsStateWithLifecycle()
-    // The same answer the playback service acts on, rather than a second one
-    // derived here — see [autoplayEnabledFor]. Drawing the local preference in
-    // a party made the toggle lie in both directions: a listener whose own
-    // switch was on sat under "AutoPlay on" in a party that had it off, got no
-    // suggestions, and pressing the button appeared to do nothing, because it
-    // turned the party's setting on while the label already said so.
-    val autoplayEnabled = autoplayEnabledFor(partyState, autoplay)
+    val soloLocal by ListenTogether.soloLocal.collectAsStateWithLifecycle()
+    val autoplayEnabled = autoplayEnabledFor(partyState, autoplay, soloLocal)
     val partyServerStatus by ListenTogether.serverConnectionState.collectAsStateWithLifecycle()
     // Set each time the search tab is tapped, which SearchScreen uses as a
     // signal to focus the input field.
@@ -1253,7 +1248,7 @@ private fun BitChordApp(
     // Listening in a party whose host has taken the controls. Read once here
     // and handed to every surface, so the player, the mini player and the glass
     // bar can never disagree about whether this device may drive the music.
-    val controlsLocked = partyState.controlsLocked
+    val controlsLocked = partyState.controlsLocked && !soloLocal
     var queueNotice by remember { mutableStateOf<QueueActionNotice?>(null) }
     var queueNoticeId by remember { mutableIntStateOf(0) }
     // The queue screen's own "Removed · Undo", drawn inside the queue rather than over the app.
@@ -1341,7 +1336,7 @@ private fun BitChordApp(
      * as the music flickering on and off.
      */
     val refusedByHost: () -> Boolean = {
-        val locked = ListenTogether.state.value.controlsLocked
+        val locked = ListenTogether.state.value.controlsLocked && !ListenTogether.soloLocal.value
         if (locked) showHostOnlyNotice()
         locked
     }
@@ -1360,9 +1355,9 @@ private fun BitChordApp(
             val party = ListenTogether.state.value
             // A device that only follows the party keeps its own player paused, so what the button
             // shows and has to toggle is the party's state; the press itself is routed to the party.
-            val following = party.inParty && !ListenTogether.listenHere.value
+            val following = party.inParty && !ListenTogether.listenHere.value && !ListenTogether.soloLocal.value
             val playing = if (following) party.playback.isPlaying else c.isPlaying
-            if (party.controlsLocked && !party.playback.isPlaying && !playing) {
+            if (party.controlsLocked && !ListenTogether.soloLocal.value && !party.playback.isPlaying && !playing) {
                 showHostOnlyNotice()
             } else if (playing) {
                 c.pause()
@@ -1730,7 +1725,7 @@ private fun BitChordApp(
      * in a party, whose members cannot share one moment of a live window.
      */
     fun playBroadcast(broadcast: Song) {
-        if (!broadcast.isLive || ListenTogether.state.value.inParty) return
+        if (!broadcast.isLive || ListenTogether.inPartyPlayback()) return
         playRequestGeneration++
         activeRadioSeed = null
         scope.launch {
@@ -1772,7 +1767,7 @@ private fun BitChordApp(
                 ?: (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
             val currentIndex = c.currentMediaItemIndex
 
-            if (ListenTogether.state.value.inParty) {
+            if (ListenTogether.inPartyPlayback()) {
                 val selectedSong = songs.getOrNull(index) ?: return@launch
                 val party = ListenTogether.state.value
                 val partyQueue = party.queue.items
@@ -2052,7 +2047,7 @@ private fun BitChordApp(
             // The end of what the user queued, not the end of the queue: a song
             // asked for by name outranks whatever AutoPlay lined up behind it.
             controller?.let {
-                if (ListenTogether.state.value.inParty) {
+                if (ListenTogether.inPartyPlayback()) {
                     val upcoming = (it.mediaItemCount - (it.currentMediaItemIndex + 1)).coerceAtLeast(0)
                     if (upcoming >= 25) {
                         showQueueNotice(context.getString(R.string.party_queue_full, 25))
@@ -2086,7 +2081,7 @@ private fun BitChordApp(
                 return@launch
             }
             controller?.let {
-                if (ListenTogether.state.value.inParty) {
+                if (ListenTogether.inPartyPlayback()) {
                     val upcoming = (it.mediaItemCount - (it.currentMediaItemIndex + 1)).coerceAtLeast(0)
                     if (upcoming >= 25) {
                         showQueueNotice(context.getString(R.string.party_queue_full, 25))
@@ -2149,7 +2144,7 @@ private fun BitChordApp(
     /** A queue-screen swipe moves the row into Next in queue rather than adding a second copy. */
     val moveQueueRowToUser: (Int, Song) -> Boolean = move@{ index, song ->
         val c = controller ?: return@move false
-        if (ListenTogether.state.value.controlsLocked) return@move false
+        if (ListenTogether.isControlsLocked()) return@move false
         if (index !in 0 until c.mediaItemCount || index == c.currentMediaItemIndex) return@move false
         if (c.getMediaItemAt(index).mediaId != song.videoId) return@move false
         c.removeMediaItem(index)
@@ -2263,7 +2258,7 @@ private fun BitChordApp(
                     // never gets round to it.
                     play(songs, 0)
                 } else {
-                    val toAdd = if (ListenTogether.state.value.inParty) {
+                    val toAdd = if (ListenTogether.inPartyPlayback()) {
                         val upcoming = (c.mediaItemCount - (c.currentMediaItemIndex + 1)).coerceAtLeast(0)
                         val slotsLeft = (25 - upcoming).coerceAtLeast(0)
                         if (slotsLeft <= 0) {
@@ -3082,7 +3077,7 @@ private fun BitChordApp(
             ?: effectiveSong
         val playedBy = partyState
             .takeIf {
-                it.inParty && it.playback.track?.videoId == displayedSong.videoId
+                it.inParty && !soloLocal && it.playback.track?.videoId == displayedSong.videoId
             }
             ?.playback
             ?.let { playback ->
@@ -3619,6 +3614,10 @@ private fun BitChordApp(
             // Settings' grouped cards take the deeper shade.
             *tintLocals,
         ) {
+        // In a scope of its own, which is also a method of its own: inline as Row
+        // and Box are, this page area inlined into BitChordApp put its bytecode
+        // past the JVM's 64KB method limit ("Method too large") under Kotlin 2.4.
+        Isolated {
         Row(Modifier.fillMaxSize().snapshotBackdropSource(pageBackdrop)) {
             // Painted once, under every page that has no colour of its own —
             // the tabs, Search, History and the rest — rather than by each of
@@ -4122,7 +4121,7 @@ private fun BitChordApp(
                             fun playDetailSongs(songs: List<Song>, index: Int) {
                                 // Do not cancel a page's fill-in merely because a
                                 // listener tapped while the host owns playback.
-                                if (ListenTogether.state.value.controlsLocked) {
+                                if (ListenTogether.isControlsLocked()) {
                                     refusedByHost()
                                     return
                                 }
@@ -5319,6 +5318,7 @@ private fun BitChordApp(
             }
 
         }
+        }
 
         }
 
@@ -5426,7 +5426,7 @@ private fun BitChordApp(
                     songActions = null
                     // A party plays one cut for everyone in it — see
                     // [PlaybackService.smoothSwapCurrentTrackVersion].
-                    if (partyState.inParty) {
+                    if (partyState.inParty && !soloLocal) {
                         showQueueNotice(versionContext.getString(R.string.version_switch_in_party))
                         return@toggle
                     }

@@ -39,6 +39,7 @@ import com.music.bitchord.ui.components.menuBackdropGlass
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -222,6 +223,17 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override fun comeBackToThisDevice() = com.music.bitchord.playback.DeviceLink.comeBack()
 
+    override fun listenSoloOnThisDevice() = ListenTogether.setSoloLocal(true)
+
+    override fun rejoinPartyAudio() = ListenTogether.setSoloLocal(false)
+
+    override fun leavePartyAndRequest(action: PartyAction) {
+        scope.launch {
+            ListenTogether.leaveParty()
+            requestPartyAction(action)
+        }
+    }
+
     override fun setDeviceVolume(deviceId: String, volume: Float) {
         val clamped = volume.coerceIn(0f, 1f)
         val selfId = ListenTogether.account.state.value.selfId
@@ -241,8 +253,13 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     }
 
     override val party: StateFlow<PartyUi> by lazy {
-        combine(ListenTogether.state, ListenTogether.listenHere) { state, here -> state.toPartyUi(here) }
-            .stateIn(scope, SharingStarted.Eagerly, ListenTogether.state.value.toPartyUi(ListenTogether.listenHere.value))
+        combine(ListenTogether.state, ListenTogether.listenHere, ListenTogether.soloLocal) { state, here, solo ->
+            state.toPartyUi(here, solo)
+        }.stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            ListenTogether.state.value.toPartyUi(ListenTogether.listenHere.value, ListenTogether.soloLocal.value),
+        )
     }
 
     override suspend fun translateLyrics(
@@ -334,15 +351,19 @@ private fun AudioOutputStatus.Snapshot.toOutputFormat(bitPerfect: BitPerfectOutp
     )
 }
 
-private fun ListenTogether.State.toPartyUi(listenHere: Boolean) = PartyUi(
-    inParty = inParty,
-    controlsLocked = controlsLocked,
+private fun ListenTogether.State.toPartyUi(listenHere: Boolean, soloLocal: Boolean) = PartyUi(
+    inParty = inParty && !soloLocal,
+    connectedToParty = inParty,
+    soloLocal = soloLocal && inParty,
+    controlsLocked = controlsLocked && !soloLocal,
     members = members,
     you = you,
     code = code,
-    ownsPlayer = inParty && listenHere,
+    ownsPlayer = inParty && listenHere && !soloLocal,
     hostName = members.firstOrNull { it.isHost }?.displayName?.takeIf { it.isNotBlank() },
-    addedBy = if (!inParty) emptyMap() else buildMap {
+    partyTrackTitle = playback.track?.title?.takeIf { it.isNotBlank() },
+    partyTrackArtist = playback.track?.artist?.takeIf { it.isNotBlank() },
+    addedBy = if (!inParty || soloLocal) emptyMap() else buildMap {
         queue.items.forEach { track ->
             val name = track.addedByName
             if (!name.isNullOrBlank()) putIfAbsent(track.videoId, AddedByUi(name, track.addedByAvatar))

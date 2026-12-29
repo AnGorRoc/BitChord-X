@@ -129,7 +129,7 @@ fun MediaController.toggleShuffle() {
  */
 private fun routedToRemote(songs: List<Song>, startIndex: Int): Boolean {
     val party = ListenTogether.state.value
-    if (!party.inParty || ListenTogether.listenHere.value) return false
+    if (!party.inParty || ListenTogether.listenHere.value || ListenTogether.soloLocal.value) return false
     val tracks = songs.drop(startIndex.coerceAtLeast(0))
         .filterNot { it.videoId.startsWith("content://") || it.videoId.startsWith("file://") }
         .take(1 + ListenTogether.maxUpcomingQueue())
@@ -532,7 +532,7 @@ fun Player.knownDurationMs(): Long {
 
 /** In a party whose sound comes from another of the person's devices: this player only shows it. */
 private fun followingParty(): Boolean =
-    ListenTogether.state.value.inParty && !ListenTogether.listenHere.value
+    ListenTogether.inPartyPlayback() && !ListenTogether.listenHere.value
 
 /**
  * The inverse of [toMediaItem], as far as a MediaItem can carry a [Song].

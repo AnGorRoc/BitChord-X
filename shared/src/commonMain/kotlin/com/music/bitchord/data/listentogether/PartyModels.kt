@@ -2,6 +2,10 @@ package com.music.bitchord.data.listentogether
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The party server's wire format, one-for-one.
@@ -217,3 +221,57 @@ data class ApiError(
     @SerialName("error") val code: String = "",
     val message: String = "",
 )
+
+/**
+ * Decodes a [PartyMembership] response while preserving [requestedAutoplay] if the server
+ * omitted `autoplayEnabled` from `party.playback` (e.g. a server predating the field).
+ */
+fun decodePartyMembershipPreservingAutoplay(
+    json: Json,
+    rawBody: String,
+    requestedAutoplay: Boolean? = null,
+): PartyMembership {
+    val root = json.parseToJsonElement(rawBody).jsonObject
+    val membership = json.decodeFromJsonElement(PartyMembership.serializer(), root)
+    val hasAutoplay = root["party"]?.jsonObject?.get("playback")?.jsonObject?.containsKey("autoplayEnabled") == true
+    return if (!hasAutoplay && requestedAutoplay != null) {
+        membership.copy(
+            party = membership.party.copy(
+                playback = membership.party.playback.copy(autoplayEnabled = requestedAutoplay),
+            ),
+        )
+    } else {
+        membership
+    }
+}
+
+/**
+ * Decodes a [PartyPlayback] frame while preserving [fallbackAutoplay] if the server
+ * omitted `autoplayEnabled` (e.g. a server predating the field).
+ */
+fun decodePartyPlaybackPreservingAutoplay(
+    json: Json,
+    element: JsonElement,
+    fallbackAutoplay: Boolean,
+): PartyPlayback? {
+    val playback = runCatching { json.decodeFromJsonElement(PartyPlayback.serializer(), element) }.getOrNull()
+        ?: return null
+    val hasAutoplay = (element as? JsonObject)?.containsKey("autoplayEnabled") == true
+    return if (hasAutoplay) playback else playback.copy(autoplayEnabled = fallbackAutoplay)
+}
+
+/**
+ * Returns [snapshot.playback] with [fallbackAutoplay] preserved if [snapshotElement]
+ * omitted `autoplayEnabled` from `playback`.
+ */
+fun partyPlaybackWithAutoplayFallback(
+    snapshot: PartySnapshot,
+    snapshotElement: JsonElement,
+    fallbackAutoplay: Boolean,
+): PartyPlayback {
+    val hasAutoplay = (snapshotElement as? JsonObject)
+        ?.get("playback")
+        ?.let { it as? JsonObject }
+        ?.containsKey("autoplayEnabled") == true
+    return if (hasAutoplay) snapshot.playback else snapshot.playback.copy(autoplayEnabled = fallbackAutoplay)
+}

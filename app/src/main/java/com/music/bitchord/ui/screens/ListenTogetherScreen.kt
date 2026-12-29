@@ -292,8 +292,8 @@ fun ListenTogetherScreen(
     val launch by PartyLaunch.pending.collectAsStateWithLifecycle()
     LaunchedEffect(launch, state.inParty) {
         val action = launch ?: return@LaunchedEffect
-        PartyLaunch.pending.value = null
         if (!state.inParty) {
+            PartyLaunch.pending.value = null
             failure = null
             when (action) {
                 PartyLaunch.Action.START -> createPartyNow()

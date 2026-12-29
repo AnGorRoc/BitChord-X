@@ -35,8 +35,8 @@ const val AUTOPLAY_STOCK = 15
  * a listener could sit under "AutoPlay on" getting no suggestions at all, press
  * it, and watch the label stay exactly as it was.
  */
-fun autoplayEnabledFor(party: ListenTogether.State, localPreference: Boolean): Boolean =
-    if (party.inParty) party.playback.autoplayEnabled else localPreference
+fun autoplayEnabledFor(party: ListenTogether.State, localPreference: Boolean, soloLocal: Boolean = false): Boolean =
+    if (party.inParty && !soloLocal) party.playback.autoplayEnabled else localPreference
 
 /**
  * The one device in a party that tops the queue up, or null if there is none.

@@ -36,11 +36,13 @@ import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.TabletAndroid
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +56,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -104,6 +107,7 @@ internal fun ConnectSheet(
     // answered where it was made, and goes when it settles (a failure is told by the notice).
     var pending by remember { mutableStateOf<String?>(null) }
     var seenConnecting by remember { mutableStateOf(false) }
+    var pendingLeaveAction by remember { mutableStateOf<PartyAction?>(null) }
     LaunchedEffect(pending) {
         // A pick that never began connecting (nothing to send, say) must not leave the row spinning.
         if (pending != null) {
@@ -146,15 +150,20 @@ internal fun ConnectSheet(
 
             val thisDevice = account.self
             // The party sounds on another of the person's devices: this one is how it comes back.
+            // Or the party is sounding here: tapping this device steps out to solo local playback
+            // without leaving the party.
             val partyElsewhere = party.inParty && !party.ownsPlayer
-            if ((account.controlled != null || partyElsewhere) && thisDevice != null) {
-                // Another device is the speaker: this one is how the person takes the sound back.
+            val canSwitchToSolo = party.inParty && party.ownsPlayer && account.controlled == null
+            if ((account.controlled != null || partyElsewhere || canSwitchToSolo) && thisDevice != null) {
                 DeviceRow(
                     device = thisDevice,
                     isSelf = true,
                     nowMs = 0L,
                     nameOf = { id -> account.devices.firstOrNull { it.deviceId == id }?.name.orEmpty() },
-                    onClick = { host.comeBackToThisDevice(); drawerDismiss(null) },
+                    onClick = {
+                        if (canSwitchToSolo) host.listenSoloOnThisDevice() else host.comeBackToThisDevice()
+                        drawerDismiss(null)
+                    },
                     onForce = null,
                 )
             }
@@ -187,10 +196,16 @@ internal fun ConnectSheet(
                     connecting = connecting == device.deviceId,
                 )
             }
+            if (party.connectedToParty && party.soloLocal) {
+                PartyDeviceRow(
+                    party = party,
+                    onClick = { host.rejoinPartyAudio(); drawerDismiss(null) },
+                )
+            }
             when {
                 account.connection == AccountConnection.UNSUPPORTED ->
                     Hint(stringResource(Res.string.connect_unsupported))
-                others.isEmpty() && account.controlled == null -> Hint(
+                others.isEmpty() && account.controlled == null && !(party.connectedToParty && party.soloLocal) -> Hint(
                     // "No other devices" is only true once the channel is up; before that the
                     // honest answer is that it is still being reached, or cannot be.
                     when (account.connection) {
@@ -203,7 +218,7 @@ internal fun ConnectSheet(
 
             Spacer(Modifier.height(10.dp))
             SectionLabel(stringResource(Res.string.connect_party))
-            if (party.inParty) {
+            if (party.connectedToParty && !party.soloLocal) {
                 // Whose party, then the way in: the same filled capsule as Start a party, so the
                 // party's one action looks like one whether or not there is a party yet.
                 (party.hostName?.let { stringResource(Res.string.connect_in_party_of, it) }
@@ -216,6 +231,11 @@ internal fun ConnectSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) { drawerDismiss { onOpenParty() } }
             } else {
+                val inOwnPartySolo = party.connectedToParty && party.soloLocal && party.you?.isHost == true
+                val inOtherPartySolo = party.connectedToParty && party.soloLocal && party.you?.isHost != true
+                if (inOwnPartySolo) {
+                    Hint(stringResource(Res.string.connect_own_party_locked))
+                }
                 // Starting a party is the way in, so it is the filled one; joining is for somebody who
                 // already has a code, and says so in words instead of an unlabelled circle.
                 Row(
@@ -226,16 +246,81 @@ internal fun ConnectSheet(
                         text = stringResource(Res.string.connect_start_party),
                         icon = BitChordIcons.PartyStart,
                         filled = true,
+                        enabled = !inOwnPartySolo,
                         modifier = Modifier.weight(1f),
-                    ) { drawerDismiss { onStartParty() } }
+                    ) {
+                        if (inOtherPartySolo) {
+                            pendingLeaveAction = PartyAction.START
+                        } else {
+                            drawerDismiss { onStartParty() }
+                        }
+                    }
                     ActionPill(
                         text = stringResource(Res.string.connect_join_with_code),
                         icon = BitChordIcons.PartyJoin,
                         filled = false,
+                        enabled = !inOwnPartySolo,
                         modifier = Modifier.weight(1f),
-                    ) { drawerDismiss { onJoinParty() } }
+                    ) {
+                        if (inOtherPartySolo) {
+                            pendingLeaveAction = PartyAction.JOIN
+                        } else {
+                            drawerDismiss { onJoinParty() }
+                        }
+                    }
                 }
             }
+        }
+
+        pendingLeaveAction?.let { action ->
+            AlertDialog(
+                onDismissRequest = { pendingLeaveAction = null },
+                containerColor = Color(0xFF1C1C22),
+                titleContentColor = Color.White,
+                textContentColor = Color.White.copy(alpha = 0.80f),
+                title = {
+                    Text(
+                        text = stringResource(Res.string.connect_leave_party_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(
+                            if (action == PartyAction.START) {
+                                Res.string.connect_leave_party_create_message
+                            } else {
+                                Res.string.connect_leave_party_join_message
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingLeaveAction = null
+                            host.leavePartyAndRequest(action)
+                            drawerDismiss {
+                                if (action == PartyAction.START) onStartParty() else onJoinParty()
+                            }
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.connect_leave_party_confirm),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingLeaveAction = null }) {
+                        Text(
+                            text = stringResource(Res.string.connect_cancel),
+                            color = Color.White.copy(alpha = 0.72f),
+                        )
+                    }
+                },
+            )
         }
     }
 }
@@ -564,17 +649,92 @@ private fun DeviceRow(
     }
 }
 
+/**
+ * Shows the active party as a device row while the listener is in solo local mode,
+ * using a soft non-purple tint so it stands out cleanly from hardware devices.
+ */
+@Composable
+private fun PartyDeviceRow(
+    party: PartyUi,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val partyTint = Color(0xFF4DD0E1)
+    val title = party.hostName?.let { partyTitle(it) } ?: stringResource(Res.string.connect_party)
+    val subtitle = if (party.partyTrackTitle != null) {
+        if (!party.partyTrackArtist.isNullOrBlank()) {
+            "${party.partyTrackTitle} — ${party.partyTrackArtist}"
+        } else {
+            party.partyTrackTitle
+        }
+    } else {
+        stringResource(Res.string.connect_rejoin_party)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .background(partyTint.copy(alpha = 0.14f))
+            .border(1.dp, partyTint.copy(alpha = 0.30f), ROW_SHAPE)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = BitChordIcons.PartyStart,
+            contentDescription = null,
+            tint = partyTint.copy(alpha = 0.90f),
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.65f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /** A labelled pill under the party heading. Filled is the main way in; the outlined one is the shortcut. */
 @Composable
-private fun ActionPill(text: String, icon: ImageVector, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ActionPill(
+    text: String,
+    icon: ImageVector,
+    filled: Boolean,
+    modifier: Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     val haptics = rememberHaptics()
     val shape = RoundedCornerShape(50)
     Row(
         modifier = modifier
             .height(48.dp)
+            .alpha(if (enabled) 1f else 0.38f)
             .clip(shape)
             .background(if (filled) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.14f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+            .clickable(
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
                 haptics.play(Haptic.Select)
                 onClick()
             }

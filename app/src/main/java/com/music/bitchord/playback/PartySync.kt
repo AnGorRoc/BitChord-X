@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -200,6 +201,8 @@ class PartySync(
     private var rejoining = false
 
     private var lastPartyCode: String? = null
+    private var lastInPartyPlayback = false
+    private var reloadOnPartyReturn = false
     private var lastLoggedSeq = -1L
 
     /** Whether the player was already silenced for a "play from the host only" party. */
@@ -218,11 +221,12 @@ class PartySync(
             savedStartLead = playhead.startLeadMs
         }
         jobs += scope.launch {
-            ListenTogether.state
+            combine(ListenTogether.state, ListenTogether.soloLocal) { state, solo ->
+                ReconcileKey(state.playback.seq, state.queue.seq, state.code, state.clockSynced, solo)
+            }
                 // A new state, or leaving/joining. Not every field: this exists
                 // to react promptly to a control, and the round-trip counter
                 // changing is not one.
-                .map { ReconcileKey(it.playback.seq, it.queue.seq, it.code, it.clockSynced) }
                 .distinctUntilChanged()
                 .collect { key ->
                     if (key.seq != lastLoggedSeq) {
@@ -230,13 +234,18 @@ class PartySync(
                         val pb = ListenTogether.state.value.playback
                         Log.d(TAG, "party control ${pb.seq} by ${pb.updatedBy?.take(6)}: playing=${pb.isPlaying} at ${pb.positionMs}ms, starts in ${ListenTogether.msUntilStart()}ms")
                     }
-                    if (key.code != lastPartyCode) {
-                        val wasInParty = lastPartyCode != null
-                        val nowInParty = key.code != null
-                        lastPartyCode = key.code
-                        if (!wasInParty && nowInParty) {
+                    val nowInParty = key.code != null
+                    val nowInPartyPlayback = nowInParty && !key.soloLocal
+                    val wasInParty = lastPartyCode != null
+                    lastPartyCode = key.code
+                    if (nowInPartyPlayback != lastInPartyPlayback) {
+                        val returningFromSolo = wasInParty && nowInParty && lastInPartyPlayback.not() && !key.soloLocal
+                        lastInPartyPlayback = nowInPartyPlayback
+                        if (nowInPartyPlayback) {
+                            if (returningFromSolo) reloadOnPartyReturn = true
                             onEnteredParty()
-                        } else if (wasInParty && !nowInParty) {
+                        } else {
+                            reloadOnPartyReturn = false
                             onLeftParty()
                         }
                     }
@@ -288,7 +297,7 @@ class PartySync(
      */
     fun onLocalIntent() {
         val party = ListenTogether.state.value
-        if (!party.inParty) return
+        if (!party.inParty || ListenTogether.soloLocal.value) return
         // Nothing this device does while the host holds control is the party's
         // business. [publish] works by diffing this player against the party's
         // state, so without this an unrelated intent arriving later would read
@@ -363,7 +372,7 @@ class PartySync(
             return
         }
         if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS &&
-            ListenTogether.state.value.inParty
+            ListenTogether.inPartyPlayback()
         ) {
             Log.i(TAG, "another app took the audio; dropping out of the party until asked back")
             focusLost = true
@@ -403,6 +412,7 @@ class PartySync(
      * device performs on its own behalf while locked.
      */
     fun onLockedTransport(playing: Boolean): Boolean {
+        if (ListenTogether.soloLocal.value) return false
         val party = ListenTogether.state.value
         if (!party.controlsLocked) return false
         val exo = player() ?: return false
@@ -435,7 +445,7 @@ class PartySync(
      */
     fun routeTransport(action: PartyTransport): Boolean {
         val party = ListenTogether.state.value
-        if (!party.inParty || ListenTogether.listenHere.value) return false
+        if (!party.inParty || ListenTogether.listenHere.value || ListenTogether.soloLocal.value) return false
         if (party.controlsLocked) return true
         // Where the party is heading, not where its last echo left it: two quick presses of
         // "forward" both read the echo before either had come back, and moved it only once.
@@ -488,7 +498,7 @@ class PartySync(
      */
     fun shouldDeferPlay(): Boolean {
         val party = ListenTogether.state.value
-        if (!party.inParty || party.connection != ListenTogether.Connection.LIVE) return false
+        if (!party.inParty || ListenTogether.soloLocal.value || party.connection != ListenTogether.Connection.LIVE) return false
         if (!party.clockSynced) return false
         // Already going, so there is nothing to hold back: `play()` on a player
         // that never stopped does nothing anywhere, and swallowing it here made
@@ -538,7 +548,7 @@ class PartySync(
 
     private fun reconcile() {
         val party = ListenTogether.state.value
-        if (!party.inParty) {
+        if (!party.inParty || ListenTogether.soloLocal.value) {
             loadingVideoId = null
             focusLost = false
             rejoining = false
@@ -548,6 +558,7 @@ class PartySync(
             deferredPlayPending = false
             locallyPaused = false
             leftSilence = false
+            reloadOnPartyReturn = false
             return
         }
         // Following the party without playing it here: the music comes out of another device.
@@ -601,8 +612,10 @@ class PartySync(
         // the party changed songs. It is loaded properly instead, once.
         val idleAfterSilence = leftSilence && exo.playbackState == Player.STATE_IDLE
         leftSilence = false
-        if (exo.currentMediaItem?.mediaId != track.videoId || idleAfterSilence) {
-            if (idleAfterSilence) loadingVideoId = null
+        val forceReload = reloadOnPartyReturn
+        reloadOnPartyReturn = false
+        if (exo.currentMediaItem?.mediaId != track.videoId || idleAfterSilence || forceReload) {
+            if (idleAfterSilence || forceReload) loadingVideoId = null
             load(party)
             return
         }
@@ -1133,6 +1146,10 @@ class PartySync(
                 exo.pause()
             }
             PartyPersonalQueueStash.clear()
+        } else if (ListenTogether.soloLocal.value) {
+            val exo = player() ?: return
+            exo.pause()
+            exo.clearMediaItems()
         }
     }
 
@@ -1211,6 +1228,7 @@ class PartySync(
         val queueSeq: Long,
         val code: String?,
         val clockSynced: Boolean,
+        val soloLocal: Boolean,
     )
 
     private companion object {
