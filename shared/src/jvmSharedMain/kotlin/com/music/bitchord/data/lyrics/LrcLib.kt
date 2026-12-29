@@ -152,7 +152,10 @@ object LrcLib {
      * with nothing after it closes the final line, so it always survives.
      */
     fun parseLrc(lrc: String): List<LyricLine> {
-        val all = lrc.lineSequence().flatMap { line ->
+        // `[bg:…]` rows carry no line stamp of their own; each rides on the
+        // stamped row above it, see [lrcRows].
+        val all = lrcRows(lrc) { STAMP.containsMatchIn(it) }.asSequence().flatMap { row ->
+            val line = row.line
             // `[00:12.00][00:45.00]Chorus` is one line sung at each stamp: the
             // compressed form many LRC files use for a repeated chorus.
             // Some writers put a space between the stamps; only words end the run.
@@ -165,7 +168,7 @@ object LrcLib {
             val body = line.substring(stamps.last().range.last + 1)
             // Detect the RTL marker that was written by [toEnhancedLrc].
             val (text, alignment) = stripAlignmentMarker(body)
-            stamps.asSequence().map { match ->
+            val sung = stamps.map { match ->
                 val (minutes, seconds, fraction) = match.destructured
                 // Two digits mean centiseconds, three mean milliseconds.
                 val fractionMs = when (fraction.length) {
@@ -184,6 +187,19 @@ object LrcLib {
                     alignment = alignment,
                 )
             }
+            if (row.backgrounds.isEmpty()) return@flatMap sung.asSequence()
+            val backed = sung.map { it.withBackgroundRows(row.backgrounds) }
+            // A timed backing vocal belongs to one singing of a repeated line,
+            // the last one to start before it; untimed, it goes under each.
+            val backing = backed.first().background
+            val owner = if (backing?.isWordSynced == true) {
+                backed.indexOfLast { it.timeMs <= backing.timeMs }.coerceAtLeast(0)
+            } else {
+                -1
+            }
+            backed.mapIndexed { index, lyric ->
+                if (owner < 0 || index == owner) lyric else sung[index]
+            }.asSequence()
         }.sortedBy { it.timeMs }.toList()
 
         val kept = all.filterIndexed { index, line ->
@@ -257,9 +273,21 @@ object LrcLib {
         // writes a word whose syllables were timed apart.
         return wordsFromRuns(
             runs.mapIndexed { index, (startMs, text) ->
-                TimedRun(startMs, runs.getOrNull(index + 1)?.first ?: startMs, text)
-            },
+                TimedRun(startMs, runs.getOrNull(index + 1)?.first ?: startMs, EnhancedLrc.decodeEntities(text))
+            }.withoutClosingStamps(),
         )
+    }
+
+    /**
+     * The body of a `[bg:…]` row as the backing line it is: its own words and
+     * stamps where it has them, else its text at [leadMs], the stamp of the
+     * line it answers. Null when it carries no words.
+     */
+    internal fun backgroundLine(body: String, leadMs: Long): LyricLine? {
+        val text = EnhancedLrc.decodeEntities(body.replace(WORD_STAMP, "")).trim()
+        if (text.isEmpty()) return null
+        val words = parseWordRuns(body)
+        return LyricLine(timeMs = words.firstOrNull()?.startMs ?: leadMs, text = text, words = words)
     }
 
     private fun msOf(mark: MatchResult): Long {
