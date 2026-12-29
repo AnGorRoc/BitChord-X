@@ -79,10 +79,10 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.LuminanceSource
-import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
 import com.music.bitchord.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -548,17 +548,19 @@ private fun openCamera(
                 ImageFormat.YUV_420_888,
                 2
             )
-            val qrReader = createQrReader()
+            val qrReader = QRCodeReader()
             var yBuffer = ByteArray(analysisSize.width * analysisSize.height)
             var lastDecodeMs = 0L
+            var frameCounter = 0
 
             reader.setOnImageAvailableListener({ imgReader ->
                 val image = runCatching { imgReader.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
                 try {
                     if (!isScanning.get() || isDisposed.get()) return@setOnImageAvailableListener
                     val now = android.os.SystemClock.elapsedRealtime()
-                    if (now - lastDecodeMs < 100L) return@setOnImageAvailableListener
+                    if (now - lastDecodeMs < 30L) return@setOnImageAvailableListener
                     lastDecodeMs = now
+                    frameCounter++
 
                     val yBytes = extractYPlane(image, yBuffer)
                     if (yBytes.size != yBuffer.size) {
@@ -574,7 +576,15 @@ private fun openCamera(
                         image.height,
                         false
                     )
-                    val decoded = decodeQrFromLuminance(qrReader, source)
+                    // Fast pass every frame; run TRY_HARDER + inverted fallback every 3rd frame
+                    // so normal QRs resolve immediately without losing robustness on angled/dim QRs.
+                    val tryHarderPass = (frameCounter % 3) == 0
+                    val decoded = decodeQrFromLuminance(
+                        reader = qrReader,
+                        source = source,
+                        tryHarder = tryHarderPass,
+                        tryInverted = tryHarderPass,
+                    )
                     if (!decoded.isNullOrBlank() && isScanning.compareAndSet(true, false)) {
                         mainHandler.post {
                             if (!isDisposed.get()) {
@@ -662,29 +672,45 @@ private fun extractYPlane(image: Image, reuseBuffer: ByteArray): ByteArray {
     return out
 }
 
-private fun createQrReader(): MultiFormatReader {
-    return MultiFormatReader().apply {
-        setHints(
-            mapOf(
-                DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
-                DecodeHintType.TRY_HARDER to true,
-            )
-        )
+private val FAST_QR_HINTS: Map<DecodeHintType, Any> = mapOf(
+    DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+)
+
+private val HARDER_QR_HINTS: Map<DecodeHintType, Any> = mapOf(
+    DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+    DecodeHintType.TRY_HARDER to true,
+)
+
+private fun decodeQrFromLuminance(
+    reader: QRCodeReader,
+    source: LuminanceSource,
+    tryHarder: Boolean,
+    tryInverted: Boolean,
+): String? {
+    val fastResult = runCatching {
+        reader.decode(BinaryBitmap(HybridBinarizer(source)), FAST_QR_HINTS).text
+    }.getOrNull()
+    reader.reset()
+    if (!fastResult.isNullOrBlank()) return fastResult
+
+    if (tryHarder) {
+        val harderResult = runCatching {
+            reader.decode(BinaryBitmap(HybridBinarizer(source)), HARDER_QR_HINTS).text
+        }.getOrNull()
+        reader.reset()
+        if (!harderResult.isNullOrBlank()) return harderResult
     }
-}
 
-private fun decodeQrFromLuminance(reader: MultiFormatReader, source: LuminanceSource): String? {
-    val normal = runCatching {
-        reader.decodeWithState(BinaryBitmap(HybridBinarizer(source))).text
-    }.getOrNull()
-    reader.reset()
-    if (!normal.isNullOrBlank()) return normal
+    if (tryInverted) {
+        val invertedHints = if (tryHarder) HARDER_QR_HINTS else FAST_QR_HINTS
+        val inverted = runCatching {
+            reader.decode(BinaryBitmap(HybridBinarizer(source.invert())), invertedHints).text
+        }.getOrNull()
+        reader.reset()
+        if (!inverted.isNullOrBlank()) return inverted
+    }
 
-    val inverted = runCatching {
-        reader.decodeWithState(BinaryBitmap(HybridBinarizer(source.invert()))).text
-    }.getOrNull()
-    reader.reset()
-    return inverted
+    return null
 }
 
 private fun decodeQrBitmap(bitmap: Bitmap): String? {
@@ -709,16 +735,29 @@ private fun decodeQrBitmap(bitmap: Bitmap): String? {
             targetBitmap.recycle()
         }
         val source = RGBLuminanceSource(width, height, pixels)
-        decodeQrFromLuminance(createQrReader(), source)
+        decodeQrFromLuminance(
+            reader = QRCodeReader(),
+            source = source,
+            tryHarder = true,
+            tryInverted = true,
+        )
     }.getOrNull()
 }
 
 private suspend fun decodeQrFromUri(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     runCatching {
         val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, _, _ ->
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.isMutableRequired = true
+                val maxDim = max(info.size.width, info.size.height)
+                if (maxDim > 1600) {
+                    val scale = 1600f / maxDim.toFloat()
+                    decoder.setTargetSize(
+                        max(1, (info.size.width * scale).toInt()),
+                        max(1, (info.size.height * scale).toInt()),
+                    )
+                }
             }
         } else {
             @Suppress("DEPRECATION")

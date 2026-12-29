@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
@@ -25,21 +26,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -81,7 +78,7 @@ fun QrCode(
 
     val image by produceState<ImageBitmap?>(null, content, renderTargetPx, foreground) {
         value = withContext(Dispatchers.Default) {
-            renderQr(content, renderTargetPx, foreground, density)
+            renderQr(content, renderTargetPx, foreground)
         }
     }
 
@@ -211,7 +208,6 @@ private fun renderQr(
     content: String,
     sidePx: Int,
     foreground: Color,
-    density: Density,
 ): ImageBitmap? {
     if (sidePx <= 0 || content.isBlank()) return null
     val matrix = runCatching {
@@ -233,20 +229,20 @@ private fun renderQr(
 
     val scale = maxOf(4, sidePx / modules)
     val actualPx = modules * scale
-    val image = ImageBitmap(actualPx, actualPx)
-    CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), Size(actualPx.toFloat(), actualPx.toFloat())) {
-        for (y in 0 until modules) {
-            val top = (y * scale).toFloat()
-            for (x in 0 until modules) {
-                if (!matrix.get(x, y)) continue
-                val left = (x * scale).toFloat()
-                drawRect(
-                    color = foreground,
-                    topLeft = Offset(left, top),
-                    size = Size(scale.toFloat(), scale.toFloat()),
-                )
+    val fgArgb = foreground.toArgb()
+    val pixels = IntArray(actualPx * actualPx)
+
+    for (my in 0 until modules) {
+        val rowBase = my * scale * actualPx
+        for (mx in 0 until modules) {
+            if (!matrix.get(mx, my)) continue
+            val colStart = mx * scale
+            for (dy in 0 until scale) {
+                val offset = rowBase + dy * actualPx + colStart
+                pixels.fill(fgArgb, offset, offset + scale)
             }
         }
     }
-    return image
+
+    return Bitmap.createBitmap(pixels, actualPx, actualPx, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
