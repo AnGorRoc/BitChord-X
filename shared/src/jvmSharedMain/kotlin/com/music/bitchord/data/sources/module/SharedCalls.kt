@@ -45,7 +45,14 @@ class SharedCalls<T>(
                 live
             } else {
                 if (entries.size >= MAX_ENTRIES) prune()
-                val work = scope.async { produce() }
+                val work = scope.async {
+                    try {
+                        produce()
+                    } catch (error: Throwable) {
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        Result.failure(error)
+                    }
+                }
                 Pending(work, now(), ttlMs).also { pending ->
                     entries[key] = pending
                     work.invokeOnCompletion { cause ->

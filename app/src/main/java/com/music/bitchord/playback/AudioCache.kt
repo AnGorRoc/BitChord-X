@@ -1905,7 +1905,8 @@ object AudioCache {
             }
             // Nothing pinned means an entry half-filled by another server could
             // not be cleared; fetching now would race the player to finish it.
-            if (StreamChoice.peek(id) == null) return@launch
+            val chosen = StreamChoice.peek(id)
+            if (chosen == null || StreamContainer.isManifest(chosen.url)) return@launch
             fetch(id, 0, PRELOAD_BYTES)
         }
     }
