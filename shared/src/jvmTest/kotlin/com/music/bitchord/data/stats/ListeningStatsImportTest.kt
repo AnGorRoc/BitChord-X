@@ -1,9 +1,11 @@
 package com.music.bitchord.data.stats
 
 import com.music.bitchord.data.model.Song
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
+import java.util.ArrayDeque
+import kotlin.coroutines.CoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -15,7 +17,6 @@ import java.io.File
 import java.time.YearMonth
 
 /** A month of listening must survive an import, and a file that can't be read. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class ListeningStatsImportTest {
 
     @get:Rule
@@ -27,7 +28,7 @@ class ListeningStatsImportTest {
     @Before
     fun setUp() {
         directory = folder.newFolder("listening")
-        ListeningStats.init(directory)
+        ListeningStats.init(directory, Dispatchers.IO)
     }
 
     private fun track(id: String, ms: Long) = TrackEntry(id = id, title = id, artist = "Artist", album = "Album", ms = ms, plays = 1)
@@ -48,14 +49,19 @@ class ListeningStatsImportTest {
 
     @Test
     fun aSaveFromBeforeAnImportNeverOverwritesIt() {
-        val saves = StandardTestDispatcher()
+        val queue = ArrayDeque<Runnable>()
+        val saves = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                queue.addLast(block)
+            }
+        }
         ListeningStats.init(directory, saves)
         play(1_000)
         ListeningStats.flush()
 
         // The save is still queued when the import runs, and only then goes.
         runBlocking { ListeningStats.importAll(listOf(bucket(9_000_000))) }
-        saves.scheduler.advanceUntilIdle()
+        while (queue.isNotEmpty()) queue.removeFirst().run()
 
         assertEquals(bucket(9_000_000), BucketStore(directory).read(month))
     }
