@@ -33,7 +33,7 @@ internal class PrefsWriter(
             try {
                 val editor = prefs.edit()
                 editor.change()
-                editor.apply()
+                editor.commit()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

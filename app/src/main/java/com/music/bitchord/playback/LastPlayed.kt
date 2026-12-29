@@ -18,10 +18,12 @@ object LastPlayed {
     class Snapshot(val songs: List<Song>, val index: Int, val positionMs: Long)
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var statePrefs: SharedPreferences
     private val json = Json { ignoreUnknownKeys = true }
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        statePrefs = context.getSharedPreferences(STATE_PREFS_NAME, Context.MODE_PRIVATE)
     }
 
     internal fun window(size: Int, index: Int): IntRange {
@@ -47,6 +49,8 @@ object LastPlayed {
         }.getOrNull() ?: return
         prefs.edit()
             .putString(KEY_QUEUE, encoded)
+            .apply()
+        statePrefs.edit()
             .putInt(KEY_INDEX, safeIndex - bounds.first)
             .apply()
     }
@@ -71,6 +75,8 @@ object LastPlayed {
         }.getOrNull() ?: return
         prefs.edit()
             .putString(KEY_QUEUE, encoded)
+            .commit()
+        statePrefs.edit()
             .putInt(KEY_INDEX, safeIndex - bounds.first)
             .putLong(KEY_POSITION, positionMs.coerceAtLeast(0L))
             .commit()
@@ -85,7 +91,7 @@ object LastPlayed {
      */
     fun savePlaybackState(index: Int, positionMs: Long, mediaId: String? = null, durationMs: Long = 0L) {
         if (!prefs.contains(KEY_QUEUE)) return
-        val edit = prefs.edit()
+        val edit = statePrefs.edit()
             .putInt(KEY_INDEX, index.coerceAtLeast(0))
             .putLong(KEY_POSITION, positionMs.coerceAtLeast(0L))
         if (mediaId != null && durationMs > 0L) {
@@ -96,8 +102,10 @@ object LastPlayed {
 
     /** The length last read for [mediaId] while it was playing, if that was the latest track. */
     fun durationFor(mediaId: String): Long? =
-        prefs.getLong(KEY_DURATION, 0L)
-            .takeIf { it > 0L && prefs.getString(KEY_DURATION_ID, null) == mediaId }
+        statePrefs.getLong(KEY_DURATION, 0L)
+            .takeIf { it > 0L && statePrefs.getString(KEY_DURATION_ID, null) == mediaId }
+            ?: prefs.getLong(KEY_DURATION, 0L)
+                .takeIf { it > 0L && prefs.getString(KEY_DURATION_ID, null) == mediaId }
 
     fun load(): Snapshot? {
         val raw = prefs.getString(KEY_QUEUE, null) ?: return null
@@ -105,15 +113,15 @@ object LastPlayed {
             ?: return null
         if (stored.tracks.isEmpty()) return null
         val songs = stored.tracks.map(StoredTrack::toSong)
-        val index = if (prefs.contains(KEY_INDEX)) {
-            prefs.getInt(KEY_INDEX, 0)
-        } else {
-            stored.legacyIndex ?: 0
+        val index = when {
+            statePrefs.contains(KEY_INDEX) -> statePrefs.getInt(KEY_INDEX, 0)
+            prefs.contains(KEY_INDEX) -> prefs.getInt(KEY_INDEX, 0)
+            else -> stored.legacyIndex ?: 0
         }
-        val positionMs = if (prefs.contains(KEY_POSITION)) {
-            prefs.getLong(KEY_POSITION, 0L)
-        } else {
-            stored.legacyPositionMs ?: 0L
+        val positionMs = when {
+            statePrefs.contains(KEY_POSITION) -> statePrefs.getLong(KEY_POSITION, 0L)
+            prefs.contains(KEY_POSITION) -> prefs.getLong(KEY_POSITION, 0L)
+            else -> stored.legacyPositionMs ?: 0L
         }
         return Snapshot(
             songs = songs,
@@ -124,11 +132,13 @@ object LastPlayed {
 
     fun clear() {
         prefs.edit().clear().apply()
+        statePrefs.edit().clear().apply()
     }
 
     /** Remove a stale queue before another one is installed. */
     fun clearImmediately() {
         prefs.edit().clear().commit()
+        statePrefs.edit().clear().commit()
     }
 
     @Serializable
@@ -217,6 +227,7 @@ object LastPlayed {
 
     private const val KEEP_AHEAD = 50
     private const val PREFS_NAME = "bitchord_last_played"
+    private const val STATE_PREFS_NAME = "bitchord_last_played_state"
     private const val KEY_QUEUE = "queue"
     private const val KEY_INDEX = "index"
     private const val KEY_POSITION = "position"

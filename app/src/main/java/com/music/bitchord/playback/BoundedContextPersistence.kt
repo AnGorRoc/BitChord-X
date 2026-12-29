@@ -40,6 +40,7 @@ object BoundedContextPersistence {
     )
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var statePrefs: SharedPreferences
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -49,12 +50,17 @@ object BoundedContextPersistence {
     @Synchronized
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        statePrefs = context.getSharedPreferences(STATE_PREFS_NAME, Context.MODE_PRIVATE)
     }
 
     /** Test-only dependency injection; production uses [init]. */
     @Synchronized
-    internal fun initForTesting(testPrefs: SharedPreferences) {
+    internal fun initForTesting(
+        testPrefs: SharedPreferences,
+        stateTestPrefs: SharedPreferences = testPrefs,
+    ) {
         prefs = testPrefs
+        statePrefs = stateTestPrefs
         writer = Executor { it.run() }
     }
 
@@ -91,7 +97,12 @@ object BoundedContextPersistence {
         val encoded = encode(state) ?: return
         synchronized(this) {
             if (startedAt != generation) return
-            write(state, encoded).apply()
+            prefs.edit().putString(KEY_STATE, encoded).commit()
+            if (statePrefs !== prefs) {
+                writePlaybackScalars(state).commit()
+            } else {
+                write(state, encoded).commit()
+            }
         }
     }
 
@@ -101,8 +112,20 @@ object BoundedContextPersistence {
             pending = null
         }
         val encoded = encode(state) ?: return
-        synchronized(this) { write(state, encoded).commit() }
+        synchronized(this) {
+            if (statePrefs !== prefs) {
+                prefs.edit().putString(KEY_STATE, encoded).commit()
+                writePlaybackScalars(state).commit()
+            } else {
+                write(state, encoded).commit()
+            }
+        }
     }
+
+    private fun writePlaybackScalars(state: State): SharedPreferences.Editor =
+        statePrefs.edit()
+            .putString(KEY_CURRENT_ENTRY_ID, state.entries.getOrNull(state.currentIndex)?.song?.queueEntryId)
+            .putLong(KEY_POSITION, state.positionMs.coerceAtLeast(0L))
 
     private fun write(state: State, encoded: String): SharedPreferences.Editor =
         prefs.edit()
@@ -121,8 +144,15 @@ object BoundedContextPersistence {
     @Synchronized
     fun savePlaybackState(currentEntryId: String?, positionMs: Long) {
         if (currentEntryId.isNullOrBlank() || !prefs.contains(KEY_STATE)) return
-        if (runCatching { prefs.getString(KEY_CURRENT_ENTRY_ID, null) }.getOrNull() != currentEntryId) return
-        prefs.edit()
+        val storedEntryId = runCatching { statePrefs.getString(KEY_CURRENT_ENTRY_ID, null) }.getOrNull()
+            ?: if (statePrefs !== prefs) {
+                runCatching { prefs.getString(KEY_CURRENT_ENTRY_ID, null) }.getOrNull()
+            } else {
+                null
+            }
+        if (storedEntryId != currentEntryId) return
+        statePrefs.edit()
+            .putString(KEY_CURRENT_ENTRY_ID, currentEntryId)
             .putLong(KEY_POSITION, positionMs.coerceAtLeast(0L))
             .apply()
     }
@@ -133,9 +163,14 @@ object BoundedContextPersistence {
         val raw = runCatching { prefs.getString(KEY_STATE, null) }.getOrNull() ?: return null
         val state = decode(raw) ?: return null
         val currentEntryId = state.entries[state.currentIndex].song.queueEntryId
-        val scalarEntryId = runCatching { prefs.getString(KEY_CURRENT_ENTRY_ID, null) }.getOrNull()
+        val scalarSource = if (statePrefs !== prefs && statePrefs.contains(KEY_CURRENT_ENTRY_ID)) {
+            statePrefs
+        } else {
+            prefs
+        }
+        val scalarEntryId = runCatching { scalarSource.getString(KEY_CURRENT_ENTRY_ID, null) }.getOrNull()
         if (currentEntryId != scalarEntryId) return state
-        val positionMs = runCatching { prefs.getLong(KEY_POSITION, state.positionMs) }.getOrNull()
+        val positionMs = runCatching { scalarSource.getLong(KEY_POSITION, state.positionMs) }.getOrNull()
             ?: return state
         return state.copy(positionMs = positionMs.coerceAtLeast(0L))
     }
@@ -145,6 +180,7 @@ object BoundedContextPersistence {
         generation += 1
         pending = null
         prefs.edit().clear().apply()
+        if (statePrefs !== prefs) statePrefs.edit().clear().apply()
     }
 
     @Synchronized
@@ -152,6 +188,7 @@ object BoundedContextPersistence {
         generation += 1
         pending = null
         prefs.edit().clear().commit()
+        if (statePrefs !== prefs) statePrefs.edit().clear().commit()
     }
 
     /** Visible to JVM tests; the Android wrapper above remains the only writer. */
@@ -640,6 +677,7 @@ object BoundedContextPersistence {
     private const val MAX_HISTORY = 25
     private const val MAX_CONTEXT_UPCOMING = 25
     private const val PREFS_NAME = "bitchord_bounded_context"
+    private const val STATE_PREFS_NAME = "bitchord_bounded_context_state"
     private const val KEY_STATE = "state"
     private const val KEY_CURRENT_ENTRY_ID = "current_entry_id"
     private const val KEY_POSITION = "position"
