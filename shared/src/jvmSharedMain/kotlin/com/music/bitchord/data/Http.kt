@@ -181,6 +181,10 @@ object Http {
         .retryOnConnectionFailure(true)
         .dispatcher(Dispatcher(dispatcherExecutor).apply { maxRequestsPerHost = 16 })
         .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+        // YouTube on IPv4 only, on networks where the families split its link
+        // from its media; everything else resolves as the system does.
+        .dns(YouTubeAddressFamily.dns)
+        .addInterceptor(YouTubeAddressFamily.connectGuard)
         // Every caller of Monochrome's files, gated as one — see MonochromeGate.
         .addInterceptor(com.music.bitchord.data.sources.MonochromeGate.shared)
         .apply { if (USAGE_LOGGING_ENABLED) addNetworkInterceptor(usageInterceptor) }
