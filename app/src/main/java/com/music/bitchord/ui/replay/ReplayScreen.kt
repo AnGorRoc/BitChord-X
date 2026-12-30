@@ -98,6 +98,9 @@ fun ReplayScreen(
     onPeriodChange: (ReplayPeriod) -> Unit,
     onOpenStory: (ReplayStoryPage) -> Unit,
     onPlaySong: (Song) -> Unit,
+    onSongSwipe: ((Song) -> Unit)? = null,
+    onSongSwipeAction: ((Song, com.music.bitchord.data.settings.SongSwipeAction) -> Unit)? = null,
+    onSongHoldPlaylist: ((Song) -> Unit)? = null,
     /**
      * Opens the artist's page. The browse id is null for most rows — an artist
      * is counted by name, and the id only rides along when the track that
@@ -205,6 +208,15 @@ fun ReplayScreen(
                         dark = dark,
                         onClick = { index ->
                             summary.songs.getOrNull(index)?.let { onPlaySong(it.song) }
+                        },
+                        onSwipeToQueue = onSongSwipe?.let { handler ->
+                            { index -> summary.songs.getOrNull(index)?.let { handler(it.song) } }
+                        },
+                        onSwipeAction = onSongSwipeAction?.let { handler ->
+                            { index, action -> summary.songs.getOrNull(index)?.let { handler(it.song, action) } }
+                        },
+                        onSwipeHoldPlaylist = onSongHoldPlaylist?.let { handler ->
+                            { index -> summary.songs.getOrNull(index)?.let { handler(it.song) } }
                         },
                     )
                     chart(
@@ -452,6 +464,9 @@ private fun LazyListScope.chart(
     dark: Boolean,
     onClick: (Int) -> Unit,
     circular: Boolean = false,
+    onSwipeToQueue: ((Int) -> Unit)? = null,
+    onSwipeAction: ((Int, com.music.bitchord.data.settings.SongSwipeAction) -> Unit)? = null,
+    onSwipeHoldPlaylist: ((Int) -> Unit)? = null,
 ) {
     if (rows.isEmpty()) return
     item("$key-title") { SectionTitle(title, dark) }
@@ -459,7 +474,14 @@ private fun LazyListScope.chart(
     // crashes the whole list, and the data behind these rows is years of files
     // written by older builds.
     items(rows, key = { "$key-${it.rank}-${it.key}" }) { row ->
-        ReplayChartRow(row, circular, dark) { onClick(row.rank - 1) }
+        val index = row.rank - 1
+        com.music.bitchord.ui.components.SwipeToQueueBox(
+            onSwipeToQueue = onSwipeToQueue?.let { handler -> { handler(index) } },
+            onSwipeAction = onSwipeAction?.let { handler -> { action -> handler(index, action) } },
+            onSwipeHoldPlaylist = onSwipeHoldPlaylist?.let { handler -> { handler(index) } },
+        ) {
+            ReplayChartRow(row, circular, dark) { onClick(index) }
+        }
     }
     item("$key-gap") { Spacer(Modifier.height(20.dp)) }
 }

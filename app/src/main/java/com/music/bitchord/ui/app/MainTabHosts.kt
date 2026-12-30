@@ -168,6 +168,9 @@ internal fun ExploreTabHost(
     onPlayFromShelf: (ShelfItem, List<ShelfItem>?, QueueSource) -> Unit,
     onPlayFrom: (List<Song>, Int, QueueSource) -> Unit,
     onAddToQueue: (Song) -> Unit,
+    onSongSwipe: (Song) -> Unit,
+    onSongSwipeAction: (Song, SongSwipeAction) -> Unit,
+    onSongHoldPlaylist: (Song) -> Unit,
     onShelfLongPress: (ShelfItem) -> Unit,
     onPlayBroadcast: (Song) -> Unit,
 ) {
@@ -233,6 +236,9 @@ internal fun ExploreTabHost(
                 )
             },
             onSongOptionsClick = onShelfLongPress,
+            onSongSwipe = { item -> shelfSong(item)?.let(onSongSwipe) },
+            onSongSwipeAction = { item, action -> shelfSong(item)?.let { onSongSwipeAction(it, action) } },
+            onSongHoldPlaylist = { item -> shelfSong(item)?.let(onSongHoldPlaylist) },
             onItemClick = { item ->
                 val song = shelfSong(item)
                 val browseId = item.browseId

@@ -32,6 +32,20 @@ fun resolveSwipeAction(
     SongSwipeDirection.END_TO_START -> leftAction
 }
 
+/**
+ * Resolves the queue action for surfaces that only offer a single queue-swipe
+ * direction (such as the player queue, where the opposite direction removes).
+ */
+fun resolveQueueSwipeAction(
+    rightAction: SongSwipeAction,
+    leftAction: SongSwipeAction,
+    legacyPlayNext: Boolean = false,
+): SongSwipeAction = when {
+    rightAction != SongSwipeAction.DISABLED -> rightAction
+    leftAction != SongSwipeAction.DISABLED -> leftAction
+    else -> if (legacyPlayNext) SongSwipeAction.PLAY_NEXT else SongSwipeAction.ADD_TO_QUEUE
+}
+
 fun rubberBandSwipeOffset(
     rawDragPx: Float,
     widthPx: Float,

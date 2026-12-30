@@ -266,6 +266,9 @@ fun ExploreScreen(
     onRefreshCharts: () -> Unit = {},
     onSongClick: ((ShelfItem, List<ShelfItem>) -> Unit)? = null,
     onSongOptionsClick: ((ShelfItem) -> Unit)? = null,
+    onSongSwipe: ((ShelfItem) -> Unit)? = null,
+    onSongSwipeAction: ((ShelfItem, com.music.bitchord.data.settings.SongSwipeAction) -> Unit)? = null,
+    onSongHoldPlaylist: ((ShelfItem) -> Unit)? = null,
     onItemClick: ((ShelfItem) -> Unit)? = null,
     onPlayAll: ((List<ShelfItem>) -> Unit)? = null,
     onShufflePlay: ((List<ShelfItem>) -> Unit)? = null,
@@ -564,6 +567,13 @@ fun ExploreScreen(
                                                     item = item,
                                                     onClick = { onSongClick?.invoke(item, allTopSongs) },
                                                     onOptionsClick = { onSongOptionsClick?.invoke(item) },
+                                                    onSwipeToQueue = onSongSwipe?.let { handler -> { handler(item) } },
+                                                    onSwipeAction = onSongSwipeAction?.let { handler ->
+                                                        { action -> handler(item, action) }
+                                                    },
+                                                    onSwipeHoldPlaylist = onSongHoldPlaylist?.let { handler ->
+                                                        { handler(item) }
+                                                    },
                                                     modifier = Modifier.padding(horizontal = PAGE_GUTTER),
                                                 )
                                                 if (index < previewTopSongs.lastIndex) {
@@ -818,6 +828,9 @@ private fun TopTrendingRow(
     item: ShelfItem,
     onClick: () -> Unit,
     onOptionsClick: (() -> Unit)? = null,
+    onSwipeToQueue: (() -> Unit)? = null,
+    onSwipeAction: ((com.music.bitchord.data.settings.SongSwipeAction) -> Unit)? = null,
+    onSwipeHoldPlaylist: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val offlineBlocked = AppUi.host.unplayableOffline(videoId = item.videoId, browseId = item.browseId)
@@ -833,81 +846,87 @@ private fun TopTrendingRow(
         else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
     }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .requiredHeight(66.dp)
-            .alpha(dimAlpha)
-            .then(if (offlineBlocked) Modifier else Modifier.clickable(onClick = onClick)),
-        verticalAlignment = Alignment.CenterVertically,
+    com.music.bitchord.ui.components.SwipeToQueueBox(
+        onSwipeToQueue = onSwipeToQueue.takeUnless { offlineBlocked },
+        onSwipeAction = onSwipeAction.takeUnless { offlineBlocked },
+        onSwipeHoldPlaylist = onSwipeHoldPlaylist.takeUnless { offlineBlocked },
     ) {
-        // Numeración sin fondo y más chica
-        Text(
-            text = "$rank",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = rankColor,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(26.dp),
-        )
-
-        Spacer(Modifier.width(10.dp))
-
-        // Cover
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .requiredHeight(66.dp)
+                .alpha(dimAlpha)
+                .then(if (offlineBlocked) Modifier else Modifier.clickable(onClick = onClick)),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            item.thumbnailUrl?.let { url ->
-                AsyncImage(
-                    model = url,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
-
-        Spacer(Modifier.width(12.dp))
-
-        // Title and artist
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center,
-        ) {
+            // Numeración sin fondo y más chica
             Text(
-                text = item.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                text = "$rank",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = rankColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(26.dp),
             )
-            if (item.subtitle.isNotBlank()) {
+
+            Spacer(Modifier.width(10.dp))
+
+            // Cover
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                item.thumbnailUrl?.let { url ->
+                    AsyncImage(
+                        model = url,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            // Title and artist
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Text(
-                    text = item.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = item.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (item.subtitle.isNotBlank()) {
+                    Text(
+                        text = item.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-        }
 
-        // Botón de 3 puntos que abre el modal estándar de track
-        IconButton(
-            onClick = { if (!offlineBlocked) onOptionsClick?.invoke() },
-            enabled = !offlineBlocked,
-            modifier = Modifier.size(36.dp).menuAnchor(),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.MoreVert,
-                contentDescription = stringResource(Res.string.more),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                modifier = Modifier.size(18.dp),
-            )
+            // Botón de 3 puntos que abre el modal estándar de track
+            IconButton(
+                onClick = { if (!offlineBlocked) onOptionsClick?.invoke() },
+                enabled = !offlineBlocked,
+                modifier = Modifier.size(36.dp).menuAnchor(),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(Res.string.more),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

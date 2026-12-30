@@ -25,12 +25,35 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import com.music.bitchord.data.settings.SWIPE_ARM_FRACTION
+import com.music.bitchord.data.settings.SWIPE_HOLD_DURATION_MS
+import com.music.bitchord.data.settings.SongSwipeAction
+import com.music.bitchord.data.settings.SongSwipeDirection
+import com.music.bitchord.data.settings.holdRingProgress
+import com.music.bitchord.data.settings.resolveSwipeAction
+import com.music.bitchord.data.settings.rubberBandSwipeOffset
+import com.music.bitchord.data.settings.updateSwipeArmedState
+import com.music.bitchord.ui.utils.detectSidewaysDragGestures
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import com.music.bitchord.ui.player.MESH_CYCLE_MILLIS
 import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.WelcomeMeshPalettes
@@ -51,14 +74,11 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -75,6 +95,7 @@ import com.music.bitchord.ui.haptics.rememberHaptics
 import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -366,6 +387,8 @@ fun SongRow(
      */
     onMore: (() -> Unit)? = null,
     onSwipeToQueue: (() -> Unit)? = null,
+    onSwipeAction: ((SongSwipeAction) -> Unit)? = null,
+    onSwipeHoldPlaylist: (() -> Unit)? = null,
     /**
      * What the row paints over the swipe reveal as it slides back.
      *
@@ -425,8 +448,11 @@ fun SongRow(
      */
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val swipeActive = onSwipeAction != null || onSwipeToQueue != null || onSwipeHoldPlaylist != null
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,
+        onSwipeAction = onSwipeAction,
+        onSwipeHoldPlaylist = onSwipeHoldPlaylist,
         modifier = modifier,
     ) {
         SongRowContent(
@@ -434,7 +460,7 @@ fun SongRow(
             onClick = onClick,
             onLongPress = onLongPress,
             onMore = onMore ?: onLongPress,
-            modifier = if (onSwipeToQueue != null) Modifier.background(rowBackground) else modifier,
+            modifier = if (swipeActive) Modifier.background(rowBackground) else modifier,
             trackNumber = trackNumber,
             subtitleColor = subtitleColor,
             downloadedTint = downloadedTint,
@@ -564,121 +590,358 @@ private val LyricShimmerOnLight = LyricShimmerPalette(
 private const val LYRIC_SHIMMER_SWEEP_MS = 2_600
 private const val LYRIC_SHIMMER_PAUSE_MS = 1_400
 
+/** The colour each swipe action wears, on the row and in its settings. */
+object SwipeActionColors {
+    val PlayNext = Color(0xFF5856D6)
+    val AddToQueue = Color(0xFFFF9500)
+    val AddToPlaylist = Color(0xFFFF2D55)
+}
+
+@Immutable
+data class SwipeActionIcons(
+    val playNext: ImageVector,
+    val addToQueue: ImageVector,
+    val addToPlaylist: ImageVector,
+)
+
+val LocalSwipeActionIcons = staticCompositionLocalOf {
+    SwipeActionIcons(
+        playNext = Icons.AutoMirrored.Rounded.PlaylistPlay,
+        addToQueue = Icons.AutoMirrored.Rounded.PlaylistAdd,
+        addToPlaylist = Icons.Rounded.LibraryAdd,
+    )
+}
+
+@Stable
+data class SwipeSettings(
+    val rightAction: SongSwipeAction,
+    val leftAction: SongSwipeAction,
+    val legacyPlayNext: Boolean,
+)
+
+val LocalSwipeSettings = compositionLocalOf<SwipeSettings?> { null }
+
+@Composable
+fun ProvideSwipeSettings(content: @Composable () -> Unit) {
+    val rightAction by AppUi.host.swipeRightAction.collectAsStateWithLifecycle()
+    val leftAction by AppUi.host.swipeLeftAction.collectAsStateWithLifecycle()
+    val legacyPlayNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
+    val settings = remember(rightAction, leftAction, legacyPlayNext) {
+        SwipeSettings(rightAction, leftAction, legacyPlayNext)
+    }
+    CompositionLocalProvider(LocalSwipeSettings provides settings, content = content)
+}
+
 /**
- * Wraps content with a swipe gesture revealing [QueueSwipeBackground] that
- * triggers [onSwipeToQueue] when swiped past 45% of width and snaps back.
- * If [onSwipeToQueue] is null, renders [content] directly.
+ * Wraps content with a directional horizontal swipe gesture using the same
+ * colors and behavior as Settings and Android.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeToQueueBox(
-    onSwipeToQueue: (() -> Unit)?,
+    onSwipeToQueue: (() -> Unit)? = null,
+    onSwipeAction: ((SongSwipeAction) -> Unit)? = null,
+    onSwipeHoldPlaylist: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (onSwipeToQueue == null) {
+    if (onSwipeAction == null && onSwipeToQueue == null && onSwipeHoldPlaylist == null) {
         content()
         return
     }
 
     val haptics = rememberHaptics()
-    val swipeStateHolder = remember { mutableStateOf<SwipeToDismissBoxState?>(null) }
+    val scope = rememberCoroutineScope()
+    val localSettings = LocalSwipeSettings.current
+    val rightAction: SongSwipeAction
+    val leftAction: SongSwipeAction
+    val legacyPlayNext: Boolean
+    if (localSettings != null) {
+        rightAction = localSettings.rightAction
+        leftAction = localSettings.leftAction
+        legacyPlayNext = localSettings.legacyPlayNext
+    } else {
+        val r by AppUi.host.swipeRightAction.collectAsStateWithLifecycle()
+        val l by AppUi.host.swipeLeftAction.collectAsStateWithLifecycle()
+        val p by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
+        rightAction = r
+        leftAction = l
+        legacyPlayNext = p
+    }
+
     var boxWidth by remember { mutableFloatStateOf(0f) }
+    var rawDragPx by remember { mutableFloatStateOf(0f) }
+    val animOffsetPx = remember { Animatable(0f) }
+    var isDragging by remember { mutableStateOf(false) }
+    var armed by remember { mutableStateOf(false) }
+    var holdCommitted by remember { mutableStateOf(false) }
+    var holdRingFraction by remember { mutableFloatStateOf(0f) }
+    val iconPopScale = remember { Animatable(1f) }
 
     val currentOnSwipeToQueue by rememberUpdatedState(onSwipeToQueue)
+    val currentOnSwipeAction by rememberUpdatedState(onSwipeAction)
+    val currentOnSwipeHoldPlaylist by rememberUpdatedState(onSwipeHoldPlaylist)
 
-    val swipeState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value != SwipeToDismissBoxValue.Settled) {
-                val offset = try { swipeStateHolder.value?.requireOffset() ?: 0f } catch (e: Exception) { 0f }
-                // Only queue if the physical drag reached half the box width, ignoring short accidental flings.
-                if (abs(offset) >= boxWidth * 0.45f) {
-                    haptics.play(Haptic.Select)
-                    currentOnSwipeToQueue.invoke()
-                }
-            }
-            false // never actually dismiss; snap back
-        },
-        positionalThreshold = { distance -> distance * 0.5f },
-    )
-    swipeStateHolder.value = swipeState
-
-    // The row reveals "Queue" from the first pixel of the drag, but it only
-    // *commits* past 45% of the width — so without this the label is a promise
-    // the finger can't check. One light tick at the crossing is the whole point:
-    // let go now and it queues.
-    LaunchedEffect(swipeState, boxWidth) {
-        if (boxWidth <= 0f) return@LaunchedEffect
-        val armAt = boxWidth * 0.45f
-        var armed = false
-        snapshotFlow { try { swipeState.requireOffset() } catch (e: Exception) { 0f } }
-            .collect { offset ->
-                val travelled = abs(offset)
-                when {
-                    !armed && travelled >= armAt -> {
-                        armed = true
-                        haptics.play(Haptic.Tick)
-                    }
-                    // Silent, and with hysteresis: dragging back under the line
-                    // re-arms, but so does the spring-back after a successful
-                    // queue, and that must not buzz the same gesture twice.
-                    armed && travelled < armAt * 0.8f -> armed = false
-                }
-            }
+    fun resolveForDirection(direction: SongSwipeDirection): SongSwipeAction = when {
+        currentOnSwipeAction != null -> resolveSwipeAction(direction, rightAction, leftAction)
+        currentOnSwipeToQueue != null -> if (legacyPlayNext) SongSwipeAction.PLAY_NEXT else SongSwipeAction.ADD_TO_QUEUE
+        else -> SongSwipeAction.DISABLED
     }
 
-    SwipeToDismissBox(
-        state = swipeState,
-        modifier = modifier.onSizeChanged { boxWidth = it.width.toFloat() },
-        backgroundContent = { QueueSwipeBackground(swipeState) },
+    fun isDirectionEnabled(direction: SongSwipeDirection): Boolean =
+        resolveForDirection(direction) != SongSwipeAction.DISABLED || currentOnSwipeHoldPlaylist != null
+
+    LaunchedEffect(armed, isDragging) {
+        if (armed && isDragging && currentOnSwipeHoldPlaylist != null) {
+            val startNanos = withFrameNanos { it }
+            while (isActive) {
+                val nowNanos = withFrameNanos { it }
+                val elapsedMs = (nowNanos - startNanos) / 1_000_000L
+                holdRingFraction = holdRingProgress(elapsedMs)
+                if (elapsedMs >= SWIPE_HOLD_DURATION_MS) {
+                    holdCommitted = true
+                    holdRingFraction = 1f
+                    haptics.play(Haptic.Expand)
+                    scope.launch {
+                        iconPopScale.snapTo(1.28f)
+                        iconPopScale.animateTo(
+                            targetValue = 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                        )
+                    }
+                    currentOnSwipeHoldPlaylist?.invoke()
+                    scope.launch {
+                        animOffsetPx.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                        )
+                    }
+                    break
+                }
+            }
+        } else {
+            holdRingFraction = 0f
+        }
+    }
+
+    val visualOffset = animOffsetPx.value
+    val activeDirection = if (visualOffset >= 0f) SongSwipeDirection.START_TO_END else SongSwipeDirection.END_TO_START
+    val activeAction = resolveForDirection(activeDirection)
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .onSizeChanged { boxWidth = it.width.toFloat() }
+            .pointerInput(rightAction, leftAction, legacyPlayNext, onSwipeAction != null, onSwipeToQueue != null, onSwipeHoldPlaylist != null) {
+                detectSidewaysDragGestures(
+                    onDragStart = {
+                        rawDragPx = animOffsetPx.value
+                        isDragging = true
+                        armed = false
+                        holdCommitted = false
+                        holdRingFraction = 0f
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        if (!holdCommitted) {
+                            change.consume()
+                            rawDragPx += dragAmount
+                            val dir = if (rawDragPx >= 0f) SongSwipeDirection.START_TO_END else SongSwipeDirection.END_TO_START
+                            val enabled = isDirectionEnabled(dir)
+                            val visual = rubberBandSwipeOffset(rawDragPx, boxWidth, enabled = enabled)
+                            scope.launch { animOffsetPx.snapTo(visual) }
+                            val nextArmed = updateSwipeArmedState(armed, visual, boxWidth, enabled = enabled)
+                            if (!armed && nextArmed) {
+                                armed = true
+                                haptics.play(Haptic.Tick)
+                                scope.launch {
+                                    iconPopScale.snapTo(1.24f)
+                                    iconPopScale.animateTo(
+                                        targetValue = 1f,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMedium,
+                                        ),
+                                    )
+                                }
+                            } else if (armed && !nextArmed) {
+                                armed = false
+                                holdRingFraction = 0f
+                            }
+                        }
+                    },
+                    onDragEnd = {
+                        val wasArmed = armed
+                        val wasHoldCommitted = holdCommitted
+                        val endDirection = if (rawDragPx >= 0f) SongSwipeDirection.START_TO_END else SongSwipeDirection.END_TO_START
+                        isDragging = false
+                        armed = false
+                        rawDragPx = 0f
+                        holdRingFraction = 0f
+                        if (wasArmed && !wasHoldCommitted) {
+                            val resolved = resolveForDirection(endDirection)
+                            if (resolved != SongSwipeAction.DISABLED) {
+                                haptics.play(Haptic.Select)
+                                if (currentOnSwipeAction != null) {
+                                    currentOnSwipeAction?.invoke(resolved)
+                                } else {
+                                    currentOnSwipeToQueue?.invoke()
+                                }
+                            }
+                        }
+                        scope.launch {
+                            animOffsetPx.animateTo(
+                                targetValue = 0f,
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                            )
+                            holdCommitted = false
+                        }
+                    },
+                    onDragCancel = {
+                        isDragging = false
+                        armed = false
+                        rawDragPx = 0f
+                        holdRingFraction = 0f
+                        scope.launch {
+                            animOffsetPx.animateTo(
+                                targetValue = 0f,
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                            )
+                            holdCommitted = false
+                        }
+                    },
+                )
+            },
     ) {
-        content()
+        if (abs(visualOffset) > 1f) {
+            QueueSwipeBackground(
+                offset = visualOffset,
+                boxWidth = boxWidth,
+                action = activeAction,
+                canHoldPlaylist = currentOnSwipeHoldPlaylist != null,
+                armed = armed,
+                holdCommitted = holdCommitted,
+                holdRingFraction = holdRingFraction,
+                iconPopScale = iconPopScale.value,
+            )
+        }
+        Box(
+            modifier = Modifier.graphicsLayer {
+                translationX = visualOffset
+            },
+        ) {
+            content()
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QueueSwipeBackground(swipeState: SwipeToDismissBoxState) {
-    val playNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
-    Row(
+private fun BoxScope.QueueSwipeBackground(
+    offset: Float,
+    boxWidth: Float,
+    action: SongSwipeAction,
+    canHoldPlaylist: Boolean,
+    armed: Boolean,
+    holdCommitted: Boolean,
+    holdRingFraction: Float,
+    iconPopScale: Float,
+) {
+    val tint = when {
+        holdCommitted -> SwipeActionColors.AddToPlaylist
+        action == SongSwipeAction.PLAY_NEXT -> SwipeActionColors.PlayNext
+        action == SongSwipeAction.ADD_TO_QUEUE -> SwipeActionColors.AddToQueue
+        canHoldPlaylist -> SwipeActionColors.AddToPlaylist
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val armPx = (boxWidth * SWIPE_ARM_FRACTION).coerceAtLeast(1f)
+    val progress = (abs(offset) / armPx).coerceIn(0f, 1f)
+    val isStartToEnd = offset > 0f
+
+    Box(
         modifier = Modifier
-            .fillMaxSize()
+            .matchParentSize()
             .drawWithContent {
-                val offset = try { swipeState.requireOffset() } catch (e: Exception) { 0f }
                 if (offset > 0f) {
-                    clipRect(left = 0f, top = 0f, right = offset, bottom = size.height) {
-                        this@drawWithContent.drawContent()
-                    }
+                    clipRect(right = offset) { this@drawWithContent.drawContent() }
                 } else if (offset < 0f) {
-                    clipRect(left = size.width + offset, top = 0f, right = size.width, bottom = size.height) {
-                        this@drawWithContent.drawContent()
-                    }
+                    clipRect(left = size.width + offset) { this@drawWithContent.drawContent() }
                 }
             }
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-            .padding(horizontal = PAGE_GUTTER),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .background(tint.copy(alpha = if (armed || holdCommitted) 0.28f else 0.22f))
+            .padding(horizontal = 20.dp),
+        contentAlignment = if (isStartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
-        QueueSwipeLabel(playNext)
-        QueueSwipeLabel(playNext)
+        if (action != SongSwipeAction.DISABLED || canHoldPlaylist || holdCommitted) {
+            QueueSwipeIcon(
+                action = action,
+                tint = Color.White,
+                holdCommitted = holdCommitted,
+                holdRingFraction = holdRingFraction,
+                scale = iconPopScale,
+                alpha = progress,
+            )
+        }
     }
 }
 
 @Composable
-private fun QueueSwipeLabel(playNext: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun QueueSwipeIcon(
+    action: SongSwipeAction,
+    tint: Color,
+    holdCommitted: Boolean,
+    holdRingFraction: Float,
+    scale: Float,
+    alpha: Float,
+) {
+    val description = stringResource(
+        when {
+            holdCommitted -> Res.string.playlist_action
+            action == SongSwipeAction.PLAY_NEXT -> Res.string.play_next
+            action == SongSwipeAction.ADD_TO_QUEUE -> Res.string.queue
+            else -> Res.string.playlist_action
+        },
+    )
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                this.alpha = alpha
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (holdRingFraction > 0f && !holdCommitted) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokeWidth = 2.dp.toPx()
+                drawArc(
+                    color = tint.copy(alpha = 0.28f),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth),
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = -90f,
+                    sweepAngle = 360f * holdRingFraction,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+        }
+        val icons = LocalSwipeActionIcons.current
         Icon(
-            if (playNext) Icons.AutoMirrored.Rounded.PlaylistPlay else Icons.AutoMirrored.Rounded.PlaylistAdd,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringResource(if (playNext) Res.string.play_next else Res.string.queue),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
+            imageVector = when {
+                holdCommitted -> icons.addToPlaylist
+                action == SongSwipeAction.PLAY_NEXT -> icons.playNext
+                action == SongSwipeAction.ADD_TO_QUEUE -> icons.addToQueue
+                else -> icons.addToPlaylist
+            },
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
         )
     }
 }

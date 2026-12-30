@@ -55,6 +55,30 @@ class SongSwipeActionTest {
     }
 
     @Test
+    fun resolveQueueSwipeAction_prefersRightThenLeftThenLegacy() {
+        assertEquals(
+            SongSwipeAction.PLAY_NEXT,
+            resolveQueueSwipeAction(SongSwipeAction.PLAY_NEXT, SongSwipeAction.ADD_TO_QUEUE, legacyPlayNext = false),
+        )
+        assertEquals(
+            SongSwipeAction.ADD_TO_QUEUE,
+            resolveQueueSwipeAction(SongSwipeAction.ADD_TO_QUEUE, SongSwipeAction.PLAY_NEXT, legacyPlayNext = true),
+        )
+        assertEquals(
+            SongSwipeAction.PLAY_NEXT,
+            resolveQueueSwipeAction(SongSwipeAction.DISABLED, SongSwipeAction.PLAY_NEXT, legacyPlayNext = false),
+        )
+        assertEquals(
+            SongSwipeAction.PLAY_NEXT,
+            resolveQueueSwipeAction(SongSwipeAction.DISABLED, SongSwipeAction.DISABLED, legacyPlayNext = true),
+        )
+        assertEquals(
+            SongSwipeAction.ADD_TO_QUEUE,
+            resolveQueueSwipeAction(SongSwipeAction.DISABLED, SongSwipeAction.DISABLED, legacyPlayNext = false),
+        )
+    }
+
+    @Test
     fun holdRingProgress_waitsForLeadInAndReachesOneAtHoldDuration() {
         assertEquals(0f, holdRingProgress(0L))
         assertEquals(0f, holdRingProgress(SWIPE_HOLD_RING_LEAD_IN_MS))

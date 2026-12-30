@@ -809,6 +809,7 @@ fun SwipeToQueueBox(
                 offset = visualOffset,
                 boxWidth = boxWidth,
                 action = activeAction,
+                canHoldPlaylist = currentOnSwipeHoldPlaylist != null,
                 armed = armed,
                 holdCommitted = holdCommitted,
                 holdRingFraction = holdRingFraction,
@@ -836,17 +837,19 @@ private fun BoxScope.QueueSwipeBackground(
     offset: Float,
     boxWidth: Float,
     action: SongSwipeAction,
+    canHoldPlaylist: Boolean,
     armed: Boolean,
     holdCommitted: Boolean,
     holdRingFraction: Float,
     iconPopScale: Float,
 ) {
-    // A direction with no action of its own can still only add to a playlist, by holding.
+    // A direction with no action of its own can still add to a playlist by holding, if supported.
     val tint = when {
         holdCommitted -> SwipeActionColors.AddToPlaylist
         action == SongSwipeAction.PLAY_NEXT -> SwipeActionColors.PlayNext
         action == SongSwipeAction.ADD_TO_QUEUE -> SwipeActionColors.AddToQueue
-        else -> SwipeActionColors.AddToPlaylist
+        canHoldPlaylist -> SwipeActionColors.AddToPlaylist
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val armPx = (boxWidth * SWIPE_ARM_FRACTION).coerceAtLeast(1f)
     val progress = (abs(offset) / armPx).coerceIn(0f, 1f)
@@ -866,15 +869,17 @@ private fun BoxScope.QueueSwipeBackground(
             .padding(horizontal = 20.dp),
         contentAlignment = if (isStartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
-        QueueSwipeIcon(
-            action = action,
-            // White over the action's colour, like the icons on the ⋮ menu.
-            tint = Color.White,
-            holdCommitted = holdCommitted,
-            holdRingFraction = holdRingFraction,
-            scale = iconPopScale,
-            alpha = progress,
-        )
+        if (action != SongSwipeAction.DISABLED || canHoldPlaylist || holdCommitted) {
+            QueueSwipeIcon(
+                action = action,
+                // White over the action's colour, like the icons on the ⋮ menu and settings tiles.
+                tint = Color.White,
+                holdCommitted = holdCommitted,
+                holdRingFraction = holdRingFraction,
+                scale = iconPopScale,
+                alpha = progress,
+            )
+        }
     }
 }
 

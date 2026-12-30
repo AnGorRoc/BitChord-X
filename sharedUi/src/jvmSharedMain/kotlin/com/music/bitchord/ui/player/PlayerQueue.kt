@@ -389,7 +389,14 @@ internal fun InlineQueue(
     )
     val showHistory by PlayerSettings.showQueueHistory.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val swipeToPlayNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
+    val swipeRightAction by AppUi.host.swipeRightAction.collectAsStateWithLifecycle()
+    val swipeLeftAction by AppUi.host.swipeLeftAction.collectAsStateWithLifecycle()
+    val legacySwipePlayNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
+    val swipeToPlayNext = com.music.bitchord.data.settings.resolveQueueSwipeAction(
+        swipeRightAction,
+        swipeLeftAction,
+        legacySwipePlayNext,
+    ) == com.music.bitchord.data.settings.SongSwipeAction.PLAY_NEXT
     val tracks = remember(queue, currentIndex, showHistory) { splitQueue(queue, currentIndex, showHistory) }
     // A host that hands in no selection gets no Select button; this one just stays inactive.
     val selectionState = selection ?: remember { QueueSelectionState() }

@@ -43,8 +43,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.SongSwipeAction
+import com.music.bitchord.data.settings.resolveQueueSwipeAction
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.AppUi
+import com.music.bitchord.ui.components.LocalSwipeActionIcons
+import com.music.bitchord.ui.components.LocalSwipeSettings
+import com.music.bitchord.ui.components.SwipeActionColors
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.utils.detectSidewaysDragGestures
@@ -95,7 +100,24 @@ internal fun QueueSwipeRow(
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     // The swipes, offered to TalkBack and Switch Access as actions: with the
     // row's remove button gone, a swipe was the only way to take a song out.
-    val swipeToPlayNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
+    val localSettings = LocalSwipeSettings.current
+    val rightAction: SongSwipeAction
+    val leftAction: SongSwipeAction
+    val legacyPlayNext: Boolean
+    if (localSettings != null) {
+        rightAction = localSettings.rightAction
+        leftAction = localSettings.leftAction
+        legacyPlayNext = localSettings.legacyPlayNext
+    } else {
+        val r by AppUi.host.swipeRightAction.collectAsStateWithLifecycle()
+        val l by AppUi.host.swipeLeftAction.collectAsStateWithLifecycle()
+        val p by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
+        rightAction = r
+        leftAction = l
+        legacyPlayNext = p
+    }
+    val queueSwipeAction = resolveQueueSwipeAction(rightAction, leftAction, legacyPlayNext)
+    val swipeToPlayNext = queueSwipeAction == SongSwipeAction.PLAY_NEXT
     val removeLabel = stringResource(Res.string.remove_from_queue)
     val queueLabel = stringResource(if (swipeToPlayNext) Res.string.play_next else Res.string.add_to_queue)
     fun accessibilityAction(label: String, action: QueueSwipeAction) = CustomAccessibilityAction(label) {
@@ -198,7 +220,10 @@ internal fun QueueSwipeRow(
     }
 
     val action = actionAt(offset)
-    val tint = if (action == QueueSwipeAction.REMOVE) Color(0xFFE35B67) else MaterialTheme.colorScheme.primary
+    val queueTint = if (swipeToPlayNext) SwipeActionColors.PlayNext else SwipeActionColors.AddToQueue
+    val tint = if (action == QueueSwipeAction.REMOVE) Color(0xFFE35B67) else queueTint
+    val icons = LocalSwipeActionIcons.current
+    val queueIcon = if (swipeToPlayNext) icons.playNext else icons.addToQueue
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -263,14 +288,14 @@ internal fun QueueSwipeRow(
                         clipRect(left = size.width + offset) { this@drawWithContent.drawContent() }
                     }
                 }
-                .background(tint.copy(alpha = 0.22f))
+                .background(tint.copy(alpha = if (armed) 0.28f else 0.22f))
                 .padding(horizontal = 20.dp),
             contentAlignment = if (action == QueueSwipeAction.REMOVE) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
             Icon(
-                imageVector = if (action == QueueSwipeAction.REMOVE) Icons.Rounded.Delete else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                imageVector = if (action == QueueSwipeAction.REMOVE) Icons.Rounded.Delete else queueIcon,
                 contentDescription = null,
-                tint = tint,
+                tint = Color.White,
                 modifier = Modifier.size(24.dp),
             )
         }

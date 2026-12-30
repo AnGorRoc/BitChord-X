@@ -1051,6 +1051,13 @@ fun DetailScreen(
                         onClick = { onSongClick(suggested, index) },
                         onLongPress = { onSongLongPress(song) },
                         onAdd = { onAddSuggested(song) },
+                        onSwipeToQueue = { onSongSwipe(song) },
+                        onSwipeAction = onSongSwipeAction?.let { handler ->
+                            { action -> handler(song, action) }
+                        },
+                        onSwipeHoldPlaylist = onSongHoldPlaylist?.let { handler ->
+                            { handler(song) }
+                        },
                         downloadedTint = downloadedTint,
                         isCurrent = isSuggestedCurrent(song),
                         isPlaying = isSuggestedCurrent(song) && isPlaying,
@@ -2953,6 +2960,9 @@ private fun SuggestedSongRow(
     onClick: () -> Unit,
     onLongPress: () -> Unit,
     onAdd: () -> Unit,
+    onSwipeToQueue: (() -> Unit)? = null,
+    onSwipeAction: ((SongSwipeAction) -> Unit)? = null,
+    onSwipeHoldPlaylist: (() -> Unit)? = null,
     downloadedTint: Color? = null,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
@@ -2963,72 +2973,78 @@ private fun SuggestedSongRow(
         animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
         label = "suggestedSongDim",
     )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (offlineBlocked) {
-                    Modifier
-                } else {
-                    Modifier.longPressMenuClickable(
-                        onClick = onClick,
-                        onLongClick = onLongPress,
-                        liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                    )
-                },
-            )
-            .alpha(dimAlpha)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    com.music.bitchord.ui.components.SwipeToQueueBox(
+        onSwipeToQueue = onSwipeToQueue.takeUnless { offlineBlocked },
+        onSwipeAction = onSwipeAction.takeUnless { offlineBlocked },
+        onSwipeHoldPlaylist = onSwipeHoldPlaylist.takeUnless { offlineBlocked },
     ) {
-        Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
-            AsyncImage(
-                model = song.artworkAt(ROW_ART_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .thumbnailBorder(RoundedCornerShape(8.dp))
-                    .background(palette.elevated),
-            )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            ExplicitSongTitle(
-                song = song,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) palette.accent else palette.onBackground,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = song.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.onBackgroundVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (downloadedTint != null) {
-            DownloadedBadge(song.videoId, downloadedTint)
-        }
-        Spacer(Modifier.width(8.dp))
-        val addPress = remember { MutableInteractionSource() }
-        Box(
+        Row(
             modifier = Modifier
-                .touchTarget(36.dp) { clickable(interactionSource = addPress, indication = null, onClick = onAdd) }
-                .clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.16f))
-                .indication(addPress, LocalIndication.current),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .then(
+                    if (offlineBlocked) {
+                        Modifier
+                    } else {
+                        Modifier.longPressMenuClickable(
+                            onClick = onClick,
+                            onLongClick = onLongPress,
+                            liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                        )
+                    },
+                )
+                .alpha(dimAlpha)
+                .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.add_to_playlist),
-                tint = palette.accent,
-                modifier = Modifier.size(20.dp),
-            )
+            Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
+                AsyncImage(
+                    model = song.artworkAt(ROW_ART_PX),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(RoundedCornerShape(8.dp))
+                        .thumbnailBorder(RoundedCornerShape(8.dp))
+                        .background(palette.elevated),
+                )
+                if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                ExplicitSongTitle(
+                    song = song,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (isCurrent) palette.accent else palette.onBackground,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = song.artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.onBackgroundVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (downloadedTint != null) {
+                DownloadedBadge(song.videoId, downloadedTint)
+            }
+            Spacer(Modifier.width(8.dp))
+            val addPress = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .touchTarget(36.dp) { clickable(interactionSource = addPress, indication = null, onClick = onAdd) }
+                    .clip(CircleShape)
+                    .background(palette.accent.copy(alpha = 0.16f))
+                    .indication(addPress, LocalIndication.current),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.add_to_playlist),
+                    tint = palette.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }
