@@ -627,6 +627,8 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     /** Makes the [header] a link: drawn in the accent colour with a chevron after it. */
     onHeaderClick: (() -> Unit)? = null,
+    /** Optional trailing control aligned with [header] (for example, an info icon). */
+    headerAction: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     if (header != null && onHeaderClick != null) {
@@ -652,6 +654,29 @@ internal fun SettingsGroup(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(14.dp),
             )
+        }
+    } else if (header != null && headerAction != null) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = GROUP_INSET + 4.dp,
+                    end = GROUP_INSET,
+                    top = 22.dp,
+                    bottom = 4.dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = header.uppercase(Locale.ROOT),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            headerAction()
         }
     } else if (header != null) {
         Text(

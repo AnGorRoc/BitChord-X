@@ -81,13 +81,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.IconButton
 import com.music.bitchord.data.tidal.TidalInstances
 import kotlinx.coroutines.launch
@@ -98,6 +102,8 @@ import com.music.bitchord.data.sources.SourceHealth
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.ui.components.AddonEditorAlert
+import com.music.bitchord.ui.components.AlertAction
+import com.music.bitchord.ui.components.FrostAlertDialog
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -218,6 +224,27 @@ fun SourcesScreen(
     // a source added later answers this on its own terms instead of being
     // invisible to it.
     val anyLosslessSource = configs.any { it.enabled && it.isComplete && it.kind.canServeLossless }
+    var infoNotice by remember { mutableStateOf<SourceInfoNotice?>(null) }
+
+    val sourcesOrderHeader = stringResource(R.string.sources_order_header)
+    val sourcesOrderDetails = buildString {
+        append(stringResource(R.string.sources_order_footer))
+        if (cappedByQuality) {
+            append("\n\n")
+            append(stringResource(R.string.sources_quality_capped))
+        } else if (!anyLosslessSource) {
+            append("\n\n")
+            append(stringResource(R.string.sources_no_lossless))
+        }
+    }
+    val jiosaavnWarning = stringResource(R.string.jiosaavn_mismatch_warning)
+    val monochromeWarning = stringResource(R.string.monochrome_opt_in_warning)
+    val directProviderTitle = stringResource(R.string.direct_provider_section_title)
+    val directProviderDetails = stringResource(R.string.direct_provider_section_footer)
+    val matchingTitle = stringResource(R.string.upgrade_length_slack)
+    val matchingDetails = stringResource(R.string.upgrade_length_slack_subtitle) +
+        "\n\n" +
+        stringResource(R.string.upgrade_length_slack_footer)
 
     Column(
         modifier = modifier
@@ -228,16 +255,21 @@ fun SourcesScreen(
         SettingsPageTitle(stringResource(R.string.source))
 
         SettingsGroup(
-            header = stringResource(R.string.sources_order_header),
-            footer = buildString {
-                append(stringResource(R.string.sources_order_footer))
-                if (cappedByQuality) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_quality_capped))
-                } else if (!anyLosslessSource) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_no_lossless))
-                }
+            header = sourcesOrderHeader,
+            headerAction = {
+                InfoExclamationButton(
+                    tint = if (cappedByQuality || !anyLosslessSource) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    onClick = {
+                        infoNotice = SourceInfoNotice(
+                            title = sourcesOrderHeader,
+                            message = sourcesOrderDetails,
+                        )
+                    },
+                )
             },
         ) {
             // The addons are split out from the rest because they are the only
@@ -308,6 +340,21 @@ fun SourcesScreen(
                                     SourceRegistry.setEnabled(config.id, enabled)
                                 }
                             })
+                        },
+                        onInfoClick = when (config.kind) {
+                            SourceKind.JIOSAAVN -> ({
+                                infoNotice = SourceInfoNotice(
+                                    title = config.displayName,
+                                    message = jiosaavnWarning,
+                                )
+                            })
+                            SourceKind.MONOCHROME -> ({
+                                infoNotice = SourceInfoNotice(
+                                    title = config.displayName,
+                                    message = monochromeWarning,
+                                )
+                            })
+                            else -> null
                         },
                         handle = handle,
                     )
@@ -507,8 +554,17 @@ fun SourcesScreen(
         }
 
         SettingsGroup(
-            header = stringResource(R.string.direct_provider_section_title),
-            footer = stringResource(R.string.direct_provider_section_footer),
+            header = directProviderTitle,
+            headerAction = {
+                InfoExclamationButton(
+                    onClick = {
+                        infoNotice = SourceInfoNotice(
+                            title = directProviderTitle,
+                            message = directProviderDetails,
+                        )
+                    },
+                )
+            },
         ) {
             SettingsRow(
                 icon = SfIcons.AddAccount,
@@ -522,21 +578,27 @@ fun SourcesScreen(
         // holds the listener's own files instead of answering for YouTube's,
         // so it takes no part in the ranking and gets its own group. The
         // editor is raised to the activity like every other alert.
+        val webdavTitle = stringResource(R.string.webdav)
+        val webdavDescription = stringResource(R.string.webdav_description)
         RemoteLibrarySection(
             icon = SfIcons.Cloud,
-            title = stringResource(R.string.webdav),
-            description = stringResource(R.string.webdav_description),
+            title = webdavTitle,
             subtitle = if (webdavUrl.isBlank()) {
-                stringResource(R.string.webdav_not_configured)
+                stringResource(R.string.webdav_subtitle)
             } else if (webdavUsername.isNotBlank()) {
                 "$webdavUrl · $webdavUsername"
             } else {
                 webdavUrl
             },
-            listSubtitle = stringResource(R.string.webdav_subtitle),
             disconnectTitle = stringResource(R.string.webdav_disconnect),
             configured = webdavUrl.isNotBlank(),
             testFailedRes = R.string.webdav_test_failed,
+            onInfoClick = {
+                infoNotice = SourceInfoNotice(
+                    title = webdavTitle,
+                    message = webdavDescription,
+                )
+            },
             onEdit = onEditWebDav,
             onTest = {
                 WebDavRepository.testConnection(webdavUrl, webdavUsername, webdavPassword)
@@ -547,21 +609,27 @@ fun SourcesScreen(
         // A personal library on a file share, filed next to the WebDAV one
         // for the same reason: it holds the listener's own files instead of
         // answering for YouTube's, so it takes no part in the ranking above.
+        val smbTitle = stringResource(R.string.smb)
+        val smbDescription = stringResource(R.string.smb_description)
         RemoteLibrarySection(
             icon = SfIcons.Storage,
-            title = stringResource(R.string.smb),
-            description = stringResource(R.string.smb_description),
+            title = smbTitle,
             subtitle = if (smbHost.isBlank() || smbShare.isBlank()) {
-                stringResource(R.string.smb_not_configured)
+                stringResource(R.string.smb_subtitle)
             } else if (smbUsername.isNotBlank()) {
                 "$smbHost · $smbShare · $smbUsername"
             } else {
                 "$smbHost · $smbShare"
             },
-            listSubtitle = stringResource(R.string.smb_subtitle),
             disconnectTitle = stringResource(R.string.smb_disconnect),
             configured = smbHost.isNotBlank() && smbShare.isNotBlank(),
             testFailedRes = R.string.smb_test_failed,
+            onInfoClick = {
+                infoNotice = SourceInfoNotice(
+                    title = smbTitle,
+                    message = smbDescription,
+                )
+            },
             onEdit = onEditSmb,
             onTest = {
                 SmbRepository.testConnection(
@@ -577,12 +645,20 @@ fun SourcesScreen(
 
         SettingsGroup(
             header = stringResource(R.string.source_matching),
-            footer = stringResource(R.string.upgrade_length_slack_footer),
+            headerAction = {
+                InfoExclamationButton(
+                    onClick = {
+                        infoNotice = SourceInfoNotice(
+                            title = matchingTitle,
+                            message = matchingDetails,
+                        )
+                    },
+                )
+            },
         ) {
             SliderRow(
                 icon = SfIcons.Tune,
-                title = stringResource(R.string.upgrade_length_slack),
-                subtitle = stringResource(R.string.upgrade_length_slack_subtitle),
+                title = matchingTitle,
                 value = stringResource(R.string.seconds_short, upgradeLengthSlackSeconds),
                 sliderValue = upgradeLengthSlackSeconds.toFloat(),
                 onSliderValue = {
@@ -598,6 +674,57 @@ fun SourcesScreen(
         Spacer(Modifier.height(32.dp))
     }
 
+    infoNotice?.let { notice ->
+        FrostAlertDialog(
+            onDismissRequest = { infoNotice = null },
+            title = {
+                Text(
+                    text = notice.title,
+                    textAlign = TextAlign.Center,
+                )
+            },
+            text = {
+                Text(
+                    text = notice.message,
+                    textAlign = TextAlign.Center,
+                )
+            },
+            confirmButton = {
+                AlertAction(
+                    label = stringResource(R.string.got_it),
+                    emphasised = true,
+                    onClick = { infoNotice = null },
+                )
+            },
+        )
+    }
+
+}
+
+private data class SourceInfoNotice(
+    val title: String,
+    val message: String,
+)
+
+@Composable
+private fun InfoExclamationButton(
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = SfIcons.ErrorOutline,
+            contentDescription = null,
+            tint = tint.copy(alpha = 0.78f),
+            modifier = Modifier.size(16.dp),
+        )
+    }
 }
 
 
@@ -612,12 +739,11 @@ fun SourcesScreen(
 private fun RemoteLibrarySection(
     icon: ImageVector,
     title: String,
-    description: String,
     subtitle: String,
-    listSubtitle: String,
     disconnectTitle: String,
     configured: Boolean,
     testFailedRes: Int,
+    onInfoClick: () -> Unit,
     onEdit: () -> Unit,
     onTest: suspend () -> Result<Unit>,
     onDisconnect: () -> Unit,
@@ -626,7 +752,10 @@ private fun RemoteLibrarySection(
     val scope = rememberCoroutineScope()
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
-    SettingsGroup(header = title, footer = description) {
+    SettingsGroup(
+        header = title,
+        headerAction = { InfoExclamationButton(onClick = onInfoClick) },
+    ) {
         SettingsRow(icon = icon, title = title, subtitle = subtitle, onClick = onEdit)
         if (configured) {
             RowDivider()
@@ -637,7 +766,6 @@ private fun RemoteLibrarySection(
                 } else {
                     testResult ?: stringResource(R.string.test)
                 },
-                subtitle = listSubtitle,
                 onClick = {
                     if (testing) return@SettingsRow
                     testing = true
@@ -857,8 +985,8 @@ private fun AddSourceRow(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .heightIn(min = 60.dp)
-            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Aligned with the numbers above it rather than with their icons, so
@@ -871,19 +999,12 @@ private fun AddSourceRow(onClick: () -> Unit) {
             modifier = Modifier.size(ICON_SIZE),
         )
         Spacer(Modifier.width(ICON_GAP))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.add_addon),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.add_addon_detail),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-            )
-        }
+        Text(
+            text = stringResource(R.string.add_addon),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -976,6 +1097,8 @@ private fun SourceRow(
     onChooseQuality: () -> Unit = {},
     /** Null for a source that cannot be switched off, which gets a label instead. */
     onToggle: ((Boolean) -> Unit)?,
+    /** Optional info notice button for sources that carry caveats or privacy notes. */
+    onInfoClick: (() -> Unit)? = null,
     /** On, but skipped by the ceiling the current connection is set to. */
     skippedByQuality: Boolean = false,
     /** On, but its addon needs a lossless output and this is what is connected instead. Null when not waiting. */
@@ -1151,6 +1274,10 @@ private fun SourceRow(
             }
         }
         Spacer(Modifier.width(8.dp))
+        if (onInfoClick != null) {
+            InfoExclamationButton(onClick = onInfoClick)
+            Spacer(Modifier.width(6.dp))
+        }
         if (onToggle == null) {
             Text(
                 text = stringResource(R.string.always_on),
@@ -1247,8 +1374,6 @@ private fun TidalManualProviders() {
 @Composable
 private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
     !isComplete -> stringResource(R.string.source_setup_required)
-    kind == SourceKind.JIOSAAVN -> stringResource(R.string.jiosaavn_mismatch_warning)
-    kind == SourceKind.MONOCHROME && !enabled -> stringResource(R.string.monochrome_opt_in_warning)
     // Downloads are a line of their own under this one — see [SourceRow].
     health is SourceHealth.Ok -> listOfNotNull(
         health.detail,
