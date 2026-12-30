@@ -95,10 +95,14 @@ internal data class DesktopQueue(
         )
     }
 
-    /** Moves one row, keeping [index] on the song that is playing. */
+    /** Moves one row, keeping [index] on the song that is playing and adopting the target section's tier. */
     fun move(from: Int, to: Int): DesktopQueue {
         if (from !in songs.indices || to !in songs.indices || from == to) return this
-        val moved = songs.toMutableList().apply { add(to, removeAt(from)) }
+        val targetTier = if (from > index && to > index) songs[to].queueTier else null
+        val moved = songs.toMutableList().apply {
+            val item = removeAt(from)
+            add(to, if (targetTier != null && item.queueTier != targetTier) item.copy(queueTier = targetTier) else item)
+        }
         val newIndex = when (index) {
             from -> to
             in (from + 1)..to -> index - 1

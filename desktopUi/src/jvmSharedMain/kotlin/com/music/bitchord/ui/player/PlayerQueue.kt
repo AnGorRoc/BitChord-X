@@ -165,7 +165,7 @@ internal fun Modifier.fadingEdges(): Modifier = this
 /** One track in [InlineQueue], and where it sits in the player's timeline. */
 internal data class QueueTrack(val timelineIndex: Int, val song: Song, val key: String)
 
-/** The groups a queue row can be dragged within; a drag never leaves its own. */
+/** The upcoming sections a queue row can belong to. */
 internal enum class QueueSection { USER, CONTEXT, AUTOPLAY }
 
 /** The queue as [InlineQueue] lists it: what's playing, then each section in running order. */
@@ -176,6 +176,9 @@ internal class QueueTracks(
     val autoplay: List<QueueTrack>,
     val history: List<QueueTrack> = emptyList(),
 ) {
+    /** All upcoming rows in playback order across sections. */
+    val upcoming: List<QueueTrack> = user + context + autoplay
+
     operator fun get(section: QueueSection): List<QueueTrack> = when (section) {
         QueueSection.USER -> user
         QueueSection.CONTEXT -> context
@@ -215,9 +218,9 @@ internal fun splitQueue(queue: List<Song>, currentIndex: Int, showHistory: Boole
     val autoplay = ArrayList<QueueTrack>()
     for (index in currentIndex + 1 until queue.size) {
         when (queue[index].queueTier) {
-            QueueTier.USER_QUEUE -> user += track(index, "user")
-            QueueTier.CONTEXT -> context += track(index, "context")
-            QueueTier.AUTOPLAY -> autoplay += track(index, "autoplay")
+            QueueTier.USER_QUEUE -> user += track(index, "upcoming")
+            QueueTier.CONTEXT -> context += track(index, "upcoming")
+            QueueTier.AUTOPLAY -> autoplay += track(index, "upcoming")
         }
     }
     val history = if (showHistory) (0 until currentIndex).map { track(it, "history") } else emptyList()
@@ -525,7 +528,7 @@ internal fun InlineQueue(
                             QueueClearButton(MaterialTheme.typography.labelLarge, controlsLocked, onClear)
                         }
                     }
-                    queueSection(tracks.user, QueueSection.USER, drag, controlsLocked, onJumpTo, onRemove)
+                    queueSection(tracks.user, drag, controlsLocked, onJumpTo, onRemove)
                 }
                 if (tracks.context.isNotEmpty()) {
                     item(key = "header-context") {
@@ -538,13 +541,13 @@ internal fun InlineQueue(
                             modifier = Modifier.padding(top = 16.dp, bottom = 6.dp).then(queueMotion()),
                         )
                     }
-                    queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, onJumpTo, onRemove)
+                    queueSection(tracks.context, drag, controlsLocked, onJumpTo, onRemove)
                 }
                 if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
                     item(key = "autoplay-heading") {
                         AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion())
                     }
-                    queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, onJumpTo, onRemove)
+                    queueSection(tracks.autoplay, drag, controlsLocked, onJumpTo, onRemove)
                 }
             }
             // The held row, drawn over the list where the finger is. Positioned
@@ -575,7 +578,6 @@ internal fun InlineQueue(
  */
 private fun LazyListScope.queueSection(
     rows: List<QueueTrack>,
-    section: QueueSection,
     drag: QueueDrag,
     locked: Boolean,
     onJumpTo: (Int) -> Unit,
@@ -595,7 +597,7 @@ private fun LazyListScope.queueSection(
             onRemove = { onRemove(track.timelineIndex) },
             locked = locked,
             draggable = !locked,
-            onDragStart = { drag.start(track.key, section) },
+            onDragStart = { drag.start(track.key) },
             onDrag = drag::drag,
             onDragEnd = { drag.end(track.key) },
             modifier = if (held) Modifier.alpha(0f) else queueMotion(),
@@ -808,17 +810,17 @@ private class QueueDrag(private val listState: LazyListState) {
     var autoScrollSpeed = 0f
         private set
 
-    private var section = QueueSection.USER
+    private data class AwaitingSwap(val expectedTimelineIndex: Int, val previousLazyIndex: Int)
+
     private var heldCenter = 0f
     private var heldSize = 0
 
     /** Where the last swap sent will put the row, until the list shows it there. */
-    private var awaiting: Int? = null
+    private var awaiting: AwaitingSwap? = null
 
-    fun start(key: String, section: QueueSection) {
-        val track = tracks[section].firstOrNull { it.key == key } ?: return
+    fun start(key: String) {
+        val track = tracks.upcoming.firstOrNull { it.key == key } ?: return
         val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return
-        this.section = section
         heldSize = item.size
         heldCenter = item.offset + item.size / 2f
         heldTop = item.offset.toFloat()
@@ -841,13 +843,13 @@ private class QueueDrag(private val listState: LazyListState) {
 
     private fun settle(deltaY: Float) {
         val key = held?.key ?: return
-        val rows = tracks[section]
+        val rows = tracks.upcoming
         val info = listState.layoutInfo
         val items = info.visibleItemsInfo
         val half = heldSize / 2f
 
-        // Stopped at the ends of its own section where those are on screen,
-        // rather than running on past them into rows it can't trade with.
+        // Stopped at the ends of the upcoming queue where those are on screen,
+        // rather than running on past them into history or now-playing rows.
         var center = heldCenter + deltaY
         rows.firstOrNull()?.let { first ->
             items.firstOrNull { it.key == first.key }?.let { center = center.coerceAtLeast(it.offset + half) }
@@ -866,8 +868,9 @@ private class QueueDrag(private val listState: LazyListState) {
 
         // A swap already sent but not laid out yet — deciding another off the
         // old layout would send the same one twice.
-        awaiting?.let {
-            if (dragged.index != it) return
+        awaiting?.let { pending ->
+            val currentTimelineIndex = rows.firstOrNull { it.key == key }?.timelineIndex
+            if (currentTimelineIndex != pending.expectedTimelineIndex || dragged.index == pending.previousLazyIndex) return
             awaiting = null
         }
         val target = items
@@ -885,7 +888,7 @@ private class QueueDrag(private val listState: LazyListState) {
         val from = rows.firstOrNull { it.key == key }?.timelineIndex ?: return
         val to = rows.firstOrNull { it.key == target.key }?.timelineIndex ?: return
         onMove(from, to)
-        awaiting = target.index
+        awaiting = AwaitingSwap(expectedTimelineIndex = to, previousLazyIndex = dragged.index)
     }
 
     /** Only while there's a row that way to trade with, and list left to scroll. */

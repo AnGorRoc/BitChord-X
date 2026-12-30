@@ -20,13 +20,23 @@ class QueueKeyUniquenessTest {
         )
         val keys = splitQueue(queue, 0).autoplay.map { it.key }
         assertEquals(3, keys.toSet().size)
-        assertEquals("autoplay_dup", keys.first())
+        assertEquals("upcoming_dup", keys.first())
     }
 
     @Test
     fun `unique entry ids keep their plain keys`() {
         val queue = listOf(song("now", "np", QueueTier.CONTEXT), song("a", "x"), song("b", "y"))
-        assertEquals(listOf("autoplay_x", "autoplay_y"), splitQueue(queue, 0).autoplay.map { it.key })
+        assertEquals(listOf("upcoming_x", "upcoming_y"), splitQueue(queue, 0).autoplay.map { it.key })
+    }
+
+    @Test
+    fun `moving an upcoming row across tiers preserves its key`() {
+        val before = listOf(song("now", "np", QueueTier.CONTEXT), song("a", "x", QueueTier.AUTOPLAY))
+        val after = listOf(song("now", "np", QueueTier.CONTEXT), song("a", "x", QueueTier.USER_QUEUE))
+        assertEquals(
+            splitQueue(before, 0).autoplay.single().key,
+            splitQueue(after, 0).user.single().key,
+        )
     }
 
     @Test

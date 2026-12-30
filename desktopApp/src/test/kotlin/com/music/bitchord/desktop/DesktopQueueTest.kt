@@ -309,4 +309,36 @@ class DesktopQueueTest {
 
         assertEquals(queue.next().current?.videoId, following?.videoId)
     }
+
+    @Test
+    fun movingAnAutoplayTrackIntoUserQueueOrContextAdoptsThatSectionsTier() {
+        val queue = DesktopQueue(
+            songs = songs("cur") + queued("u1") + songs("c1") + mix("m1", "m2"),
+            index = 0,
+        )
+
+        val toContext = queue.move(from = 3, to = 2)
+        assertEquals(listOf("cur", "u1", "m1", "c1", "m2"), toContext.ids())
+        assertEquals(QueueTier.CONTEXT, toContext.songs[2].queueTier)
+        assertFalse(toContext.songs[2].fromAutoplay)
+
+        val toUser = toContext.move(from = 2, to = 1)
+        assertEquals(listOf("cur", "m1", "u1", "c1", "m2"), toUser.ids())
+        assertEquals(QueueTier.USER_QUEUE, toUser.songs[1].queueTier)
+        assertFalse(toUser.songs[1].fromAutoplay)
+    }
+
+    @Test
+    fun movingAUserQueueTrackIntoAutoplayMarksItAsAutoplay() {
+        val queue = DesktopQueue(
+            songs = songs("cur") + queued("u1") + songs("c1") + mix("m1"),
+            index = 0,
+        )
+
+        val moved = queue.move(from = 1, to = 3)
+
+        assertEquals(listOf("cur", "c1", "m1", "u1"), moved.ids())
+        assertEquals(QueueTier.AUTOPLAY, moved.songs[3].queueTier)
+        assertTrue(moved.songs[3].fromAutoplay)
+    }
 }
