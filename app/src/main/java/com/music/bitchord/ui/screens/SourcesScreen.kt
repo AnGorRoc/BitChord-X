@@ -140,6 +140,8 @@ fun SourcesScreen(
     onEditWebDav: () -> Unit,
     /** As [onEditWebDav], for the SMB share editor. */
     onEditSmb: () -> Unit,
+    /** Opens the modal to connect a direct account provider (Deezer, Qobuz, Tidal). */
+    onAddDirectProvider: () -> Unit = {},
     /** Opens the full-window warning before an [OPT_IN_KINDS] source is switched on. */
     onConfirmOptIn: (SourceKind) -> Unit,
     modifier: Modifier = Modifier,
@@ -167,10 +169,14 @@ fun SourcesScreen(
     // was any good, and the only place a manifest that fails validation gets to
     // say why. Except an addon waiting on a lossless output: it is not to be
     // contacted at all until one is connected, and connecting one re-runs this.
-    val probeKey = configs.filter { it.kind.needsServer }
-        .joinToString { "${it.id}@${it.baseUrl}@${it.checkValidLossless}" } + "@${losslessOutput.capable}"
+    val probeKey = configs.filter { it.kind.needsServer || it.kind == SourceKind.DIRECT_ACCOUNT }
+        .joinToString { "${it.id}@${it.baseUrl}@${it.accountProvider}@${it.checkValidLossless}" } + "@${losslessOutput.capable}"
     LaunchedEffect(probeKey) {
-        configs.filter { it.kind.needsServer && it.isComplete && !it.awaitsLosslessOutput }.forEach { config ->
+        configs.filter {
+            (it.kind.needsServer || it.kind == SourceKind.DIRECT_ACCOUNT) &&
+                it.isComplete &&
+                !it.awaitsLosslessOutput
+        }.forEach { config ->
             val source = SourceRegistry.instance(config.id) ?: return@forEach
             health[config.id] = withContext(Dispatchers.IO) {
                 runCatching { source.health() }
@@ -284,7 +290,11 @@ fun SourcesScreen(
                         // Anything the user configured is theirs to edit or
                         // delete. JioSaavn and YouTube have no address to
                         // change, so a tap on them would open an empty editor.
-                        onClick = if (config.kind.needsServer) ({ onEditSource(config) }) else null,
+                        onClick = if (config.kind.needsServer || config.kind == SourceKind.DIRECT_ACCOUNT) {
+                            { onEditSource(config) }
+                        } else {
+                            null
+                        },
                         onChooseQuality = { onChooseSourceQuality(config) },
                         // YouTube gets no switch at all — see
                         // [SourceRegistry.setEnabled] for why one would be a lie.
@@ -493,6 +503,18 @@ fun SourcesScreen(
             RowDivider()
             AddSourceRow(
                 onClick = { onEditSource(SourceConfig(kind = SourceKind.ADDON)) },
+            )
+        }
+
+        SettingsGroup(
+            header = stringResource(R.string.direct_provider_section_title),
+            footer = stringResource(R.string.direct_provider_section_footer),
+        ) {
+            SettingsRow(
+                icon = SfIcons.AddAccount,
+                title = stringResource(R.string.direct_provider_connect),
+                subtitle = stringResource(R.string.direct_provider_connect_subtitle),
+                onClick = onAddDirectProvider,
             )
         }
 
@@ -993,6 +1015,7 @@ private fun SourceRow(
         Icon(
             imageVector = when (config.kind) {
                 SourceKind.ADDON -> SfIcons.Extension
+                SourceKind.DIRECT_ACCOUNT -> SfIcons.AddAccount
                 SourceKind.CUSTOM_MODULE -> SfIcons.Extension
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.MONOCHROME -> SfIcons.HighQuality

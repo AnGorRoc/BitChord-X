@@ -1975,4 +1975,20 @@
     <string name="color_theme_sample_more">More</string>
     <string name="color_theme_sample_footer">Footnotes under a group look like this.</string>
     <string name="color_theme_sample_row">Equalizer</string>
+    <string name="direct_provider_section_title">Direct accounts</string>
+    <string name="direct_provider_section_footer">Connect Deezer, Qobuz or Tidal directly with your own account. Each connected provider is added as an addon at the top of the sources list.</string>
+    <string name="direct_provider_connect">Connect a music account</string>
+    <string name="direct_provider_connect_subtitle">Deezer, Qobuz or Tidal without a bridge server</string>
+    <string name="direct_provider_add_title">Connect account</string>
+    <string name="direct_provider_description">Sign in or paste your session token to add this service directly to your sources list.</string>
+    <string name="direct_provider_browser_signin">Sign in with %1$s</string>
+    <string name="direct_provider_tidal_connect">Connect with Tidal</string>
+    <string name="direct_provider_tidal_code_prompt">Enter this code in your browser:</string>
+    <string name="direct_provider_waiting_auth">Waiting for authorization…</string>
+    <string name="direct_provider_token_captured">Session captured. Tap Test or Save.</string>
+    <string name="direct_provider_code_expired">Authorization code expired. Try again.</string>
+    <string name="direct_provider_denied">Authorization was cancelled.</string>
+    <string name="direct_provider_arl_hint">Paste Deezer ARL token</string>
+    <string name="direct_provider_qobuz_token_hint">Paste Qobuz user_auth_token</string>
+    <string name="direct_provider_tidal_token_hint">Paste Tidal refresh_token</string>
 </resources>

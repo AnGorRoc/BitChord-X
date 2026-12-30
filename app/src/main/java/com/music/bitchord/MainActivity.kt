@@ -823,6 +823,7 @@ private fun BitChordApp(
     var showLastfmLogin by remember { mutableStateOf(false) }
     var showWebDavEditor by remember { mutableStateOf(false) }
     var showSmbEditor by remember { mutableStateOf(false) }
+    var showDirectProviderCreator by remember { mutableStateOf(false) }
     // Discord Rich Presence: its own page under Account & integrations (a
     // route), its own full-screen sign-in, and one slot for whichever of its
     // alerts is open. The alerts live out here rather than on the page because
@@ -2152,7 +2153,11 @@ private fun BitChordApp(
         val at = QueueCoordinator.findUserQueueInsertionIndex(
             timeline = timeline,
             currentIndex = c.currentMediaItemIndex,
-            isNext = AppSettings.swipeToPlayNext.value,
+            isNext = com.music.bitchord.data.settings.resolveQueueSwipeAction(
+                AppSettings.swipeRightAction.value,
+                AppSettings.swipeLeftAction.value,
+                AppSettings.swipeToPlayNext.value,
+            ) == SongSwipeAction.PLAY_NEXT,
         )
         c.addMediaItem(at, song.asQueueEntry(QueueTier.USER_QUEUE).toMediaItem())
         true
@@ -3851,6 +3856,9 @@ private fun BitChordApp(
                                 onPlaySong = { song ->
                                     playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
                                 },
+                                onSongSwipe = onSongSwipe,
+                                onSongSwipeAction = onSongSwipeAction,
+                                onSongHoldPlaylist = onSongHoldPlaylist,
                                 // Pushed over Replay, so back returns to it.
                                 onOpenArtist = { id, name ->
                                     openByName(id, name, null, BrowseType.ARTIST)
@@ -3927,6 +3935,7 @@ private fun BitChordApp(
                                 onChooseSourceQuality = { choosingSourceQuality = it },
                                 onEditWebDav = { showWebDavEditor = true },
                                 onEditSmb = { showSmbEditor = true },
+                                onAddDirectProvider = { showDirectProviderCreator = true },
                                 onConfirmOptIn = { confirmOptIn = it },
                             )
                         } else if (pageRoute == AppRoute.Downloads) {
@@ -4413,6 +4422,9 @@ private fun BitChordApp(
                                 onPlayFromShelf = playFromShelf,
                                 onPlayFrom = ::playFrom,
                                 onAddToQueue = addToQueue,
+                                onSongSwipe = onSongSwipe,
+                                onSongSwipeAction = onSongSwipeAction,
+                                onSongHoldPlaylist = onSongHoldPlaylist,
                                 onShelfLongPress = onShelfLongPress,
                                 onPlayBroadcast = ::playBroadcast,
                             )
@@ -7036,16 +7048,40 @@ private fun BitChordApp(
         }
 
         editingSource?.let { config ->
-            SourceEditorAlert(
+            if (config.kind == SourceKind.DIRECT_ACCOUNT) {
+                com.music.bitchord.ui.components.DirectProviderAlert(
+                    hazeState = hazeState,
+                    existing = config,
+                    onSaved = { editingSource = null },
+                    onRemove = {
+                        SourceRegistry.remove(config.id)
+                        editingSource = null
+                    },
+                    onDismiss = { editingSource = null },
+                )
+            } else {
+                SourceEditorAlert(
+                    hazeState = hazeState,
+                    config = config,
+                    onDismiss = { editingSource = null },
+                    onSaved = { editingSource = null },
+                    onDelete = {
+                        SourceRegistry.remove(config.id)
+                        editingSource = null
+                    },
+                    scope = scope,
+                )
+            }
+        }
+
+        if (showDirectProviderCreator) {
+            BackHandler { showDirectProviderCreator = false }
+            com.music.bitchord.ui.components.DirectProviderAlert(
                 hazeState = hazeState,
-                config = config,
-                onDismiss = { editingSource = null },
-                onSaved = { editingSource = null },
-                onDelete = {
-                    SourceRegistry.remove(config.id)
-                    editingSource = null
-                },
-                scope = scope,
+                existing = null,
+                onSaved = { showDirectProviderCreator = false },
+                onRemove = null,
+                onDismiss = { showDirectProviderCreator = false },
             )
         }
 

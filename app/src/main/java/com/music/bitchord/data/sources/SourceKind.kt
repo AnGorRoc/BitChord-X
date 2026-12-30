@@ -90,6 +90,18 @@ enum class SourceKind(
     ),
 
     /**
+     * A direct account connection (Deezer, Qobuz, Tidal) configured from
+     * BitChord's Sources screen without any external or local bridge server.
+     */
+    DIRECT_ACCOUNT(
+        label = "Direct Account",
+        labels = listOf("FLAC", "Lossless", "Hi-Res"),
+        needsServer = false,
+        canServeLossless = true,
+        rank = 0,
+    ),
+
+    /**
      * A module index the user pointed at themselves.
      *
      * Legacy, and no longer offered: the sources screen has no way to add one

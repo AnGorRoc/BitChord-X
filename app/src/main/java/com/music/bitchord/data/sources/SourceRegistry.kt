@@ -69,6 +69,8 @@ data class SourceConfig(
     val qualityOptions: List<AddonQualityOption> = emptyList(),
     /** Which of [qualityOptions] the user chose, or null for the first one listed. */
     val pickedQuality: String? = null,
+    /** Provider slug ("deezer", "qobuz", "tidal") when [kind] is [SourceKind.DIRECT_ACCOUNT]. */
+    val accountProvider: String = "",
 ) {
     /** The entry of [qualityOptions] in force: the pick while the addon still lists it, else its first. */
     val activeQuality: AddonQualityOption?
@@ -99,7 +101,11 @@ data class SourceConfig(
 
     /** Whether this has enough filled in to be worth contacting at all. */
     val isComplete: Boolean
-        get() = !kind.needsServer || baseUrl.isNotBlank()
+        get() = when {
+            kind == SourceKind.DIRECT_ACCOUNT -> accountProvider.isNotBlank()
+            kind.needsServer -> baseUrl.isNotBlank()
+            else -> true
+        }
 }
 
 /**
@@ -143,6 +149,7 @@ object SourceRegistry {
 
     fun init(context: Context) {
         unknownArtist = { context.applicationContext.getString(R.string.unknown_artist) }
+        com.music.bitchord.data.sources.direct.DirectAccountSecrets.init(context)
         // Same repair and degradation as AuthStore; see EncryptedPrefs.
         prefs = EncryptedPrefs.open(context, "bitchord_sources", "bitchord_sources_plain")
 
@@ -328,7 +335,12 @@ object SourceRegistry {
     fun mayServeDolbyAtmos(configs: List<SourceConfig>): Boolean =
         enabledConfigs(configs).any { it.kind in ATMOS_CAPABLE_KINDS }
 
-    private val ATMOS_CAPABLE_KINDS = setOf(SourceKind.ADDON, SourceKind.CUSTOM_MODULE, SourceKind.MODULE)
+    private val ATMOS_CAPABLE_KINDS = setOf(
+        SourceKind.ADDON,
+        SourceKind.DIRECT_ACCOUNT,
+        SourceKind.CUSTOM_MODULE,
+        SourceKind.MODULE,
+    )
 
     /**
      * [active], minus the sources the ceiling on the connection in hand does
@@ -418,6 +430,9 @@ object SourceRegistry {
     fun remove(configId: String) {
         val target = config(configId) ?: return
         if (target.kind in BUILT_IN_KINDS) return
+        if (target.kind == SourceKind.DIRECT_ACCOUNT) {
+            com.music.bitchord.data.sources.direct.DirectAccountSecrets.remove(configId)
+        }
         publish(configs.value.filterNot { it.id == configId })
     }
 
@@ -590,6 +605,7 @@ object SourceRegistry {
 
     private fun build(config: SourceConfig): MusicSource = when (config.kind) {
         SourceKind.ADDON -> AddonSource(config)
+        SourceKind.DIRECT_ACCOUNT -> com.music.bitchord.data.sources.direct.DirectAccountSource(config)
         // Same protocol, same implementation — the kinds differ only in rank.
         SourceKind.CUSTOM_MODULE -> ModuleSource(config)
         SourceKind.MODULE -> ModuleSource(config)

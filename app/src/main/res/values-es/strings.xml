@@ -2101,4 +2101,20 @@
     <string name="clear_match_cache_warning">Las canciones importadas se buscarán de nuevo la próxima vez que las importes.</string>
     <string name="match_cache_cleared">Coincidencias de canciones borradas</string>
     <string name="song_removed_from_playlist">Quitada de la playlist</string>
+    <string name="direct_provider_section_title">Cuentas directas</string>
+    <string name="direct_provider_section_footer">Conecta Deezer, Qobuz o Tidal directamente con tu propia cuenta. Cada proveedor conectado se agrega como un addon en la lista superior de fuentes.</string>
+    <string name="direct_provider_connect">Conectar cuenta de música</string>
+    <string name="direct_provider_connect_subtitle">Deezer, Qobuz o Tidal sin servidor puente</string>
+    <string name="direct_provider_add_title">Conectar cuenta</string>
+    <string name="direct_provider_description">Inicia sesión o pega tu token de sesión para agregar este servicio directamente a tu lista de proveedores.</string>
+    <string name="direct_provider_browser_signin">Iniciar sesión con %1$s</string>
+    <string name="direct_provider_tidal_connect">Conectar con Tidal</string>
+    <string name="direct_provider_tidal_code_prompt">Ingresa este código en tu navegador:</string>
+    <string name="direct_provider_waiting_auth">Esperando autorización…</string>
+    <string name="direct_provider_token_captured">Sesión capturada. Toca Probar o Guardar.</string>
+    <string name="direct_provider_code_expired">El código expiró. Inténtalo de nuevo.</string>
+    <string name="direct_provider_denied">Se canceló la autorización.</string>
+    <string name="direct_provider_arl_hint">Pega el token ARL de Deezer</string>
+    <string name="direct_provider_qobuz_token_hint">Pega el user_auth_token de Qobuz</string>
+    <string name="direct_provider_tidal_token_hint">Pega el refresh_token de Tidal</string>
 </resources>
