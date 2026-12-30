@@ -5,10 +5,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
@@ -26,16 +24,11 @@ private const val TAP_SLOP_FACTOR = 2.5f
  * Intercept a lower-half tap before a lyric row can seek; leave real drags to
  * the list.
  *
- * Runs on [PointerEventPass.Initial], which is what makes the disambiguation
- * possible at all: this sees each event before the list does, and while the
- * finger is still inside [TAP_SLOP_FACTOR] it *consumes* the movement, so the
- * list never reaches its own slop and never takes the gesture away. Past that
- * distance the consuming stops, the deltas flow through, and what is left is an
- * ordinary scroll that began a few pixels late.
- *
- * The dead zone that costs only exists while [enabled] — that is, only while
- * the controls are away and a tap has something to do. With them on screen this
- * detector is absent entirely and the list scrolls off its own slop as usual.
+ * Runs on [PointerEventPass.Initial] so a genuine tap can consume the release
+ * before a lyric row's clickable sees it. Movement events are deliberately left
+ * unconsumed: Compose's scrollable drag detector aborts the entire gesture if
+ * any move event is consumed ahead of it, which would drop scrolls (especially
+ * rapid consecutive scrolls while catching an active fling).
  *
  * A mouse is the exception. It has no wobble to absorb and nothing to scroll by
  * dragging, and on the desktop the click on a line *is* the way to jump to it —
@@ -52,7 +45,8 @@ internal fun Modifier.revealLyricsControlsOnTap(
     val currentOnReveal = rememberUpdatedState(onReveal)
     return pointerInput(enabled) {
         if (!enabled) return@pointerInput
-        val tapSlop = viewConfiguration.touchSlop * TAP_SLOP_FACTOR
+        val touchSlop = viewConfiguration.touchSlop
+        val longPressTimeout = viewConfiguration.longPressTimeoutMillis
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             if (down.position.y < size.height / 2f) return@awaitEachGesture
@@ -73,18 +67,16 @@ internal fun Modifier.revealLyricsControlsOnTap(
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if ((change.position - down.position).getDistance() > tapSlop ||
-                    event.changes.size > 1
+                if (!dragged && (
+                        (change.position - down.position).getDistance() > touchSlop ||
+                            event.changes.size > 1
+                    )
                 ) {
                     dragged = true
-                } else if (change.positionChange() != Offset.Zero) {
-                    // Still a tap as far as this is concerned, so hold the list
-                    // still rather than let it read the wobble as the start of a
-                    // scroll it would then own.
-                    change.consume()
                 }
                 if (!change.pressed) {
-                    if (!dragged) {
+                    val isLongPress = change.uptimeMillis - down.uptimeMillis >= longPressTimeout
+                    if (!dragged && !isLongPress) {
                         change.consume()
                         currentOnReveal.value()
                     }
