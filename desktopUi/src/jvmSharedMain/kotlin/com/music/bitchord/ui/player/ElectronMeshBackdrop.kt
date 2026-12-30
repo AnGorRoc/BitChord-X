@@ -16,7 +16,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
@@ -29,6 +29,8 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.ui.graphics.forPixelAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Paint as SkPaint
+import org.jetbrains.skia.Rect as SkRect
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import kotlin.math.PI
@@ -406,7 +408,17 @@ internal fun ElectronMeshBackdrop(
                 0.16f + 0.15f * sin(seconds * 0.017f),
             )
             builder.uniform("uRot", cos(angle), sin(angle))
-            drawRect(brush = ShaderBrush(builder.makeShader()))
+            val shader = builder.makeShader()
+            val paint = SkPaint().apply { this.shader = shader }
+            try {
+                drawContext.canvas.nativeCanvas.drawRect(
+                    SkRect.makeWH(size.width, size.height),
+                    paint,
+                )
+            } finally {
+                paint.close()
+                shader.close()
+            }
         }
     } else {
         val deep = if (mixK > 0.001f) mixVec3(trioA.deep, trioB.deep, mixK) else trioA.deep
