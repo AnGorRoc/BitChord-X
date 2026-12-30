@@ -116,8 +116,7 @@ object ListeningStats {
     }
 
     fun init(baseDir: File) {
-        directory = baseDir
-        directory.mkdirs()
+        baseDir.mkdirs()
         store = BucketStore(baseDir, logWarning = { msg, tr -> logWarning(msg, tr) })
         // Beside the month files rather than among them: everything in this
         // folder is read as a month, and a stats reset empties it.
@@ -140,7 +139,6 @@ object ListeningStats {
     internal fun init(directory: File, saves: CoroutineDispatcher = Dispatchers.IO) {
         synchronized(lock) {
             writer = CoroutineScope(SupervisorJob() + saves)
-            this.directory = directory
             store = BucketStore(directory, logWarning = { msg, tr -> logWarning(msg, tr) })
             open = null
             dirty = false
@@ -641,8 +639,6 @@ object ListeningStats {
                 dirty = false
                 version++
                 cached = null
-            }
-        }
             }
         }
     }
