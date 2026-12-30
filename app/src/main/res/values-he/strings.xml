@@ -2134,4 +2134,20 @@
     <string name="device_likes_failed_network">אין חיבור. %1$d מתוך %2$d יובאו עד כה. נסה שוב כדי להמשיך.</string>
     <string name="device_likes_failed_other">משהו השתבש. %1$d מתוך %2$d יובאו עד כה.</string>
     <string name="device_likes_retry">נסה שוב</string>
+    <string name="direct_provider_section_title">חשבונות ישירים</string>
+    <string name="direct_provider_section_footer">חבר את Deezer, Qobuz או Tidal ישירות עם החשבון שלך. כל ספק מחובר מתווסף כתוסף בראש רשימת המקורות.</string>
+    <string name="direct_provider_connect">חבר חשבון מוזיקה</string>
+    <string name="direct_provider_connect_subtitle">Deezer, Qobuz או Tidal ללא שרת גשר</string>
+    <string name="direct_provider_add_title">חבר חשבון</string>
+    <string name="direct_provider_description">התחבר או הדבק את אסימון ההפעלה שלך כדי להוסיף שירות זה ישירות לרשימת המקורות.</string>
+    <string name="direct_provider_browser_signin">התחבר עם %1$s</string>
+    <string name="direct_provider_tidal_connect">התחבר ל-Tidal</string>
+    <string name="direct_provider_tidal_code_prompt">הזן קוד זה בדפדפן שלך:</string>
+    <string name="direct_provider_waiting_auth">ממתין לאישור…</string>
+    <string name="direct_provider_token_captured">ההפעלה נקלטה. הקש על בדוק או שמור.</string>
+    <string name="direct_provider_code_expired">פג תוקף קוד האישור. נסה שוב.</string>
+    <string name="direct_provider_denied">האישור בוטל.</string>
+    <string name="direct_provider_arl_hint">הדבק אסימון ARL של Deezer</string>
+    <string name="direct_provider_qobuz_token_hint">הדבק user_auth_token של Qobuz</string>
+    <string name="direct_provider_tidal_token_hint">הדבק refresh_token של Tidal</string>
 </resources>

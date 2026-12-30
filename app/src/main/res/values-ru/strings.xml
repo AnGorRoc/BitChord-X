@@ -2161,4 +2161,20 @@
     <string name="device_likes_failed_network">Нет подключения. Пока добавлено %1$d из %2$d. Повторите попытку, чтобы продолжить.</string>
     <string name="device_likes_failed_other">Что-то пошло не так. Пока добавлено %1$d из %2$d.</string>
     <string name="device_likes_retry">Повторить</string>
+    <string name="direct_provider_section_title">Прямые аккаунты</string>
+    <string name="direct_provider_section_footer">Подключите Deezer, Qobuz или Tidal напрямую со своим аккаунтом. Каждый подключённый провайдер добавляется как дополнение в начало списка источников.</string>
+    <string name="direct_provider_connect">Подключить музыкальный аккаунт</string>
+    <string name="direct_provider_connect_subtitle">Deezer, Qobuz или Tidal без промежуточного сервера</string>
+    <string name="direct_provider_add_title">Подключить аккаунт</string>
+    <string name="direct_provider_description">Войдите или вставьте токен сессии, чтобы добавить этот сервис напрямую в список источников.</string>
+    <string name="direct_provider_browser_signin">Войти через %1$s</string>
+    <string name="direct_provider_tidal_connect">Подключить Tidal</string>
+    <string name="direct_provider_tidal_code_prompt">Введите этот код в браузере:</string>
+    <string name="direct_provider_waiting_auth">Ожидание авторизации…</string>
+    <string name="direct_provider_token_captured">Сессия получена. Нажмите «Проверить» или «Сохранить».</string>
+    <string name="direct_provider_code_expired">Срок действия кода авторизации истёк. Попробуйте снова.</string>
+    <string name="direct_provider_denied">Авторизация отменена.</string>
+    <string name="direct_provider_arl_hint">Вставьте ARL-токен Deezer</string>
+    <string name="direct_provider_qobuz_token_hint">Вставьте user_auth_token Qobuz</string>
+    <string name="direct_provider_tidal_token_hint">Вставьте refresh_token Tidal</string>
 </resources>

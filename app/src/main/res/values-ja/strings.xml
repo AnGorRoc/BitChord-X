@@ -2106,4 +2106,20 @@
     <string name="device_likes_failed_network">接続がありません。現在 %2$d 曲中 %1$d 曲完了。再試行して続行してください。</string>
     <string name="device_likes_failed_other">問題が発生しました。現在 %2$d 曲中 %1$d 曲完了。</string>
     <string name="device_likes_retry">再試行</string>
+    <string name="direct_provider_section_title">ダイレクトアカウント</string>
+    <string name="direct_provider_section_footer">ご自身のアカウントで Deezer、Qobuz、または Tidal を直接接続します。接続されたプロバイダーはソース一覧の上部にアドオンとして追加されます。</string>
+    <string name="direct_provider_connect">音楽アカウントを接続</string>
+    <string name="direct_provider_connect_subtitle">ブリッジサーバー不要の Deezer、Qobuz、Tidal</string>
+    <string name="direct_provider_add_title">アカウントを接続</string>
+    <string name="direct_provider_description">サインインするかセッショントークンを貼り付けて、このサービスをソース一覧に直接追加します。</string>
+    <string name="direct_provider_browser_signin">%1$s でサインイン</string>
+    <string name="direct_provider_tidal_connect">Tidal と接続</string>
+    <string name="direct_provider_tidal_code_prompt">ブラウザーでこのコードを入力してください:</string>
+    <string name="direct_provider_waiting_auth">認証を待っています…</string>
+    <string name="direct_provider_token_captured">セッションを取得しました。テストまたは保存をタップしてください。</string>
+    <string name="direct_provider_code_expired">認証コードの有効期限が切れました。もう一度お試しください。</string>
+    <string name="direct_provider_denied">認証がキャンセルされました。</string>
+    <string name="direct_provider_arl_hint">Deezer の ARL トークンを貼り付け</string>
+    <string name="direct_provider_qobuz_token_hint">Qobuz の user_auth_token を貼り付け</string>
+    <string name="direct_provider_tidal_token_hint">Tidal の refresh_token を貼り付け</string>
 </resources>

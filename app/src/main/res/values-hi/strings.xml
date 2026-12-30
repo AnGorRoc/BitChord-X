@@ -2128,4 +2128,20 @@
     <string name="device_likes_failed_network">कोई कनेक्शन नहीं। अब तक %2$d में से %1$d लाइक हुए। जारी रखने के लिए फिर कोशिश करें।</string>
     <string name="device_likes_failed_other">कुछ गलत हो गया। अब तक %2$d में से %1$d लाइक हुए।</string>
     <string name="device_likes_retry">फिर कोशिश करें</string>
+    <string name="direct_provider_section_title">सीधे खाते</string>
+    <string name="direct_provider_section_footer">अपने खाते से सीधे Deezer, Qobuz या Tidal कनेक्ट करें। प्रत्येक कनेक्टेड प्रदाता स्रोतों की सूची में सबसे ऊपर ऐडऑन के रूप में जुड़ जाता है।</string>
+    <string name="direct_provider_connect">म्यूज़िक खाता कनेक्ट करें</string>
+    <string name="direct_provider_connect_subtitle">बिना ब्रिज सर्वर के Deezer, Qobuz या Tidal</string>
+    <string name="direct_provider_add_title">खाता कनेक्ट करें</string>
+    <string name="direct_provider_description">इस सेवा को सीधे अपनी स्रोत सूची में जोड़ने के लिए साइन इन करें या अपना सत्र टोकन पेस्ट करें।</string>
+    <string name="direct_provider_browser_signin">%1$s से साइन इन करें</string>
+    <string name="direct_provider_tidal_connect">Tidal से कनेक्ट करें</string>
+    <string name="direct_provider_tidal_code_prompt">अपने ब्राउज़र में यह कोड दर्ज करें:</string>
+    <string name="direct_provider_waiting_auth">अनुमति की प्रतीक्षा है…</string>
+    <string name="direct_provider_token_captured">सत्र कैप्चर हो गया। परीक्षण करें या सहेजें पर टैप करें।</string>
+    <string name="direct_provider_code_expired">अनुमति कोड समाप्त हो गया। फिर से प्रयास करें।</string>
+    <string name="direct_provider_denied">अनुमति रद्द कर दी गई।</string>
+    <string name="direct_provider_arl_hint">Deezer ARL टोकन पेस्ट करें</string>
+    <string name="direct_provider_qobuz_token_hint">Qobuz user_auth_token पेस्ट करें</string>
+    <string name="direct_provider_tidal_token_hint">Tidal refresh_token पेस्ट करें</string>
 </resources>

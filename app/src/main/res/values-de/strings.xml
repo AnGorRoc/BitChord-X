@@ -2218,4 +2218,20 @@
     <string name="device_likes_failed_network">Keine Verbindung. Bisher %1$d von %2$d gelikt. Versuche es erneut, um fortzufahren.</string>
     <string name="device_likes_failed_other">Etwas ist schiefgelaufen. Bisher %1$d von %2$d gelikt.</string>
     <string name="device_likes_retry">Erneut versuchen</string>
+    <string name="direct_provider_section_title">Direkte Konten</string>
+    <string name="direct_provider_section_footer">Verbinde Deezer, Qobuz oder Tidal direkt mit deinem eigenen Konto. Jeder verbundene Anbieter wird als Erweiterung oben in der Quellenliste hinzugefügt.</string>
+    <string name="direct_provider_connect">Musikkonto verbinden</string>
+    <string name="direct_provider_connect_subtitle">Deezer, Qobuz oder Tidal ohne Bridge-Server</string>
+    <string name="direct_provider_add_title">Konto verbinden</string>
+    <string name="direct_provider_description">Melde dich an oder füge dein Sitzungstoken ein, um diesen Dienst direkt zu deiner Quellenliste hinzuzufügen.</string>
+    <string name="direct_provider_browser_signin">Mit %1$s anmelden</string>
+    <string name="direct_provider_tidal_connect">Mit Tidal verbinden</string>
+    <string name="direct_provider_tidal_code_prompt">Gib diesen Code in deinem Browser ein:</string>
+    <string name="direct_provider_waiting_auth">Warte auf Autorisierung…</string>
+    <string name="direct_provider_token_captured">Sitzung erfasst. Tippe auf Testen oder Speichern.</string>
+    <string name="direct_provider_code_expired">Autorisierungscode abgelaufen. Versuche es erneut.</string>
+    <string name="direct_provider_denied">Autorisierung wurde abgebrochen.</string>
+    <string name="direct_provider_arl_hint">Deezer-ARL-Token einfügen</string>
+    <string name="direct_provider_qobuz_token_hint">Qobuz user_auth_token einfügen</string>
+    <string name="direct_provider_tidal_token_hint">Tidal refresh_token einfügen</string>
 </resources>

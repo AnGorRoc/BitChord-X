@@ -2105,4 +2105,20 @@
     <string name="device_likes_failed_network">无网络连接。目前已导入 %1$d / %2$d。请重试以继续。</string>
     <string name="device_likes_failed_other">出错了。目前已导入 %1$d / %2$d。</string>
     <string name="device_likes_retry">重试</string>
+    <string name="direct_provider_section_title">直连账号</string>
+    <string name="direct_provider_section_footer">使用您自己的账号直接连接 Deezer、Qobuz 或 Tidal。每个已连接的提供商都会作为插件添加到音源列表顶部。</string>
+    <string name="direct_provider_connect">连接音乐账号</string>
+    <string name="direct_provider_connect_subtitle">无需桥接服务器连接 Deezer、Qobuz 或 Tidal</string>
+    <string name="direct_provider_add_title">连接账号</string>
+    <string name="direct_provider_description">登录或粘贴您的会话令牌，将此服务直接添加到音源列表中。</string>
+    <string name="direct_provider_browser_signin">使用 %1$s 登录</string>
+    <string name="direct_provider_tidal_connect">连接 Tidal</string>
+    <string name="direct_provider_tidal_code_prompt">在浏览器中输入此代码：</string>
+    <string name="direct_provider_waiting_auth">正在等待授权…</string>
+    <string name="direct_provider_token_captured">已获取会话。点击测试或保存。</string>
+    <string name="direct_provider_code_expired">授权码已过期，请重试。</string>
+    <string name="direct_provider_denied">授权已取消。</string>
+    <string name="direct_provider_arl_hint">粘贴 Deezer ARL 令牌</string>
+    <string name="direct_provider_qobuz_token_hint">粘贴 Qobuz user_auth_token</string>
+    <string name="direct_provider_tidal_token_hint">粘贴 Tidal refresh_token</string>
 </resources>

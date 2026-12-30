@@ -2105,4 +2105,20 @@
     <string name="device_likes_failed_network">Tidak ada koneksi. %1$d dari %2$d disukai sejauh ini. Coba lagi untuk melanjutkan.</string>
     <string name="device_likes_failed_other">Terjadi kesalahan. %1$d dari %2$d disukai sejauh ini.</string>
     <string name="device_likes_retry">Coba lagi</string>
+    <string name="direct_provider_section_title">Akun langsung</string>
+    <string name="direct_provider_section_footer">Hubungkan Deezer, Qobuz, atau Tidal langsung dengan akun Anda sendiri. Setiap penyedia yang terhubung ditambahkan sebagai pengaya di bagian atas daftar sumber.</string>
+    <string name="direct_provider_connect">Hubungkan akun musik</string>
+    <string name="direct_provider_connect_subtitle">Deezer, Qobuz, atau Tidal tanpa server jembatan</string>
+    <string name="direct_provider_add_title">Hubungkan akun</string>
+    <string name="direct_provider_description">Masuk atau tempel token sesi Anda untuk menambahkan layanan ini langsung ke daftar sumber.</string>
+    <string name="direct_provider_browser_signin">Masuk dengan %1$s</string>
+    <string name="direct_provider_tidal_connect">Hubungkan dengan Tidal</string>
+    <string name="direct_provider_tidal_code_prompt">Masukkan kode ini di browser Anda:</string>
+    <string name="direct_provider_waiting_auth">Menunggu otorisasi…</string>
+    <string name="direct_provider_token_captured">Sesi berhasil diambil. Ketuk Uji atau Simpan.</string>
+    <string name="direct_provider_code_expired">Kode otorisasi kedaluwarsa. Coba lagi.</string>
+    <string name="direct_provider_denied">Otorisasi dibatalkan.</string>
+    <string name="direct_provider_arl_hint">Tempel token ARL Deezer</string>
+    <string name="direct_provider_qobuz_token_hint">Tempel user_auth_token Qobuz</string>
+    <string name="direct_provider_tidal_token_hint">Tempel refresh_token Tidal</string>
 </resources>

@@ -2111,4 +2111,20 @@
     <string name="device_likes_failed_network">ไม่มีการเชื่อมต่อ ดำเนินการแล้ว %1$d จาก %2$d เพลง ลองอีกครั้งเพื่อทำต่อ</string>
     <string name="device_likes_failed_other">เกิดข้อผิดพลาด ดำเนินการแล้ว %1$d จาก %2$d เพลง</string>
     <string name="device_likes_retry">ลองอีกครั้ง</string>
+    <string name="direct_provider_section_title">บัญชีโดยตรง</string>
+    <string name="direct_provider_section_footer">เชื่อมต่อ Deezer, Qobuz หรือ Tidal โดยตรงด้วยบัญชีของคุณเอง ผู้ให้บริการที่เชื่อมต่อแต่ละรายจะถูกเพิ่มเป็นส่วนเสริมที่ด้านบนของรายการแหล่งที่มา</string>
+    <string name="direct_provider_connect">เชื่อมต่อบัญชีเพลง</string>
+    <string name="direct_provider_connect_subtitle">Deezer, Qobuz หรือ Tidal โดยไม่ต้องใช้เซิร์ฟเวอร์สะพาน</string>
+    <string name="direct_provider_add_title">เชื่อมต่อบัญชี</string>
+    <string name="direct_provider_description">ลงชื่อเข้าใช้หรือวางโทเค็นเซสชันของคุณเพื่อเพิ่มบริการนี้ลงในรายการแหล่งที่มาโดยตรง</string>
+    <string name="direct_provider_browser_signin">ลงชื่อเข้าใช้ด้วย %1$s</string>
+    <string name="direct_provider_tidal_connect">เชื่อมต่อกับ Tidal</string>
+    <string name="direct_provider_tidal_code_prompt">ป้อนรหัสนี้ในเบราว์เซอร์ของคุณ:</string>
+    <string name="direct_provider_waiting_auth">กำลังรอการอนุญาต…</string>
+    <string name="direct_provider_token_captured">จับเซสชันแล้ว แตะทดสอบหรือบันทึก</string>
+    <string name="direct_provider_code_expired">รหัสการอนุญาตหมดอายุแล้ว ลองอีกครั้ง</string>
+    <string name="direct_provider_denied">การอนุญาตถูกยกเลิก</string>
+    <string name="direct_provider_arl_hint">วางโทเค็น ARL ของ Deezer</string>
+    <string name="direct_provider_qobuz_token_hint">วาง user_auth_token ของ Qobuz</string>
+    <string name="direct_provider_tidal_token_hint">วาง refresh_token ของ Tidal</string>
 </resources>

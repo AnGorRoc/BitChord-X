@@ -2085,4 +2085,20 @@
     <string name="device_likes_failed_network">Bağlantı yok. Şimdiye kadar %2$d şarkıdan %1$d tanesi aktarıldı. Devam etmek için tekrar dene.</string>
     <string name="device_likes_failed_other">Bir şeyler ters gitti. Şimdiye kadar %2$d şarkıdan %1$d tanesi aktarıldı.</string>
     <string name="device_likes_retry">Tekrar dene</string>
+    <string name="direct_provider_section_title">Doğrudan hesaplar</string>
+    <string name="direct_provider_section_footer">Deezer, Qobuz veya Tidal hesaplarınızı doğrudan bağlayın. Bağlanan her sağlayıcı kaynak listesinin en üstüne eklenti olarak eklenir.</string>
+    <string name="direct_provider_connect">Müzik hesabı bağla</string>
+    <string name="direct_provider_connect_subtitle">Köprü sunucusu olmadan Deezer, Qobuz veya Tidal</string>
+    <string name="direct_provider_add_title">Hesap bağla</string>
+    <string name="direct_provider_description">Bu hizmeti doğrudan kaynak listenize eklemek için oturum açın veya oturum belirtecinizi yapıştırın.</string>
+    <string name="direct_provider_browser_signin">%1$s ile oturum aç</string>
+    <string name="direct_provider_tidal_connect">Tidal ile bağlan</string>
+    <string name="direct_provider_tidal_code_prompt">Bu kodu tarayıcınıza girin:</string>
+    <string name="direct_provider_waiting_auth">Yetkilendirme bekleniyor…</string>
+    <string name="direct_provider_token_captured">Oturum yakalandı. Test Et veya Kaydet\'e dokunun.</string>
+    <string name="direct_provider_code_expired">Yetkilendirme kodunun süresi doldu. Tekrar deneyin.</string>
+    <string name="direct_provider_denied">Yetkilendirme iptal edildi.</string>
+    <string name="direct_provider_arl_hint">Deezer ARL belirtecini yapıştırın</string>
+    <string name="direct_provider_qobuz_token_hint">Qobuz user_auth_token yapıştırın</string>
+    <string name="direct_provider_tidal_token_hint">Tidal refresh_token yapıştırın</string>
 </resources>

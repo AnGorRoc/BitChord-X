@@ -1963,4 +1963,20 @@
     <string name="device_likes_failed_network">연결이 없습니다. 지금까지 %2$d곡 중 %1$d곡 완료. 계속하려면 다시 시도하세요.</string>
     <string name="device_likes_failed_other">문제가 발생했습니다. 지금까지 %2$d곡 중 %1$d곡 완료.</string>
     <string name="device_likes_retry">다시 시도</string>
+    <string name="direct_provider_section_title">직접 계정</string>
+    <string name="direct_provider_section_footer">본인 계정으로 Deezer, Qobuz 또는 Tidal을 직접 연결합니다. 연결된 각 제공자는 소스 목록 상단에 애드온으로 추가됩니다.</string>
+    <string name="direct_provider_connect">음악 계정 연결</string>
+    <string name="direct_provider_connect_subtitle">브리지 서버 없이 Deezer, Qobuz 또는 Tidal 연결</string>
+    <string name="direct_provider_add_title">계정 연결</string>
+    <string name="direct_provider_description">로그인하거나 세션 토큰을 붙여넣어 이 서비스를 소스 목록에 직접 추가하세요.</string>
+    <string name="direct_provider_browser_signin">%1$s로 로그인</string>
+    <string name="direct_provider_tidal_connect">Tidal로 연결</string>
+    <string name="direct_provider_tidal_code_prompt">브라우저에 이 코드를 입력하세요:</string>
+    <string name="direct_provider_waiting_auth">인증 대기 중…</string>
+    <string name="direct_provider_token_captured">세션이 캡처되었습니다. 테스트 또는 저장을 탭하세요.</string>
+    <string name="direct_provider_code_expired">인증 코드가 만료되었습니다. 다시 시도하세요.</string>
+    <string name="direct_provider_denied">인증이 취소되었습니다.</string>
+    <string name="direct_provider_arl_hint">Deezer ARL 토큰 붙여넣기</string>
+    <string name="direct_provider_qobuz_token_hint">Qobuz user_auth_token 붙여넣기</string>
+    <string name="direct_provider_tidal_token_hint">Tidal refresh_token 붙여넣기</string>
 </resources>
