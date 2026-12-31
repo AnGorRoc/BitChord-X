@@ -232,4 +232,21 @@ class DesktopReplayTest {
         assertEquals("Arijit Singh", DesktopListeningStats.primaryArtist("Arijit Singh, Shreya Ghoshal"))
         assertEquals("Badshah", DesktopListeningStats.primaryArtist("Badshah feat. Aastha Gill"))
     }
+
+    @Test
+    fun `duplicate album titles still get distinct chart row keys`() {
+        val summary = DesktopReplaySummary(
+            period = DesktopReplayPeriod.ALL_TIME,
+            label = "All time",
+            totalMs = 180_000L,
+            totalPlays = 2,
+            albums = listOf(
+                DesktopRankedEntry(title = "Unknown Album", subtitle = "Artist A", artworkUrl = null, browseId = null, ms = 120_000L, plays = 1),
+                DesktopRankedEntry(title = "Unknown Album", subtitle = "Artist B", artworkUrl = null, browseId = null, ms = 60_000L, plays = 1),
+            ),
+        )
+        val keys = summary.albumRows(5).map { chartRowKey("albums", it) }
+        assertEquals(2, keys.size)
+        assertEquals(keys.size, keys.toSet().size)
+    }
 }

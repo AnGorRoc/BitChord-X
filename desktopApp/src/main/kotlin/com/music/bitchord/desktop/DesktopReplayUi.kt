@@ -297,7 +297,10 @@ private fun LazyListScope.chart(
             modifier = Modifier.padding(start = GUTTER, end = GUTTER, top = 8.dp, bottom = 10.dp),
         )
     }
-    items(rows, key = { "$key-${it.key}" }) { row ->
+    // The rank is in the key so two rows can never share one: a duplicate key
+    // crashes the whole list, and entries with the same title (e.g. "Unknown Album"
+    // from different artists or older bucket data) can legitimately repeat.
+    items(rows, key = { chartRowKey(key, it) }) { row ->
         ChartRow(row, circular) { onClick(row.rank - 1) }
     }
     item("$key-gap") { Spacer(Modifier.height(20.dp)) }
@@ -540,6 +543,9 @@ internal fun DesktopReplaySummary.genreRows(limit: Int): List<DesktopReplayRow> 
 
 internal fun DesktopReplaySummary.albumRows(limit: Int): List<DesktopReplayRow> =
     albums.take(limit).mapIndexed { index, entry -> entry.toRow(index) }
+
+internal fun chartRowKey(sectionKey: String, row: DesktopReplayRow): String =
+    "$sectionKey-${row.rank}-${row.key}"
 
 private fun DesktopRankedEntry.toRow(index: Int) = DesktopReplayRow(
     key = title,
