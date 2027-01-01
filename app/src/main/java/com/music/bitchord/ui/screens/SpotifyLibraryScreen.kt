@@ -482,7 +482,7 @@ fun SpotifyLibraryScreen(
             }
         }
 
-        if (!state.selecting && sync !is SpotifySyncState.Idle) {
+        if (!state.selecting && sync !is SpotifySyncState.Idle && !SpotifySync.automatic) {
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
