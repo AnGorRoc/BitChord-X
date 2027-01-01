@@ -5,8 +5,14 @@ import com.music.bitchord.ui.components.popIcon
 import com.music.bitchord.ui.components.popClickable
 
 import com.music.bitchord.ui.theme.pageBackdrop
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import com.music.bitchord.sharedui.resources.*
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
@@ -172,6 +179,9 @@ private fun defaultCountryCode(): String {
     return "AR"
 }
 
+private fun regionLocale(code: String): Locale =
+    runCatching { Locale.Builder().setRegion(code).build() }.getOrDefault(Locale.ROOT)
+
 private fun regionCountryName(code: String?): String {
     val effectiveCode = if (code.isNullOrBlank() || code.equals("AUTO", ignoreCase = true)) {
         defaultCountryCode()
@@ -181,7 +191,7 @@ private fun regionCountryName(code: String?): String {
     if (effectiveCode.equals("GLOBAL", ignoreCase = true)) {
         return "Global"
     }
-    val loc = Locale("", effectiveCode)
+    val loc = regionLocale(effectiveCode)
     return loc.getDisplayCountry(Locale.getDefault()).ifBlank { effectiveCode }
 }
 
@@ -205,7 +215,7 @@ private val REAL_CHART_COUNTRIES by lazy {
         supportedCodes
     }
     val countries = allCodes.map { code ->
-        val loc = Locale("", code)
+        val loc = regionLocale(code)
         val name = loc.getDisplayCountry(currentLocale).ifBlank { loc.displayCountry }
         ChartCountry(code, name, code)
     }.sortedBy { it.name }
@@ -286,6 +296,10 @@ fun ExploreScreen(
     onDjSetCategoryChange: (DjSetCategory) -> Unit = {},
     onDjSetClick: ((Song) -> Unit)? = null,
     onRetryDjSets: () -> Unit = {},
+    /** Opens the full-screen vertical Samples discovery feed; hidden when null. */
+    onOpenSamples: (() -> Unit)? = null,
+    /** Preloaded artwork URLs from SamplesPreloader for the infinite vertical carousel. */
+    samplePreviewArtworks: List<String> = emptyList(),
 ) {
     val isOffline = AppUi.host.isOffline()
     var showChartOptionsModal by remember { mutableStateOf(false) }
@@ -640,6 +654,24 @@ fun ExploreScreen(
                                 }
                             }
                         }
+                    }
+                }
+
+                // ---- SAMPLES DISCOVERY CARD (BELOW TRENDING) ----
+                if (onOpenSamples != null) {
+                    item(key = "samples-hero-card") {
+                        val carouselArt = remember(samplePreviewArtworks, allTopSongs) {
+                            samplePreviewArtworks.ifEmpty {
+                                allTopSongs.mapNotNull { it.thumbnailUrl }.distinct().take(10)
+                            }
+                        }
+                        SamplesHeroCard(
+                            artworks = carouselArt,
+                            onClick = onOpenSamples,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PAGE_GUTTER, vertical = 14.dp),
+                        )
                     }
                 }
 
@@ -1781,6 +1813,186 @@ fun MoodGenrePlaylistsScreen(
             is UiState.Success -> itemsIndexed(state.data, key = { _, shelf -> shelf.title }) { index, shelf ->
                 Shelf(shelf = shelf, onItemClick = onItemClick)
             }
+        }
+    }
+}
+
+
+@Composable
+private fun SamplesHeroCard(
+    artworks: List<String>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val covers = remember(artworks) { artworks.distinct().take(8) }
+    val count = covers.size
+
+    // Continuous seamless phase in [0, count) so the upward carousel wraps with zero cut or jump.
+    val infinite = rememberInfiniteTransition(label = "samplesCarousel")
+    val phase by if (count > 1) {
+        infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = count.toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = count * 2_400, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "samplesCarouselPhase",
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+
+    // Pre-extract palettes for all carousel covers so the card background blends
+    // continuously at the exact speed the covers glide through the center.
+    val palettes = covers.map { url ->
+        com.music.bitchord.ui.player.rememberArtworkColors(url)
+    }
+
+    val fallbackPrimary = MaterialTheme.colorScheme.primary
+    val fallbackSurface = MaterialTheme.colorScheme.surfaceVariant
+    val leadColor: Color
+    val trailColor: Color
+    if (palettes.size >= 2) {
+        val baseIdx = ((kotlin.math.floor(phase).toInt() % count) + count) % count
+        val nextIdx = (baseIdx + 1) % count
+        val frac = (phase - kotlin.math.floor(phase)).coerceIn(0f, 1f)
+        // Smoothstep easing gives an organic liquid color glide synced 1:1 with cover motion.
+        val t = frac * frac * (3f - 2f * frac)
+        val fromLead = palettes[baseIdx].colors.getOrNull(0) ?: fallbackPrimary
+        val toLead = palettes[nextIdx].colors.getOrNull(0) ?: fallbackPrimary
+        val fromTrail = palettes[baseIdx].colors.getOrNull(1) ?: fallbackSurface
+        val toTrail = palettes[nextIdx].colors.getOrNull(1) ?: fallbackSurface
+        leadColor = androidx.compose.ui.graphics.lerp(fromLead, toLead, t)
+        trailColor = androidx.compose.ui.graphics.lerp(fromTrail, toTrail, t)
+    } else {
+        leadColor = palettes.firstOrNull()?.colors?.getOrNull(0) ?: fallbackPrimary
+        trailColor = palettes.firstOrNull()?.colors?.getOrNull(1) ?: fallbackSurface
+    }
+
+    val cardShape = RoundedCornerShape(24.dp)
+    Surface(
+        onClick = onClick,
+        shape = cardShape,
+        color = Color.Black,
+        border = BorderStroke(0.85.dp, Color.White.copy(alpha = 0.16f)),
+        modifier = modifier.height(156.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            leadColor.copy(alpha = 0.78f),
+                            trailColor.copy(alpha = 0.52f),
+                            Color(0xFF101014),
+                        ),
+                    ),
+                ),
+        ) {
+            // Subtle readability scrim on the left for crisp white typography.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0.0f to Color.Black.copy(alpha = 0.42f),
+                            0.55f to Color.Black.copy(alpha = 0.18f),
+                            1.0f to Color.Transparent,
+                        ),
+                    ),
+            )
+
+            // Right-side seamless infinite upward vertical carousel with centered cover magnification.
+            if (covers.isNotEmpty()) {
+                SeamlessCenteredVerticalCarousel(
+                    covers = covers,
+                    phase = phase,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 18.dp),
+                )
+            }
+
+            // Left-side clean title & subtitle (no top capsule).
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth(0.58f)
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.samples_hero_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(Res.string.samples_hero_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.86f),
+                    lineHeight = 17.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Seamless infinite upward carousel of up to 8 covers with zero tilt:
+ * renders only 5 active slots around [phase] so wraparound is mathematically continuous
+ * and only 5 image nodes are laid out at any time.
+ */
+@Composable
+private fun SeamlessCenteredVerticalCarousel(
+    covers: List<String>,
+    phase: Float,
+    modifier: Modifier = Modifier,
+) {
+    val count = covers.size
+    val baseSize = 72.dp
+    val slotPitchPx = with(androidx.compose.ui.platform.LocalDensity.current) { 86.dp.toPx() }
+    val baseIndex = kotlin.math.floor(phase).toInt()
+    val frac = phase - baseIndex
+
+    Box(
+        modifier = modifier
+            .width(96.dp)
+            .fillMaxHeight(),
+        contentAlignment = Alignment.Center,
+    ) {
+        // 5 slots (-2..+2) ensure incoming/outgoing covers glide smoothly past the edges.
+        for (slot in -2..2) {
+            val itemIdx = ((baseIndex + slot) % count + count) % count
+            val delta = slot - frac // Moves continuously from +2 -> 0 (center) -> -2 (upward)
+            val centerFactor = (1f - kotlin.math.abs(delta) / 1.35f).coerceIn(0f, 1f)
+            val scale = 0.80f + 0.36f * centerFactor // 0.80x at edges -> 1.16x at center
+            val alpha = 0.42f + 0.58f * centerFactor
+            val yOffset = delta * slotPitchPx
+
+            AsyncImage(
+                model = covers[itemIdx],
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(baseSize)
+                    .graphicsLayer {
+                        translationY = yOffset
+                        scaleX = scale
+                        scaleY = scale
+                        this.alpha = alpha
+                        shadowElevation = 14f * centerFactor
+                        shape = RoundedCornerShape(14.dp)
+                        clip = true
+                    }
+                    .background(Color.White.copy(alpha = 0.12f)),
+            )
         }
     }
 }

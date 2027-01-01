@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -52,6 +53,8 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -421,6 +424,8 @@ fun MiniPlayer(
     /** False while the expanded player covers this bar. */
     animationsActive: Boolean = true,
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
+    onArtBoundsChanged: ((Rect) -> Unit)? = null,
+    onTextBoundsChanged: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -498,6 +503,15 @@ fun MiniPlayer(
                 modifier = Modifier
                     .miniSway(sway)
                     .size(width = artWidth, height = 40.dp)
+                    .then(
+                        if (onArtBoundsChanged != null) {
+                            Modifier.onGloballyPositioned { coords ->
+                                onArtBoundsChanged(coords.boundsInWindow())
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .playerDockArt(dock, ART_CORNER)
                     .clip(RoundedCornerShape(ART_CORNER))
                     .thumbnailBorder(RoundedCornerShape(ART_CORNER))
@@ -518,7 +532,20 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f).miniSway(sway)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .miniSway(sway)
+                    .then(
+                        if (onTextBoundsChanged != null) {
+                            Modifier.onGloballyPositioned { coords ->
+                                onTextBoundsChanged(coords.boundsInWindow())
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
                 // The badge in the artist line's colour and a long line faded
                 // out at its end, as on the glass bar's mini player.
                 ExplicitSongTitle(

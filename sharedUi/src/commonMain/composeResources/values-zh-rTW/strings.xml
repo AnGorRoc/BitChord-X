@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">如果你喜歡 %1$s</string>
     <string name="daily_reason_new_territory">新鮮的東西</string>
     <string name="daily_reason_around_the_world">本週那裡正在播的歌</string>
+    <string name="queue_shuffle">隨機播放</string>
+    <string name="queue_repeat">重複播放</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix 已開啟</string>
+    <string name="queue_automix_off">AutoMix 已關閉</string>
+    <string name="connect_output">輸出</string>
 </resources>

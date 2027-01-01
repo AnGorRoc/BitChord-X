@@ -311,6 +311,8 @@
     <string name="couldnt_load_tracks">これらのトラックを読み込めませんでした</string>
     <string name="wifi_only_download_refusal">ダウンロードはWi-Fiのみに制限されています。モバイルデータを使うには設定でオフにしてください。</string>
     <string name="pinned_playlist_limit">ピン留めできるプレイリストは%1$d件までです</string>
+    <string name="library_pinned_title">ピン留め</string>
+    <string name="library_pinned_empty_hint">アルバムやプレイリストを長押ししてここにピン留めします</string>
     <string name="downloaded_playlist">ダウンロード済みのプレイリスト</string>
     <string name="library_sign_in_description">Googleアカウントにログインすると、高評価した曲、プレイリスト、YouTube Musicの履歴が表示されます。</string>
     <string name="downloads_progress">ダウンロード · %1$d%%</string>
@@ -2122,4 +2124,8 @@
     <string name="direct_provider_arl_hint">Deezer の ARL トークンを貼り付け</string>
     <string name="direct_provider_qobuz_token_hint">Qobuz の user_auth_token を貼り付け</string>
     <string name="direct_provider_tidal_token_hint">Tidal の refresh_token を貼り付け</string>
+    <string name="player_layout_style">プレーヤーのスタイル</string>
+    <string name="player_layout_style_subtitle">左に再生元、キュー内に再生モードを配置する新しいレイアウトか、元のレイアウトを選択します</string>
+    <string name="player_layout_style_modern">新しいスタイル</string>
+    <string name="player_layout_style_original">オリジナル</string>
 </resources>

@@ -164,6 +164,7 @@ fun SettingsScreen(
                 signedIn = signedIn,
                 account = account,
                 onAccountScrobbling = onAccountScrobbling,
+                onOpenReplay = onOpenReplay,
                 onListenTogether = onListenTogether,
             )
 

@@ -536,6 +536,12 @@ object AppSettings {
     /** Whether the Explore tab is shown in the navigation bar and reachable by horizontal swipe. */
     val showExploreTab = MutableStateFlow(true)
 
+    /** Whether Samples auto-advances to the next track when a highlight clip finishes. */
+    val samplesAutoAdvance = MutableStateFlow(false)
+
+    private val samplesSeenLock = Any()
+    private val samplesSeenCache = LinkedHashSet<String>()
+
     /** Music videos are square wherever they show — see [com.music.bitchord.ui.components.VideoThumbnails]. */
     val squareVideoThumbnails = MutableStateFlow(false)
 
@@ -635,6 +641,9 @@ object AppSettings {
     /** The full player's transport keeps its original press-and-swap animations instead of the new ones. */
     val classicPlayerControls = MutableStateFlow(false)
     val spotifyPlayerControls = MutableStateFlow(false)
+
+    /** Uses the modern compact player layout: "Playing from" on the left, bare action glyphs on the right, and queue playback mode pills inside the queue. */
+    val modernPlayerStyle = MutableStateFlow(true)
 
     /** The mini player's play and next keep their original, plain glyphs instead of the new animations. */
     val classicMiniPlayerControls = MutableStateFlow(false)
@@ -1002,8 +1011,14 @@ object AppSettings {
      */
     val pinnedPlaylists = MutableStateFlow<List<String>>(emptyList())
 
-    /** How many playlists [pinnedPlaylists] can hold at once. */
-    const val MAX_PINNED_PLAYLISTS = 5
+    /** Rich albums and playlists pinned to the Library's top mosaic, in pin order. */
+    val pinnedItems = MutableStateFlow<List<com.music.bitchord.data.model.PinnedLibraryItem>>(emptyList())
+
+    /** Whether the user dismissed the empty-state pin hint card in Library. */
+    val pinnedHintDismissed = MutableStateFlow(false)
+
+    /** How many albums/playlists can be pinned at once (3x2 Apple Music mosaic). */
+    const val MAX_PINNED_PLAYLISTS = 6
 
     // â”€â”€ Scrobbling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -1415,6 +1430,7 @@ object AppSettings {
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
         classicPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_PLAYER_CONTROLS, false)
         spotifyPlayerControls.value = prefs.getBoolean(KEY_SPOTIFY_PLAYER_CONTROLS, false)
+        modernPlayerStyle.value = prefs.getBoolean(KEY_MODERN_PLAYER_STYLE, true)
         classicMiniPlayerControls.value = prefs.getBoolean(KEY_CLASSIC_MINI_PLAYER_CONTROLS, false)
         swipeToPlayNext.value = prefs.getBoolean(KEY_SWIPE_TO_PLAY_NEXT, false)
         swipeRightAction.value = prefs.getString(KEY_SWIPE_RIGHT_ACTION, null)
@@ -1430,6 +1446,15 @@ object AppSettings {
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
         showExploreTab.value = prefs.getBoolean(KEY_SHOW_EXPLORE_TAB, true)
+        samplesAutoAdvance.value = prefs.getBoolean(KEY_SAMPLES_AUTO_ADVANCE, false)
+        synchronized(samplesSeenLock) {
+            samplesSeenCache.clear()
+            prefs.getString(KEY_SAMPLES_SEEN_IDS, null)
+                ?.split(',')
+                ?.filter { it.isNotBlank() }
+                ?.takeLast(MAX_SAMPLES_SEEN_IDS)
+                ?.let { samplesSeenCache.addAll(it) }
+        }
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         com.music.bitchord.ui.components.VideoThumbnails.square = squareVideoThumbnails.value
         filterMusicVideosInAutoplay.value = prefs.getBoolean(KEY_FILTER_MUSIC_VIDEOS_IN_AUTOPLAY, true)
@@ -1548,6 +1573,8 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
+        pinnedItems.value = readPinnedItems()
+        pinnedHintDismissed.value = prefs.getBoolean(KEY_PINNED_HINT_DISMISSED, false)
         dropDiscordLoginFromAndroidIdentity()
         discordToken.value = authStore.discordToken.orEmpty()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
@@ -2154,6 +2181,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SPOTIFY_PLAYER_CONTROLS, value).apply()
     }
 
+    fun setModernPlayerStyle(value: Boolean) {
+        modernPlayerStyle.value = value
+        prefs.edit().putBoolean(KEY_MODERN_PLAYER_STYLE, value).apply()
+    }
+
     fun setClassicMiniPlayerControls(value: Boolean) {
         classicMiniPlayerControls.value = value
         prefs.edit().putBoolean(KEY_CLASSIC_MINI_PLAYER_CONTROLS, value).apply()
@@ -2225,6 +2257,35 @@ object AppSettings {
     fun setShowExploreTab(value: Boolean) {
         showExploreTab.value = value
         prefs.edit().putBoolean(KEY_SHOW_EXPLORE_TAB, value).apply()
+    }
+
+    fun setSamplesAutoAdvance(value: Boolean) {
+        samplesAutoAdvance.value = value
+        prefs.edit().putBoolean(KEY_SAMPLES_AUTO_ADVANCE, value).apply()
+    }
+
+    fun samplesSeenIds(): Set<String> = synchronized(samplesSeenLock) {
+        samplesSeenCache.toSet()
+    }
+
+    fun recordSampleSeen(videoId: String) {
+        if (videoId.isBlank()) return
+        val serialized = synchronized(samplesSeenLock) {
+            // Re-insert so most recently seen stays at the tail (LRU eviction).
+            samplesSeenCache.remove(videoId)
+            samplesSeenCache.add(videoId)
+            while (samplesSeenCache.size > MAX_SAMPLES_SEEN_IDS) {
+                val it = samplesSeenCache.iterator()
+                if (it.hasNext()) {
+                    it.next()
+                    it.remove()
+                } else {
+                    break
+                }
+            }
+            samplesSeenCache.joinToString(",")
+        }
+        prefs.edit().putString(KEY_SAMPLES_SEEN_IDS, serialized).apply()
     }
 
     fun setSquareVideoThumbnails(value: Boolean) {
@@ -3052,6 +3113,73 @@ object AppSettings {
         return browseId in updated
     }
 
+    /**
+     * Permanently dismisses the empty-state pin hint card in Library so it does not reappear.
+     */
+    fun dismissPinnedHint() {
+        if (pinnedHintDismissed.value) return
+        pinnedHintDismissed.value = true
+        prefs.edit().putBoolean(KEY_PINNED_HINT_DISMISSED, true).apply()
+    }
+
+    /**
+     * Pins or unpins an album or playlist for the Library's top mosaic,
+     * returning whether it is pinned afterwards. Keeps [pinnedPlaylists] in sync.
+     */
+    fun togglePinnedItem(item: com.music.bitchord.data.model.PinnedLibraryItem): Boolean {
+        val current = pinnedItems.value
+        val exists = current.any { it.browseId == item.browseId }
+        val updated = when {
+            exists -> current.filterNot { it.browseId == item.browseId }
+            current.size >= MAX_PINNED_PLAYLISTS -> return false
+            else -> current + item
+        }
+        pinnedItems.value = updated
+        writePinnedItems(updated)
+        val playlistIds = updated
+            .filter { it.type == com.music.bitchord.data.model.BrowseType.PLAYLIST }
+            .map { it.browseId }
+        pinnedPlaylists.value = playlistIds
+        prefs.edit().putString(KEY_PINNED_PLAYLISTS, playlistIds.joinToString(",")).apply()
+        return !exists
+    }
+
+    private fun writePinnedItems(items: List<com.music.bitchord.data.model.PinnedLibraryItem>) {
+        val array = org.json.JSONArray()
+        items.forEach { item ->
+            array.put(
+                org.json.JSONObject().apply {
+                    put("browseId", item.browseId)
+                    put("title", item.title)
+                    put("subtitle", item.subtitle)
+                    if (item.thumbnailUrl != null) put("thumbnailUrl", item.thumbnailUrl)
+                    put("type", item.type.name)
+                },
+            )
+        }
+        prefs.edit().putString(KEY_PINNED_ITEMS, array.toString()).apply()
+    }
+
+    private fun readPinnedItems(): List<com.music.bitchord.data.model.PinnedLibraryItem> {
+        val raw = prefs.getString(KEY_PINNED_ITEMS, null) ?: return emptyList()
+        return runCatching {
+            val array = org.json.JSONArray(raw)
+            buildList(array.length()) {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val id = obj.optString("browseId").takeIf { it.isNotBlank() } ?: continue
+                    val title = obj.optString("title")
+                    val subtitle = obj.optString("subtitle")
+                    val thumb = obj.optString("thumbnailUrl").takeIf { it.isNotBlank() }
+                    val type = runCatching {
+                        com.music.bitchord.data.model.BrowseType.valueOf(obj.optString("type", "PLAYLIST"))
+                    }.getOrDefault(com.music.bitchord.data.model.BrowseType.PLAYLIST)
+                    add(com.music.bitchord.data.model.PinnedLibraryItem(id, title, subtitle, thumb, type))
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
     private fun readDetailSongSorts(): Map<String, SongSort> =
         prefs.getString(KEY_DETAIL_SONG_SORTS, null)
             ?.split(",")
@@ -3305,6 +3433,7 @@ object AppSettings {
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_CLASSIC_PLAYER_CONTROLS = "classic_player_controls"
     private const val KEY_SPOTIFY_PLAYER_CONTROLS = "spotify_player_controls"
+    private const val KEY_MODERN_PLAYER_STYLE = "modern_player_style"
     private const val KEY_CLASSIC_MINI_PLAYER_CONTROLS = "classic_mini_player_controls"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"
     private const val KEY_SWIPE_RIGHT_ACTION = "swipe_right_action"
@@ -3316,6 +3445,9 @@ object AppSettings {
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
     private const val KEY_SHOW_EXPLORE_TAB = "show_explore_tab"
+    private const val KEY_SAMPLES_AUTO_ADVANCE = "samples_auto_advance"
+    private const val KEY_SAMPLES_SEEN_IDS = "samples_seen_ids"
+    private const val MAX_SAMPLES_SEEN_IDS = 350
     private const val KEY_SQUARE_VIDEO_THUMBNAILS = "square_video_thumbnails"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
@@ -3381,6 +3513,8 @@ object AppSettings {
     private const val KEY_SMB_BASE_PATH = "smb_base_path"
     private const val KEY_SMB_USERNAME = "smb_username"
     private const val KEY_PINNED_PLAYLISTS = "pinned_playlists"
+    private const val KEY_PINNED_ITEMS = "pinned_library_items"
+    private const val KEY_PINNED_HINT_DISMISSED = "library_pinned_hint_dismissed"
 
     private const val KEY_LASTFM_ENABLED = "lastfm_enabled"
     private const val KEY_LASTFM_USERNAME = "lastfm_username"

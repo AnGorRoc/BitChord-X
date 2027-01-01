@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">Nếu bạn thích %1$s</string>
     <string name="daily_reason_new_territory">Điều gì đó mới</string>
     <string name="daily_reason_around_the_world">Đang phát ở đó tuần này</string>
+    <string name="queue_shuffle">Trộn bài</string>
+    <string name="queue_repeat">Lặp lại</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix bật</string>
+    <string name="queue_automix_off">AutoMix tắt</string>
+    <string name="connect_output">Đầu ra</string>
 </resources>

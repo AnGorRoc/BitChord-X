@@ -96,6 +96,7 @@ internal fun ConnectSheet(
     onOpenParty: () -> Unit,
     onStartParty: () -> Unit = onOpenParty,
     onJoinParty: () -> Unit = onOpenParty,
+    onOpenOutput: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val host = PlayerPlatform.host
@@ -120,6 +121,28 @@ internal fun ConnectSheet(
         hazeState = hazeState,
         title = stringResource(Res.string.connect_title),
         onDismiss = onDismiss,
+        headerTrailing = onOpenOutput?.let { openOutput ->
+            {
+                val drawerDismiss = LocalPlayerDrawerDismiss.current
+                Text(
+                    text = stringResource(Res.string.connect_output),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = Color.White.copy(alpha = 0.62f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            drawerDismiss { openOutput() }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        },
         modifier = modifier,
     ) {
         val drawerDismiss = LocalPlayerDrawerDismiss.current

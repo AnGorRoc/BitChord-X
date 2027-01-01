@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">Jeśli lubisz %1$s</string>
     <string name="daily_reason_new_territory">Coś nowego</string>
     <string name="daily_reason_around_the_world">Grane tam w tym tygodniu</string>
+    <string name="queue_shuffle">Losowo</string>
+    <string name="queue_repeat">Powtarzaj</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix włączony</string>
+    <string name="queue_automix_off">AutoMix wyłączony</string>
+    <string name="connect_output">Wyjście</string>
 </resources>

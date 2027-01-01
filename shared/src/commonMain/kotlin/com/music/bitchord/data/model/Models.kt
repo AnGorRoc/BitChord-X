@@ -636,6 +636,23 @@ data class ShelfItem(
     val isVideo: Boolean = false,
 )
 
+/** An album or playlist pinned to the Apple Music-style mosaic at the top of Library. */
+data class PinnedLibraryItem(
+    val browseId: String,
+    val title: String,
+    val subtitle: String,
+    val thumbnailUrl: String?,
+    val type: BrowseType,
+) {
+    fun toShelfItem(): ShelfItem = ShelfItem(
+        title = title,
+        subtitle = subtitle,
+        thumbnailUrl = thumbnailUrl,
+        videoId = null,
+        browseId = browseId,
+    )
+}
+
 /** How a shelf's items are laid out — the web player's `ShelfLayout`, by the same rules. */
 enum class ShelfLayout {
     /** Square cards in one scrolling row. */

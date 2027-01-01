@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">Если вам нравится %1$s</string>
     <string name="daily_reason_new_territory">Что-то новое</string>
     <string name="daily_reason_around_the_world">Звучит там на этой неделе</string>
+    <string name="queue_shuffle">Перемешать</string>
+    <string name="queue_repeat">Повтор</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix вкл.</string>
+    <string name="queue_automix_off">AutoMix выкл.</string>
+    <string name="connect_output">Вывод</string>
 </resources>

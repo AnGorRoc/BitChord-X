@@ -320,6 +320,8 @@
     <string name="couldnt_load_tracks">Не удалось загрузить эти треки</string>
     <string name="wifi_only_download_refusal">Загрузки ограничены сетью Wi-Fi. Отключите это в настройках, чтобы использовать мобильные данные.</string>
     <string name="pinned_playlist_limit">Можно закрепить не более %1$d плейлистов</string>
+    <string name="library_pinned_title">Закреплено</string>
+    <string name="library_pinned_empty_hint">Удерживайте альбом или плейлист, чтобы закрепить его здесь</string>
     <string name="downloaded_playlist">Загруженный плейлист</string>
     <string name="library_sign_in_description">Войдите в свой аккаунт Google, чтобы видеть понравившиеся песни, плейлисты и историю YouTube Music.</string>
     <string name="downloads_progress">Загрузки · %1$d%%</string>
@@ -2177,4 +2179,8 @@
     <string name="direct_provider_arl_hint">Вставьте ARL-токен Deezer</string>
     <string name="direct_provider_qobuz_token_hint">Вставьте user_auth_token Qobuz</string>
     <string name="direct_provider_tidal_token_hint">Вставьте refresh_token Tidal</string>
+    <string name="player_layout_style">Стиль плеера</string>
+    <string name="player_layout_style_subtitle">Выберите новый стиль с источником слева и режимами в очереди или оригинальный стиль</string>
+    <string name="player_layout_style_modern">Новый</string>
+    <string name="player_layout_style_original">Оригинальный</string>
 </resources>

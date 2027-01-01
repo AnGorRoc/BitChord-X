@@ -407,4 +407,12 @@
     <string name="queue_download">Descargar</string>
     <string name="queue_selection_remove">Quitar</string>
     <string name="queue_add_all_to_playlist">Añadir todas a la lista</string>
+    <string name="samples_hero_title">Samples</string>
+    <string name="samples_hero_subtitle">Desliza por los mejores momentos para descubrir música nueva</string>
+    <string name="queue_shuffle">Aleatorio</string>
+    <string name="queue_repeat">Repetir</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix activado</string>
+    <string name="queue_automix_off">AutoMix desactivado</string>
+    <string name="connect_output">Salida</string>
 </resources>

@@ -114,8 +114,9 @@ private const val TAB_SEARCH = 3
  * In normal mode, displays the navigation tabs (Home, Explore, Library) on the left
  * with hold-and-slide scrubbing gesture and liquid selection indicator,
  * and an exact circular Search button (58x58dp) on the right.
- * When Search is tapped, the Search circle expands towards the left to become the
- * full search mega-pill, while the navigation tabs collapse towards the left and disappear.
+ * When Search is tapped, the navigation tab pill continuously shrinks down to a
+ * circular button showing the last active tab while the Search circle expands
+ * leftward beside it. Tapping the last-tab circle exits Search and returns to it.
  * When the keyboard opens, it floats directly above the keyboard keys.
  */
 @OptIn(ExperimentalHazeMaterialsApi::class)
@@ -210,13 +211,15 @@ fun MorphingBottomBar(
     var lastSelectedNavTab by remember {
         mutableIntStateOf(if (selectedIndex < 3) selectedIndex else 0)
     }
+    if (selectedIndex < 3 && selectedIndex in navTabs.indices) {
+        lastSelectedNavTab = selectedIndex
+    }
 
     LaunchedEffect(selectedIndex) {
-        if (selectedIndex < 3) {
-            lastSelectedNavTab = selectedIndex
-        }
         dragOffset = 0f
     }
+
+    val lastTab = navTabs.getOrNull(lastSelectedNavTab) ?: navTabs.firstOrNull()
 
     val selectedDisplayPos = displayIndices.indexOf(lastSelectedNavTab).coerceAtLeast(0)
     val glassSpec: AnimationSpec<Float> = if (reduceAnimation) snap() else GlassSpring
@@ -309,22 +312,37 @@ fun MorphingBottomBar(
         val totalWidth = maxWidth
         val safeSearchProgress = searchProgress.coerceIn(0f, 1f)
         val safeInlineProgress = inlineProgress.coerceIn(0f, 1f)
-        val spacing = (8.dp * (1f - safeSearchProgress)).coerceAtLeast(0.dp)
-        val searchWidth = (restingCircleSize + (totalWidth - restingCircleSize) * safeSearchProgress).coerceAtLeast(0.dp)
-        val maxTabsWidth = (totalWidth - searchWidth - spacing).coerceAtLeast(0.dp)
+        val spacing = if (lastTab != null) 8.dp else (8.dp * (1f - safeSearchProgress)).coerceAtLeast(0.dp)
+        val searchMaxWidth = if (lastTab != null) {
+            (totalWidth - restingCircleSize - spacing).coerceAtLeast(restingCircleSize)
+        } else {
+            totalWidth
+        }
+        val searchWidth = lerp(restingCircleSize, searchMaxWidth, safeSearchProgress).coerceAtLeast(0.dp)
         val restingFullTabsWidth = (totalWidth - restingCircleSize - 8.dp).coerceAtLeast(0.dp)
         val desiredTabsWidth = if (n in 1..2) {
             (restingFullTabsWidth * (n.toFloat() / 3f)).coerceAtLeast(restingCircleSize)
         } else {
             restingFullTabsWidth
         }
-        val fullTabsWidth = minOf(maxTabsWidth, desiredTabsWidth).coerceAtLeast(0.dp)
         val showInline = safeInlineProgress > 0.001f && inlineSong != null && safeSearchProgress < 0.1f
-        val effectiveTabsWidth = if (showInline) {
-            lerp(fullTabsWidth, restingCircleSize, safeInlineProgress).coerceAtLeast(0.dp)
+        val collapseFactor = if (lastTab != null) {
+            (safeSearchProgress + if (showInline) safeInlineProgress else 0f).coerceIn(0f, 1f)
         } else {
-            fullTabsWidth
+            if (showInline) safeInlineProgress else 0f
         }
+        val effectiveTabsWidth = if (lastTab != null) {
+            lerp(desiredTabsWidth, restingCircleSize, collapseFactor).coerceAtLeast(0.dp)
+        } else {
+            val maxTabsWidth = (totalWidth - searchWidth - spacing).coerceAtLeast(0.dp)
+            val fullTabsWidth = minOf(maxTabsWidth, desiredTabsWidth).coerceAtLeast(0.dp)
+            if (showInline) {
+                lerp(fullTabsWidth, restingCircleSize, safeInlineProgress).coerceAtLeast(0.dp)
+            } else {
+                fullTabsWidth
+            }
+        }
+        val showLeftPill = lastTab != null || (searchProgress < 0.99f && effectiveTabsWidth > 1.dp)
 
         Row(
             modifier = Modifier
@@ -333,18 +351,34 @@ fun MorphingBottomBar(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 1. LEFT PILL: Navigation tabs (Home, Explore, Library) or Active Tab Circle when inline
-            // Collapses towards the left as search expands, or compacts to active tab when inline
-            if (searchProgress < 0.99f && effectiveTabsWidth > 1.dp) {
-                val tabsAlpha = (1f - searchProgress * 2.2f).coerceIn(0f, 1f)
+            // 1. LEFT PILL: Navigation tabs (Home, Explore, Library) or Active Tab Circle when
+            // searching or inline. Continuously shrinks in place down to a single circle showing
+            // the last active tab while Search expands beside it.
+            if (showLeftPill && effectiveTabsWidth > 1.dp) {
+                val tabsPillAlpha = if (lastTab != null) 1f else (1f - searchProgress * 2.2f).coerceIn(0f, 1f)
+                val tabsPillTranslationX = if (lastTab != null) 0f else -searchProgress * 50f
+                val tabsContentAlpha = (1f - safeSearchProgress * 2.4f).coerceIn(0f, 1f) *
+                    (if (showInline) (1f - safeInlineProgress * 1.4f).coerceIn(0f, 1f) else 1f)
+                val searchIconAlpha = if (lastTab != null) {
+                    ((safeSearchProgress - 0.18f) / 0.82f).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                val inlineIconAlpha = if (showInline) {
+                    ((safeInlineProgress - 0.20f) / 0.80f).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                val singleTabIconAlpha = maxOf(searchIconAlpha, inlineIconAlpha)
+                val leftCircleClickable = (isSearching && lastTab != null) || (inlineProgress > 0.6f && showInline)
 
                 Box(
                     modifier = Modifier
                         .width(effectiveTabsWidth.coerceAtLeast(0.dp))
                         .fillMaxHeight()
                         .graphicsLayer {
-                            alpha = tabsAlpha
-                            translationX = -searchProgress * 50f
+                            alpha = tabsPillAlpha
+                            translationX = tabsPillTranslationX
                         }
                         .clip(pillShape)
                         .then(surfaceModifier())
@@ -352,21 +386,25 @@ fun MorphingBottomBar(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            enabled = inlineProgress > 0.6f && showInline,
+                            enabled = leftCircleClickable,
                             onClick = {
                                 haptics.play(Haptic.Select)
-                                onExpandInline()
+                                if (isSearching) {
+                                    dismissSearch()
+                                } else {
+                                    onExpandInline()
+                                }
                             },
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (safeInlineProgress < 0.85f) {
+                    if (tabsContentAlpha > 0.01f) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clipToBounds()
                                 .graphicsLayer {
-                                    alpha = (1f - safeInlineProgress * 1.4f).coerceIn(0f, 1f)
+                                    alpha = tabsContentAlpha
                                 }
                                 // Ahead of the padding, so the whole pill takes the
                                 // tab gestures — its inset and the gaps between tabs
@@ -453,7 +491,11 @@ fun MorphingBottomBar(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .onSizeChanged { rowSize = it },
+                            .onSizeChanged {
+                                if (safeSearchProgress <= 0.001f && safeInlineProgress <= 0.001f) {
+                                    rowSize = it
+                                }
+                            },
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -517,28 +559,29 @@ fun MorphingBottomBar(
                 }
             }
 
-            // Inline active tab circle view (shows only the selected tab's icon)
-            if (showInline && inlineProgress > 0.15f) {
-                val activeTab = navTabs.getOrNull(lastSelectedNavTab)
-                if (activeTab != null) {
-                    val iconProgress = ((inlineProgress - 0.20f) / 0.80f).coerceIn(0f, 1f)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                alpha = iconProgress
-                                scaleX = 0.70f + 0.30f * iconProgress
-                                scaleY = 0.70f + 0.30f * iconProgress
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = activeTab.icon,
-                            contentDescription = activeTab.label,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
+            // Single active tab circle view (shown when Search is expanded or bar is inline)
+            if (singleTabIconAlpha > 0.01f && lastTab != null) {
+                val iconTint = if (isSearching || safeSearchProgress > 0.18f) {
+                    contentColor
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = singleTabIconAlpha
+                            scaleX = 0.78f + 0.22f * singleTabIconAlpha
+                            scaleY = 0.78f + 0.22f * singleTabIconAlpha
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = lastTab.icon,
+                        contentDescription = lastTab.label,
+                        tint = iconTint,
+                        modifier = Modifier.size(26.dp),
+                    )
                 }
             }
         }
@@ -680,14 +723,14 @@ fun MorphingBottomBar(
                     }
                 }
 
-                Spacer(Modifier.width((8.dp * (1f - safeSearchProgress)).coerceAtLeast(0.dp)))
-            } else if (spacing > 0.dp && searchProgress < 0.99f) {
+                Spacer(Modifier.width(spacing.coerceAtLeast(0.dp)))
+            } else if (spacing > 0.dp && showLeftPill) {
                 Spacer(Modifier.width(spacing.coerceAtLeast(0.dp)))
             }
 
             // 2. RIGHT PILL: Search button -> Expanding Mega-Pill
-            // Starts on the right as a circle (58x58dp) and expands leftward to take the full bar
-            val searchBoxModifier = if (safeSearchProgress >= 0.99f) {
+            // Starts on the right as a circle (58x58dp) and expands leftward up to the last-tab circle
+            val searchBoxModifier = if (lastTab == null && safeSearchProgress >= 0.99f) {
                 Modifier.fillMaxWidth().fillMaxHeight()
             } else {
                 Modifier.width(searchWidth.coerceAtLeast(0.dp)).fillMaxHeight()

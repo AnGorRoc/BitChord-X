@@ -87,6 +87,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showTotalDuration get() = AppSettings.showTotalDuration
         override val classicPlayerControls get() = AppSettings.classicPlayerControls
         override val spotifyPlayerControls get() = AppSettings.spotifyPlayerControls
+        override val modernPlayerStyle get() = AppSettings.modernPlayerStyle
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
         override val hideStatusBar get() = AppSettings.hideStatusBarInPlayer
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen

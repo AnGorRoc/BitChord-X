@@ -338,6 +338,8 @@
     <string name="couldnt_load_tracks">Bu parçalar yüklenemedi</string>
     <string name="wifi_only_download_refusal">İndirmeler yalnızca Wi-Fi ile sınırlıdır. Mobil veri kullanmak için Ayarlar\'dan bunu kapatın.</string>
     <string name="pinned_playlist_limit">Yalnızca %1$d çalma listesi sabitlenebilir</string>
+    <string name="library_pinned_title">Sabitlenenler</string>
+    <string name="library_pinned_empty_hint">Buraya sabitlemek için herhangi bir albüme veya çalma listesine uzun basın</string>
     <string name="downloaded_playlist">İndirilen çalma listesi</string>
     <string name="library_sign_in_description">Beğendiğin şarkıları, çalma listelerini ve YouTube Music geçmişini görmek için Google hesabınla giriş yap.</string>
     <string name="downloads_progress">İndirmeler · %1$d%%</string>
@@ -2101,4 +2103,8 @@
     <string name="direct_provider_arl_hint">Deezer ARL belirtecini yapıştırın</string>
     <string name="direct_provider_qobuz_token_hint">Qobuz user_auth_token yapıştırın</string>
     <string name="direct_provider_tidal_token_hint">Tidal refresh_token yapıştırın</string>
+    <string name="player_layout_style">Oynatıcı stili</string>
+    <string name="player_layout_style_subtitle">Solda kaynak bilgisi ve kuyrukta oynatma modları olan yeni düzen ile orijinal düzen arasında seçim yapın</string>
+    <string name="player_layout_style_modern">Yeni</string>
+    <string name="player_layout_style_original">Orijinal</string>
 </resources>

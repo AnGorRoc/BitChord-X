@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">Jika Anda suka %1$s</string>
     <string name="daily_reason_new_territory">Sesuatu yang baru</string>
     <string name="daily_reason_around_the_world">Diputar di sana minggu ini</string>
+    <string name="queue_shuffle">Acak</string>
+    <string name="queue_repeat">Ulangi</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix aktif</string>
+    <string name="queue_automix_off">AutoMix nonaktif</string>
+    <string name="connect_output">Output</string>
 </resources>

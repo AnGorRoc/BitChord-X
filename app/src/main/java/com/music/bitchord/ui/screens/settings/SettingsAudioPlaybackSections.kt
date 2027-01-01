@@ -64,6 +64,7 @@ internal fun SettingsAccountAndPartyGroup(
     signedIn: Boolean,
     account: Account?,
     onAccountScrobbling: () -> Unit,
+    onOpenReplay: () -> Unit,
     onListenTogether: () -> Unit,
 ) {
     val party by ListenTogether.state.collectAsStateWithLifecycle()
@@ -88,6 +89,17 @@ internal fun SettingsAccountAndPartyGroup(
                 subtitle = account?.email?.takeIf { it.isNotBlank() }
                     ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
                 onClick = onAccountScrobbling,
+            )
+        }
+        // Replay lives here under the profile icon so Library stays
+        // dedicated to pinned albums/playlists and saved collections.
+        val replayTitle = stringResource(R.string.replay)
+        row(replayTitle, "stats", "history", "wrapped") {
+            SettingsRow(
+                icon = SfIcons.BarChart,
+                title = replayTitle,
+                subtitle = stringResource(R.string.replay_subtitle),
+                onClick = onOpenReplay,
             )
         }
         val listenTogetherTitle = stringResource(R.string.listen_together)

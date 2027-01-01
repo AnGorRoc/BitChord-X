@@ -445,6 +445,7 @@ internal fun SettingsPlayerSection(
     val sleepTimerFadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
     val classicPlayerControls by AppSettings.classicPlayerControls.collectAsStateWithLifecycle()
     val spotifyPlayerControls by AppSettings.spotifyPlayerControls.collectAsStateWithLifecycle()
+    val modernPlayerStyle by AppSettings.modernPlayerStyle.collectAsStateWithLifecycle()
     val classicMiniPlayerControls by AppSettings.classicMiniPlayerControls.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
 
@@ -460,6 +461,23 @@ internal fun SettingsPlayerSection(
                 options = PlayerTheme.entries.map { it.localizedLabel() },
                 selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
                 onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
+                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+            )
+        }
+        val playerLayoutStyleTitle = stringResource(R.string.player_layout_style)
+        row(playerLayoutStyleTitle, "player", "style", "layout", "bottom", "playing from", "shuffle", "repeat", "queue", "octva", "original") {
+            SettingsRow(
+                icon = SfIcons.Appearance,
+                title = playerLayoutStyleTitle,
+                subtitle = stringResource(R.string.player_layout_style_subtitle),
+            )
+            SegmentedControl(
+                options = listOf(
+                    stringResource(R.string.player_layout_style_modern),
+                    stringResource(R.string.player_layout_style_original),
+                ),
+                selectedIndex = if (modernPlayerStyle) 0 else 1,
+                onSelect = { AppSettings.setModernPlayerStyle(it == 0) },
                 modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
             )
         }

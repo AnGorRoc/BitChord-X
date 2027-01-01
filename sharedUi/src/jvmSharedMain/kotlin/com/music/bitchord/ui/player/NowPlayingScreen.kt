@@ -278,6 +278,7 @@ fun NowPlayingScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onToggleAutoplay: () -> Unit,
+    queueAutoMixControl: (@Composable (Modifier) -> Unit)? = null,
     onJumpTo: (Int) -> Unit,
     onRemoveFromQueue: (Int) -> Unit,
     onMoveInQueue: (Int, Int) -> Unit,
@@ -384,12 +385,15 @@ fun NowPlayingScreen(
     var showAudioOutput by remember { mutableStateOf(false) }
     var showVideoQuality by remember { mutableStateOf(false) }
     var showLyricsProviders by remember { mutableStateOf(false) }
+    var showListenTogetherMembers by remember { mutableStateOf(false) }
     // Gated on the Bluetooth permission the first time — see [rememberOutputPicker].
-    val openAudioOutput = rememberOutputPicker { showAudioOutput = true }
+    val openAudioOutput = rememberOutputPicker {
+        showListenTogetherMembers = false
+        showAudioOutput = true
+    }
     // Listening in a party whose host has taken the controls: the transport
     // keeps only play/pause, which from here moves this device alone.
     val controlsLocked = rememberControlsLocked()
-    var showListenTogetherMembers by remember { mutableStateOf(false) }
     // Who's actually in the party is worth a look before the settings page —
     // see [ConnectSheet]. Only meaningful once there is a party
     // to show, so the pill and the caption fall back to [onListenTogether]
@@ -409,6 +413,7 @@ fun NowPlayingScreen(
     }
     val hideVolumeBar by PlayerSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val disableBlendEffects by PlayerSettings.disableBlendEffects.collectAsStateWithLifecycle()
+    val modernPlayerStyle by PlayerSettings.modernPlayerStyle.collectAsStateWithLifecycle()
     // The lyric slot above the scrubber: the tallest line it holds — titleMedium's
     // own line box — and the 4dp each of them is padded by above and below.
     val lyricSlotHeight = with(density) {
@@ -1281,35 +1286,75 @@ fun NowPlayingScreen(
     val onVolumeChange: (Float) -> Unit = volume::drag
     val onVolumeChangeFinished: () -> Unit = volume::release
 
+    val queuePlaybackControls: (@Composable () -> Unit)? = if (modernPlayerStyle) {
+        {
+            QueuePlaybackControls(
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
+                autoplayEnabled = autoplayEnabled,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+                onToggleAutoplay = onToggleAutoplay,
+                autoMixControl = queueAutoMixControl,
+            )
+        }
+    } else {
+        null
+    }
+
+    val queueRepeatBadgePresence = rememberQueueRepeatBadgePresence(queueOpen, repeatMode, shuffleEnabled)
+    val queueAutoplayBadgePresence = rememberQueueAutoplayBadgePresence(queueOpen, autoplayEnabled)
+
     // Lyrics, output and queue, with the output name under them — the row both
     // layouts end on, and the only thing in the landscape player's left column
     // besides the sleeve.
     val playerActions: @Composable () -> Unit = {
-        PlayerActionRow(
-            lyricsOpen = lyricsOpen,
-            queueOpen = queueOpen,
-            shuffleEnabled = shuffleEnabled,
-            repeatMode = repeatMode,
-            autoplayEnabled = autoplayEnabled,
-            onToggleLyrics = toggleLyrics,
-            onToggleQueue = toggleQueue,
-            onToggleShuffle = onToggleShuffle,
-            onCycleRepeat = onCycleRepeat,
-            onToggleAutoplay = onToggleAutoplay,
-            onOpenOutput = openAudioOutput,
-            onOpenListenTogetherMembers = openListenTogetherMembers,
-        )
-        // Keep the current output caption visible in every state.
-        Spacer(Modifier.height(14.dp))
-        Box(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            OutputCaption(
-                accountName = accountName,
-                onOpenOutput = openAudioOutput,
-                onOpenMembers = openListenTogetherMembers,
+        if (modernPlayerStyle && !sideways) {
+            PlayerBottomRow(
+                song = song,
+                playedBy = playedBy,
+                lyricsOpen = lyricsOpen,
+                queueOpen = queueOpen,
+                repeatMode = repeatMode,
+                shuffleEnabled = shuffleEnabled,
+                autoplayEnabled = autoplayEnabled,
+                queueRepeatBadgePresence = queueRepeatBadgePresence,
+                queueAutoplayBadgePresence = queueAutoplayBadgePresence,
+                onToggleLyrics = toggleLyrics,
+                onToggleQueue = toggleQueue,
+                onOpenListenTogetherMembers = openListenTogetherMembers,
+                onOpenPlaybackOrigin = openPlaybackOrigin,
             )
+        } else {
+            PlayerActionRow(
+                lyricsOpen = lyricsOpen,
+                queueOpen = queueOpen,
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
+                autoplayEnabled = autoplayEnabled,
+                onToggleLyrics = toggleLyrics,
+                onToggleQueue = toggleQueue,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+                onToggleAutoplay = onToggleAutoplay,
+                onOpenOutput = openAudioOutput,
+                onOpenListenTogetherMembers = openListenTogetherMembers,
+                modernStyle = modernPlayerStyle,
+                queueRepeatBadgePresence = queueRepeatBadgePresence,
+                queueAutoplayBadgePresence = queueAutoplayBadgePresence,
+            )
+            // Keep the current output caption visible in every state.
+            Spacer(Modifier.height(14.dp))
+            Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                OutputCaption(
+                    accountName = accountName,
+                    onOpenOutput = openAudioOutput,
+                    onOpenMembers = openListenTogetherMembers,
+                )
+            }
         }
     }
 
@@ -1370,6 +1415,7 @@ fun NowPlayingScreen(
                     PlayerPlatform.host.requestPartyAction(PartyAction.JOIN)
                     onListenTogether()
                 },
+                onOpenOutput = openAudioOutput,
             )
         }
     }
@@ -2016,6 +2062,7 @@ fun NowPlayingScreen(
                             onAddAllToPlaylist = onQueueAddAllToPlaylist,
                             onDragActiveChange = onQueueDragActiveChange,
                             modifier = Modifier.fillMaxSize(),
+                            playbackControls = queuePlaybackControls,
                         )
                     },
                 )
@@ -2415,46 +2462,62 @@ fun NowPlayingScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        // While the origin caption is present the handle belongs at
-                        // the top of the strip. As lyrics or the queue replace the
-                        // album-cover player, it glides into the now-empty strip's
-                        // vertical centre alongside the caption's fade.
-                        Box(
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .offset {
-                                    IntOffset(
-                                        x = 0,
-                                        y = lerp(
-                                            6.dp,
-                                            (topStrip - 5.dp).coerceAtLeast(0.dp) / 2,
-                                            p(),
-                                        ).roundToPx(),
+                        if (modernPlayerStyle) {
+                            // Modern portrait style shows "Playing from" in the bottom
+                            // PlayerBottomRow, so the top strip holds only the centered drag handle.
+                            Box(
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .width(38.dp)
+                                    .height(5.dp)
+                                    .graphicsLayer { alpha = spotifyChromeAlpha }
+                                    .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .additiveChrome(LocalPlayerChrome.current)
+                                    .background(chromeWhite(0.70f)),
+                            )
+                        } else {
+                            // While the origin caption is present the handle belongs at
+                            // the top of the strip. As lyrics or the queue replace the
+                            // album-cover player, it glides into the now-empty strip's
+                            // vertical centre alongside the caption's fade.
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .offset {
+                                        IntOffset(
+                                            x = 0,
+                                            y = lerp(
+                                                6.dp,
+                                                (topStrip - 5.dp).coerceAtLeast(0.dp) / 2,
+                                                p(),
+                                            ).roundToPx(),
+                                        )
+                                    }
+                                    .width(38.dp)
+                                    .height(5.dp)
+                                    .graphicsLayer { alpha = spotifyChromeAlpha }
+                                    .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .additiveChrome(LocalPlayerChrome.current)
+                                    .background(chromeWhite(0.70f)),
+                            )
+                            // [p] is the shared album-to-panel transition. Keeping this in
+                            // composition until its final frame gives the caption a real
+                            // fade on both entry and exit, but removes its click target
+                            // entirely once lyrics or the queue owns the player.
+                            if (!hideSongStatus) {
+                                WhileShown({ !collapseAlmostDone }) {
+                                    PlaybackOriginCaption(
+                                        text = playbackOriginText(song, playedBy),
+                                        onClick = openPlaybackOrigin,
+                                        textAlign = TextAlign.Center,
+                                        contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 1.dp),
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
                                     )
                                 }
-                                .width(38.dp)
-                                .height(5.dp)
-                                .graphicsLayer { alpha = spotifyChromeAlpha }
-                                .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
-                                .clip(RoundedCornerShape(3.dp))
-                                .additiveChrome(LocalPlayerChrome.current)
-                                .background(chromeWhite(0.70f)),
-                        )
-                        // [p] is the shared album-to-panel transition. Keeping this in
-                        // composition until its final frame gives the caption a real
-                        // fade on both entry and exit, but removes its click target
-                        // entirely once lyrics or the queue owns the player.
-                        if (!hideSongStatus) {
-                            WhileShown({ !collapseAlmostDone }) {
-                                PlaybackOriginCaption(
-                                    text = playbackOriginText(song, playedBy),
-                                    onClick = openPlaybackOrigin,
-                                    textAlign = TextAlign.Center,
-                                    contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 1.dp),
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
-                                )
                             }
                         }
                     }
@@ -3810,6 +3873,7 @@ fun NowPlayingScreen(
                                     onRevealPlayer = { if (!queueSelection.active) queueControlsOpen = true },
                                     onHidePlayer = { queueControlsOpen = false },
                                     modifier = Modifier.weight(1f),
+                                    playbackControls = queuePlaybackControls,
                                 )
                             }
                         }

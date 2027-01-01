@@ -314,6 +314,8 @@
     <string name="couldnt_load_tracks">Nie można załadować tych utworów</string>
     <string name="wifi_only_download_refusal">Pobieranie jest ograniczone do Wi-Fi. Wyłącz to w Ustawieniach, aby korzystać z danych komórkowych.</string>
     <string name="pinned_playlist_limit">Tylko %1$d playlist może być przypiętych</string>
+    <string name="library_pinned_title">Przypięte</string>
+    <string name="library_pinned_empty_hint">Przytrzymaj dowolny album lub playlistę, aby przypiąć tutaj</string>
     <string name="downloaded_playlist">Pobrana playlista</string>
     <string name="library_sign_in_description">Zaloguj się na swoje konto Google, aby zobaczyć polubione piosenki, playlisty i historię YouTube Music.</string>
     <string name="downloads_progress">Pobieranie · %1$d%%</string>
@@ -2190,4 +2192,8 @@
     <string name="direct_provider_arl_hint">Wklej token ARL Deezer</string>
     <string name="direct_provider_qobuz_token_hint">Wklej user_auth_token Qobuz</string>
     <string name="direct_provider_tidal_token_hint">Wklej refresh_token Tidal</string>
+    <string name="player_layout_style">Styl odtwarzacza</string>
+    <string name="player_layout_style_subtitle">Wybierz nowy układ ze źródłem po lewej i trybami w kolejce lub oryginalny układ</string>
+    <string name="player_layout_style_modern">Nowy</string>
+    <string name="player_layout_style_original">Oryginalny</string>
 </resources>

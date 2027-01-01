@@ -346,6 +346,8 @@
     <string name="couldnt_load_tracks">Không thể tải các bài hát này</string>
     <string name="wifi_only_download_refusal">Tải xuống đang bị giới hạn chỉ qua Wi-Fi. Hãy tắt tùy chọn đó trong Cài đặt để sử dụng dữ liệu di động.</string>
     <string name="pinned_playlist_limit">Chỉ có thể ghim tối đa %1$d danh sách phát</string>
+    <string name="library_pinned_title">Đã ghim</string>
+    <string name="library_pinned_empty_hint">Nhấn giữ bất kỳ album hoặc danh sách phát nào để ghim vào đây</string>
     <string name="downloaded_playlist">Danh sách phát đã tải</string>
     <string name="library_sign_in_description">Đăng nhập vào tài khoản Google của bạn để xem các bài hát đã thích, danh sách phát và lịch sử YouTube Music.</string>
     <string name="downloads_progress">Tải xuống · %1$d%%</string>
@@ -2067,4 +2069,8 @@ Bạn có muốn chuyển lại máy chủ chính thức và tham gia nhóm %1$s
     <string name="direct_provider_arl_hint">Dán mã ARL của Deezer</string>
     <string name="direct_provider_qobuz_token_hint">Dán user_auth_token của Qobuz</string>
     <string name="direct_provider_tidal_token_hint">Dán refresh_token của Tidal</string>
+    <string name="player_layout_style">Kiểu trình phát</string>
+    <string name="player_layout_style_subtitle">Chọn bố cục mới với nguồn phát bên trái và chế độ phát trong hàng đợi, hoặc bố cục gốc</string>
+    <string name="player_layout_style_modern">Mới</string>
+    <string name="player_layout_style_original">Gốc</string>
 </resources>

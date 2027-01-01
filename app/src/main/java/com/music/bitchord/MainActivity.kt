@@ -120,6 +120,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -325,6 +327,8 @@ import com.music.bitchord.data.model.TopPickKind
 import com.music.bitchord.data.model.TopPickMood
 import com.music.bitchord.ui.screens.MoodGridPage
 import com.music.bitchord.ui.player.NowPlayingScreen
+import com.music.bitchord.ui.player.QueueAutoMixPill
+import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.ui.player.QueueBulkAction
 import com.music.bitchord.ui.player.MixViewRequest
 import com.music.bitchord.ui.player.MusicVideoEngine
@@ -792,6 +796,12 @@ private fun BitChordApp(
     // the share sheet is up for. Apart from the ordinary Replay's, because the
     // year story is drawn from a calendar year rather than the page's period.
     var yearStoryOpen by rememberSaveable { mutableStateOf(false) }
+    var samplesOpen by rememberSaveable { mutableStateOf(false) }
+    var miniPlayerArtBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var miniPlayerTextBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var miniPlayerSettledBeforeSamples by remember { mutableStateOf(false) }
+    var bottomBarWindowBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var bottomBarInlineActive by remember { mutableStateOf(false) }
     var showSpotifyCanvasAuth by remember { mutableStateOf(false) }
 
     // Hosted here rather than inside SourcesScreen so its frosted card has
@@ -2939,7 +2949,7 @@ private fun BitChordApp(
         ?.let { it.luminance() < com.music.bitchord.ui.screens.PAGE_DARK_LUMINANCE }
     SystemBarIcons(
         dark = !(pageChromeDark ?: darkTheme) && !showNowPlaying && route != AppRoute.Replay &&
-            replayStory == null && !onboardingVisible,
+            replayStory == null && !onboardingVisible && !samplesOpen,
     )
     val chromePageColor: () -> Color = remember(playingPalette, pageColorMix) {
         {
@@ -3205,6 +3215,20 @@ private fun BitChordApp(
                 // PlaybackService owns the setting and queue extension so
                 // this path and the notification use exactly one loader.
                 controller?.toggleAutoplay()
+            },
+            queueAutoMixControl = { pillModifier ->
+                val autoMix by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+                val bitPerfectReady by BitPerfectOutput.ready.collectAsStateWithLifecycle()
+                QueueAutoMixPill(
+                    checked = autoMix,
+                    enabled = !bitPerfectReady,
+                    onToggle = {
+                        if (!BitPerfectOutput.ready.value) {
+                            AppSettings.setSmartFadeEnabled(!AppSettings.smartFadeEnabled.value)
+                        }
+                    },
+                    modifier = pillModifier,
+                )
             },
             onJumpTo = { index ->
                 controller?.let { c ->
@@ -4432,6 +4456,7 @@ private fun BitChordApp(
                                 onSongHoldPlaylist = onSongHoldPlaylist,
                                 onShelfLongPress = onShelfLongPress,
                                 onPlayBroadcast = ::playBroadcast,
+                                onOpenSamples = { samplesOpen = true },
                             )
                             TAB_SEARCH -> SearchTabHost(
                                 viewModel = viewModel,
@@ -4469,15 +4494,14 @@ private fun BitChordApp(
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
-                                    LibraryReplayEntry(
-                                        cards = replayCards,
-                                        loading = replay.loading,
-                                        holder = resolvedUserName,
-                                        memberSince = replay.memberSince,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
-                                            navigator.push(AppRoute.Replay)
-                                        },
+                                    val pinnedItems by AppSettings.pinnedItems.collectAsStateWithLifecycle()
+                                    val pinnedHintDismissed by AppSettings.pinnedHintDismissed.collectAsStateWithLifecycle()
+                                    com.music.bitchord.ui.components.LibraryPinnedMosaic(
+                                        items = pinnedItems,
+                                        hintDismissed = pinnedHintDismissed,
+                                        onDismissHint = AppSettings::dismissPinnedHint,
+                                        onItemClick = onLibraryItemClick,
+                                        onItemLongPress = onBrowseLongPress,
                                     )
                                 },
                                 onSignIn = { webSession = WebSessionMode.SIGN_IN },
@@ -5220,6 +5244,7 @@ private fun BitChordApp(
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                     val effectiveInline = navBarScroll.isInline && selectedTab != TAB_SEARCH && !keyboardUp && player.song != null
+                    androidx.compose.runtime.SideEffect { bottomBarInlineActive = effectiveInline }
     
                     Column(
                         modifier = Modifier
@@ -5292,6 +5317,8 @@ private fun BitChordApp(
                                         dock = null,
                                         pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                                         autoMixArtwork = miniArtwork,
+                                        onArtBoundsChanged = { miniPlayerArtBounds = it },
+                                        onTextBoundsChanged = { miniPlayerTextBounds = it },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Spacer(Modifier.height(8.dp))
@@ -5326,7 +5353,11 @@ private fun BitChordApp(
                             controlsLocked = controlsLocked,
                             onBlockedControl = showHostOnlyNotice,
                             autoMixArtwork = miniArtwork,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned { coords ->
+                                    bottomBarWindowBounds = coords.boundsInWindow()
+                                },
                         )
                         }
                     }
@@ -5975,6 +6006,99 @@ private fun BitChordApp(
             onClose = { yearStoryOpen = false },
         )
 
+        // ---- Samples vertical discovery feed ----
+        LaunchedEffect(samplesOpen) {
+            if (samplesOpen) {
+                miniPlayerSettledBeforeSamples = player.song != null && !bottomBarInlineActive && miniPlayerArtBounds != null
+            }
+        }
+        val samplesMiniPlayerTargetBounds = run {
+            val density = LocalDensity.current
+            val barGutterPx = with(density) { com.music.bitchord.ui.components.BAR_GUTTER.toPx() }
+            val rowPadHPx = with(density) { 12.dp.toPx() }
+            val rowPadVPx = with(density) { 8.dp.toPx() }
+            val gapAboveBarPx = with(density) { 8.dp.toPx() }
+            val artSizePx = with(density) { 40.dp.toPx() }
+            val artToTextGapPx = with(density) { 10.dp.toPx() }
+            val controlsReservePx = with(density) { 96.dp.toPx() }
+            val miniHeightPx = artSizePx + rowPadVPx * 2f
+            val inlineCirclePx = with(density) { 74.dp.toPx() }
+
+            when {
+                // If MiniPlayer was already visible and settled before opening Samples,
+                // use its exact pixel-measured artwork & text bounds directly.
+                miniPlayerSettledBeforeSamples && miniPlayerArtBounds != null && miniPlayerTextBounds != null -> {
+                    com.music.bitchord.ui.samples.MiniPlayerMorphBounds(
+                        artBounds = miniPlayerArtBounds!!,
+                        textBounds = miniPlayerTextBounds!!,
+                    )
+                }
+                // Inline mode: MiniPlayer sits centered between the two circular buttons in MorphingBottomBar.
+                bottomBarInlineActive && bottomBarWindowBounds != null -> {
+                    val b = bottomBarWindowBounds!!
+                    val artLeft = b.left + inlineCirclePx + with(density) { 8.dp.toPx() }
+                    val artTop = b.top + (b.height - artSizePx) / 2f
+                    val textLeft = artLeft + artSizePx + artToTextGapPx
+                    val textRight = (b.right - inlineCirclePx - with(density) { 44.dp.toPx() }).coerceAtLeast(textLeft + 1f)
+                    com.music.bitchord.ui.samples.MiniPlayerMorphBounds(
+                        artBounds = androidx.compose.ui.geometry.Rect(artLeft, artTop, artLeft + artSizePx, artTop + artSizePx),
+                        textBounds = androidx.compose.ui.geometry.Rect(textLeft, artTop, textRight, artTop + artSizePx),
+                    )
+                }
+                // MiniPlayer wasn't visible yet (no song playing before Samples): compute its
+                // exact final settled geometry right above MorphingBottomBar so the mid-animation
+                // scaleIn/expandVertically never skews the landing coordinates.
+                bottomBarWindowBounds != null -> {
+                    val b = bottomBarWindowBounds!!
+                    val pillTop = b.top - gapAboveBarPx - miniHeightPx
+                    val artLeft = b.left + barGutterPx + rowPadHPx
+                    val artTop = pillTop + rowPadVPx
+                    val textLeft = artLeft + artSizePx + artToTextGapPx
+                    val textRight = (b.right - barGutterPx - rowPadHPx - controlsReservePx).coerceAtLeast(textLeft + 1f)
+                    com.music.bitchord.ui.samples.MiniPlayerMorphBounds(
+                        artBounds = androidx.compose.ui.geometry.Rect(artLeft, artTop, artLeft + artSizePx, artTop + artSizePx),
+                        textBounds = androidx.compose.ui.geometry.Rect(textLeft, artTop, textRight, artTop + artSizePx),
+                    )
+                }
+                else -> null
+            }
+        }
+        com.music.bitchord.ui.samples.SamplesHost(
+            open = samplesOpen,
+            isMainPlayerPlaying = player.isPlaying,
+            miniPlayerTargetBounds = samplesMiniPlayerTargetBounds,
+            onPauseMainPlayer = { controller?.pause() },
+            onResumeMainPlayer = { controller?.play() },
+            onClose = { samplesOpen = false },
+            onPlayFullSong = { song, startPositionMs, openLyrics ->
+                if (openLyrics) {
+                    AppSettings.setLastPlayerScreen(
+                        com.music.bitchord.data.settings.LastPlayerScreen.LYRICS,
+                    )
+                }
+                playRadio(song, QueueSource("Samples", PlaybackSourceType.EXPLORE))
+                if (startPositionMs > 0L) {
+                    scope.launch {
+                        kotlinx.coroutines.delay(350L)
+                        controller?.seekTo(startPositionMs)
+                    }
+                }
+                if (openLyrics) {
+                    if (reducePlayerMotion) {
+                        showNowPlaying = true
+                    } else {
+                        playerSheetMotion.open()
+                    }
+                }
+            },
+            onAddToQueue = addToQueue,
+            onAddToPlaylist = onSongHoldPlaylist,
+            onToggleLike = toggleLikeOf,
+            onOpenArtist = { id, name ->
+                openByName(id, name, null, BrowseType.ARTIST)
+            },
+        )
+
         // Everything drawn over the pages — sheets, alerts, menus — sits outside
         // the pages' provider, so takes the same wash and card shade here.
         CompositionLocalProvider(*tintLocals) {
@@ -6362,12 +6486,15 @@ private fun BitChordApp(
                 is com.music.bitchord.data.spotify.PlaylistSource.Spotify -> "Spotify"
                 null -> ""
             }
-            val pinnedPlaylists by AppSettings.pinnedPlaylists.collectAsStateWithLifecycle()
-            // Device playlists and directories have nowhere on the Library
-            // page to be pinned to that would still mean anything off-device.
+            val pinnedItems by AppSettings.pinnedItems.collectAsStateWithLifecycle()
+            // Allow pinning both albums and playlists (remote or user/imported),
+            // excluding system folders like Downloads, Local Music, and Cache.
             val pinnableId = target.browseId?.takeIf {
-                target.type == BrowseType.PLAYLIST &&
-                    !it.startsWith(OfflinePlaylists.PREFIX) && !it.startsWith(LocalGroups.PREFIX)
+                (target.type == BrowseType.PLAYLIST || target.type == BrowseType.ALBUM) &&
+                    !it.startsWith(LocalGroups.PREFIX) &&
+                    it != "local:downloads" &&
+                    it != "local:all" &&
+                    it != "local:cache"
             }
             // One of the offline player's own playlists, which are the user's
             // to rename and delete — all but Liked, which is the app's.
@@ -6472,11 +6599,20 @@ private fun BitChordApp(
                             browseActions = null
                         }
                     },
-                isPinned = pinnableId != null && pinnableId in pinnedPlaylists,
+                isPinned = pinnableId != null && pinnedItems.any { it.browseId == pinnableId },
                 onTogglePin = pinnableId?.let { id ->
                     {
-                        val nowPinned = AppSettings.togglePinnedPlaylist(id)
-                        if (!nowPinned && id !in pinnedPlaylists) {
+                        val wasPinned = pinnedItems.any { it.browseId == id }
+                        val nowPinned = AppSettings.togglePinnedItem(
+                            com.music.bitchord.data.model.PinnedLibraryItem(
+                                browseId = id,
+                                title = target.title,
+                                subtitle = target.subtitle,
+                                thumbnailUrl = target.thumbnailUrl,
+                                type = target.type,
+                            ),
+                        )
+                        if (!nowPinned && !wasPinned) {
                             Toast.makeText(
                                 context,
                                 context.getString(

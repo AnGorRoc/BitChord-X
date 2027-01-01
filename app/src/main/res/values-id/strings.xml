@@ -311,6 +311,8 @@
     <string name="couldnt_load_tracks">Tidak dapat memuat trek ini</string>
     <string name="wifi_only_download_refusal">Unduhan dibatasi hanya lewat Wi-Fi. Nonaktifkan itu di Pengaturan untuk menggunakan data seluler.</string>
     <string name="pinned_playlist_limit">Hanya %1$d playlist yang dapat disematkan</string>
+    <string name="library_pinned_title">Disematkan</string>
+    <string name="library_pinned_empty_hint">Tekan lama album atau playlist mana pun untuk menyematkannya di sini</string>
     <string name="downloaded_playlist">Playlist yang diunduh</string>
     <string name="library_sign_in_description">Masuk ke akun Google Anda untuk melihat lagu yang disukai, playlist, dan riwayat YouTube Music Anda.</string>
     <string name="downloads_progress">Unduhan · %1$d%%</string>
@@ -2121,4 +2123,8 @@
     <string name="direct_provider_arl_hint">Tempel token ARL Deezer</string>
     <string name="direct_provider_qobuz_token_hint">Tempel user_auth_token Qobuz</string>
     <string name="direct_provider_tidal_token_hint">Tempel refresh_token Tidal</string>
+    <string name="player_layout_style">Gaya pemutar</string>
+    <string name="player_layout_style_subtitle">Pilih tata letak baru dengan sumber di kiri dan mode pemutaran di antrean, atau tata letak asli</string>
+    <string name="player_layout_style_modern">Baru</string>
+    <string name="player_layout_style_original">Asli</string>
 </resources>

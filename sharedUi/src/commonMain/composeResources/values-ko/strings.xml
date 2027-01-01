@@ -401,4 +401,10 @@
     <string name="daily_reason_fans_also">%1$s을(를) 좋아한다면</string>
     <string name="daily_reason_new_territory">새로운 무언가</string>
     <string name="daily_reason_around_the_world">이번 주 그곳에서 재생 중</string>
+    <string name="queue_shuffle">셔플</string>
+    <string name="queue_repeat">반복</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix 켜짐</string>
+    <string name="queue_automix_off">AutoMix 꺼짐</string>
+    <string name="connect_output">출력</string>
 </resources>

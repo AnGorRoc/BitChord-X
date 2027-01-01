@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">אם אהבת את %1$s</string>
     <string name="daily_reason_new_territory">משהו חדש</string>
     <string name="daily_reason_around_the_world">מתנגן שם השבוע</string>
+    <string name="queue_shuffle">אקראי</string>
+    <string name="queue_repeat">חזרה</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix פועל</string>
+    <string name="queue_automix_off">AutoMix כבוי</string>
+    <string name="connect_output">פלט</string>
 </resources>

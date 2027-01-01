@@ -310,6 +310,8 @@
     <string name="couldnt_load_tracks">無法載入這些曲目</string>
     <string name="wifi_only_download_refusal">下載已限制為僅使用 Wi-Fi。請在設定中關閉此項以使用移動資料。</string>
     <string name="pinned_playlist_limit">最多隻能固定 %1$d 個播放列表</string>
+    <string name="library_pinned_title">已釘選</string>
+    <string name="library_pinned_empty_hint">長按任何專輯或播放清單即可釘選至此</string>
     <string name="downloaded_playlist">已下載的播放列表</string>
     <string name="library_sign_in_description">登入 Google 賬號即可檢視你喜歡的歌曲、播放列表和 YouTube Music 歷史記錄。</string>
     <string name="downloads_progress">下載 · %1$d%%</string>
@@ -2121,4 +2123,8 @@
     <string name="direct_provider_arl_hint">貼上 Deezer ARL 權杖</string>
     <string name="direct_provider_qobuz_token_hint">貼上 Qobuz user_auth_token</string>
     <string name="direct_provider_tidal_token_hint">貼上 Tidal refresh_token</string>
+    <string name="player_layout_style">播放器樣式</string>
+    <string name="player_layout_style_subtitle">在左側顯示播放來源且佇列中顯示播放模式的新版面，或原始版面之間切換</string>
+    <string name="player_layout_style_modern">新樣式</string>
+    <string name="player_layout_style_original">原始</string>
 </resources>

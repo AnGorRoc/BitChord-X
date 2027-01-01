@@ -334,6 +334,8 @@
     <string name="couldnt_load_tracks">โหลดแทร็กเหล่านี้ไม่ได้</string>
     <string name="wifi_only_download_refusal">การดาวน์โหลดจำกัดไว้เฉพาะ Wi-Fi ปิดการตั้งค่านี้เพื่อใช้เน็ตมือถือ</string>
     <string name="pinned_playlist_limit">ปักหมุดได้สูงสุด %1$d เพลย์ลิสต์</string>
+    <string name="library_pinned_title">ปักหมุดแล้ว</string>
+    <string name="library_pinned_empty_hint">กดค้างที่อัลบั้มหรือเพลย์ลิสต์ใดก็ได้เพื่อปักหมุดไว้ที่นี่</string>
     <string name="downloaded_playlist">เพลย์ลิสต์ที่ดาวน์โหลดไว้</string>
     <string name="library_sign_in_description">ลงชื่อเข้าใช้บัญชี Google เพื่อดูเพลงที่ถูกใจ เพลย์ลิสต์ และประวัติ YouTube Music ของคุณ</string>
     <string name="downloads_progress">การดาวน์โหลด · %1$d%%</string>
@@ -2127,4 +2129,8 @@
     <string name="direct_provider_arl_hint">วางโทเค็น ARL ของ Deezer</string>
     <string name="direct_provider_qobuz_token_hint">วาง user_auth_token ของ Qobuz</string>
     <string name="direct_provider_tidal_token_hint">วาง refresh_token ของ Tidal</string>
+    <string name="player_layout_style">รูปแบบตัวเล่น</string>
+    <string name="player_layout_style_subtitle">เลือกระหว่างรูปแบบใหม่ที่มีแหล่งที่มาทางซ้ายและโหมดการเล่นในคิว หรือรูปแบบดั้งเดิม</string>
+    <string name="player_layout_style_modern">ใหม่</string>
+    <string name="player_layout_style_original">ดั้งเดิม</string>
 </resources>

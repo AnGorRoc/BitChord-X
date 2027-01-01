@@ -315,6 +315,8 @@
     <string name="couldnt_load_tracks">Impossible de charger ces titres</string>
     <string name="wifi_only_download_refusal">Les téléchargements sont limités au Wi-Fi. Désactivez cette option dans les paramètres pour utiliser les données mobiles.</string>
     <string name="pinned_playlist_limit">Seulement %1$d playlists peuvent être épinglées</string>
+    <string name="library_pinned_title">Épinglés</string>
+    <string name="library_pinned_empty_hint">Appuyez longuement sur un album ou une playlist pour l\'épingler ici</string>
     <string name="downloaded_playlist">Playlist téléchargée</string>
     <string name="library_sign_in_description">Connectez-vous à votre compte Google pour voir vos chansons aimées, vos playlists et votre historique YouTube Music.</string>
     <string name="downloads_progress">Téléchargements · %1$d%%</string>
@@ -2145,4 +2147,8 @@
     <string name="direct_provider_arl_hint">Collez le jeton ARL Deezer</string>
     <string name="direct_provider_qobuz_token_hint">Collez le user_auth_token Qobuz</string>
     <string name="direct_provider_tidal_token_hint">Collez le refresh_token Tidal</string>
+    <string name="player_layout_style">Style du lecteur</string>
+    <string name="player_layout_style_subtitle">Choisissez entre le nouveau style avec la source à gauche et les modes dans la file, ou le style original</string>
+    <string name="player_layout_style_modern">Nouveau</string>
+    <string name="player_layout_style_original">Original</string>
 </resources>

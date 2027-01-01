@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import com.music.bitchord.ui.components.touchTarget
 
 import org.jetbrains.compose.resources.DrawableResource
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
@@ -27,6 +28,20 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.stateDescription
+import coil3.compose.AsyncImage
+import com.music.bitchord.data.model.ROW_ART_PX
+import com.music.bitchord.data.model.artworkAt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -851,11 +866,14 @@ internal fun PlayerActionRow(
     onOpenOutput: () -> Unit,
     /** Opens [ConnectSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
+    modernStyle: Boolean = false,
+    queueRepeatBadgePresence: State<Float>? = null,
+    queueAutoplayBadgePresence: State<Float>? = null,
 ) {
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
-    val compact = !queueOpen && !showPartyButton && !inParty
+    val compact = (modernStyle || !queueOpen) && !showPartyButton && !inParty
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Sized for the wider of the two capsules — the three-up one — whether
         // that or the output/party one is up, so the lyrics and queue glyphs
@@ -893,84 +911,108 @@ internal fun PlayerActionRow(
                     vibrant = true,
                 )
             }
-            AnimatedContent(
-                targetState = queueOpen,
-                transitionSpec = {
-                    (fadeIn(tween(180, delayMillis = 140)) togetherWith fadeOut(tween(140)))
-                        // Unclipped: the capsule's own rounded ends are what
-                        // the eye follows through the width change, and the
-                        // default clip cuts them square while it happens.
-                        .using(SizeTransform(clip = false) { _, _ -> tween(220) })
-                },
-                label = "playerBottomPill",
-            ) { showQueueModes ->
-                if (showQueueModes) {
-                    // Spaced the same as the output/party capsule, so the two
-                    // read as one control growing a segment.
-                    Pill {
-                        PillSegment(
-                            icon = BitChordIcons.Shuffle,
-                            contentDescription = stringResource(
-                                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-                            ),
-                            onClick = onToggleShuffle,
-                            highlighted = shuffleEnabled,
-                            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-                        )
-                        PillDivider()
-                        PillSegment(
-                            icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
-                            label = if (repeatMode == RepeatModes.ONE) "1" else null,
-                            contentDescription = when (repeatMode) {
-                                RepeatModes.ONE -> stringResource(Res.string.repeat_one)
-                                RepeatModes.ALL -> stringResource(Res.string.repeat_all)
-                                else -> stringResource(Res.string.repeat_off)
-                            },
-                            onClick = onCycleRepeat,
-                            highlighted = repeatMode != RepeatModes.OFF,
-                            // Three states, so the buzz tracks the edges of the
-                            // cycle: leaving off rises, returning to off falls,
-                            // and the step between the two repeat modes is just
-                            // a selection.
-                            haptic = when (repeatMode) {
-                                RepeatModes.OFF -> Haptic.ToggleOn
-                                RepeatModes.ONE -> Haptic.ToggleOff
-                                else -> Haptic.Select
-                            },
-                        )
-                        PillDivider()
-                        PillSegment(
-                            icon = BitChordIcons.Infinity,
-                            contentDescription = stringResource(
-                                if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-                            ),
-                            onClick = onToggleAutoplay,
-                            highlighted = autoplayEnabled,
-                            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+            if (modernStyle) {
+                OutputPartyPill(
+                    onOutput = onOpenOutput,
+                    onOpenMembers = onOpenListenTogetherMembers,
+                    bare = true,
+                )
+            } else {
+                AnimatedContent(
+                    targetState = queueOpen,
+                    transitionSpec = {
+                        (fadeIn(tween(180, delayMillis = 140)) togetherWith fadeOut(tween(140)))
+                            // Unclipped: the capsule's own rounded ends are what
+                            // the eye follows through the width change, and the
+                            // default clip cuts them square while it happens.
+                            .using(SizeTransform(clip = false) { _, _ -> tween(220) })
+                    },
+                    label = "playerBottomPill",
+                ) { showQueueModes ->
+                    if (showQueueModes) {
+                        // Spaced the same as the output/party capsule, so the two
+                        // read as one control growing a segment.
+                        Pill {
+                            PillSegment(
+                                icon = BitChordIcons.Shuffle,
+                                contentDescription = stringResource(
+                                    if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+                                ),
+                                onClick = onToggleShuffle,
+                                highlighted = shuffleEnabled,
+                                haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                                tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+                            )
+                            PillDivider()
+                            PillSegment(
+                                icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
+                                label = if (repeatMode == RepeatModes.ONE) "1" else null,
+                                contentDescription = when (repeatMode) {
+                                    RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                                    RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                                    else -> stringResource(Res.string.repeat_off)
+                                },
+                                onClick = onCycleRepeat,
+                                highlighted = repeatMode != RepeatModes.OFF,
+                                // Three states, so the buzz tracks the edges of the
+                                // cycle: leaving off rises, returning to off falls,
+                                // and the step between the two repeat modes is just
+                                // a selection.
+                                haptic = when (repeatMode) {
+                                    RepeatModes.OFF -> Haptic.ToggleOn
+                                    RepeatModes.ONE -> Haptic.ToggleOff
+                                    else -> Haptic.Select
+                                },
+                            )
+                            PillDivider()
+                            PillSegment(
+                                icon = BitChordIcons.Infinity,
+                                contentDescription = stringResource(
+                                    if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                                ),
+                                onClick = onToggleAutoplay,
+                                highlighted = autoplayEnabled,
+                                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                                tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+                            )
+                        }
+                    } else {
+                        OutputPartyPill(
+                            onOutput = onOpenOutput,
+                            onOpenMembers = onOpenListenTogetherMembers,
+                            bare = false,
                         )
                     }
-                } else {
-                    OutputPartyPill(
-                        onOutput = onOpenOutput,
-                        onOpenMembers = onOpenListenTogetherMembers,
-                    )
                 }
             }
-            Box(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
-            ) {
-                BottomGlyph(
-                    icon = BitChordIcons.Queue,
-                    contentDescription = stringResource(Res.string.up_next),
-                    onClick = onToggleQueue,
-                    highlighted = queueOpen,
-                    haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
-                    vibrant = true,
+            if (modernStyle && queueRepeatBadgePresence != null && queueAutoplayBadgePresence != null) {
+                QueueGlyphWithBadges(
+                    queueOpen = queueOpen,
+                    repeatMode = repeatMode,
+                    shuffleEnabled = shuffleEnabled,
+                    autoplayEnabled = autoplayEnabled,
+                    queueRepeatBadgePresence = queueRepeatBadgePresence,
+                    queueAutoplayBadgePresence = queueAutoplayBadgePresence,
+                    onToggleQueue = onToggleQueue,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
                 )
+            } else {
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
+                ) {
+                    BottomGlyph(
+                        icon = BitChordIcons.Queue,
+                        contentDescription = stringResource(Res.string.up_next),
+                        onClick = onToggleQueue,
+                        highlighted = queueOpen,
+                        haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
+                        vibrant = true,
+                    )
+                }
             }
         }
     }
@@ -1349,6 +1391,7 @@ private fun OutputPartyPill(
     onOutput: () -> Unit,
     /** Who's in it, before the settings page — see [ConnectSheet]. */
     onOpenMembers: () -> Unit,
+    bare: Boolean = false,
 ) {
     val badge = rememberPartyBadge()
     val settingShown by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -1356,7 +1399,36 @@ private fun OutputPartyPill(
     // that is the reason to open it.
     val devices by PlayerPlatform.host.devices.collectAsStateWithLifecycle()
     val shown = settingShown || devices.others.any { it.connected }
-    val output = rememberOutputGlyph()
+    val output = rememberOutputGlyph(useAirPlay = bare)
+    if (bare) {
+        // In modern style, a single output glyph opens Connect (which provides an Output button inside).
+        Box(contentAlignment = Alignment.Center) {
+            BottomGlyph(
+                icon = output.icon,
+                iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
+                contentDescription = if (badge.inParty) {
+                    stringResource(Res.string.listen_together_open_count, badge.members)
+                } else {
+                    stringResource(Res.string.connect_title)
+                },
+                onClick = onOpenMembers,
+                highlighted = badge.inParty,
+                vibrant = true,
+            )
+            if (badge.inParty) {
+                Text(
+                    text = badge.members.toString(),
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 4.dp, end = 2.dp),
+                )
+            }
+        }
+        return
+    }
     // Party half hidden only outside a party: once in one, this is the way to
     // who's in it. Without it the output glyph stands alone, drawn like the
     // lyrics and queue glyphs either side rather than as half a capsule.
@@ -1414,7 +1486,7 @@ private fun OutputPartyPill(
  * not where anybody is listening.
  */
 @Composable
-private fun rememberOutputGlyph(): OutputGlyph {
+private fun rememberOutputGlyph(useAirPlay: Boolean = false): OutputGlyph {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
@@ -1423,9 +1495,13 @@ private fun rememberOutputGlyph(): OutputGlyph {
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
         else -> when (active?.kind) {
             // No active row is the phone too — the caption under the pill
-            // says "This phone" in the same case. Cast rather than a phone:
-            // on the phone itself the button's job is to send it elsewhere.
-            null, AudioOutputKind.PHONE -> OutputGlyph(Icons.Rounded.Cast, PILL_OUTPUT_WIDE_SIZE)
+            // says "This phone" in the same case. AirPlay (modern) or Cast (original)
+            // rather than a phone: on the phone itself the button's job is to send it elsewhere.
+            null, AudioOutputKind.PHONE -> if (useAirPlay) {
+                OutputGlyph(BitChordIcons.AirPlay, PILL_OUTPUT_AIRPLAY_SIZE)
+            } else {
+                OutputGlyph(Icons.Rounded.Cast, PILL_OUTPUT_WIDE_SIZE)
+            }
             AudioOutputKind.BLUETOOTH -> when (active.form) {
                 BluetoothForm.BUDS -> OutputGlyph(vectorResource(Res.drawable.ic_output_buds), PILL_OUTPUT_BUDS_SIZE)
                 BluetoothForm.SPEAKER -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
@@ -1722,6 +1798,10 @@ private fun BottomGlyph(
      * backdrop's own tone when on and a dimmer one when off.
      */
     tonal: Boolean = false,
+    /** Optional accessibility state description (e.g. active queue modes). */
+    statusDescription: String? = null,
+    /** True when the parent already owns the shared blend/offscreen layer. */
+    blendInParent: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     // Read only from the click handler, never during composition, so writing it
@@ -1812,7 +1892,10 @@ private fun BottomGlyph(
                     onClick()
                 }
             }
-            .semantics { this.contentDescription = contentDescription },
+            .semantics {
+                this.contentDescription = contentDescription
+                if (statusDescription != null) this.stateDescription = statusDescription
+            },
         contentAlignment = Alignment.Center,
     ) {
         // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
@@ -1826,7 +1909,7 @@ private fun BottomGlyph(
             else -> if (highlighted) Color.White else chromeWhite(0.75f)
         }
         val glyphChrome = when {
-            tonal -> Modifier
+            tonal || blendInParent -> Modifier
             vibrant -> Modifier.vibrantChrome(chrome)
             else -> Modifier.additiveChrome(chrome)
         }
@@ -2329,7 +2412,7 @@ private fun LosslessBadge(
     // A file on the phone is described by what it is — "24-bit · 96 kHz" —
     // since "Hi-Res" would be a claim about a file nobody vouched for.
     val fromDevice = nerdStats?.sourceName == NerdStats.LOCAL_SOURCE
-    val deviceQuality = if (fromDevice) nerdStats?.qualityLine() else null
+    val deviceQuality = if (fromDevice) nerdStats.qualityLine() else null
     // Who is serving a lossy stream (or, out of the cache, who first did);
     // YouTube is omitted on Android so only other providers (JioSaavn, addons)
     // are announced under the bar.
@@ -2621,4 +2704,435 @@ private fun TrackAnalysisState.localizedLabel(): String = when (this) {
     TrackAnalysisState.ANALYSING -> stringResource(Res.string.analysis_in_progress)
     TrackAnalysisState.WAITING -> stringResource(Res.string.waiting)
     TrackAnalysisState.FAILED -> stringResource(Res.string.failed)
+}
+
+/** AirPlay icon size inside the output glyph calculation, matching Octva. */
+private val PILL_OUTPUT_AIRPLAY_SIZE = 19.5.dp
+
+@Composable
+internal fun rememberQueueRepeatBadgePresence(
+    queueOpen: Boolean,
+    repeatMode: Int,
+    shuffleEnabled: Boolean,
+): State<Float> {
+    val showBadge = !queueOpen && (shuffleEnabled || repeatMode == RepeatModes.ALL || repeatMode == RepeatModes.ONE)
+    return rememberQueueBadgePresence(showBadge, "queueRepeatBadge")
+}
+
+/** The AutoPlay mark in the queue glyph's lower corner, while AutoPlay is on. */
+@Composable
+internal fun rememberQueueAutoplayBadgePresence(queueOpen: Boolean, autoplayEnabled: Boolean): State<Float> =
+    rememberQueueBadgePresence(!queueOpen && autoplayEnabled, "queueAutoplayBadge")
+
+@Composable
+private fun rememberQueueBadgePresence(showBadge: Boolean, label: String): State<Float> {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val target = if (showBadge) 1f else 0f
+    if (reduceAnimation) return rememberUpdatedState(target)
+    return animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = label,
+    )
+}
+
+@Composable
+private fun QueueGlyphWithBadges(
+    queueOpen: Boolean,
+    repeatMode: Int,
+    shuffleEnabled: Boolean,
+    autoplayEnabled: Boolean,
+    queueRepeatBadgePresence: State<Float>,
+    queueAutoplayBadgePresence: State<Float>,
+    onToggleQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val (badgeIcon, badgeStatus) = when {
+        repeatMode == RepeatModes.ONE -> BitChordIcons.QueueRepeatOne to Res.string.repeat_one
+        shuffleEnabled -> BitChordIcons.QueueShuffle to Res.string.shuffle_on
+        repeatMode == RepeatModes.ALL -> BitChordIcons.QueueRepeat to Res.string.repeat_all
+        else -> null to null
+    }
+    val anyBadge = badgeIcon != null || autoplayEnabled
+    val blendInParent = anyBadge && !queueOpen && LocalPlayerChrome.current
+    val status = listOfNotNull(
+        badgeStatus?.let { stringResource(it) },
+        if (autoplayEnabled) stringResource(Res.string.autoplay_on) else null,
+    ).joinToString(", ").takeIf { it.isNotEmpty() && !queueOpen }
+    Box(
+        modifier
+            .then(if (badgeIcon != null) Modifier.queueRepeatDisc(queueRepeatBadgePresence) else Modifier)
+            .then(if (autoplayEnabled) Modifier.queueRepeatDisc(queueAutoplayBadgePresence, bottom = true) else Modifier)
+            .then(
+                when {
+                    blendInParent -> Modifier.vibrantChrome(true)
+                    anyBadge && !queueOpen -> Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    else -> Modifier
+                },
+            ),
+    ) {
+        BottomGlyph(
+            icon = BitChordIcons.Queue,
+            contentDescription = stringResource(Res.string.up_next),
+            onClick = onToggleQueue,
+            highlighted = queueOpen,
+            haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
+            vibrant = true,
+            statusDescription = status,
+            blendInParent = blendInParent,
+        )
+        if (badgeIcon != null) {
+            QueueRepeatBadge(badgeIcon, queueRepeatBadgePresence, blendInParent, Modifier.matchParentSize())
+        }
+        if (autoplayEnabled) {
+            QueueRepeatBadge(
+                BitChordIcons.Infinity,
+                queueAutoplayBadgePresence,
+                blendInParent,
+                Modifier.matchParentSize(),
+                bottom = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun QueueRepeatBadge(
+    icon: ImageVector,
+    presence: State<Float>,
+    chrome: Boolean,
+    modifier: Modifier,
+    bottom: Boolean = false,
+) {
+    val ink = if (chrome) VibrantChromeInk else chromeWhite(0.95f)
+    Box(
+        modifier = modifier.queueRepeatDisc(presence, cutout = true, bottom = bottom)
+            .absolutePadding(
+                top = if (bottom) 0.dp else QueueRepeatBadgeInset,
+                bottom = if (bottom) QueueRepeatBadgeInset else 0.dp,
+                right = QueueRepeatBadgeInset,
+            ),
+        contentAlignment = if (bottom) AbsoluteAlignment.BottomRight else AbsoluteAlignment.TopRight,
+    ) {
+        Box(
+            modifier = Modifier.size(QueueRepeatBadgeSize)
+                .graphicsLayer {
+                    val shown = presence.value
+                    alpha = shown
+                    val s = queueRepeatBadgeScale(shown)
+                    scaleX = s
+                    scaleY = s
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(13.dp))
+        }
+    }
+}
+
+private val QueueRepeatBadgeInset = 4.dp
+private val QueueRepeatBadgeSize = 17.dp
+private fun queueRepeatBadgeScale(shown: Float) = 0.8f + 0.2f * shown
+
+private fun Modifier.queueRepeatDisc(
+    presence: State<Float>,
+    cutout: Boolean = false,
+    bottom: Boolean = false,
+): Modifier = drawWithCache {
+    val radius = QueueRepeatBadgeSize.roundToPx() / 2f
+    val inset = QueueRepeatBadgeInset.roundToPx()
+    val center = Offset(size.width - inset - radius, if (bottom) size.height - inset - radius else inset + radius)
+    val brush = if (cutout) {
+        Brush.radialGradient(
+            colorStops = arrayOf(0f to Color.Black, 0.78f to Color.Black, 1f to Color.Transparent),
+            center = center,
+            radius = radius,
+        )
+    } else {
+        Brush.radialGradient(
+            colorStops = arrayOf(
+                0f to Color.White.copy(alpha = 0.16f),
+                0.78f to Color.White.copy(alpha = 0.12f),
+                1f to Color.Transparent,
+            ),
+            center = center,
+            radius = radius,
+        )
+    }
+    val blendMode = if (cutout) BlendMode.DstOut else BlendMode.SrcOver
+    onDrawBehind {
+        val shown = presence.value
+        if (shown > 0f) {
+            scale(queueRepeatBadgeScale(shown), pivot = center) {
+                drawCircle(brush, radius, center, alpha = shown, blendMode = blendMode)
+            }
+        }
+    }
+}
+
+/** The queue's playback modes; the caller keeps this above the list viewport. */
+@Composable
+internal fun QueuePlaybackControls(
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    autoplayEnabled: Boolean,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleAutoplay: () -> Unit,
+    autoMixControl: (@Composable (Modifier) -> Unit)?,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QueuePlaybackPill(
+                icon = BitChordIcons.QueueShuffle,
+                label = stringResource(Res.string.queue_shuffle),
+                state = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
+                active = shuffleEnabled,
+                haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                onClick = onToggleShuffle,
+                modifier = Modifier.weight(1f),
+                tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            )
+            QueuePlaybackPill(
+                icon = if (repeatMode == RepeatModes.ONE) BitChordIcons.QueueRepeatOne else BitChordIcons.QueueRepeat,
+                label = stringResource(Res.string.queue_repeat),
+                state = when (repeatMode) {
+                    RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                    RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                    else -> stringResource(Res.string.repeat_off)
+                },
+                active = repeatMode != RepeatModes.OFF,
+                haptic = when (repeatMode) {
+                    RepeatModes.OFF -> Haptic.ToggleOn
+                    RepeatModes.ONE -> Haptic.ToggleOff
+                    else -> Haptic.Select
+                },
+                onClick = onCycleRepeat,
+                modifier = Modifier.weight(1f),
+            )
+            QueuePlaybackPill(
+                icon = BitChordIcons.Infinity,
+                label = stringResource(Res.string.autoplay),
+                state = stringResource(if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off),
+                active = autoplayEnabled,
+                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                onClick = onToggleAutoplay,
+                modifier = Modifier.weight(1f),
+                tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+            )
+            autoMixControl?.invoke(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Uses the queue treatment without taking ownership of the platform setting. */
+@Composable
+fun QueueAutoMixPill(checked: Boolean, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier) {
+    QueuePlaybackPill(
+        icon = BitChordIcons.QueueAutoMix,
+        label = stringResource(Res.string.queue_automix),
+        state = stringResource(if (checked) Res.string.queue_automix_on else Res.string.queue_automix_off),
+        active = checked,
+        haptic = if (checked) Haptic.ToggleOff else Haptic.ToggleOn,
+        onClick = onToggle,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}
+
+@Composable
+private fun QueuePlaybackPill(
+    icon: ImageVector,
+    label: String,
+    state: String,
+    active: Boolean,
+    haptic: Haptic,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    tapWindowMs: Long = 0L,
+    enabled: Boolean = true,
+) {
+    val fill by animateColorAsState(Color.White.copy(alpha = if (active) 0.76f else 0.14f), label = "queuePillFill")
+    val ink by animateColorAsState(if (active) Color.Black.copy(alpha = 0.9f) else Color.White, label = "queuePillInk")
+    val haptics = rememberHaptics()
+    val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+            ) {
+                val now = uptimeMillis()
+                if (now - lastTap.longValue >= tapWindowMs) {
+                    lastTap.longValue = now
+                    haptics.play(haptic)
+                    onClick()
+                }
+            }
+            .semantics {
+                contentDescription = label
+                stateDescription = state
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth()
+                .height(36.dp)
+                .clip(CircleShape)
+                .background(fill)
+                .indication(interaction, ripple(bounded = false, color = ink)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/**
+ * Floating bottom row for portrait NowPlayingScreen in modern style:
+ * Shows the "Playing from [Origin]" thumbnail + title on the left,
+ * and clean bare action glyphs (Lyrics, Audio Output, Party, Queue with mode badges)
+ * on the right.
+ */
+@Composable
+internal fun PlayerBottomRow(
+    song: Song,
+    playedBy: String?,
+    lyricsOpen: Boolean,
+    queueOpen: Boolean,
+    repeatMode: Int,
+    shuffleEnabled: Boolean,
+    autoplayEnabled: Boolean,
+    queueRepeatBadgePresence: State<Float>,
+    queueAutoplayBadgePresence: State<Float>,
+    onToggleLyrics: () -> Unit,
+    onToggleQueue: () -> Unit,
+    onOpenListenTogetherMembers: () -> Unit,
+    onOpenPlaybackOrigin: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    val badge = rememberPartyBadge()
+    val output = rememberOutputGlyph(useAirPlay = true)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        onOpenPlaybackOrigin()
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val artUrl = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX)
+            AsyncImage(
+                model = artUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.12f)),
+            )
+
+            Spacer(Modifier.width(10.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = stringResource(Res.string.playing_from, "").trim().trimEnd(':'),
+                    style = TextStyle(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = Color.White.copy(alpha = 0.60f),
+                    ),
+                    maxLines = 1,
+                )
+                val originName = song.albumName?.takeIf { it.isNotBlank() }
+                    ?: song.playbackSource?.takeIf { it.isNotBlank() }
+                    ?: playbackOriginText(song, playedBy).takeIf { it.isNotBlank() }
+                    ?: song.title
+                Text(
+                    text = originName,
+                    style = TextStyle(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Spacer(Modifier.width(10.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BottomGlyph(
+                icon = BitChordIcons.LyricsQuote,
+                contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
+                onClick = onToggleLyrics,
+                highlighted = lyricsOpen,
+                vibrant = true,
+            )
+            Box(contentAlignment = Alignment.Center) {
+                BottomGlyph(
+                    icon = output.icon,
+                    contentDescription = if (badge.inParty) {
+                        stringResource(Res.string.listen_together_open_count, badge.members)
+                    } else {
+                        stringResource(Res.string.connect_title)
+                    },
+                    onClick = onOpenListenTogetherMembers,
+                    highlighted = badge.inParty,
+                    iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
+                    vibrant = true,
+                )
+                if (badge.inParty) {
+                    Text(
+                        text = badge.members.toString(),
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 4.dp, end = 2.dp),
+                    )
+                }
+            }
+            QueueGlyphWithBadges(
+                queueOpen = queueOpen,
+                repeatMode = repeatMode,
+                shuffleEnabled = shuffleEnabled,
+                autoplayEnabled = autoplayEnabled,
+                queueRepeatBadgePresence = queueRepeatBadgePresence,
+                queueAutoplayBadgePresence = queueAutoplayBadgePresence,
+                onToggleQueue = onToggleQueue,
+            )
+        }
+    }
 }

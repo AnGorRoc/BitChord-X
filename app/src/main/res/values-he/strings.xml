@@ -315,6 +315,8 @@
     <string name="couldnt_load_tracks">לא ניתן היה לטעון רצועות אלו</string>
     <string name="wifi_only_download_refusal">הורדות מוגבלות ל-Wi-Fi. כבה זאת בהגדרות כדי להשתמש בנתונים סלולריים.</string>
     <string name="pinned_playlist_limit">ניתן לנעוץ רק %1$d רשימות השמעה</string>
+    <string name="library_pinned_title">מוצמדים</string>
+    <string name="library_pinned_empty_hint">לחיצה ארוכה על אלבום או פלייליסט תצמיד אותו לכאן</string>
     <string name="downloaded_playlist">רשימת השמעה שהורדה</string>
     <string name="library_sign_in_description">היכנס לחשבון הגוגל שלך כדי לראות את השירים שאהבת, רשימות ההשמעה והיסטוריית ה-YouTube Music.</string>
     <string name="downloads_progress">הורדות · %1$d%%</string>
@@ -2150,4 +2152,8 @@
     <string name="direct_provider_arl_hint">הדבק אסימון ARL של Deezer</string>
     <string name="direct_provider_qobuz_token_hint">הדבק user_auth_token של Qobuz</string>
     <string name="direct_provider_tidal_token_hint">הדבק refresh_token של Tidal</string>
+    <string name="player_layout_style">סגנון הנגן</string>
+    <string name="player_layout_style_subtitle">בחר בין הפריסה החדשה עם מקור ההשמעה משמאל ומצבי השמעה בתור, לבין הפריסה המקורית</string>
+    <string name="player_layout_style_modern">חדש</string>
+    <string name="player_layout_style_original">מקורי</string>
 </resources>

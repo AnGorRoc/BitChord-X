@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">%1$s が好きなら</string>
     <string name="daily_reason_new_territory">新しい何か</string>
     <string name="daily_reason_around_the_world">今週あの場所で流れている曲</string>
+    <string name="queue_shuffle">シャッフル</string>
+    <string name="queue_repeat">リピート</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix オン</string>
+    <string name="queue_automix_off">AutoMix オフ</string>
+    <string name="connect_output">出力</string>
 </resources>

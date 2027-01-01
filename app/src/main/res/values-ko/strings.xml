@@ -492,6 +492,8 @@
     <string name="couldnt_load_tracks">음악을 불러올 수 없습니다</string>
     <string name="wifi_only_download_refusal">Wi-Fi에서만 다운로드하도록 제한되었습니다. 모바일 데이터를 사용하려면 제한 설정을 끄세요.</string>
     <string name="pinned_playlist_limit">재생목록은 %1$d개만 고정할 수 있습니다</string>
+    <string name="library_pinned_title">고정됨</string>
+    <string name="library_pinned_empty_hint">앨범이나 재생목록을 길게 눌러 여기에 고정하세요</string>
     <string name="downloaded_playlist">다운로드한 재생목록</string>
     <string name="library_sign_in_description">Google 계정에 로그인하여 좋아요 표시한 음악, 재생목록, YouTube Music 기록을 확인하세요.</string>
     <string name="downloads_progress">다운로드 · %1$d%%</string>
@@ -1979,4 +1981,8 @@
     <string name="direct_provider_arl_hint">Deezer ARL 토큰 붙여넣기</string>
     <string name="direct_provider_qobuz_token_hint">Qobuz user_auth_token 붙여넣기</string>
     <string name="direct_provider_tidal_token_hint">Tidal refresh_token 붙여넣기</string>
+    <string name="player_layout_style">플레이어 스타일</string>
+    <string name="player_layout_style_subtitle">왼쪽에 재생 출처, 대기열에 재생 모드가 있는 새 레이아웃 또는 기존 레이아웃 중 선택합니다</string>
+    <string name="player_layout_style_modern">새 스타일</string>
+    <string name="player_layout_style_original">기존</string>
 </resources>

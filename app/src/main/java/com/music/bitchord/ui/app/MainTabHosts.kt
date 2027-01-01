@@ -173,6 +173,7 @@ internal fun ExploreTabHost(
     onSongHoldPlaylist: (Song) -> Unit,
     onShelfLongPress: (ShelfItem) -> Unit,
     onPlayBroadcast: (Song) -> Unit,
+    onOpenSamples: (() -> Unit)? = null,
 ) {
     if (selectedMoodGenre != null) {
         val moodGenreShelves by viewModel.moodGenreShelves.collectAsStateWithLifecycle()
@@ -213,6 +214,11 @@ internal fun ExploreTabHost(
         val liveStation by viewModel.liveStation.collectAsStateWithLifecycle()
         val djSetsState by viewModel.djSets.collectAsStateWithLifecycle()
         val djSetCategory by viewModel.djSetCategory.collectAsStateWithLifecycle()
+        val exploreContext = androidx.compose.ui.platform.LocalContext.current
+        val samplePreviewArtworks by com.music.bitchord.ui.samples.SamplesPreloader.previewArtworks.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) {
+            com.music.bitchord.ui.samples.SamplesPreloader.prewarmOnExplore(exploreContext)
+        }
 
         ExploreScreen(
             state = exploreState,
@@ -228,6 +234,8 @@ internal fun ExploreTabHost(
             chartsRegion = chartsRegion,
             onRegionChange = viewModel::setChartsRegion,
             onRefreshCharts = viewModel::refreshCharts,
+            onOpenSamples = onOpenSamples,
+            samplePreviewArtworks = samplePreviewArtworks,
             onSongClick = { item, chart ->
                 onPlayFromShelf(
                     item,

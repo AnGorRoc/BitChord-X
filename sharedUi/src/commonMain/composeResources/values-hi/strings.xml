@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">अगर आपको %1$s पसंद है</string>
     <string name="daily_reason_new_territory">कुछ नया</string>
     <string name="daily_reason_around_the_world">इस हफ़्ते वहां बज रहा है</string>
+    <string name="queue_shuffle">शफ़ल</string>
+    <string name="queue_repeat">दोहराएँ</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix चालू</string>
+    <string name="queue_automix_off">AutoMix बंद</string>
+    <string name="connect_output">आउटपुट</string>
 </resources>

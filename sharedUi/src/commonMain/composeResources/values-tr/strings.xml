@@ -400,4 +400,10 @@
     <string name="daily_reason_fans_also">%1$s seviyorsan</string>
     <string name="daily_reason_new_territory">Yeni bir şey</string>
     <string name="daily_reason_around_the_world">Bu hafta orada çalanlar</string>
+    <string name="queue_shuffle">Karıştır</string>
+    <string name="queue_repeat">Tekrarla</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_on">AutoMix açık</string>
+    <string name="queue_automix_off">AutoMix kapalı</string>
+    <string name="connect_output">Çıkış</string>
 </resources>

@@ -372,6 +372,8 @@ internal fun InlineQueue(
     onRevealPlayer: () -> Unit = {},
     onHidePlayer: () -> Unit = {},
     modifier: Modifier = Modifier,
+    /** Optional playback mode pill row (Shuffle, Repeat, Autoplay, AutoMix) shown above the queue. */
+    playbackControls: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -512,6 +514,10 @@ internal fun InlineQueue(
     }
 
     Column(modifier.fillMaxWidth()) {
+        if (playbackControls != null) {
+            playbackControls()
+            Spacer(Modifier.height(6.dp))
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

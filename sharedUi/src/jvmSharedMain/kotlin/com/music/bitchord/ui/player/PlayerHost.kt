@@ -320,6 +320,8 @@ interface PlayerSettingsSource {
     val classicPlayerControls: StateFlow<Boolean>
     /** Shuffle and repeat sit either side of back and next, as Spotify lays them out. */
     val spotifyPlayerControls: StateFlow<Boolean> get() = neverSpotifyControls
+    /** Modern player layout with "Playing from" on the bottom left, bare action glyphs on the right, and mode pills in the queue. */
+    val modernPlayerStyle: StateFlow<Boolean> get() = defaultModernPlayerStyle
     val hideVolumeBar: StateFlow<Boolean>
     /** Hide the device status bar while the player is up. Always false where there is none. */
     val hideStatusBar: StateFlow<Boolean>
@@ -382,6 +384,8 @@ internal val PlayerSettings: PlayerSettingsSource
     get() = PlayerPlatform.host.settings
 
 private val neverSpotifyControls: StateFlow<Boolean> = MutableStateFlow(false)
+
+private val defaultModernPlayerStyle: StateFlow<Boolean> = MutableStateFlow(true)
 
 private val defaultAutoMixArtwork: StateFlow<AutoMixArtworkPreferences> = MutableStateFlow(AutoMixArtworkPreferences())
 
