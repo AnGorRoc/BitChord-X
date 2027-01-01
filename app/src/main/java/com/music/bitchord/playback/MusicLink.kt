@@ -113,7 +113,12 @@ object MusicLink {
     }
 
     private fun link(uri: Uri): LinkRequest? =
-        parse(uri) ?: if (ExternalLink.supports(uri)) LinkRequest.External(uri) else null
+        parse(uri)
+            ?: if (ExternalLink.supports(uri) || ExternalPlaylist.parseRef(uri.toString()) != null) {
+                LinkRequest.External(uri)
+            } else {
+                null
+            }
 
     /**
      * What a YouTube or YouTube Music URL points at, or null for one this app

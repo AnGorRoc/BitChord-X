@@ -256,6 +256,7 @@
                 <data android:host="music.apple.com" android:pathPattern=".*/artist/.*" />
                 <data android:host="itunes.apple.com" android:pathPattern=".*/album/.*" />
                 <data android:host="itunes.apple.com" android:pathPattern=".*/song/.*" />
+                <data android:host="itunes.apple.com" android:pathPattern=".*/playlist/.*" />
                 <data android:host="deezer.com" android:pathPattern=".*/track/.*" />
                 <data android:host="deezer.com" android:pathPattern=".*/album/.*" />
                 <data android:host="deezer.com" android:pathPattern=".*/playlist/.*" />
@@ -281,13 +282,14 @@
                 <data android:host="music.amazon.es" />
             </intent-filter>
 
-            <!-- Spotify Jam custom scheme: spotify:socialsession:<token> or spotify:jam:<token> -->
+            <!-- Spotify custom scheme: spotify:socialsession:<token>, spotify:jam:<token>, spotify:playlist:<id> -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="spotify" android:host="socialsession" />
                 <data android:scheme="spotify" android:host="jam" />
+                <data android:scheme="spotify" android:host="playlist" />
             </intent-filter>
 
             <!-- Public Listen Together invites. autoVerify makes a tap open

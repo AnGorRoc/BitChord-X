@@ -2383,6 +2383,10 @@ private fun BitChordApp(
                         outcome.song,
                         QueueSource(sharedLinkLabel, PlaybackSourceType.SHARED_LINK, outcome.song.videoId),
                     )
+                    is SharedLinkOutcome.Playlist -> {
+                        dismissPlayer()
+                        viewModel.openExternalPlaylist(outcome.playlist)
+                    }
                     is SharedLinkOutcome.Search -> {
                         dismissPlayer()
                         navigator.clear()
@@ -4379,7 +4383,8 @@ private fun BitChordApp(
                                 // Radio stations and Spotify's own pages are built
                                 // another way, and have nothing to read again.
                                 onRefresh = if (page.browseId.startsWith("radio:") ||
-                                    page.browseId.startsWith(com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX)
+                                    page.browseId.startsWith(com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX) ||
+                                    page.browseId.startsWith(com.music.bitchord.playback.EXTERNAL_PLAYLIST_PREFIX)
                                 ) {
                                     null
                                 } else {

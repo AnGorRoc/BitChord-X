@@ -114,6 +114,70 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         SpotifyLibrary.auth = SpotifyLibrary.Auth {
             SpotifyToken.accessToken()?.let { SpotifyLibrary.Tokens(it, SpotifyToken.clientToken()) }
         }
+        // External playlist link handlers that depend on Android-only catalog/session helpers.
+        com.music.bitchord.playback.ExternalPlaylist.appleFetcher = { storefront, id ->
+            runCatching {
+                val p = com.music.bitchord.data.apple.ApplePlaylistImporter.fetch(
+                    com.music.bitchord.data.apple.ApplePlaylistImporter.Ref(storefront, id),
+                )
+                com.music.bitchord.playback.ExternalPlaylistData(
+                    ref = com.music.bitchord.playback.ExternalPlaylistRef(
+                        provider = com.music.bitchord.playback.ExternalPlaylistProvider.APPLE_MUSIC,
+                        id = "$storefront/$id",
+                        url = "https://music.apple.com/$storefront/playlist/$id",
+                        storefront = storefront,
+                    ),
+                    title = p.title,
+                    creator = p.curator,
+                    coverUrl = p.coverUrl,
+                    tracks = p.tracks.map { t ->
+                        com.music.bitchord.playback.ExternalPlaylistTrack(
+                            id = t.id,
+                            title = t.title,
+                            artist = t.artist,
+                            album = t.album,
+                            durationMs = t.durationMs,
+                            imageUrl = t.imageUrl,
+                        )
+                    },
+                )
+            }.getOrNull()
+        }
+        com.music.bitchord.playback.ExternalPlaylist.spotifyFallbackFetcher = { playlistId ->
+            if (AppSettings.spotifySpdcToken.value.isNotBlank()) {
+                runCatching {
+                    val tracks = SpotifyLibrary.tracks(playlistId)
+                    val cover = runCatching { SpotifyLibrary.cover(playlistId) }.getOrNull()
+                    if (tracks.isEmpty()) {
+                        null
+                    } else {
+                        com.music.bitchord.playback.ExternalPlaylistData(
+                            ref = com.music.bitchord.playback.ExternalPlaylistRef(
+                                provider = com.music.bitchord.playback.ExternalPlaylistProvider.SPOTIFY,
+                                id = playlistId,
+                                url = "https://open.spotify.com/playlist/$playlistId",
+                            ),
+                            title = com.music.bitchord.data.spotify.SpotifyCache.getPlaylists()
+                                ?.firstOrNull { it.id == playlistId }?.name ?: "Spotify Playlist",
+                            creator = null,
+                            coverUrl = cover,
+                            tracks = tracks.map { t ->
+                                com.music.bitchord.playback.ExternalPlaylistTrack(
+                                    id = t.id,
+                                    title = t.title,
+                                    artist = t.artist,
+                                    album = t.album,
+                                    durationMs = t.durationMs,
+                                    imageUrl = t.imageUrl,
+                                )
+                            },
+                        )
+                    }
+                }.getOrNull()
+            } else {
+                null
+            }
+        }
         // The per-app language picker, which YouTube Music's `hl` follows.
         // Full tag (zh-Hant / zh-Hans preserved); Innertube maps to hl/gl.
         Innertube.appLanguage = { AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() }

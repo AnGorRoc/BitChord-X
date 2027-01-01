@@ -1512,7 +1512,12 @@ fun BitChordDesktopApp() {
     // than racing it; and a loading page restored by Back fetches again.
     LaunchedEffect(openedCollection?.browseId, openedCollection?.loading, collectionReloads) {
         val pending = openedCollection
-            ?.takeIf { it.loading && !it.browseId.startsWith(SPOTIFY_PAGE_PREFIX) && !it.browseId.startsWith("radio:") }
+            ?.takeIf {
+                it.loading &&
+                    !it.browseId.startsWith(SPOTIFY_PAGE_PREFIX) &&
+                    !it.browseId.startsWith(com.music.bitchord.playback.EXTERNAL_PLAYLIST_PREFIX) &&
+                    !it.browseId.startsWith("radio:")
+            }
             ?: return@LaunchedEffect
         collectionError = null
         DesktopSearchClient.browse(
@@ -3171,6 +3176,61 @@ fun BitChordDesktopApp() {
                         is SharedLinkOutcome.Play -> {
                             searchLoading = false
                             playSong(outcome.song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SHARED_LINK))
+                        }
+                        is SharedLinkOutcome.Playlist -> {
+                            searchLoading = false
+                            val playlist = outcome.playlist
+                            val browseId = playlist.ref.browseId
+                            val subtitle = listOfNotNull(
+                                playlist.creator?.takeIf { it.isNotBlank() },
+                                playlist.ref.provider.displayName,
+                            ).joinToString(" · ")
+                            val spotifyTracks = playlist.tracks.map { it.toSpotifyTrack() }
+                            val rows = playlist.tracks.map { track ->
+                                com.music.bitchord.data.MatchCache.get(
+                                    com.music.bitchord.data.MatchCache.key(track.title, track.artist),
+                                ) ?: track.asPendingSong()
+                            }.toMutableList()
+                            showCollection(
+                                DesktopCollection(
+                                    browseId = browseId,
+                                    title = playlist.title,
+                                    subtitle = subtitle,
+                                    thumbnailUrl = playlist.coverUrl,
+                                    type = BrowseType.PLAYLIST,
+                                    songs = rows.toList(),
+                                    loading = false,
+                                ),
+                            )
+                            val needsMatching = spotifyTracks.indices.filter { rows[it].isUnresolvedSpotify }
+                            if (needsMatching.isNotEmpty()) {
+                                scope.launch {
+                                    val matcher = com.music.bitchord.data.spotify.SpotifyTrackMatcher(
+                                        com.music.bitchord.data.spotify.SpotifyImporter::lookUp,
+                                    )
+                                    kotlinx.coroutines.coroutineScope {
+                                        needsMatching.forEach { index ->
+                                            launch {
+                                                if (openedCollection?.browseId != browseId) return@launch
+                                                val track = spotifyTracks[index]
+                                                val found = when (val m = matcher.match(track)) {
+                                                    is com.music.bitchord.data.spotify.TrackMatch.Found -> m.song
+                                                    else -> playlist.tracks[index].asPendingSong().copy(
+                                                        videoId = com.music.bitchord.data.model.SPOTIFY_MISSING_PREFIX + track.id,
+                                                    )
+                                                }
+                                                synchronized(rows) {
+                                                    if (index < rows.size) rows[index] = found
+                                                }
+                                                val current = openedCollection
+                                                if (current?.browseId == browseId) {
+                                                    openedCollection = current.copy(songs = synchronized(rows) { rows.toList() })
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                         is SharedLinkOutcome.Search -> {
                             query = outcome.query

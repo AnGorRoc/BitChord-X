@@ -155,11 +155,16 @@ object ExternalLink {
 
     /**
      * Spotify writes the artist first in the description ("Artist · Song ·
-     * 2020"), sometimes with the song again as the second part.
+     * 2020"), sometimes with the song again as the second part. For playlists
+     * the first part is often just "Playlist".
      */
     fun spotifyQuery(title: String, description: String): String {
         val artist = description.split('·', '•').map { it.trim() }
-            .firstOrNull { it.isNotEmpty() && !it.equals(title, ignoreCase = true) }
+            .firstOrNull {
+                it.isNotEmpty() &&
+                    !it.equals(title, ignoreCase = true) &&
+                    !it.equals("Playlist", ignoreCase = true)
+            }
             ?.takeIf { !it.matches(YEAR) }
         return listOfNotNull(title.takeIf { it.isNotBlank() }, artist).joinToString(" ")
     }

@@ -3156,6 +3156,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _results.value = UiState.Loading
         }
         linkResolveJob = viewModelScope.launch {
+            if (parsedLink is ParsedMusicLink.External &&
+                (com.music.bitchord.playback.ExternalPlaylist.parseRef(parsedLink.url) != null ||
+                    com.music.bitchord.playback.ExternalPlaylist.isShortLink(parsedLink.url))
+            ) {
+                val playlist = com.music.bitchord.playback.ExternalPlaylist.resolve(parsedLink.url)
+                if (_query.value != rawInput) return@launch
+                if (playlist != null && playlist.tracks.isNotEmpty()) {
+                    resolvingLinkQuery = null
+                    if (targetSource == SearchSource.ADDONS) {
+                        _addonResults.value = null
+                    } else {
+                        _results.value = null
+                    }
+                    openExternalPlaylist(playlist)
+                    return@launch
+                }
+            }
             val resolvedQuery = SearchLinkResolver.default.resolve(parsedLink)
             if (_query.value != rawInput) return@launch
             resolvingLinkQuery = null
@@ -4482,6 +4499,76 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Opens a playlist fetched from an external streaming service (Spotify,
+     * Apple Music, Deezer, Tidal, SoundCloud) as a live detail page and
+     * progressively matches its tracks to YouTube Music while the page is open.
+     */
+    fun openExternalPlaylist(playlist: com.music.bitchord.playback.ExternalPlaylistData) {
+        val browseId = playlist.ref.browseId
+        if (_detailStack.value.lastOrNull()?.browseId == browseId) return
+        val subtitle = listOfNotNull(
+            playlist.creator?.takeIf { it.isNotBlank() },
+            playlist.ref.provider.displayName,
+        ).joinToString(" · ")
+        val isSpotify = playlist.ref.provider == com.music.bitchord.playback.ExternalPlaylistProvider.SPOTIFY
+        val spotifyTracks = playlist.tracks.map { it.toSpotifyTrack() }
+        val currentList = playlist.tracks.map { track ->
+            val cached = (if (isSpotify) SpotifyCache.getMatch(track.id) else null)
+                ?: com.music.bitchord.data.MatchCache.get(
+                    com.music.bitchord.data.MatchCache.key(track.title, track.artist),
+                )
+            cached ?: track.asPendingSong()
+        }.toMutableList()
+
+        _detailStack.value += DetailPage(
+            browseId = browseId,
+            title = playlist.title,
+            subtitle = subtitle,
+            thumbnailUrl = playlist.coverUrl,
+            songs = UiState.Success(currentList.toList()),
+            type = BrowseType.PLAYLIST,
+        )
+
+        val needsMatching = spotifyTracks.indices.filter { currentList[it].isUnresolvedSpotify }
+        if (needsMatching.isEmpty()) return
+
+        viewModelScope.launch {
+            fun open() = _detailStack.value.any { it.browseId == browseId }
+            val matcher = SpotifyTrackMatcher(SpotifyImporter::lookUp, parallelism = APPLE_MATCH_PARALLELISM)
+            coroutineScope {
+                needsMatching.forEach { index ->
+                    launch {
+                        if (!open()) return@launch
+                        val track = spotifyTracks[index]
+                        val found = when (val outcome = matcher.match(track)) {
+                            is TrackMatch.Found -> outcome.song
+                            else -> track.asPendingSong().copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
+                        }
+                        if (isSpotify && !found.isUnresolvedSpotify) {
+                            SpotifyCache.putMatch(track.id, found)
+                        }
+                        synchronized(currentList) {
+                            if (index < currentList.size) {
+                                currentList[index] = found
+                            }
+                        }
+                        if (open()) {
+                            _detailStack.update { stack ->
+                                stack.map { page ->
+                                    val list = (page.songs as? UiState.Success<List<Song>>)?.data
+                                    if (page.browseId == browseId && list != null && index < list.size) {
+                                        page.copy(songs = UiState.Success(list.toMutableList().also { it[index] = found }))
+                                    } else page
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /** Apple Music / Spotify copies whose page is finding their songs right now. */
     private val appleMatching = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
@@ -4802,7 +4889,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     return@launch
                 }
-                if (browseId.startsWith(SPOTIFY_PAGE_PREFIX) || browseId.startsWith("radio:")) return@launch
+                if (browseId.startsWith(SPOTIFY_PAGE_PREFIX) ||
+                    browseId.startsWith(com.music.bitchord.playback.EXTERNAL_PLAYLIST_PREFIX) ||
+                    browseId.startsWith("radio:")
+                ) return@launch
                 val open = _detailStack.value.lastOrNull { it.browseId == browseId }
                 if (open?.type == BrowseType.ARTIST) {
                     YtMusicRepository.artistPage(browseId, forceRefresh = true)

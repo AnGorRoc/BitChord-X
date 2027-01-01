@@ -35,7 +35,9 @@ object MusicLinkParser {
      */
     fun parseUrl(rawUrl: String): ParsedMusicLink? {
         parseYouTube(rawUrl)?.let { return it }
-        if (ExternalLink.supports(rawUrl)) return ParsedMusicLink.External(rawUrl)
+        if (ExternalLink.supports(rawUrl) || ExternalPlaylist.parseRef(rawUrl) != null) {
+            return ParsedMusicLink.External(rawUrl)
+        }
         return null
     }
 
