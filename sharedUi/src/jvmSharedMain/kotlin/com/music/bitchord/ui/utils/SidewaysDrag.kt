@@ -14,7 +14,14 @@ import kotlin.math.sign
  * How much more sideways than vertical a drag has to be, at the moment it
  * crosses the touch slop, to be taken as a sideways swipe.
  */
-private const val SIDEWAYS_DOMINANCE = 1.5f
+private const val SIDEWAYS_DOMINANCE = 2.0f
+
+/**
+ * Extra horizontal travel beyond the platform touch slop before a row claims
+ * the gesture as a sideways swipe, giving natural curved thumb scrolls time to
+ * register as vertical first.
+ */
+private const val HORIZONTAL_SLOP_FACTOR = 1.5f
 
 /**
  * [androidx.compose.foundation.gestures.detectHorizontalDragGestures], except
@@ -30,8 +37,8 @@ private const val SIDEWAYS_DOMINANCE = 1.5f
  * scroll that began like that went sideways instead: the row slid a few pixels
  * and back, or the tab changed, and the list never moved. A row also sees each
  * move before the list it sits in, so it wins every tie. Here the drag is judged
- * on both axes once either crosses the slop, and anything that isn't mostly
- * sideways is left alone.
+ * on both axes, yields immediately once vertical slop is crossed unless clearly
+ * sideways, and ignores presses already consumed by a parent catching a fling.
  */
 suspend fun PointerInputScope.detectSidewaysDragGestures(
     /** Where a press may begin a swipe; one that begins elsewhere is left to whatever is there. */
@@ -45,18 +52,22 @@ suspend fun PointerInputScope.detectSidewaysDragGestures(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        if (!startsHere(down.position)) return@awaitEachGesture
-        val slop = viewConfiguration.touchSlop
+        if (down.isConsumed || !startsHere(down.position)) return@awaitEachGesture
+        val verticalSlop = viewConfiguration.touchSlop
+        val horizontalSlop = verticalSlop * HORIZONTAL_SLOP_FACTOR
         var total = Offset.Zero
         var start: PointerInputChange
         while (true) {
-            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            val event = awaitPointerEvent()
+            if (event.changes.size > 1) return@awaitEachGesture
+            val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
             // Lifted, or taken by something else: a list, a handle, a long press.
             if (!change.pressed || change.isConsumed) return@awaitEachGesture
             total += change.positionChange()
             val x = abs(total.x)
             val y = abs(total.y)
-            if (x < slop && y < slop) continue
+            if (y >= verticalSlop && x < y * dominance) return@awaitEachGesture
+            if (x < horizontalSlop) continue
             if (x < y * dominance) return@awaitEachGesture
             start = change
             break
@@ -64,7 +75,7 @@ suspend fun PointerInputScope.detectSidewaysDragGestures(
         start.consume()
         onDragStart(start.position)
         // What lies past the slop, as the stock detector hands it over.
-        onHorizontalDrag(start, total.x - slop * sign(total.x))
+        onHorizontalDrag(start, total.x - horizontalSlop * sign(total.x))
         val ended = horizontalDrag(start.id) { change ->
             onHorizontalDrag(change, change.positionChange().x)
         }

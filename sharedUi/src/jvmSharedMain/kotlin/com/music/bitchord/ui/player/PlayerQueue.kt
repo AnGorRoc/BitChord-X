@@ -409,6 +409,7 @@ internal fun InlineQueue(
         if (selectionState.active) drag.held?.let { drag.end(it.key) }
     }
     val swipesEnabled = !controlsLocked && !selectionState.active && gesturesEnabled && drag.held == null
+    val canStartSwipe = remember(listState) { { !listState.isScrollInProgress } }
     fun addAll(rows: List<QueueTrack>) {
         if (!selectionState.active && rows.isNotEmpty()) onAddAllToPlaylist?.invoke(rows.map { it.song })
     }
@@ -590,6 +591,7 @@ internal fun InlineQueue(
                             locked = controlsLocked,
                             selection = selectionState,
                             swipesEnabled = swipesEnabled,
+                            canStartSwipe = canStartSwipe,
                             reduceAnimation = reduceAnimation,
                             canCommitSwipe = canCommitSwipe,
                             commitSwipe = commitSwipe,
@@ -619,7 +621,7 @@ internal fun InlineQueue(
                 }
                 if (tracks.user.isNotEmpty()) {
                     queueSection(tracks.user, QueueSection.USER, drag, controlsLocked, jumpTo, onSongMenu,
-                        swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
+                        swipesEnabled, canStartSwipe, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
                 }
                 queueHeadingItem(
                     "header-context", tracks.context.isNotEmpty(), reduceAnimation,
@@ -638,7 +640,7 @@ internal fun InlineQueue(
                 }
                 if (tracks.context.isNotEmpty()) {
                     queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, jumpTo, onSongMenu,
-                        swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
+                        swipesEnabled, canStartSwipe, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
                 }
                 queueHeadingItem(
                     "autoplay-heading", autoplayEnabled || tracks.autoplay.isNotEmpty(), reduceAnimation,
@@ -652,7 +654,7 @@ internal fun InlineQueue(
                 }
                 if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, jumpTo, onSongMenu,
-                        swipesEnabled, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
+                        swipesEnabled, canStartSwipe, reduceAnimation, canCommitSwipe, commitSwipe, selectionState)
                 }
             }
             // The held row, drawn over the list where the finger is. Positioned
@@ -706,6 +708,7 @@ private fun LazyListScope.queueSection(
     onJumpTo: (Int) -> Unit,
     onSongMenu: (Int, Song) -> Unit,
     swipesEnabled: Boolean,
+    canStartSwipe: () -> Boolean,
     reduceAnimation: Boolean,
     canCommitSwipe: (QueueTrack, QueueSwipeAction) -> Boolean,
     commitSwipe: suspend (QueueTrack, QueueSwipeAction) -> Boolean,
@@ -729,6 +732,7 @@ private fun LazyListScope.queueSection(
             onDrag = drag::drag,
             onDragEnd = { drag.end(track.key) },
             swipesEnabled = swipesEnabled && !held,
+            canStartSwipe = canStartSwipe,
             reduceAnimation = reduceAnimation,
             canCommitSwipe = canCommitSwipe,
             commitSwipe = commitSwipe,
@@ -745,6 +749,7 @@ private fun SwipeableQueueRow(
     onLongPress: () -> Unit,
     locked: Boolean,
     swipesEnabled: Boolean,
+    canStartSwipe: () -> Boolean,
     reduceAnimation: Boolean,
     canCommitSwipe: (QueueTrack, QueueSwipeAction) -> Boolean,
     commitSwipe: suspend (QueueTrack, QueueSwipeAction) -> Boolean,
@@ -772,6 +777,7 @@ private fun SwipeableQueueRow(
         canCommit = canCommitSwipe,
         onCommit = commitSwipe,
         modifier = modifier,
+        canStartSwipe = canStartSwipe,
     ) { interactive ->
         // The handle survives ordinary recomposition; swipe visibility also
         // gates its detector. Its callbacks read live gates, not captured ones.

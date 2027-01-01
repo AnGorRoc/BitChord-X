@@ -76,6 +76,7 @@ internal fun QueueSwipeRow(
     canCommit: (QueueTrack, QueueSwipeAction) -> Boolean,
     onCommit: suspend (QueueTrack, QueueSwipeAction) -> Boolean,
     modifier: Modifier = Modifier,
+    canStartSwipe: () -> Boolean = { true },
     content: @Composable (interactive: Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -97,6 +98,7 @@ internal fun QueueSwipeRow(
     val currentReducedMotion by rememberUpdatedState(reduceAnimation)
     val currentCanCommit by rememberUpdatedState(canCommit)
     val currentCommit by rememberUpdatedState(onCommit)
+    val currentCanStartSwipe by rememberUpdatedState(canStartSwipe)
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     // The swipes, offered to TalkBack and Switch Access as actions: with the
     // row's remove button gone, a swipe was the only way to take a song out.
@@ -253,6 +255,7 @@ internal fun QueueSwipeRow(
                 // drag, vertical list scrolling and long-press consumption — and
                 // to any drag that isn't clearly sideways; see [detectSidewaysDragGestures].
                 detectSidewaysDragGestures(
+                    startsHere = { currentCanStartSwipe() },
                     onDragStart = {
                         ++releaseId
                         releaseJob?.cancel()
