@@ -37,8 +37,8 @@ private const val HORIZONTAL_SLOP_FACTOR = 1.5f
  * scroll that began like that went sideways instead: the row slid a few pixels
  * and back, or the tab changed, and the list never moved. A row also sees each
  * move before the list it sits in, so it wins every tie. Here the drag is judged
- * on both axes, yields immediately once vertical slop is crossed unless clearly
- * sideways, and ignores presses already consumed by a parent catching a fling.
+ * on both axes and yields immediately once vertical slop is crossed unless clearly
+ * sideways.
  */
 suspend fun PointerInputScope.detectSidewaysDragGestures(
     /** Where a press may begin a swipe; one that begins elsewhere is left to whatever is there. */
@@ -52,7 +52,7 @@ suspend fun PointerInputScope.detectSidewaysDragGestures(
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        if (down.isConsumed || !startsHere(down.position)) return@awaitEachGesture
+        if (!startsHere(down.position)) return@awaitEachGesture
         val verticalSlop = viewConfiguration.touchSlop
         val horizontalSlop = verticalSlop * HORIZONTAL_SLOP_FACTOR
         var total = Offset.Zero
