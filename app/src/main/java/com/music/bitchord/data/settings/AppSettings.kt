@@ -155,6 +155,30 @@ enum class ThemeMode(val label: String) {
 enum class AppFont { DEFAULT, LEGACY }
 
 /**
+ * Simplified 4-state projection over the legacy canvas booleans
+ * ([AppSettings.animatedCanvas], [AppSettings.disableSpotifyCanvas],
+ * [AppSettings.prioritizeSpotifyCanvas]). Reads and writes the original keys
+ * directly so upgrades from older versions and backups remain 100% seamless.
+ */
+enum class CanvasStyleMode {
+    OFF,
+    APPLE_ONLY,
+    APPLE_FIRST,
+    SPOTIFY_FIRST,
+}
+
+/**
+ * Simplified 3-state projection over [AppSettings.liquidGlass] and
+ * [AppSettings.glassPerformance]. Preserves the original preference keys for
+ * clean upgrades and backup compatibility.
+ */
+enum class BarGlassStyle {
+    CLASSIC,
+    FROSTED,
+    LIQUID,
+}
+
+/**
  * Which of the equaliser's two tabs is driving the sound.
  *
  * One at a time rather than both at once: they are two ways of describing the
@@ -583,6 +607,31 @@ object AppSettings {
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
+
+    /**
+     * Stand the full-screen lock screen player over the keyguard when the
+     * screen goes off while music plays. Off until asked for: it needs the
+     * "display over other apps" access to start from the background.
+     */
+    val lockScreenPlayer = MutableStateFlow(false)
+
+    /** Bring the lock screen player up for a paused track too, not only one that is playing. */
+    val lockScreenWhenPaused = MutableStateFlow(false)
+
+    /** The lock screen player's clock: one compact line, or the large stacked clock. */
+    val lockScreenLargeClock = MutableStateFlow(true)
+
+    /** Play a track's Canvas or motion cover on the lock screen when it has one. */
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+
+    /** Crop a still cover to a tall 3:4 on the lock screen rather than showing it square. */
+    val lockScreenTallArtwork = MutableStateFlow(true)
+
+    /** The flashlight and BitChord buttons under the lock screen player's card. */
+    val lockScreenQuickActions = MutableStateFlow(true)
+
+    /** Keep the screen on for as long as the lock screen player shows. */
+    val lockScreenKeepAwake = MutableStateFlow(false)
 
     /** Label each tab of the bottom navigation bar under its icon. Off leaves icons only. */
     val showNavLabels = MutableStateFlow(true)
@@ -1409,6 +1458,13 @@ object AppSettings {
         deviceVisible.value = prefs.getBoolean(KEY_DEVICE_VISIBLE, true)
         deviceAcceptsControl.value = prefs.getBoolean(KEY_DEVICE_ACCEPTS_CONTROL, true)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         showNavLabels.value = prefs.getBoolean(KEY_NAV_LABELS, true)
         collapseBarsOnScroll.value = prefs.getBoolean(KEY_COLLAPSE_BARS_ON_SCROLL, true)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
@@ -2095,6 +2151,41 @@ object AppSettings {
         editor.apply()
     }
 
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
+    }
+
     fun setOnboardingComplete() {
         onboardingComplete.value = true
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, true).apply()
@@ -2334,6 +2425,29 @@ object AppSettings {
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+    }
+
+    fun resolveBarGlassStyle(
+        liquidGlass: Boolean = this.liquidGlass.value,
+        glassPerformance: Boolean = this.glassPerformance.value,
+    ): BarGlassStyle = when {
+        !liquidGlass -> BarGlassStyle.CLASSIC
+        glassPerformance -> BarGlassStyle.FROSTED
+        else -> BarGlassStyle.LIQUID
+    }
+
+    fun setBarGlassStyle(style: BarGlassStyle) {
+        when (style) {
+            BarGlassStyle.CLASSIC -> setLiquidGlass(false)
+            BarGlassStyle.FROSTED -> {
+                setLiquidGlass(true)
+                setGlassPerformance(true)
+            }
+            BarGlassStyle.LIQUID -> {
+                setLiquidGlass(true)
+                setGlassPerformance(false)
+            }
+        }
     }
 
     fun setProgressiveBlur(value: Boolean) {
@@ -2585,6 +2699,40 @@ object AppSettings {
     fun setAnimatedCanvas(value: Boolean) {
         animatedCanvas.value = value
         prefs.edit().putBoolean(KEY_ANIMATED_CANVAS, value).apply()
+    }
+
+    fun resolveCanvasStyleMode(
+        animatedCanvas: Boolean = this.animatedCanvas.value,
+        disableSpotifyCanvas: Boolean = this.disableSpotifyCanvas.value,
+        prioritizeSpotifyCanvas: Boolean = this.prioritizeSpotifyCanvas.value,
+    ): CanvasStyleMode = when {
+        !animatedCanvas -> CanvasStyleMode.OFF
+        disableSpotifyCanvas -> CanvasStyleMode.APPLE_ONLY
+        prioritizeSpotifyCanvas -> CanvasStyleMode.SPOTIFY_FIRST
+        else -> CanvasStyleMode.APPLE_FIRST
+    }
+
+    fun setCanvasStyleMode(mode: CanvasStyleMode) {
+        when (mode) {
+            CanvasStyleMode.OFF -> {
+                setAnimatedCanvas(false)
+            }
+            CanvasStyleMode.APPLE_ONLY -> {
+                setAnimatedCanvas(true)
+                setDisableSpotifyCanvas(true)
+                setPrioritizeSpotifyCanvas(false)
+            }
+            CanvasStyleMode.APPLE_FIRST -> {
+                setAnimatedCanvas(true)
+                setDisableSpotifyCanvas(false)
+                setPrioritizeSpotifyCanvas(false)
+            }
+            CanvasStyleMode.SPOTIFY_FIRST -> {
+                setAnimatedCanvas(true)
+                setDisableSpotifyCanvas(false)
+                setPrioritizeSpotifyCanvas(true)
+            }
+        }
     }
 
     fun setCanvasOverCellular(value: Boolean) {
@@ -3414,6 +3562,13 @@ object AppSettings {
     private const val KEY_LOSSLESS_DOWNGRADE = "lossless_downgrade"
     private const val KEY_LOSSLESS_FROM_START = "lossless_from_start"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_NAV_LABELS = "show_nav_labels"
     private const val KEY_COLLAPSE_BARS_ON_SCROLL = "collapse_bars_on_scroll"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"

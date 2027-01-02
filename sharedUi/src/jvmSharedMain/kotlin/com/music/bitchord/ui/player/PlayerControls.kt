@@ -525,7 +525,9 @@ internal fun SleeveNerdStats(
                 blurRadius = 4f,
             ),
         )
-        nerdStats?.describe()?.let { stats ->
+        val statsText = nerdStats?.describe()
+            ?: if (song.videoId == "preview_bitchord_1") "FLAC · 24-bit / 96 kHz · 2840 kbps" else null
+        statsText?.let { stats ->
             Text(
                 text = stats,
                 style = nerdStyle,
@@ -640,7 +642,8 @@ internal fun TransportRow(
         active = animationsActive && !isLoading,
         reduceMotion = reduceAnimation,
     )
-    fun cueFor(button: Int) = if (demoCue >= 0 && demoCue % 3 == button) demoCue else -1
+    val effectiveDemoCue = if (demoCue >= 0) demoCue else LocalPlayerControlsDemoCue.current
+    fun cueFor(button: Int) = if (effectiveDemoCue >= 0 && effectiveDemoCue % 3 == button) effectiveDemoCue else -1
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Laid out as SpaceAround always was — the outer margins half a gap,
         // the glyphs where they have always been — but each button's cell takes
@@ -1080,7 +1083,7 @@ internal fun CircleGlyph(
  * glyphs like fast-forward and the queue list.
  */
 @Composable
-private fun TransportGlyph(
+internal fun TransportGlyph(
     icon: DrawableResource,
     contentDescription: String,
     size: androidx.compose.ui.unit.Dp,
@@ -1270,14 +1273,14 @@ private const val BREATH_SCALE_DROP = 0.1f
 private const val BREATH_ALPHA_DROP = 0.5f
 
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
-private val PLAYER_SKIP_ICON_SIZE = 53.dp
+internal val PLAYER_SKIP_ICON_SIZE = 53.dp
 private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
 
 /**
  * The skip glyphs are drawn a little flatter than they are wide, so the pair
  * reads lower and longer next to the play button without losing any width.
  */
-private const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
+internal const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
 
 private val BOTTOM_ACTION_SIZE = 44.dp
 
@@ -1399,19 +1402,21 @@ private fun OutputPartyPill(
     // that is the reason to open it.
     val devices by PlayerPlatform.host.devices.collectAsStateWithLifecycle()
     val shown = settingShown || devices.others.any { it.connected }
-    val output = rememberOutputGlyph(useAirPlay = bare)
+    val openConnect = shown || badge.inParty
+    val output = rememberOutputGlyph(useAirPlay = bare && openConnect)
     if (bare) {
-        // In modern style, a single output glyph opens Connect (which provides an Output button inside).
+        // In modern style, a single output glyph opens Connect when enabled,
+        // or falls back to the direct Audio Output icon and sheet when disabled.
         Box(contentAlignment = Alignment.Center) {
             BottomGlyph(
                 icon = output.icon,
                 iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
-                contentDescription = if (badge.inParty) {
-                    stringResource(Res.string.listen_together_open_count, badge.members)
-                } else {
-                    stringResource(Res.string.connect_title)
+                contentDescription = when {
+                    badge.inParty -> stringResource(Res.string.listen_together_open_count, badge.members)
+                    openConnect -> stringResource(Res.string.connect_title)
+                    else -> stringResource(Res.string.audio_output)
                 },
-                onClick = onOpenMembers,
+                onClick = if (openConnect) onOpenMembers else onOutput,
                 highlighted = badge.inParty,
                 vibrant = true,
             )
@@ -1775,7 +1780,7 @@ private fun rememberPartyBadge(): PartyBadge {
 }
 
 @Composable
-private fun BottomGlyph(
+internal fun BottomGlyph(
     icon: ImageVector?,
     contentDescription: String,
     onClick: () -> Unit,
@@ -3015,13 +3020,18 @@ internal fun PlayerBottomRow(
     queueAutoplayBadgePresence: State<Float>,
     onToggleLyrics: () -> Unit,
     onToggleQueue: () -> Unit,
+    onOpenOutput: () -> Unit,
     onOpenListenTogetherMembers: () -> Unit,
     onOpenPlaybackOrigin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
     val badge = rememberPartyBadge()
-    val output = rememberOutputGlyph(useAirPlay = true)
+    val hideSongStatus by PlayerSettings.hideSongStatus.collectAsStateWithLifecycle()
+    val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
+    val devices by PlayerPlatform.host.devices.collectAsStateWithLifecycle()
+    val openConnect = showPartyButton || badge.inParty || devices.others.any { it.connected }
+    val output = rememberOutputGlyph(useAirPlay = openConnect)
 
     Row(
         modifier = modifier
@@ -3029,20 +3039,23 @@ internal fun PlayerBottomRow(
             .height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        haptics.play(Haptic.Select)
-                        onOpenPlaybackOrigin()
-                    },
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (hideSongStatus) {
+            Spacer(Modifier.weight(1f))
+        } else {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            haptics.play(Haptic.Select)
+                            onOpenPlaybackOrigin()
+                        },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             val artUrl = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX)
             AsyncImage(
                 model = artUrl,
@@ -3085,6 +3098,7 @@ internal fun PlayerBottomRow(
                 )
             }
         }
+        }
 
         Spacer(Modifier.width(10.dp))
 
@@ -3102,12 +3116,12 @@ internal fun PlayerBottomRow(
             Box(contentAlignment = Alignment.Center) {
                 BottomGlyph(
                     icon = output.icon,
-                    contentDescription = if (badge.inParty) {
-                        stringResource(Res.string.listen_together_open_count, badge.members)
-                    } else {
-                        stringResource(Res.string.connect_title)
+                    contentDescription = when {
+                        badge.inParty -> stringResource(Res.string.listen_together_open_count, badge.members)
+                        openConnect -> stringResource(Res.string.connect_title)
+                        else -> stringResource(Res.string.audio_output)
                     },
-                    onClick = onOpenListenTogetherMembers,
+                    onClick = if (openConnect) onOpenListenTogetherMembers else onOpenOutput,
                     highlighted = badge.inParty,
                     iconSize = output.size * (BOTTOM_ICON_SIZE / PILL_OUTPUT_SIZE),
                     vibrant = true,
@@ -3136,3 +3150,6 @@ internal fun PlayerBottomRow(
         }
     }
 }
+
+/** Optional live demo cue for Personalization preview animations on the real transport controls. */
+val LocalPlayerControlsDemoCue = androidx.compose.runtime.compositionLocalOf { -1 }

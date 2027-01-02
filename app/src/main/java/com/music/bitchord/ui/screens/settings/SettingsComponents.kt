@@ -1128,6 +1128,7 @@ enum class SettingsCategory(@param:StringRes val title: Int, val cluster: Settin
     OUTPUT(R.string.settings_output_dac, SettingsCluster.LISTENING),
     APPEARANCE(R.string.appearance, SettingsCluster.LOOK),
     PLAYER(R.string.settings_player, SettingsCluster.LOOK),
+    LOCK_SCREEN(R.string.lock_screen, SettingsCluster.LOOK),
     LYRICS(R.string.settings_lyrics, SettingsCluster.LOOK),
     EFFECTS_PERFORMANCE(R.string.settings_effects_performance, SettingsCluster.LOOK),
     CONTENT_PREFERENCES(R.string.content_preferences, SettingsCluster.LIBRARY),
@@ -1148,6 +1149,7 @@ enum class SettingsCategory(@param:StringRes val title: Int, val cluster: Settin
             APPEARANCE -> SfIcons.Appearance
             EFFECTS_PERFORMANCE -> SfIcons.Performance
             PLAYER -> SfIcons.PlayCircle
+            LOCK_SCREEN -> SfIcons.Lock
             LYRICS -> SfIcons.Notes
             PLAYBACK -> SfIcons.PlaylistPlay
             SOUND -> SfIcons.Tune
@@ -1175,6 +1177,7 @@ enum class SettingsCategory(@param:StringRes val title: Int, val cluster: Settin
             OUTPUT -> listOf(R.string.bit_perfect_output, R.string.prefer_usb_dac, R.string.output_precision)
             APPEARANCE -> listOf(R.string.theme, R.string.font, R.string.app_icon)
             PLAYER -> listOf(R.string.player_theme, R.string.animated_cover_art, R.string.artist_signatures)
+            LOCK_SCREEN -> listOf(R.string.lock_screen_player, R.string.lock_screen_clock, R.string.lock_screen_animated_artwork)
             LYRICS -> listOf(R.string.synced_lyrics, R.string.lyrics_sources, R.string.translation_language)
             EFFECTS_PERFORMANCE -> listOf(R.string.liquid_glass, R.string.reduce_animation, R.string.high_performance_mode)
             CONTENT_PREFERENCES -> listOf(R.string.prefer_music_only, R.string.hide_recents, R.string.hide_top_picks)

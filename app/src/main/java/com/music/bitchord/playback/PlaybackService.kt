@@ -1519,6 +1519,18 @@ class PlaybackService : MediaLibraryService() {
         super.onCreate()
         DeviceLink.setServiceRunning(true)
         registerRenditionSwapHarness()
+        // The lock screen player: up over the keyguard when the screen goes off
+        // mid-song, gone again once the phone unlocks. See LockScreenController.
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            screenStateReceiver,
+            android.content.IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
 
         if (com.music.bitchord.data.innertube.Innertube.cookie == null) {
             com.music.bitchord.data.innertube.Innertube.cookie = com.music.bitchord.auth.AuthStore(this).cookie
@@ -10715,7 +10727,24 @@ class PlaybackService : MediaLibraryService() {
         trackAnalyzer.clearMemory()
     }
 
+    /** Screen off, on and unlocked, for the lock screen player. */
+    private val screenStateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // Buffering counts as playing: the listener asked for sound. A
+            // paused track counts too, if the listener asked for that.
+            val playing = player?.let {
+                it.mediaItemCount > 0 && (it.playWhenReady || AppSettings.lockScreenWhenPaused.value)
+            } == true
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOff(context, playing)
+                Intent.ACTION_SCREEN_ON -> com.music.bitchord.ui.lockscreen.LockScreenController.onScreenOn(context, playing)
+                Intent.ACTION_USER_PRESENT -> com.music.bitchord.ui.lockscreen.LockScreenController.onUserPresent()
+            }
+        }
+    }
+
     override fun onDestroy() {
+        runCatching { unregisterReceiver(screenStateReceiver) }
         renditionSwapHarness?.let { runCatching { unregisterReceiver(it) } }
         renditionSwapHarness = null
         com.music.bitchord.data.presence.AndroidPresence.setPlaying(false)

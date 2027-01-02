@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,11 +22,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.music.bitchord.ui.easteregg.ViceEasterEgg
+import com.music.bitchord.ui.lockscreen.LockScreenAccess
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +38,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.lyrics.translationLanguageName
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.BarGlassStyle
+import com.music.bitchord.data.settings.CanvasStyleMode
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.IosSwitch
@@ -163,8 +168,8 @@ internal fun SettingsAppearanceSection(
     val tintWithPlaying by AppSettings.tintWithNowPlaying.collectAsStateWithLifecycle()
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     val fullBleedDetailArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
-    val viceUnlocked by AppSettings.viceUnlocked.collectAsStateWithLifecycle()
-    val viceTheme by AppSettings.viceTheme.collectAsStateWithLifecycle()
+    val activePalette = com.music.bitchord.ui.theme.LocalActiveColorTheme.current.palette
+    val themeHasGradient = activePalette.gradient != null
 
     SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
         val themeTitle = stringResource(R.string.theme)
@@ -187,38 +192,24 @@ internal fun SettingsAppearanceSection(
                 modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
             )
         }
-        // The easter egg: only here once it has been found on Home's logo.
-        // One switch for both halves of it, the colours and the icon.
-        val context = LocalContext.current
-        val viceTitle = stringResource(R.string.app_icon_vice)
-        val setVice: (Boolean) -> Unit = { on ->
-            if (on) ViceEasterEgg.turnOn(context) else ViceEasterEgg.turnOff(context)
-        }
-        row(
-            viceTitle, "vice", "neon", "theme", "colour", "color", "icon",
-            visible = viceUnlocked,
-        ) {
-            SettingsRow(
-                icon = SfIcons.AutoAwesome,
-                title = viceTitle,
-                subtitle = stringResource(R.string.vice_switch_subtitle),
-                trailing = { IosSwitch(checked = viceTheme, onCheckedChange = setVice) },
-                onClick = { setVice(!viceTheme) },
-            )
-        }
         val tintWithPlayingTitle = stringResource(R.string.tint_with_now_playing)
         row(tintWithPlayingTitle, "colour", "color", "tint", "artwork", "background", "now playing") {
             SettingsRow(
                 icon = SfIcons.Appearance,
                 title = tintWithPlayingTitle,
-                subtitle = stringResource(R.string.tint_with_now_playing_subtitle),
+                subtitle = stringResource(
+                    if (themeHasGradient) R.string.tint_overridden_by_gradient
+                    else R.string.tint_with_now_playing_subtitle,
+                ),
+                enabled = !themeHasGradient,
                 trailing = {
                     IosSwitch(
-                        checked = tintWithPlaying,
+                        checked = tintWithPlaying && !themeHasGradient,
                         onCheckedChange = AppSettings::setTintWithNowPlaying,
+                        enabled = !themeHasGradient,
                     )
                 },
-                onClick = { AppSettings.setTintWithNowPlaying(!tintWithPlaying) },
+                onClick = { if (!themeHasGradient) AppSettings.setTintWithNowPlaying(!tintWithPlaying) },
             )
         }
         val fontTitle = stringResource(R.string.font)
@@ -324,13 +315,13 @@ internal fun SettingsEffectsSection(search: SettingsSearch) {
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     // Reduce dynamic blur swaps every glass surface for a solid fill, so while
-    // it is on Liquid Glass and its two options change nothing: say so, rather
-    // than leave three switches that look live and do nothing.
+    // it is on Liquid Glass and its options change nothing: say so.
     val glassAvailable = liquidGlassSupported && !reduceDynamicBlur
+    val barGlassStyle = AppSettings.resolveBarGlassStyle(liquidGlass, glassPerformance)
 
     SearchableSettingsGroup(search, header = stringResource(R.string.settings_effects_performance)) {
-        val liquidGlassTitle = stringResource(R.string.liquid_glass)
-        row(liquidGlassTitle, "glass", "blur") {
+        val liquidGlassTitle = stringResource(R.string.bar_glass_style)
+        row(liquidGlassTitle, "glass", "liquid glass", "blur", "performance", "refraction", "frosted") {
             SettingsRow(
                 icon = SfIcons.AutoAwesome,
                 title = liquidGlassTitle,
@@ -342,33 +333,25 @@ internal fun SettingsEffectsSection(search: SettingsSearch) {
                     },
                 ),
                 enabled = glassAvailable,
-                trailing = {
-                    IosSwitch(
-                        checked = liquidGlass && glassAvailable,
-                        onCheckedChange = AppSettings::setLiquidGlass,
-                        enabled = glassAvailable,
-                    )
-                },
-                onClick = { if (glassAvailable) AppSettings.setLiquidGlass(!liquidGlass) },
             )
-        }
-        val glassPerformanceTitle = stringResource(R.string.glass_performance)
-        row(
-            glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag",
-            divided = false,
-            visible = liquidGlass && glassAvailable,
-        ) {
-            SettingsSubRow(
-                title = glassPerformanceTitle,
-                checked = glassPerformance,
-                onCheckedChange = AppSettings::setGlassPerformance,
-            )
+            if (glassAvailable) {
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.bar_glass_classic),
+                        stringResource(R.string.bar_glass_frosted),
+                        stringResource(R.string.liquid_glass),
+                    ),
+                    selectedIndex = BarGlassStyle.entries.indexOf(barGlassStyle),
+                    onSelect = { AppSettings.setBarGlassStyle(BarGlassStyle.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
         }
         val progressiveBlurTitle = stringResource(R.string.progressive_blur)
         row(
             progressiveBlurTitle, "blur", "status bar", "top",
             divided = false,
-            visible = liquidGlass && glassAvailable,
+            visible = barGlassStyle != BarGlassStyle.CLASSIC && glassAvailable,
         ) {
             SettingsSubRow(
                 title = progressiveBlurTitle,
@@ -435,7 +418,17 @@ internal fun SettingsPlayerSection(
     val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
+    val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
+    val prioritizeSpotifyCanvas by AppSettings.prioritizeSpotifyCanvas.collectAsStateWithLifecycle()
+    val spotifyCanvasAutoHide by AppSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
+    val canvasStyleMode = AppSettings.resolveCanvasStyleMode(
+        animatedCanvas = animatedCanvas,
+        disableSpotifyCanvas = disableSpotifyCanvas,
+        prioritizeSpotifyCanvas = prioritizeSpotifyCanvas,
+    )
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
@@ -455,7 +448,11 @@ internal fun SettingsPlayerSection(
             SettingsRow(
                 icon = SfIcons.Gradient,
                 title = playerThemeTitle,
-                subtitle = playerTheme.description(),
+                subtitle = if (playerTheme == PlayerTheme.SIMPLE && reduceDynamicBlur) {
+                    stringResource(R.string.simple_theme_blur_reduced_note)
+                } else {
+                    playerTheme.description()
+                },
             )
             SegmentedControl(
                 options = PlayerTheme.entries.map { it.localizedLabel() },
@@ -486,7 +483,10 @@ internal fun SettingsPlayerSection(
             SettingsRow(
                 icon = SfIcons.Animation,
                 title = controlsAnimationTitle,
-                subtitle = stringResource(R.string.player_controls_animation_subtitle),
+                subtitle = stringResource(
+                    if (reduceAnimation) R.string.controls_animation_reduced_note
+                    else R.string.player_controls_animation_subtitle,
+                ),
             )
             // One style per player, each with its own preview playing right under its choice.
             val styles = listOf(
@@ -574,25 +574,44 @@ internal fun SettingsPlayerSection(
                 )
             }
         val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
-        row(animatedCoverArtTitle, "canvas", "video", "spotify") {
+        row(animatedCoverArtTitle, "canvas", "video", "spotify", "apple") {
             SettingsRow(
                 icon = SfIcons.Animation,
                 title = animatedCoverArtTitle,
                 subtitle = stringResource(R.string.animated_cover_art_subtitle),
-                trailing = {
-                    IosSwitch(
-                        checked = animatedCanvas,
-                        onCheckedChange = AppSettings::setAnimatedCanvas,
-                    )
-                },
-                onClick = { AppSettings.setAnimatedCanvas(!animatedCanvas) },
+            )
+            SegmentedControl(
+                options = listOf(
+                    stringResource(R.string.off),
+                    stringResource(R.string.canvas_mode_apple_only),
+                    stringResource(R.string.canvas_mode_apple_first),
+                    stringResource(R.string.canvas_mode_spotify_first),
+                ),
+                selectedIndex = CanvasStyleMode.entries.indexOf(canvasStyleMode),
+                onSelect = { AppSettings.setCanvasStyleMode(CanvasStyleMode.entries[it]) },
+                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 12.dp),
+            )
+        }
+        val spotifyCanvasActive = canvasStyleMode == CanvasStyleMode.APPLE_FIRST ||
+            canvasStyleMode == CanvasStyleMode.SPOTIFY_FIRST
+        val spotifyAutoHideTitle = stringResource(R.string.spotify_canvas_auto_hide)
+        row(
+            spotifyAutoHideTitle, "canvas", "spotify", "auto hide",
+            divided = false,
+            visible = spotifyCanvasActive,
+        ) {
+            SettingsSubRow(
+                title = spotifyAutoHideTitle,
+                subtitle = stringResource(R.string.spotify_canvas_auto_hide_subtitle),
+                checked = spotifyCanvasAutoHide,
+                onCheckedChange = AppSettings::setSpotifyCanvasAutoHide,
             )
         }
         val coverCellularTitle = stringResource(R.string.animated_cover_cellular)
         row(
             coverCellularTitle, "canvas", "cellular",
             divided = false,
-            visible = animatedCanvas,
+            visible = canvasStyleMode != CanvasStyleMode.OFF,
         ) {
             SettingsSubRow(
                 title = coverCellularTitle,
@@ -604,7 +623,7 @@ internal fun SettingsPlayerSection(
         row(
             spotifyCanvasTitle, "spotify", "canvas",
             divided = false,
-            visible = animatedCanvas,
+            visible = spotifyCanvasActive,
         ) {
             Row(
                 modifier = Modifier
@@ -767,6 +786,7 @@ internal fun SettingsLyricsSection(
     val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
     val lyricAboveScrubber by AppSettings.lyricAboveScrubber.collectAsStateWithLifecycle()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
 
@@ -812,14 +832,19 @@ internal fun SettingsLyricsSection(
             SettingsRow(
                 icon = SfIcons.BlurOn,
                 title = lyricsBlurTitle,
-                subtitle = stringResource(R.string.blur_unfocused_lyrics_subtitle),
+                subtitle = stringResource(
+                    if (reduceDynamicBlur) R.string.lyrics_blur_off_by_reduce_blur
+                    else R.string.blur_unfocused_lyrics_subtitle,
+                ),
+                enabled = !reduceDynamicBlur,
                 trailing = {
                     IosSwitch(
-                        checked = lyricsBlur,
+                        checked = lyricsBlur && !reduceDynamicBlur,
                         onCheckedChange = AppSettings::setLyricsBlur,
+                        enabled = !reduceDynamicBlur,
                     )
                 },
-                onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
+                onClick = { if (!reduceDynamicBlur) AppSettings.setLyricsBlur(!lyricsBlur) },
             )
         }
         val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
@@ -989,5 +1014,189 @@ internal fun SettingsPerformanceSection(
                 AlertAction(stringResource(R.string.not_yet), emphasised = false, onClick = { showPerformanceConfirmation = false })
             },
         )
+    }
+}
+
+@Composable
+internal fun SettingsLockScreenSection(search: SettingsSearch) {
+    val lockScreenPlayer by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
+    val lockScreenWhenPaused by AppSettings.lockScreenWhenPaused.collectAsStateWithLifecycle()
+    val lockScreenLargeClock by AppSettings.lockScreenLargeClock.collectAsStateWithLifecycle()
+    val lockScreenAnimatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
+    val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
+    val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
+    val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
+
+    SearchableSettingsGroup(
+        search,
+        header = stringResource(R.string.lock_screen),
+        footer = stringResource(R.string.lock_screen_footer),
+    ) {
+        val lockScreenPlayerTitle = stringResource(R.string.lock_screen_player)
+        row(lockScreenPlayerTitle, "lock screen", "lockscreen", "keyguard", "player") {
+            val context = LocalContext.current
+            // Read again on every return to the app: the switch it needs is
+            // turned on in the system's settings, not here.
+            var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(context)) }
+            // Turning it on without the access sends the user to the system's page for
+            // it, and the switch only goes on once they come back with it granted: back
+            // without it (or by accident) leaves it off. Saveable, since that page can
+            // outlive this activity's configuration.
+            var enableOnReturn by rememberSaveable { mutableStateOf(false) }
+            androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                lockAccess = LockScreenAccess.granted(context)
+                if (enableOnReturn) {
+                    enableOnReturn = false
+                    if (lockAccess) AppSettings.setLockScreenPlayer(true)
+                }
+            }
+            val setLockScreenPlayer: (Boolean) -> Unit = { on ->
+                when {
+                    !on -> AppSettings.setLockScreenPlayer(false)
+                    lockAccess -> AppSettings.setLockScreenPlayer(true)
+                    else -> {
+                        // One switch at a time (MIUI has two after the overlay): each
+                        // tap opens the next one still off.
+                        enableOnReturn = true
+                        LockScreenAccess.openNextMissing(context)
+                    }
+                }
+            }
+            SettingsRow(
+                icon = SfIcons.Lock,
+                title = lockScreenPlayerTitle,
+                subtitle = stringResource(R.string.lock_screen_player_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenPlayer,
+                        onCheckedChange = setLockScreenPlayer,
+                    )
+                },
+                onClick = { setLockScreenPlayer(!lockScreenPlayer) },
+            )
+            if (lockScreenPlayer && !lockAccess) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { LockScreenAccess.openNextMissing(context) }
+                        .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.lock_screen_player_permission),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.lock_screen_player_permission_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Chevron()
+                }
+            }
+        }
+        val lockScreenWhenPausedTitle = stringResource(R.string.lock_screen_when_paused)
+        row(lockScreenWhenPausedTitle, "paused", "lock screen") {
+            SettingsRow(
+                icon = SfIcons.PlayCircle,
+                title = lockScreenWhenPausedTitle,
+                subtitle = stringResource(R.string.lock_screen_when_paused_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenWhenPaused,
+                        onCheckedChange = AppSettings::setLockScreenWhenPaused,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenWhenPaused(!lockScreenWhenPaused) },
+            )
+        }
+        val lockScreenClockTitle = stringResource(R.string.lock_screen_clock)
+        row(lockScreenClockTitle, "clock", "time", "lock screen") {
+            SettingsRow(
+                icon = SfIcons.Clock,
+                title = lockScreenClockTitle,
+                subtitle = stringResource(R.string.lock_screen_clock_subtitle),
+            )
+            SegmentedControl(
+                options = listOf(
+                    stringResource(R.string.lock_screen_clock_large),
+                    stringResource(R.string.lock_screen_clock_compact),
+                ),
+                selectedIndex = if (lockScreenLargeClock) 0 else 1,
+                onSelect = { AppSettings.setLockScreenLargeClock(it == 0) },
+                enabled = lockScreenPlayer,
+                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+            )
+        }
+        val lockScreenAnimatedArtworkTitle = stringResource(R.string.lock_screen_animated_artwork)
+        row(lockScreenAnimatedArtworkTitle, "canvas", "animated", "video", "lock screen") {
+            SettingsRow(
+                icon = SfIcons.Animation,
+                title = lockScreenAnimatedArtworkTitle,
+                subtitle = stringResource(R.string.lock_screen_animated_artwork_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenAnimatedArtwork,
+                        onCheckedChange = AppSettings::setLockScreenAnimatedArtwork,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenAnimatedArtwork(!lockScreenAnimatedArtwork) },
+            )
+        }
+        val lockScreenTallArtworkTitle = stringResource(R.string.lock_screen_tall_artwork)
+        row(lockScreenTallArtworkTitle, "artwork", "portrait", "cover", "lock screen") {
+            SettingsRow(
+                icon = SfIcons.Fullscreen,
+                title = lockScreenTallArtworkTitle,
+                subtitle = stringResource(R.string.lock_screen_tall_artwork_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenTallArtwork,
+                        onCheckedChange = AppSettings::setLockScreenTallArtwork,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenTallArtwork(!lockScreenTallArtwork) },
+            )
+        }
+        val lockScreenQuickActionsTitle = stringResource(R.string.lock_screen_quick_actions)
+        row(lockScreenQuickActionsTitle, "flashlight", "torch", "camera", "lock screen") {
+            SettingsRow(
+                icon = SfIcons.SmartButton,
+                title = lockScreenQuickActionsTitle,
+                subtitle = stringResource(R.string.lock_screen_quick_actions_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenQuickActions,
+                        onCheckedChange = AppSettings::setLockScreenQuickActions,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenQuickActions(!lockScreenQuickActions) },
+            )
+        }
+        val lockScreenKeepAwakeTitle = stringResource(R.string.lock_screen_keep_awake)
+        row(lockScreenKeepAwakeTitle, "awake", "screen on", "timeout", "lock screen") {
+            SettingsRow(
+                icon = SfIcons.Brightness,
+                title = lockScreenKeepAwakeTitle,
+                subtitle = stringResource(R.string.lock_screen_keep_awake_subtitle),
+                trailing = {
+                    IosSwitch(
+                        checked = lockScreenKeepAwake,
+                        onCheckedChange = AppSettings::setLockScreenKeepAwake,
+                        enabled = lockScreenPlayer,
+                    )
+                },
+                onClick = { if (lockScreenPlayer) AppSettings.setLockScreenKeepAwake(!lockScreenKeepAwake) },
+            )
+        }
     }
 }

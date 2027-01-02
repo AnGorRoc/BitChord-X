@@ -31,6 +31,7 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LosslessDataNotice
 import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.SearchField
+import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
 
 /**
@@ -78,6 +79,8 @@ fun SettingsScreen(
     onFeedback: () -> Unit = {},
     /** Opens Appearance's theme gallery. */
     onColorThemes: () -> Unit = {},
+    /** Opens the live interactive Personalization studio over the app. */
+    onPersonalization: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -159,6 +162,22 @@ fun SettingsScreen(
                 SettingsQuickSettingsGroup(onOpenSection = onOpenSection, onColorThemes = onColorThemes)
             }
 
+            SearchableSettingsGroup(search) {
+                val personalizationTitle = stringResource(R.string.personalization)
+                row(
+                    personalizationTitle,
+                    "personalization", "personalizacion", "customize", "theme", "style",
+                    "appearance", "player", "glass", "colors", "colours", "layout", "preview",
+                ) {
+                    SettingsRow(
+                        icon = SfIcons.Appearance,
+                        title = personalizationTitle,
+                        subtitle = stringResource(R.string.personalization_subtitle),
+                        onClick = onPersonalization,
+                    )
+                }
+            }
+
             SettingsAccountAndPartyGroup(
                 search = search,
                 signedIn = signedIn,
@@ -207,6 +226,7 @@ fun SettingsScreen(
                         onSpotifyCanvasAuth = onSpotifyCanvasAuth,
                         onEditSignatureApi = onEditSignatureApi,
                     )
+                    SettingsCategory.LOCK_SCREEN -> SettingsLockScreenSection(search = search)
                     SettingsCategory.LYRICS -> SettingsLyricsSection(
                         search = search,
                         onLyricsSources = onLyricsSources,

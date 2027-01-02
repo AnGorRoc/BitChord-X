@@ -40,6 +40,7 @@ internal val SettingsCategory.neighbours: List<SettingsCategory>
         SettingsCategory.OUTPUT -> listOf(SettingsCategory.SOUND, SettingsCategory.AUDIO_QUALITY, SettingsCategory.PLAYBACK)
         SettingsCategory.APPEARANCE -> listOf(SettingsCategory.PLAYER, SettingsCategory.EFFECTS_PERFORMANCE, SettingsCategory.LYRICS)
         SettingsCategory.PLAYER -> listOf(SettingsCategory.APPEARANCE, SettingsCategory.LYRICS, SettingsCategory.EFFECTS_PERFORMANCE)
+        SettingsCategory.LOCK_SCREEN -> listOf(SettingsCategory.PLAYER, SettingsCategory.APPEARANCE, SettingsCategory.EFFECTS_PERFORMANCE)
         SettingsCategory.LYRICS -> listOf(SettingsCategory.PLAYER, SettingsCategory.LANGUAGE, SettingsCategory.APPEARANCE)
         SettingsCategory.EFFECTS_PERFORMANCE -> listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYER, SettingsCategory.ADVANCED)
         SettingsCategory.CONTENT_PREFERENCES -> listOf(SettingsCategory.PLAYBACK, SettingsCategory.LOCAL_MUSIC, SettingsCategory.PRIVACY_DATA)
