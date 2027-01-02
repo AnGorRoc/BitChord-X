@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.CanvasStyleMode
 import com.music.bitchord.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,9 +45,12 @@ fun SpotifyCanvasAuthScreen(
     onNavigateUp: () -> Unit
 ) {
     val currentToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
+    val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val disableSpotify by AppSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
     val autoHidePlayer by AppSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
     val prioritizeSpotify by AppSettings.prioritizeSpotifyCanvas.collectAsStateWithLifecycle()
+    val canvasMode = AppSettings.resolveCanvasStyleMode(animatedCanvas, disableSpotify, prioritizeSpotify)
+    val spotifyEnabled = canvasMode == CanvasStyleMode.APPLE_FIRST || canvasMode == CanvasStyleMode.SPOTIFY_FIRST
     var tokenInput by remember(currentToken) { mutableStateOf(currentToken) }
 
     Scaffold(
@@ -79,12 +83,16 @@ fun SpotifyCanvasAuthScreen(
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
-            SpotifyCanvasSettingToggle(
-                icon = SfIcons.MotionPhotosOff,
-                title = stringResource(R.string.disable_spotify_canvas),
-                subtitle = stringResource(R.string.disable_spotify_canvas_subtitle),
-                checked = disableSpotify,
-                onCheckedChange = AppSettings::setDisableSpotifyCanvas,
+            SegmentedControl(
+                options = listOf(
+                    stringResource(R.string.off),
+                    stringResource(R.string.canvas_mode_apple_only),
+                    stringResource(R.string.canvas_mode_apple_first),
+                    stringResource(R.string.canvas_mode_spotify_first),
+                ),
+                selectedIndex = CanvasStyleMode.entries.indexOf(canvasMode),
+                onSelect = { AppSettings.setCanvasStyleMode(CanvasStyleMode.entries[it]) },
+                modifier = Modifier.padding(bottom = 12.dp),
             )
 
             SpotifyCanvasSettingToggle(
@@ -93,16 +101,7 @@ fun SpotifyCanvasAuthScreen(
                 subtitle = stringResource(R.string.spotify_canvas_auto_hide_subtitle),
                 checked = autoHidePlayer,
                 onCheckedChange = AppSettings::setSpotifyCanvasAutoHide,
-                enabled = !disableSpotify,
-            )
-
-            SpotifyCanvasSettingToggle(
-                icon = SfIcons.StarFill,
-                title = stringResource(R.string.prioritize_spotify_canvas),
-                subtitle = stringResource(R.string.prioritize_spotify_canvas_subtitle),
-                checked = prioritizeSpotify,
-                onCheckedChange = AppSettings::setPrioritizeSpotifyCanvas,
-                enabled = !disableSpotify,
+                enabled = spotifyEnabled,
             )
             
             Text(

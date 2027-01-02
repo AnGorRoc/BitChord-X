@@ -433,12 +433,26 @@ fun MiniPlayer(
     val haptics = rememberHaptics()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val classic by AppSettings.classicMiniPlayerControls.collectAsStateWithLifecycle()
+    val demoTick = LocalMiniPlayerDemoTick.current
+    var demoPlayOverride by remember { mutableStateOf<Boolean?>(null) }
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val effectiveIsPlaying = demoPlayOverride ?: isPlaying
     val playPauseMotion = rememberPlayerPlayPauseMotion(
-        isPlaying = isPlaying,
+        isPlaying = effectiveIsPlaying,
         active = animationsActive && !isLoading,
         reduceMotion = reduceAnimation,
     )
+    LaunchedEffect(demoTick) {
+        if (demoTick > 0) {
+            demoPlayOverride = !isPlaying
+            kotlinx.coroutines.delay(420L)
+            nextMotion.onTap()
+            kotlinx.coroutines.delay(420L)
+            demoPlayOverride = isPlaying
+            kotlinx.coroutines.delay(250L)
+            demoPlayOverride = null
+        }
+    }
     // percent rather than a dp figure, so the corner stays exactly half the
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
@@ -746,6 +760,9 @@ private fun MiniPlayPauseGlyph(isPlaying: Boolean, motion: PlayerPlayPauseMotion
  * The mini player's play and next in one style, pressing themselves on a loop
  * — next, play/pause — so Settings can show the style before it is picked.
  */
+/** Incremented by Live Personalization to auto-demo MiniPlayer control animations. */
+val LocalMiniPlayerDemoTick = androidx.compose.runtime.compositionLocalOf { 0 }
+
 @Composable
 fun MiniPlayerControlsPreview(classic: Boolean, modifier: Modifier = Modifier) {
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()

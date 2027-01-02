@@ -151,6 +151,7 @@ fun MorphingBottomBar(
     val container = chromeSurface()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val showLabels by AppSettings.showNavLabels.collectAsStateWithLifecycle()
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val barTint = glassBarTint()
     val contentColor = if (useGlass) glassContentColor() else MaterialTheme.colorScheme.onSurface
@@ -539,20 +540,22 @@ fun MorphingBottomBar(
                                     contentDescription = tab.label,
                                     tint = tint,
                                     modifier = Modifier
-                                        .size(24.dp)
+                                        .size(if (showLabels) 24.dp else 26.dp)
                                         .graphicsLayer {
                                             scaleX = scale
                                             scaleY = scale
                                         },
                                 )
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = tint,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                if (showLabels) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = tint,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }

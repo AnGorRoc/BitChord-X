@@ -51,6 +51,7 @@ import java.util.Locale
 @Composable
 internal fun SettingsListenTogetherDeviceSection(search: SettingsSearch) {
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
+    val modernPlayerStyle by AppSettings.modernPlayerStyle.collectAsStateWithLifecycle()
     val deviceVisible by AppSettings.deviceVisible.collectAsStateWithLifecycle()
     val deviceAcceptsControl by AppSettings.deviceAcceptsControl.collectAsStateWithLifecycle()
 
@@ -84,7 +85,10 @@ internal fun SettingsListenTogetherDeviceSection(search: SettingsSearch) {
             SettingsRow(
                 icon = SfIcons.Groups,
                 title = listenTogetherButtonTitle,
-                subtitle = stringResource(R.string.show_listen_together_button_subtitle),
+                subtitle = stringResource(
+                    if (modernPlayerStyle) R.string.connect_button_modern_subtitle
+                    else R.string.show_listen_together_button_subtitle,
+                ),
                 trailing = {
                     IosSwitch(
                         checked = listenTogetherButton,

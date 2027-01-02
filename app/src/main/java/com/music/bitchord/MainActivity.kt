@@ -353,6 +353,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.music.bitchord.ui.components.MiniPlayerPull
+import com.music.bitchord.ui.customization.CustomizationPreviewTarget
+import com.music.bitchord.ui.customization.CustomizationSection
+import com.music.bitchord.ui.customization.CustomizationStageHost
+import com.music.bitchord.ui.customization.PreviewPlaybackFixture
+import com.music.bitchord.ui.customization.rememberCustomizationController
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -797,6 +802,9 @@ private fun BitChordApp(
     // year story is drawn from a calendar year rather than the page's period.
     var yearStoryOpen by rememberSaveable { mutableStateOf(false) }
     var samplesOpen by rememberSaveable { mutableStateOf(false) }
+    val customization = rememberCustomizationController()
+    var returnToSettingsAfterCustomization by remember { mutableStateOf(false) }
+    var customizationOpenedDetail by remember { mutableStateOf(false) }
     var miniPlayerArtBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var miniPlayerTextBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var miniPlayerSettledBeforeSamples by remember { mutableStateOf(false) }
@@ -3573,6 +3581,88 @@ private fun BitChordApp(
         )
     }
 
+    val customizationPlayerPreview = customization.isVisible && (
+        customization.previewTarget == CustomizationPreviewTarget.PLAYER_MAIN ||
+            customization.previewTarget == CustomizationPreviewTarget.PLAYER_LYRICS ||
+            customization.previewTarget == CustomizationPreviewTarget.PLAYER_QUEUE
+        )
+
+    // Resume live personalization automatically once a subscreen opened from it finishes.
+    LaunchedEffect(customization.pausedForSubscreen, route, showSpotifyCanvasAuth, editingSignatureApi) {
+        if (
+            customization.pausedForSubscreen &&
+            route !is AppRoute.ThemeEditor &&
+            !showSpotifyCanvasAuth &&
+            !editingSignatureApi
+        ) {
+            customization.resumeFromSubscreen()
+        }
+    }
+
+    // Drive live background navigation automatically as the user switches sections/options.
+    LaunchedEffect(customization.isVisible, customization.previewTarget) {
+        if (!customization.isVisible) return@LaunchedEffect
+        when (customization.previewTarget) {
+            CustomizationPreviewTarget.HOME -> {
+                if (customizationOpenedDetail && detail != null) {
+                    navigator.pop()
+                    customizationOpenedDetail = false
+                }
+                if (selectedTab != TAB_HOME) selectedTab = TAB_HOME
+            }
+            CustomizationPreviewTarget.DETAIL -> {
+                if (detail == null) {
+                    val firstSaved = savedCollections.entries.firstOrNull()
+                    val sampleAlbumId = player.song?.albumId?.takeIf { it.isNotBlank() }
+                        ?: firstSaved?.key?.takeIf { it.isNotBlank() }
+                    if (sampleAlbumId != null) {
+                        viewModel.openDetail(
+                            browseId = sampleAlbumId,
+                            title = player.song?.albumName ?: firstSaved?.value?.title.orEmpty(),
+                            subtitle = player.song?.artist.orEmpty(),
+                            thumbnailUrl = player.song?.thumbnailUrl ?: firstSaved?.value?.thumbnailUrl.orEmpty(),
+                            type = BrowseType.ALBUM,
+                        )
+                        customizationOpenedDetail = true
+                    }
+                }
+            }
+            CustomizationPreviewTarget.PLAYER_MAIN,
+            CustomizationPreviewTarget.PLAYER_LYRICS,
+            CustomizationPreviewTarget.PLAYER_QUEUE,
+            CustomizationPreviewTarget.CURRENT -> Unit
+        }
+    }
+
+    CustomizationStageHost(
+        controller = customization,
+        windowWidth = windowWidth,
+        windowHeight = windowHeight,
+        onOpenThemeEditor = { themeId, asCopy ->
+            customization.pauseForSubscreen()
+            navigator.push(AppRoute.ThemeEditor(themeId, asCopy))
+        },
+        onOpenSpotifyCanvasAuth = {
+            customization.pauseForSubscreen()
+            showSpotifyCanvasAuth = true
+        },
+        onEditSignatureApi = {
+            customization.pauseForSubscreen()
+            editingSignatureApi = true
+        },
+        onFinishedClose = {
+            if (customizationOpenedDetail && detail != null) {
+                navigator.pop()
+                customizationOpenedDetail = false
+            }
+            if (returnToSettingsAfterCustomization) {
+                returnToSettingsAfterCustomization = false
+                if (AppRoute.Settings !in navigator) {
+                    navigator.push(AppRoute.Settings)
+                }
+            }
+        },
+    ) {
     Box(
         Modifier
             .fillMaxSize()
@@ -4048,6 +4138,14 @@ private fun BitChordApp(
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                 onColorThemes = { navigator.push(AppRoute.ThemeGallery) },
+                                onPersonalization = {
+                                    returnToSettingsAfterCustomization = true
+                                    customizationOpenedDetail = false
+                                    showNowPlaying = false
+                                    navigator.clear()
+                                    selectedTab = TAB_HOME
+                                    customization.open(CustomizationSection.THEME)
+                                },
                                 windowWidth = windowWidth,
                                 signedIn = signedIn,
                                 account = account,
@@ -5243,7 +5341,10 @@ private fun BitChordApp(
                         barsHeight = { if (isSearchActive) 0 else floatingBarsHeight.intValue },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
-                    val effectiveInline = navBarScroll.isInline && selectedTab != TAB_SEARCH && !keyboardUp && player.song != null
+                    val effectiveMiniSong = player.song
+                        ?: if (customization.isVisible) PreviewPlaybackFixture.sampleSong else null
+                    val effectiveInline = (navBarScroll.isInline || (customization.isVisible && customization.simulateCompactBars)) &&
+                        selectedTab != TAB_SEARCH && !keyboardUp && effectiveMiniSong != null
                     androidx.compose.runtime.SideEffect { bottomBarInlineActive = effectiveInline }
     
                     Column(
@@ -5258,8 +5359,8 @@ private fun BitChordApp(
                         // sleeve-coloured release) takes the scheme that reads on it.
                         com.music.bitchord.ui.theme.PageTheme(dark = pageChromeDark) {
                         QueueActionNoticeHost(queueNotice)
-                        val showTopMiniPlayer = player.song != null && !effectiveInline
-                        val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
+                        val showTopMiniPlayer = effectiveMiniSong != null && !effectiveInline
+                        val miniArtwork = rememberMiniAutoMixArtwork(effectiveMiniSong, player.queue, player.queueIndex)
                         AnimatedVisibility(
                             visible = showTopMiniPlayer,
                             enter = if (reducePlayerMotion) {
@@ -5291,7 +5392,7 @@ private fun BitChordApp(
                                     )
                             },
                         ) {
-                            player.song?.let { song ->
+                            effectiveMiniSong?.let { song ->
                                 Column {
                                     MiniPlayer(
                                         song = song,
@@ -5337,8 +5438,14 @@ private fun BitChordApp(
                             hazeState = hazeState,
                             isInline = effectiveInline,
                             isSearching = isSearchActive,
-                            onExpandInline = { navBarScroll.expand() },
-                            inlineSong = player.song,
+                            onExpandInline = {
+                                if (customization.isVisible && customization.simulateCompactBars) {
+                                    customization.simulateCompactBars = false
+                                } else {
+                                    navBarScroll.expand()
+                                }
+                            },
+                            inlineSong = effectiveMiniSong,
                             isPlaying = player.isPlaying,
                             isLoading = playPauseBusy,
                             onPlayPause = { togglePlayPause() },
@@ -5370,7 +5477,19 @@ private fun BitChordApp(
 
         }
 
-        val playerRaised = showNowPlaying && hasSong
+        val playerRaised = showNowPlaying && hasSong && !customization.isVisible
+
+        // Inline live Player preview inside the same window during Personalization
+        // so LIFT mode and inverted corners animate in perfect frame sync.
+        AnimatedVisibility(
+            visible = customizationPlayerPreview,
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(180)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val previewSong = player.song ?: PreviewPlaybackFixture.sampleSong
+            nowPlaying(previewSong)
+        }
 
         // ---- The page's still, for a menu hung over it ----
         // Taken as a ⋮ or ⋯ menu opens over a page, let go once it has played
@@ -7343,6 +7462,7 @@ private fun BitChordApp(
         }
         }
 
+    }
     }
 }
 

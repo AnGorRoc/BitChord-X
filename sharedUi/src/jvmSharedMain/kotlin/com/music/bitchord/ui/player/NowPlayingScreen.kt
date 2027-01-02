@@ -591,6 +591,30 @@ fun NowPlayingScreen(
     val playerDeckSettledOpen by remember(playerDeckReveal) {
         derivedStateOf { playerDeckReveal.value >= 0.999f }
     }
+    val externalPlayerScreen by PlayerSettings.lastPlayerScreen.collectAsStateWithLifecycle()
+    LaunchedEffect(externalPlayerScreen) {
+        when (externalPlayerScreen) {
+            LastPlayerScreen.MAIN -> {
+                if (lyricsOpen) lyricsOpen = false
+                if (queueOpen) queueOpen = false
+            }
+            LastPlayerScreen.LYRICS -> {
+                if (!lyricsOpen || queueOpen) {
+                    lyricsControlsOpen = true
+                    lyricsOpen = true
+                    queueOpen = false
+                }
+            }
+            LastPlayerScreen.QUEUE -> {
+                if (!queueOpen || lyricsOpen) {
+                    if (lyricsOpen) queueSlide.floatValue = 1f
+                    lyricsOpen = false
+                    queueOpen = true
+                    queueControlsOpen = true
+                }
+            }
+        }
+    }
     LaunchedEffect(lyricsOpen, queueOpen) {
         PlayerSettings.setLastPlayerScreen(
             when {
@@ -1322,6 +1346,7 @@ fun NowPlayingScreen(
                 queueAutoplayBadgePresence = queueAutoplayBadgePresence,
                 onToggleLyrics = toggleLyrics,
                 onToggleQueue = toggleQueue,
+                onOpenOutput = openAudioOutput,
                 onOpenListenTogetherMembers = openListenTogetherMembers,
                 onOpenPlaybackOrigin = openPlaybackOrigin,
             )
